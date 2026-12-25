@@ -444,6 +444,10 @@ function BookContentForm({
   // so the hook count changed between the first render (still loading,
   // returns early) and the next one, which crashes React with a hooks
   // order mismatch as soon as the provider/services queries resolve.
+  const bookingSettingsQ = useProviderBookingSettings(providerId, {
+    serviceId: eligibilityServiceId,
+    addressId: slotAddressId,
+  });
   const slotsQ = useAvailableSlots(
     providerId,
     date,
@@ -457,10 +461,6 @@ function BookContentForm({
       fixedStartTime: fixedStart,
     },
   );
-  const bookingSettingsQ = useProviderBookingSettings(providerId, {
-    serviceId: eligibilityServiceId,
-    addressId: slotAddressId,
-  });
   const requirementsQ = useRequirementsForService(activeService?.service?.id);
   const stepKeys = BOOKING_SCREENS;
   const stepKey = requestedStep;
@@ -831,12 +831,13 @@ function BookContentForm({
               : missingStep === "payment"
                 ? methodsQ
                 : servicesQ;
+  const scheduleLoadFailed = missingStep === "schedule" && readFailed(slotsQ);
   const disabledReason = bookingDisabledReason({
     step: missingStep ?? "summary",
     allowed: canNext(),
     submitting: createBooking.isPending,
     loading: stepQuery.isLoading,
-    error: stepQuery.isError,
+    error: scheduleLoadFailed || (missingStep === "schedule" ? false : stepQuery.isError),
     hasDate: !!date,
     hasSlots: packageSlots.length > 0,
     hasAddress: !!addressId,

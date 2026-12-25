@@ -8,10 +8,18 @@ export function invalidateCustomerMarketplaceQueries(qc: QueryClient, providerId
   if (providerId) {
     qc.invalidateQueries({ queryKey: ['provider', providerId] });
     qc.invalidateQueries({ queryKey: ['provider-services', providerId] });
+    qc.invalidateQueries({
+      queryKey: ['available-slots-window', providerId],
+      refetchType: 'none',
+    });
     qc.invalidateQueries({ queryKey: ['available-slots', providerId] });
     qc.invalidateQueries({ queryKey: ['provider-booking-settings', providerId] });
     return;
   }
+  qc.invalidateQueries({
+    predicate: (query) => query.queryKey[0] === 'available-slots-window',
+    refetchType: 'none',
+  });
   qc.invalidateQueries({
     predicate: (query) => {
       const root = query.queryKey[0];

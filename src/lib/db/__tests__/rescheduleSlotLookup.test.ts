@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   calls: [] as { name: string; args: Record<string, unknown> }[],
   own: { start_at: "", end_at: "" },
-  rules: [{ start_time: "12:00", end_time: "18:00" }] as { start_time: string; end_time: string }[],
+  rules: [{ start_time: "12:00", end_time: "18:00", weekday: 0 }] as {
+    start_time: string;
+    end_time: string;
+    weekday: number;
+  }[],
   queryFn: async (): Promise<{ start: Date; end: Date; label: string }[]> => [],
   /** false: the provider no longer passes today's marketplace checks (no settings row). */
   marketplaceEligible: true,
@@ -17,6 +21,9 @@ vi.mock("@tanstack/react-query", () => ({
     state.queryFn = options.queryFn;
     return {};
   },
+  useQueryClient: () => ({
+    fetchQuery: async ({ queryFn }: { queryFn: () => unknown }) => queryFn(),
+  }),
 }));
 vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => ({}) }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -64,6 +71,7 @@ import {
 } from "@/lib/booking/rescheduleModel";
 import { cairoYmd } from "@/lib/online/onlineWebCairoTime";
 import { slotMinNoticeHours } from "@/lib/booking/pending-expiry";
+import { slotLookupCalendar } from "@/components/famio/customerDates";
 
 let day: Date;
 beforeEach(() => {
@@ -71,10 +79,11 @@ beforeEach(() => {
   state.calls = [];
   state.marketplaceEligible = true;
   state.provider = { is_active: true, vacation_mode: false, min_notice_hours: 2, max_advance_days: 30, buffer_minutes: 15 };
-  state.rules = [{ start_time: "12:00", end_time: "18:00" }];
   day = new Date();
   day.setDate(day.getDate() + 3);
   day.setHours(0, 0, 0, 0);
+  const weekday = slotLookupCalendar(day, true).weekday;
+  state.rules = [{ weekday, start_time: "12:00", end_time: "18:00" }];
   const ymd = cairoYmd(new Date(+day + 12 * 3600000));
   state.own = {
     start_at: cairoSlotStart(ymd, "12:00").toISOString(),
@@ -185,7 +194,12 @@ describe("reschedule slot lookup", () => {
   });
 
   it("overnight elder care (18:00 + 12 h) is offered using the next day's hours and bookings", async () => {
-    state.rules = [{ start_time: "08:00:00", end_time: "24:00:00" }, { start_time: "00:00:00", end_time: "07:00:00" }];
+    const next = new Date(day);
+    next.setDate(next.getDate() + 1);
+    state.rules = [
+      { weekday: slotLookupCalendar(day, true).weekday, start_time: "08:00:00", end_time: "24:00:00" },
+      { weekday: slotLookupCalendar(next, true).weekday, start_time: "00:00:00", end_time: "07:00:00" },
+    ];
     useAvailableSlots("carer", day, 720, {
       serviceMode: "in_person",
       cairoTime: true,

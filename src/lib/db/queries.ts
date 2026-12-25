@@ -1,7 +1,5 @@
 import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { containsAbusiveLanguage } from '@/lib/chat/abuseFilter';
-import { slotLookupCalendar } from "@/components/famio/customerDates";
-import { buildCandidateSlots, buildOvernightSlots, overnightEnd, slotClock } from '@/lib/booking/freeSlots';
 /**
  * Famy data-access layer.
  *
@@ -9,7 +7,15 @@ import { buildCandidateSlots, buildOvernightSlots, overnightEnd, slotClock } fro
  * unaware of the backend transport. Replace mock imports with these hooks.
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { parseBookingExpirySettings, slotMinNoticeHours, type SlotNoticePolicy } from '@/lib/booking/pending-expiry';
+import {
+  providerBookingSettingsQueryKey,
+  invalidateWindowForDay,
+  normalizeSlotLoadOpts,
+  querySlotsForDay,
+  slotAddressKey,
+  type AvailableSlotsLoadOpts,
+  type SlotWindowDeps,
+} from '@/lib/booking/availableSlotsWindow';
 import { supabase } from '@/integrations/supabase/client';
 import { CUSTOMER_MARKETPLACE_REFETCH_MS, customerMarketplaceRefetchInterval } from '@/lib/db/marketplace-cache';
 import { mapBookingRpcError } from '@/lib/booking/errors';
@@ -673,6 +679,14 @@ async function fetchBookingSchedulingSettings(bookingId: string): Promise<Provid
   return data?.[0] ?? null;
 }
 
+function bookingSlotWindowDeps(): SlotWindowDeps {
+  return {
+    supabase: supabase as unknown as SlotWindowDeps['supabase'],
+    fetchProviderBookingSettings,
+    fetchBookingSchedulingSettings,
+  };
+}
+
 export function useBookingSchedulingSettings(bookingId: string | undefined) {
   return useQuery({
     enabled: !!bookingId,
@@ -689,7 +703,11 @@ export function useProviderBookingSettings(
   const { user } = useAuth();
   return useQuery({
     enabled: !!user && !!providerId,
-    queryKey: ['provider-booking-settings', providerId, opts?.serviceId ?? null, opts?.addressId ?? null, ...(opts?.serviceMode ? [opts.serviceMode] : [])],
+    queryKey: providerBookingSettingsQueryKey(providerId!, {
+      serviceId: opts?.serviceId,
+      addressId: opts?.addressId,
+      serviceMode: opts?.serviceMode,
+    }),
     queryFn: async () => fetchProviderBookingSettings(providerId!, {
       serviceId: opts?.serviceId ?? undefined,
       addressId: opts?.addressId ?? undefined,
@@ -718,125 +736,27 @@ export function useAvailableSlots(
   providerId: string | undefined,
   date: Date | null,
   slotMinutes = 120,
-  opts?: { serviceId?: string | null; addressId?: string | null; serviceMode?: 'in_person' | 'online'; cairoTime?: boolean; fixedStartTime?: string | null; includeUnavailable?: boolean; rescheduleBookingId?: string | null; noticePolicy?: SlotNoticePolicy },
+  opts?: AvailableSlotsLoadOpts,
 ) {
-  return useQuery({
+  const qc = useQueryClient();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  const deps = bookingSlotWindowDeps();
+  const query = useQuery({
     enabled: !!providerId && !!date,
-    queryKey: ['available-slots', providerId, date?.toDateString(), slotMinutes, opts?.serviceId ?? null, opts?.addressId ?? null, opts?.serviceMode ?? 'in_person', opts?.cairoTime ?? false, opts?.fixedStartTime ?? null, ...(opts?.includeUnavailable ? ['include-unavailable'] : []), ...(opts?.rescheduleBookingId ? ['reschedule', opts.rescheduleBookingId] : []), ...(opts?.noticePolicy === 'reschedule' ? ['notice', 'reschedule'] : [])],
-    queryFn: async () => {
-      const d = date!;
-      const cairoWallSlots = !!opts?.cairoTime;
-      const { dateStr, weekday } = slotLookupCalendar(d, cairoWallSlots);
-      const dayStart = new Date(d); dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(d); dayEnd.setHours(23, 59, 59, 999);
-      const atTime = slotClock(d, !!opts?.cairoTime);
-      const queryStart = opts?.cairoTime ? atTime(0,0) : dayStart;
-      const queryEnd = opts?.cairoTime ? new Date(+atTime(24,0)-1) : dayEnd;
-      // A fixed start that runs past midnight (elder care 18:00-06:00) also needs the
-      // next day's hours, blocks and bookings, like check_booking_slot.
-      const nightEnd = overnightEnd(opts?.fixedStartTime, slotMinutes);
-      const nextDay = new Date(d); nextDay.setDate(nextDay.getDate() + 1);
-      const nextCal = slotLookupCalendar(nextDay, cairoWallSlots);
-      const atTimeNext = slotClock(nextDay, !!opts?.cairoTime);
-      const busyTo = nightEnd ? new Date(+atTimeNext(24, 0) - 1) : queryEnd;
-
-      const rescheduleBookingId = opts?.rescheduleBookingId ?? null;
-      const noticePolicy: SlotNoticePolicy = opts?.noticePolicy ?? 'create';
-      const provider = rescheduleBookingId
-        ? await fetchBookingSchedulingSettings(rescheduleBookingId)
-        : await fetchProviderBookingSettings(providerId!, {
-            serviceId: opts?.serviceId ?? undefined,
-            addressId: opts?.addressId ?? undefined,
-            serviceMode: opts?.serviceMode ?? 'in_person',
-          });
-      // check_booking_slot refuses every time for an inactive provider.
-      if (!provider || provider.is_active === false) return [];
-
-      const [rulesRes, vacRes, excRes, bookingsRes, expiryRes] = await Promise.all([
-        supabase.from('availability_rules').select('start_time, end_time').eq('provider_id', providerId!).eq('weekday', weekday),
-        supabase.from('provider_vacations').select('start_date, end_date').eq('provider_id', providerId!).lte('start_date', dateStr).gte('end_date', dateStr),
-        supabase.from('availability_exceptions').select('start_time, end_time, is_blocked, date, end_date').eq('provider_id', providerId!)
-          .lte('date', nightEnd ? nextCal.dateStr : dateStr),
-        supabase.rpc('provider_busy_ranges', {
-          p_provider_id: providerId!,
-          p_from: queryStart.toISOString(),
-          p_to: busyTo.toISOString(),
-          // Reschedule: the booking being moved is not busy for itself (same as accept).
-          ...(rescheduleBookingId ? { p_exclude_booking_id: rescheduleBookingId } : {}),
-        }),
-        // The creation floor applies to new bookings only.
-        noticePolicy === 'create'
-          ? supabase.from('settings').select('value').eq('key', 'booking_expiry').maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
-      const [nextRulesRes, nextVacRes] = nightEnd
-        ? await Promise.all([
-            supabase.from('availability_rules').select('start_time, end_time').eq('provider_id', providerId!).eq('weekday', nextCal.weekday),
-            supabase.from('provider_vacations').select('start_date, end_date').eq('provider_id', providerId!).lte('start_date', nextCal.dateStr).gte('end_date', nextCal.dateStr),
-          ])
-        : [{ data: [], error: null }, { data: [], error: null }];
-      if (nextRulesRes.error) throw nextRulesRes.error;
-      if (nextVacRes.error) throw nextVacRes.error;
-      if (rulesRes.error) throw rulesRes.error;
-      if (vacRes.error) throw vacRes.error;
-      if (excRes.error) throw excRes.error;
-      if (bookingsRes.error) throw bookingsRes.error;
-      if (expiryRes.error) throw expiryRes.error;
-
-      if (provider.vacation_mode) return [];
-      // Provider is on vacation this date — no slots at all.
-      if ((vacRes.data ?? []).length > 0) return [];
-
-      const blockedOn = (day: string) =>
-        (excRes.data ?? []).filter((e: any) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day);
-      const exceptions = blockedOn(dateStr);
-      // A full-day exception (no start/end time) blocks the whole date.
-      if (exceptions.some((e: any) => !e.start_time || !e.end_time)) return [];
-
-      const now = new Date();
-      const expiry = parseBookingExpirySettings(expiryRes.data?.value);
-      const earliestAllowed = new Date(
-        now.getTime() + slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
-      );
-      const latestAllowed = new Date(now.getTime() + provider.max_advance_days * 86400000);
-      const bufferMs = provider.buffer_minutes * 60000;
-
-      const rules = rulesRes.data ?? [];
-      const booked = (bookingsRes.data ?? []) as { start_at: string; end_at: string }[];
-      if (nightEnd && opts?.fixedStartTime) {
-        return buildOvernightSlots({
-          fixedStartTime: opts.fixedStartTime,
-          slotMinutes,
-          dayRules: rules,
-          nextDayRules: (nextRulesRes.data ?? []) as { start_time: string; end_time: string }[],
-          dayExceptions: exceptions,
-          nextDayExceptions: blockedOn(nextCal.dateStr),
-          nextDayVacation: (nextVacRes.data ?? []).length > 0,
-          booked,
-          atTime,
-          atTimeNext,
-          earliestAllowed,
-          latestAllowed,
-          bufferMs,
-          includeUnavailable: opts?.includeUnavailable,
-          cairoTime: opts?.cairoTime,
-        });
-      }
-      return buildCandidateSlots({
-        rules,
-        exceptions,
-        booked,
-        atTime,
-        slotMinutes,
-        earliestAllowed,
-        latestAllowed,
-        bufferMs,
-        fixedStartTime: opts?.fixedStartTime,
-        includeUnavailable: opts?.includeUnavailable,
-        cairoTime: opts?.cairoTime,
-      });
-    },
+    queryKey: ['available-slots', providerId, date?.toDateString(), slotMinutes, opts?.serviceId ?? null, slotAddressKey(opts?.addressId), opts?.serviceMode ?? 'in_person', opts?.cairoTime ?? false, opts?.fixedStartTime ?? null, ...(opts?.includeUnavailable ? ['include-unavailable'] : []), ...(opts?.rescheduleBookingId ? ['reschedule', opts.rescheduleBookingId] : []), ...(opts?.noticePolicy === 'reschedule' ? ['notice', 'reschedule'] : [])],
+    queryFn: async () =>
+      querySlotsForDay(qc, deps, providerId!, date!, slotMinutes, loadOpts),
   });
+  return {
+    ...query,
+    refetch: async (options?: Parameters<typeof query.refetch>[0]) => {
+      if (providerId && date) {
+        await qc.cancelQueries({ queryKey: ['available-slots-window', providerId] });
+        await invalidateWindowForDay(qc, providerId, date, slotMinutes, loadOpts);
+      }
+      return query.refetch(options);
+    },
+  };
 }
 
 // ---------- Bookings ----------

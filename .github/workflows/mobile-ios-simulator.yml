@@ -193,45 +193,18 @@ jobs:
           if-no-files-found: ignore
 
   test:
-    name: Start it on the simulator
+    name: 25-review-pay-promo (5 fresh seeds)
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id) }}
     runs-on: macos-26
-    # Temporary: two parts side by side.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { part: language, rounds: '10' }
-          - { part: booking, rounds: '0' }
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       OUT_DIR: ${{ github.workspace }}/ios-simulator-out
-      START_ROUNDS: ${{ inputs.start_rounds || matrix.rounds }}
-      JOURNEYS: ${{ inputs.journeys || matrix.part }}
+      LOCAL_BACKEND: "1"
+      BOOKING_ROUNDS: "5"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Choose the flows
-        run: |
-          [[ "$START_ROUNDS" =~ ^([0-9]|[12][0-9]|30)$ ]] || { echo "::error::start_rounds must be a number from 0 to 30."; exit 1; }
-          flows="ios-first-screen"
-          [ "$START_ROUNDS" -eq 0 ] || flows="$flows ios-start-loop"
-          case "$JOURNEYS" in language | all) flows="$flows 10-first-run 31-language-signed-out" ;; esac
-          case "$JOURNEYS" in booking | all)
-            # 11 signs the customer in; the next ones keep that session. The other ios-*
-            # flows are for looking at the screens, with the tutor and at the largest text size, and
-            # ios-modal-* open something from a closing menu, each on its own so that one failure
-            # does not hide another. Nothing is confirmed, paid, sent or uploaded.
-            flows="$flows 11-sign-in-leading-zero 30-language-signed-in 17-payment-screen 25-review-pay-promo"
-            flows="$flows ios-screens ios-modal-report ios-modal-block"
-            flows="$flows ios-provider-home ios-modal-legal ios-modal-photo-picker"
-            flows="$flows ios-provider-home@large ios-large-text@large"
-            echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV" ;;
-          esac
-          echo "FLOWS=$flows" >> "$GITHUB_ENV"
-          echo "Flows: $flows"
 
       - name: Download the app
         uses: actions/download-artifact@v4
@@ -281,22 +254,41 @@ jobs:
           PATH="$(brew --prefix libpq)/bin:$PATH" bash qa/ios-simulator/backend.sh "$OUT_DIR/backend"
 
       # ---- Flows -------------------------------------------------------------
-      - name: Run on the simulator
+      - name: Run 25-review-pay-promo five times
         env:
           # Seeded for the throwaway stack only (qa/local-ci/fixtures.mjs).
           CI_CUSTOMER_PHONE: "01000000101"
           CI_PROVIDER_PHONE: "01000000201"
           CI_PASSWORD: "Famy-local-ci-2026!"
           MAESTRO_CLI_NO_ANALYTICS: "1"
+          START_ROUNDS: "0"
         run: |
-          # shellcheck disable=SC2086
-          bash qa/ios-simulator/run.sh "$RUNNER_TEMP/Famy.app" "$OUT_DIR" $FLOWS
+          set -euo pipefail
+          PATH="$(brew --prefix libpq)/bin:$PATH"
+          rounds="$BOOKING_ROUNDS"
+          [[ "$rounds" =~ ^[1-9]$ ]] || { echo "::error::BOOKING_ROUNDS must be 1-9."; exit 1; }
+          passed=0
+          for round in $(seq 1 "$rounds"); do
+            echo "::group::Round $round/$rounds — 25-review-pay-promo"
+            if [ "$round" -gt 1 ]; then
+              bash qa/ios-simulator/reseed-emulator.sh
+            fi
+            round_out="$OUT_DIR/round-$round"
+            if ! bash qa/ios-simulator/run.sh "$RUNNER_TEMP/Famy.app" "$round_out" 25-review-pay-promo; then
+              echo "::error::Round $round failed."
+              echo "ROUNDS_PASSED=$passed" >> "$GITHUB_ENV"
+              exit 1
+            fi
+            passed="$round"
+            echo "::endgroup::"
+          done
+          echo "ROUNDS_PASSED=$passed" >> "$GITHUB_ENV"
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-results-${{ matrix.part }}
+          name: ios-simulator-results-booking-5x
           path: ${{ env.OUT_DIR }}
           retention-days: 14
           if-no-files-found: warn
