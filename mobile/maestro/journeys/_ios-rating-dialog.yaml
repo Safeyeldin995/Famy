@@ -1,0 +1,23 @@
+# iOS only; does nothing on Android. The seeded customer has finished bookings, so home asks
+# Apple's «Enjoying Famy?» rating question, which covers the whole app. Closes it with its own
+# «Not Now» when it comes. It may never come (Apple decides), so nothing here is required: the
+# caller's own assertions say whether the app is right.
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Enjoying Famy.*"
+          timeout: 15000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Enjoying Famy.*"
+          commands:
+            # Below its title: the app's own notifications question also has a «Not now».
+            - tapOn:
+                text: "Not Now"
+                below: "Enjoying Famy.*"
+                optional: true
