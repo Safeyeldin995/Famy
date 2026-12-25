@@ -282,26 +282,30 @@ function EntryForm({
 
   const pickFile = async (pdf: boolean) => {
     setError("");
-    if (pdf) {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic"],
-        copyToCacheDirectory: true,
-      });
-      const a = !result.canceled ? result.assets[0] : null;
-      if (a) setFile({ uri: a.uri, mimeType: a.mimeType, fileName: a.name, fileSize: a.size });
-    } else {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        quality: 0.85,
-      });
-      const a = !result.canceled ? result.assets[0] : null;
-      if (a)
-        setFile({
-          uri: a.uri,
-          mimeType: a.mimeType ?? "image/jpeg",
-          fileName: a.fileName,
-          fileSize: a.fileSize,
+    try {
+      if (pdf) {
+        const result = await DocumentPicker.getDocumentAsync({
+          type: ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic"],
+          copyToCacheDirectory: true,
         });
+        const a = !result.canceled ? result.assets[0] : null;
+        if (a) setFile({ uri: a.uri, mimeType: a.mimeType, fileName: a.name, fileSize: a.size });
+      } else {
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          quality: 0.85,
+        });
+        const a = !result.canceled ? result.assets[0] : null;
+        if (a)
+          setFile({
+            uri: a.uri,
+            mimeType: a.mimeType ?? "image/jpeg",
+            fileName: a.fileName,
+            fileSize: a.fileSize,
+          });
+      }
+    } catch {
+      setError(t("common.somethingWentWrong"));
     }
   };
 

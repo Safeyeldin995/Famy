@@ -24,6 +24,7 @@ import {
 import { Stack, router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Check, Inbox, CircleAlert } from "lucide-react-native";
+import { pageEdges } from "./pageEdges";
 import { rowChevronIcon } from "./rtlNavigation";
 import { Text } from "./Text";
 import { Button } from "./Button";
@@ -81,19 +82,7 @@ export function Page({
         backgroundColor ? { backgroundColor } : null,
         { direction: i18n.language === "ar" ? "rtl" : "ltr" },
       ]}
-      edges={
-        header
-          ? headerBleed
-            ? footer
-              ? []
-              : ["bottom"]
-            : ["top", "bottom"]
-          : tab
-            ? ["top"]
-            : footer
-              ? ["top"]
-              : ["bottom"]
-      }
+      edges={pageEdges({ tab, header: !!header, headerBleed, footer: !!footer })}
     >
       {!tab && <Stack.Screen options={{ title, ...(header ? { headerShown: false } : {}) }} />}
       {!scrollHeader && header}
