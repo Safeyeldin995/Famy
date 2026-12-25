@@ -37,12 +37,14 @@ name: Review and pay screen and the promo codes sheet (never confirms or pays)
     visible:
       id: "booking-progress-bar"
     timeout: 20000
+# iOS writes a no-break space before «ص» and «م», Android a plain one.
 - tapOn:
-    text: "\\d{1,2}:\\d{2} (ص|م)"
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
     index: 0
 - extendedWaitUntil:
     visible: ".*من .* إلى .*"
     timeout: 20000
+- takeScreenshot: booking-time
 - runFlow: _ios-latin-digits.yaml
 - tapOn:
     id: "booking-step-continue"

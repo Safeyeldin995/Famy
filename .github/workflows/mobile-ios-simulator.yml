@@ -24,7 +24,7 @@ on:
         default: "0"
         type: string
       journeys:
-        description: "Journeys after the first screen. language needs no backend; booking = sign-in up to the payment step, on a backend started on the runner"
+        description: "Journeys after the first screen. language needs no backend; booking = sign-in up to the payment step and the screenshots, on a backend started on the runner"
         required: true
         default: none
         type: choice
@@ -220,8 +220,11 @@ jobs:
           [ "$START_ROUNDS" -eq 0 ] || flows="$flows ios-start-loop"
           case "$JOURNEYS" in language | all) flows="$flows 10-first-run 31-language-signed-out" ;; esac
           case "$JOURNEYS" in booking | all)
-            # 11 signs the customer in; the others keep that session. Nothing is confirmed or paid.
+            # 11 signs the customer in; the next ones keep that session. The last four are for
+            # looking at the screens, with the tutor and at the largest text size. Nothing is
+            # confirmed or paid.
             flows="$flows 11-sign-in-leading-zero 30-language-signed-in 17-payment-screen 25-review-pay-promo"
+            flows="$flows ios-screens ios-provider-home ios-provider-home@large ios-large-text@large"
             echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV" ;;
           esac
           echo "FLOWS=$flows" >> "$GITHUB_ENV"
@@ -279,6 +282,7 @@ jobs:
         env:
           # Seeded for the throwaway stack only (qa/local-ci/fixtures.mjs).
           CI_CUSTOMER_PHONE: "01000000101"
+          CI_PROVIDER_PHONE: "01000000201"
           CI_PASSWORD: "Famy-local-ci-2026!"
           MAESTRO_CLI_NO_ANALYTICS: "1"
         run: |

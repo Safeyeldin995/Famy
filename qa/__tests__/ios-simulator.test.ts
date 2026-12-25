@@ -113,6 +113,19 @@ describe("run.sh", () => {
     expect(status).toBe(1);
   });
 
+  it("runs an @large flow at the largest text size, and only that flow", () => {
+    const { status, results, calls } = run({}, ["ios-large-text@large", "ios-screens"]);
+    expect(status).toBe(0);
+    expect(results).toContain("ios-large-text@large\tpassed");
+    const steps = calls.match(/content_size \S+|journeys\/\S+/g);
+    expect(steps).toEqual([
+      "content_size accessibility-extra-extra-extra-large",
+      "journeys/ios-large-text.yaml",
+      "content_size large",
+      "journeys/ios-screens.yaml",
+    ]);
+  });
+
   describe("the start loop", () => {
     // One round is three start lines: a clean start, its reload, and a normal start.
     const loop = (env: Record<string, string> = {}) => {

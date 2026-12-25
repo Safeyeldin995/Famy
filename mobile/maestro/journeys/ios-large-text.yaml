@@ -1,0 +1,68 @@
+# iOS only, run as ios-large-text@large: screenshots of the places where large Arabic text has
+# the least room. Signs in again for the titles, then the tab bar, the status pills and the
+# booking days and times. Stops at the time step: nothing is asked for, confirmed or paid.
+appId: com.famy.app
+name: Sign-in, tab bar, status pills and booking times with large text
+---
+# Takes login (the welcome title) and login-password (the largest title).
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "tab-bookings"
+    timeout: 20000
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
+- takeScreenshot: home
+- tapOn:
+    id: "tab-bookings"
+- extendedWaitUntil:
+    visible:
+      id: "booking-row-.*"
+    timeout: 20000
+- takeScreenshot: bookings
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: ".*منى التجربة.*"
+    timeout: 20000
+- takeScreenshot: profile-tab
+- tapOn:
+    id: "tab-home"
+- scrollUntilVisible:
+    element:
+      id: "home-door-babysitting"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-babysitting"
+- extendedWaitUntil:
+    visible: ".*نهى.*"
+    timeout: 20000
+- tapOn: ".*نهى.*"
+- extendedWaitUntil:
+    visible: ".*احجز.*"
+    timeout: 20000
+- takeScreenshot: provider-profile
+- tapOn: ".*احجز.*"
+- extendedWaitUntil:
+    visible:
+      id: "booking-progress-bar"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible: "متى؟"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: booking-days
+- scrollUntilVisible:
+    element:
+      text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: booking-times

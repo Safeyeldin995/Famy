@@ -14,6 +14,7 @@ appId: com.famy.app
     visible:
       id: "auth-password-input"
     timeout: 20000
+- takeScreenshot: login-password
 - tapOn:
     id: "auth-password-input"
 - inputText: ${PASSWORD}

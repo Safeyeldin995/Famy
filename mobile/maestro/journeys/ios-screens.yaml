@@ -1,0 +1,28 @@
+# iOS only: screenshots of screens the other journeys do not show, in Arabic. The customer home
+# is taken by _customer-session.yaml. Writes and sends nothing.
+appId: com.famy.app
+name: Profile tab and a chat, for a look at the Arabic text
+---
+- runFlow: _customer-session.yaml
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: ".*منى التجربة.*"
+    timeout: 20000
+- takeScreenshot: profile-tab
+- tapOn: "الرسائل"
+- extendedWaitUntil:
+    visible:
+      id: "conversation-[0-9a-f]+-.*"
+    timeout: 20000
+- takeScreenshot: chat-list
+- tapOn:
+    id: "conversation-[0-9a-f]+-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "chat-thread"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: chat
+- runFlow: _ios-latin-digits.yaml

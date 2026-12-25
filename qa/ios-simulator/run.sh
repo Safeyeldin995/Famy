@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts the simulator build of the app and runs Maestro flows on it.
 # Usage: run.sh <Famy.app> <out-dir> <flows...>, from the repository root.
+# <flow>@large runs that flow at the largest text size of iOS.
 #
 # First a plain start without Maestro (a screenshot and "is it still running"), then the flows.
 # Each flow gets a folder with Maestro's report and screenshots, the app's log, its crash reports
@@ -101,7 +102,7 @@ maestro_test() {
   NOTE=""
   DRIVER_DIED=0
   mkdir -p "$dir"
-  for name in CI_CUSTOMER_PHONE CI_PASSWORD; do
+  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_PASSWORD; do
     if [ -n "${!name:-}" ]; then env_args+=(-e "$name=${!name}"); fi
   done
   log_start "$dir"
@@ -109,7 +110,7 @@ maestro_test() {
   # (bash 3.2 calls an empty array unset, hence the "+".)
   perl -e 'alarm shift; exec @ARGV or die' "$3" \
     maestro --device "$UDID" test ${env_args[@]+"${env_args[@]}"} --format junit --output "$dir/junit.xml" \
-    --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/$flow.yaml" > "$dir/maestro.log" 2>&1
+    --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/${flow%@large}.yaml" > "$dir/maestro.log" 2>&1
   STATUS=$?
   if [ "$STATUS" -ne 0 ]; then
     xcrun simctl io "$UDID" screenshot "$dir/at-failure.png" > /dev/null 2>&1
@@ -137,9 +138,17 @@ driver_died() {
 
 run_flow() {
   local flow="$1" dir="$OUT/$1" expected count
-  [ -f "$FLOWS_DIR/$flow.yaml" ] || { result "$flow" failed "there is no such flow"; return; }
+  [ -f "$FLOWS_DIR/${flow%@large}.yaml" ] || { result "$flow" failed "there is no such flow"; return; }
   log "---- $flow ----"
+  if [ "$flow" != "${flow%@large}" ]; then
+    xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large \
+      || { result "$flow" failed "iOS did not take the large text size"; return; }
+  fi
   maestro_test "$flow" "$dir" "${FLOW_LIMIT:-600}"
+  if [ "$flow" != "${flow%@large}" ]; then
+    # "large" is the size of a new iPhone.
+    xcrun simctl ui "$UDID" content_size large || result "$flow" failed "the text size was not put back"
+  fi
   expected="$(expected_reloads "$flow" "$dir/maestro-output")"
   if [ -n "$expected" ]; then
     count="$(reloads "$dir")"

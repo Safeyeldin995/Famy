@@ -1,0 +1,33 @@
+# iOS only: screenshots of the provider home and bookings (with their status pills), in Arabic,
+# as the seeded tutor (qa/local-ci/fixtures.mjs). Keeps the session when he is already signed in,
+# so run.sh can do it again as ios-provider-home@large. Answers no request.
+appId: com.famy.app
+name: Provider home and bookings, for a look at the Arabic text
+---
+- launchApp:
+    permissions: {} # keep what the person answered
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
+- runFlow:
+    when:
+      notVisible:
+        id: "pro-tab-dashboard"
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "pro-tab-dashboard"
+    timeout: 20000
+- runFlow: _ios-splash-over.yaml
+- takeScreenshot: provider-home
+- runFlow: _ios-latin-digits.yaml
+- tapOn:
+    id: "pro-tab-jobs"
+- extendedWaitUntil:
+    visible:
+      id: "provider-booking-row-.*"
+    timeout: 20000
+- takeScreenshot: provider-bookings
+- runFlow: _ios-latin-digits.yaml
