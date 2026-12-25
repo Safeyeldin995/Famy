@@ -1,0 +1,65 @@
+# iOS only: from the seeded tutor's documents, the photo picker opens after the upload chooser has
+# closed, and closing it gives the upload button back. Picks and uploads nothing. An approved
+# provider may add a nursing card, so his two nursing rows have the button without any change.
+appId: com.famy.app
+name: The photo picker opens from the document chooser and can be cancelled
+---
+- launchApp:
+    permissions: {} # keep what the person answered
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
+- runFlow:
+    when:
+      notVisible:
+        id: "pro-tab-dashboard"
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "pro-tab-dashboard"
+    timeout: 20000
+- runFlow: _ios-splash-over.yaml
+- tapOn:
+    id: "pro-tab-profile"
+- scrollUntilVisible:
+    element: "المستندات"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "المستندات"
+- extendedWaitUntil:
+    visible: "المستندات والتوثيق"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "ارفع مستند"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    text: "ارفع مستند"
+    index: 0
+- extendedWaitUntil:
+    visible: "اختر من الصور"
+    timeout: 10000
+- takeScreenshot: upload-chooser
+- tapOn: "اختر من الصور"
+# Apple's own picker; its button follows the language of the phone. The app has no such button here.
+- extendedWaitUntil:
+    visible: "(Cancel|Close|إلغاء|إغلاق)"
+    timeout: 20000
+- takeScreenshot: photo-picker
+- tapOn: "(Cancel|Close|إلغاء|إغلاق)"
+- extendedWaitUntil:
+    notVisible: "(Cancel|Close|إلغاء|إغلاق)"
+    timeout: 10000
+- assertNotVisible: ".*حدث خطأ ما.*"
+# The button works again: the chooser opens a second time.
+- tapOn:
+    text: "ارفع مستند"
+    index: 0
+- extendedWaitUntil:
+    visible: "اختر من الصور"
+    timeout: 10000
+- tapOn: "رجوع"
