@@ -54,7 +54,7 @@ name: The photo picker opens from the document chooser and can be cancelled
 - extendedWaitUntil:
     notVisible: "(Cancel|Close|إلغاء|إغلاق)"
     timeout: 10000
-- assertNotVisible: ".*حدث خطأ ما.*"
+- assertNotVisible: ".*حدثت مشكلة.*"
 # The button works again: the chooser opens a second time.
 - tapOn:
     text: "ارفع مستند"
