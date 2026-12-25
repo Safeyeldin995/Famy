@@ -221,6 +221,14 @@ export function scaledFontSize(px: number, language: string): number {
   return Math.round(px * ARABIC_FONT_FACTOR * 2) / 2;
 }
 
+/**
+ * iOS cuts a line shorter than the font's own from the top. Noto Kufi keeps 0.615 of the font
+ * size below the baseline and draws «أ» 0.974 above it, so an Arabic line needs 1.6.
+ */
+export function minIosArabicLine(px: number): number {
+  return Math.ceil(px * 1.6);
+}
+
 /** @deprecated Prefer `lineHeights` from the type scale. */
 export function lineHeightFor(px: number): number {
   return Math.round(px * (px >= 16 ? 1.5 : 1.35));

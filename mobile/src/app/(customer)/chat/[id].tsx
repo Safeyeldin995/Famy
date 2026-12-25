@@ -1,7 +1,6 @@
 import { readFailed } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, Platform, Pressable, StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react-native";
@@ -21,6 +20,7 @@ import { useSession } from "@/lib/session";
 import { Avatar } from "@/ui/ProviderCard";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { ChatComposer } from "@/ui/chat/ChatComposer";
+import { ChatFrame, chatListInset, useKeepLastMessage } from "@/ui/chat/ChatFrame";
 import { MessageBubble } from "@/ui/chat/MessageBubble";
 import { combineQueries } from "@/ui/combineQueries";
 import { QueryState, ui } from "@/ui/Page";
@@ -36,6 +36,7 @@ export default function ChatScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList>(null);
+  const keepLastMessage = useKeepLastMessage(list);
   const [draft, setDraft] = useState("");
   const { session } = useSession();
   const meId = session?.user.id ?? null;
@@ -89,11 +90,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 88 : 0}
-    >
+    <ChatFrame>
       <Stack.Screen options={{ headerShown: false }} />
       <CustomerPageHeader
         title={otherName}
@@ -131,6 +128,7 @@ export default function ChatScreen() {
             ref={list}
             testID="chat-thread"
             style={{ backgroundColor: colors.background }}
+            {...keepLastMessage}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={
               <View style={styles.notice}>
@@ -140,7 +138,10 @@ export default function ChatScreen() {
             }
             data={msgs.data ?? []}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={[styles.thread, { paddingBottom: space.xxxl + insets.bottom }]}
+            contentContainerStyle={[
+              styles.thread,
+              { paddingBottom: space.xxxl + chatListInset(insets.bottom) },
+            ]}
             renderItem={({ item }) => (
               <MessageBubble
                 message={item}
@@ -188,12 +189,11 @@ export default function ChatScreen() {
           onClose={() => setReportMessageId(null)}
         />
       ) : null}
-    </KeyboardAvoidingView>
+    </ChatFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
   header: {
     flexDirection: "row",
