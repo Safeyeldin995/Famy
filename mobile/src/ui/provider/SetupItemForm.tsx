@@ -178,18 +178,23 @@ export function SetupItemForm({
   );
 
   const pickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      quality: 0.85,
-    });
-    if (!result.canceled && result.assets[0]) {
-      const a = result.assets[0];
-      setFile({
-        uri: a.uri,
-        mimeType: a.mimeType ?? "image/jpeg",
-        fileName: a.fileName,
-        fileSize: a.fileSize,
+    setError("");
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.85,
       });
+      if (!result.canceled && result.assets[0]) {
+        const a = result.assets[0];
+        setFile({
+          uri: a.uri,
+          mimeType: a.mimeType ?? "image/jpeg",
+          fileName: a.fileName,
+          fileSize: a.fileSize,
+        });
+      }
+    } catch {
+      setError(t("common.somethingWentWrong"));
     }
   };
 
