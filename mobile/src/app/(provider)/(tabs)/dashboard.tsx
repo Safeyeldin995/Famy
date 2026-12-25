@@ -145,6 +145,7 @@ function ApprovedDashboard() {
         </View>
         <View style={{ flexDirection: "row", gap: space.sm }}>
           <Pressable
+            testID="pro-home-messages"
             accessibilityRole="button"
             accessibilityLabel={t("nav.messages")}
             onPress={() => router.push("/pro-messages")}

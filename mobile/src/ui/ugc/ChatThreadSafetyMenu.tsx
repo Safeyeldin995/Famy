@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Modal, Pressable, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MoreVertical } from "lucide-react-native";
 import { router } from "expo-router";
@@ -60,12 +60,14 @@ export function ChatThreadSafetyMenu({
         onRequestClose={() => setMenuOpen(false)}
         onDismiss={onDismiss}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.close")}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" }}
-          onPress={() => setMenuOpen(false)}
-        >
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" }}>
+          {/* Behind the choices, not around them: iOS shows a button and what is in it as one. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setMenuOpen(false)}
+          />
           <View
             style={{
               backgroundColor: colors.surface,
@@ -97,7 +99,7 @@ export function ChatThreadSafetyMenu({
               </Text>
             </Pressable>
           </View>
-        </Pressable>
+        </View>
       </Modal>
       <UgcReportSheet
         visible={reportOpen}

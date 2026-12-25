@@ -123,6 +123,20 @@ it("iPhone: a report left waiting is forgotten when the chat menu opens again", 
   expect(find("report-sheet")).toBeNull();
 });
 
+it("the chat menu's choices are inside no other button, which would hide them from VoiceOver", async () => {
+  await openChatMenu();
+  for (const choice of ["ugc.reportThread", "ugc.blockUser"])
+    expect(find(choice)!.parentElement!.closest("[data-label]")).toBeNull();
+});
+
+it("a tap on the chat menu's empty area does nothing", async () => {
+  await openChatMenu();
+  await act(async () => find("ugc.reportThread")!.parentElement!.click());
+  expect(menu.visible).toBe(true);
+  await menuIsGone();
+  expect(find("report-sheet")).toBeNull();
+});
+
 it("Android: the report sheet opens at once", async () => {
   phone.OS = "android";
   await openChatMenu();
