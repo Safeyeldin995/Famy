@@ -70,6 +70,33 @@ describe("loadAvailableSlotsWindow", () => {
   });
 });
 
+describe("vacation boundary for overnight", () => {
+  it("does not offer an overnight visit when the next morning is a vacation", () => {
+    const day = new Date();
+    day.setDate(day.getDate() + 5);
+    day.setHours(0, 0, 0, 0);
+    const next = new Date(day);
+    next.setDate(next.getDate() + 1);
+    const nextStr = slotLookupCalendar(next, true).dateStr;
+    const bundle = {
+      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 30, buffer_minutes: 0 },
+      rules: [
+        { weekday: slotLookupCalendar(day, true).weekday, start_time: "18:00", end_time: "24:00" },
+        { weekday: slotLookupCalendar(next, true).weekday, start_time: "00:00", end_time: "06:00" },
+      ],
+      vacations: [{ start_date: nextStr, end_date: nextStr }],
+      exceptions: [],
+      booked: [],
+      expiryValue: null,
+    };
+    const slots = slotsForDayFromWindow(bundle, day, 720, {
+      cairoTime: true,
+      fixedStartTime: "18:00",
+    });
+    expect(slots).toHaveLength(0);
+  });
+});
+
 describe("slotsForDayFromWindow parity", () => {
   it("matches the former per-day query for rules, busy times and notice", async () => {
     const day = new Date();

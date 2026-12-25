@@ -6,13 +6,7 @@ import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
 import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
 import { bookingSummaryDateTime } from "@shared/booking/bookingLabels";
-import {
-  bookingDayPage,
-  bookingDayPageOf,
-  bookingDayWindow,
-  cairoPickerToday,
-} from "@shared/booking/bookingDayWindow";
-import { slotsForDayFromWindow } from "@shared/booking/availableSlotsWindow";
+import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
@@ -55,7 +49,7 @@ import {
   useBooking,
 } from "@/lib/queries";
 import {
-  useAvailableSlotsWindow,
+  useAvailableSlots,
   useProviderBookingSettings,
   useResolveZone,
   useFixedPackageRate,
@@ -464,49 +458,18 @@ function BookForm({
     serviceId: eligibilityServiceId,
     addressId: isOnlineBooking ? null : addressId || null,
   });
-  const onScheduleStep = BOOKING_SCREENS[step] === "when";
-  const scheduleDays = useMemo(
-    () => bookingDayWindow(settings.data?.max_advance_days),
-    [settings.data?.max_advance_days],
+  const slots = useAvailableSlots(providerId, date, duration || 120, {
+    serviceId: service?.service.id,
+    addressId: isOnlineBooking ? null : addressId || null,
+    // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (issue 802).
+    cairoTime: true,
+    fixedStartTime: fixed ? service?.service.fixed_start_time : null,
+    maxAdvanceDays: settings.data?.max_advance_days,
+  });
+  const available = useMemo(
+    () => filterFixedStartSlots(slots.data ?? [], service?.service),
+    [slots.data, service?.service],
   );
-  const [schedulePage, setSchedulePage] = useState(0);
-  useEffect(() => {
-    if (!onScheduleStep) return;
-    setSchedulePage(bookingDayPageOf(scheduleDays, date));
-  }, [onScheduleStep, scheduleDays, date]);
-  const visibleScheduleDays = useMemo(
-    () => bookingDayPage(scheduleDays, schedulePage).map(({ day }) => day),
-    [scheduleDays, schedulePage],
-  );
-  const slotLoadOpts = useMemo(
-    () => ({
-      serviceId: service?.service.id,
-      addressId: isOnlineBooking ? null : addressId || null,
-      cairoTime: true as const,
-      fixedStartTime: fixed ? service?.service.fixed_start_time : null,
-    }),
-    [
-      service?.service.id,
-      service?.service.fixed_start_time,
-      isOnlineBooking,
-      addressId,
-      fixed,
-    ],
-  );
-  const slotWindow = useAvailableSlotsWindow(
-    onScheduleStep ? providerId : undefined,
-    onScheduleStep ? visibleScheduleDays : [],
-    duration || 120,
-    slotLoadOpts,
-  );
-  const slots = slotWindow;
-  const available = useMemo(() => {
-    if (!slotWindow.data) return [];
-    return filterFixedStartSlots(
-      slotsForDayFromWindow(slotWindow.data, date, duration || 120, slotLoadOpts),
-      service?.service,
-    );
-  }, [slotWindow.data, date, duration, slotLoadOpts, service?.service]);
   const requirements = useRequirementsForService(service?.service.id);
   const required = (requirements.data ?? []).filter((r) => r.required_during_booking);
   const either = required.filter((r) => r.fulfillment_mode === "either");
@@ -858,6 +821,7 @@ function BookForm({
     settings.isLoading ||
     billing.isLoading ||
     (needsRate && packageRate.isLoading);
+  const onScheduleStep = BOOKING_SCREENS[step] === "when";
   const slotsLoadFailed = onScheduleStep && readFailed(slots);
   const reason = bookingDisabledReason({
     step: missing ?? "summary",
@@ -1606,10 +1570,6 @@ function BookForm({
                 setSlot(null);
               }}
               onTimeChange={setSlot}
-              schedulePage={schedulePage}
-              onSchedulePageChange={setSchedulePage}
-              slotWindow={slotWindow}
-              slotLoadOpts={slotLoadOpts}
             />
           </View>
           {isOnlineBooking ? (

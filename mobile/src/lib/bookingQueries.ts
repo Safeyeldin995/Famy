@@ -1,10 +1,9 @@
 // Customer data operations ported from the named web data modules. Same RPCs, arguments and guards.
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  availableSlotsWindowQueryKey,
-  loadAvailableSlotsWindow,
   providerBookingSettingsQueryKey,
-  slotsForDayFromWindow,
+  querySlotsForDay,
+  refetchWindowForDay,
   type AvailableSlotsLoadOpts,
   type SlotWindowDeps,
 } from "@shared/booking/availableSlotsWindow";
@@ -203,27 +202,6 @@ function bookingSlotWindowDeps(): SlotWindowDeps {
   };
 }
 
-export function useAvailableSlotsWindow(
-  providerId: string | undefined,
-  days: Date[],
-  slotMinutes = 120,
-  opts?: AvailableSlotsLoadOpts,
-) {
-  const loadOpts = opts ?? {};
-  return useQuery({
-    enabled: !!providerId && days.length > 0,
-    queryKey: availableSlotsWindowQueryKey(providerId!, days, slotMinutes, loadOpts),
-    queryFn: async () =>
-      loadAvailableSlotsWindow(
-        bookingSlotWindowDeps(),
-        providerId!,
-        days,
-        slotMinutes,
-        loadOpts,
-      ),
-  });
-}
-
 export function useBookingSchedulingSettings(bookingId: string | undefined) {
   return useQuery({
     enabled: !!bookingId,
@@ -278,8 +256,10 @@ export function useAvailableSlots(
   slotMinutes = 120,
   opts?: AvailableSlotsLoadOpts,
 ) {
+  const qc = useQueryClient();
   const loadOpts = opts ?? {};
-  return useQuery({
+  const deps = bookingSlotWindowDeps();
+  const query = useQuery({
     enabled: !!providerId && !!date,
     queryKey: [
       "available-slots",
@@ -290,23 +270,24 @@ export function useAvailableSlots(
       opts?.addressId ?? null,
       opts?.cairoTime ?? false,
       opts?.fixedStartTime ?? null,
+      opts?.maxAdvanceDays ?? null,
       ...(opts?.includeUnavailable ? ["include-unavailable"] : []),
       ...(opts?.serviceMode ? [opts.serviceMode] : []),
       ...(opts?.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
       ...(opts?.noticePolicy === "reschedule" ? ["notice", "reschedule"] : []),
     ],
-    queryFn: async () => {
-      const d = date!;
-      const bundle = await loadAvailableSlotsWindow(
-        bookingSlotWindowDeps(),
-        providerId!,
-        [d],
-        slotMinutes,
-        loadOpts,
-      );
-      return slotsForDayFromWindow(bundle, d, slotMinutes, loadOpts);
-    },
+    queryFn: async () =>
+      querySlotsForDay(qc, deps, providerId!, date!, slotMinutes, loadOpts),
   });
+  return {
+    ...query,
+    refetch: async (options?: Parameters<typeof query.refetch>[0]) => {
+      if (providerId && date) {
+        await refetchWindowForDay(qc, providerId, date, slotMinutes, loadOpts);
+      }
+      return query.refetch(options);
+    },
+  };
 }
 
 export type CreateBookingInput = {

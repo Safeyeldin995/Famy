@@ -5,6 +5,11 @@
  */
 import { slotLookupCalendar } from "../../components/famio/customerDates";
 import {
+  bookingDayPage,
+  bookingDayPageOf,
+  bookingDayWindow,
+} from "./bookingDayWindow";
+import {
   buildCandidateSlots,
   buildOvernightSlots,
   overnightEnd,
@@ -33,7 +38,16 @@ export type AvailableSlotsLoadOpts = {
   serviceMode?: "in_person" | "online";
   rescheduleBookingId?: string | null;
   noticePolicy?: SlotNoticePolicy;
+  /** Same window as the date strip (bookingDayWindow); one shared load per 14-day page. */
+  maxAdvanceDays?: number | null;
 };
+
+/** The 14-day booking strip page that contains `day` (shared slot-window cache key). */
+export function bookingPageDaysContaining(day: Date, maxAdvanceDays?: number | null): Date[] {
+  const window = bookingDayWindow(maxAdvanceDays);
+  const page = bookingDayPageOf(window, day);
+  return bookingDayPage(window, page).map(({ day: d }) => d);
+}
 
 type AvailabilityRuleRow = AvailabilityRule & { weekday: number };
 type VacationRow = { start_date: string; end_date: string };
@@ -154,8 +168,8 @@ export async function loadAvailableSlotsWindow(
   const ordered = sortedDays(days);
   const cairoWallSlots = !!opts.cairoTime;
   const firstStr = slotLookupCalendar(ordered[0]!, cairoWallSlots).dateStr;
-  const lastStr = slotLookupCalendar(ordered[ordered.length - 1]!, cairoWallSlots).dateStr;
   const { from, to, exceptionCutoffCal } = busyRangeForDays(ordered, slotMinutes, opts);
+  const vacLastStr = exceptionCutoffCal.dateStr;
   const rescheduleBookingId = opts.rescheduleBookingId ?? null;
   const noticePolicy: SlotNoticePolicy = opts.noticePolicy ?? "create";
 
@@ -177,7 +191,7 @@ export async function loadAvailableSlotsWindow(
       .from("provider_vacations")
       .select("start_date, end_date")
       .eq("provider_id", providerId)
-      .lte("start_date", lastStr)
+      .lte("start_date", vacLastStr)
       .gte("end_date", firstStr) as SlotQueryResult,
     deps.supabase
       .from("availability_exceptions")
@@ -299,5 +313,58 @@ export function availableSlotsWindowQueryKey(
     ...(opts.serviceMode ? [opts.serviceMode] : []),
     ...(opts.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
     ...(opts.noticePolicy === "reschedule" ? ["notice", "reschedule"] : []),
+    opts.maxAdvanceDays ?? null,
   ] as const;
+}
+
+export function availableSlotsWindowPrefix(providerId: string) {
+  return ["available-slots-window", providerId] as const;
+}
+
+type SlotsQueryCache = {
+  fetchQuery<T>(options: {
+    queryKey: readonly unknown[];
+    queryFn: () => Promise<T>;
+  }): Promise<T>;
+  refetchQueries(options: { queryKey: readonly unknown[]; exact?: boolean }): Promise<unknown>;
+};
+
+export function windowKeyForDay(
+  providerId: string,
+  day: Date,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts,
+) {
+  const pageDays = bookingPageDaysContaining(day, opts.maxAdvanceDays);
+  return {
+    pageDays,
+    queryKey: availableSlotsWindowQueryKey(providerId, pageDays, slotMinutes, opts),
+  };
+}
+
+export async function querySlotsForDay(
+  cache: SlotsQueryCache,
+  deps: SlotWindowDeps,
+  providerId: string,
+  day: Date,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts,
+): Promise<FreeSlot[]> {
+  const { pageDays, queryKey } = windowKeyForDay(providerId, day, slotMinutes, opts);
+  const bundle = await cache.fetchQuery({
+    queryKey,
+    queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, opts),
+  });
+  return slotsForDayFromWindow(bundle, day, slotMinutes, opts);
+}
+
+export function refetchWindowForDay(
+  cache: SlotsQueryCache,
+  providerId: string,
+  day: Date,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts,
+) {
+  const { queryKey } = windowKeyForDay(providerId, day, slotMinutes, opts);
+  return cache.refetchQueries({ queryKey, exact: true });
 }

@@ -11,16 +11,7 @@ type HostProps = {
   disabled?: boolean;
   onPress?: () => void;
 };
-const start = new Date("2030-01-01T10:00:00Z");
-const free = [{ start, end: new Date(+start + 3_600_000), label: "10:00" }];
-const onDateChange = vi.fn();
-let slotWindow: {
-  data?: { rules: unknown[] };
-  isSuccess: boolean;
-  isError: boolean;
-  isFetching: boolean;
-  refetch: () => void;
-};
+let query: { data?: unknown[]; isSuccess: boolean; isError: boolean; isFetching: boolean };
 const box = ({ children }: HostProps) => createElement("div", null, children);
 vi.mock("react-native", () => ({
   View: box,
@@ -34,6 +25,7 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock("lucide-react-native", () => ({ Clock: () => null }));
+vi.mock("@/lib/bookingQueries", () => ({ useAvailableSlots: () => query }));
 vi.mock("../Text", () => ({ Text: box }));
 vi.mock("../Page", () => ({ QueryState: box }));
 vi.mock("../theme", () => ({
@@ -42,11 +34,10 @@ vi.mock("../theme", () => ({
   space: {},
   selectionControl: { selected: {}, unselected: {} },
 }));
-vi.mock("@shared/pricing/servicePackages", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@shared/pricing/servicePackages")>();
-  return actual;
-});
 
+const start = new Date("2030-01-01T10:00:00Z");
+const free = [{ start, end: new Date(+start + 3_600_000), label: "10:00" }];
+const onDateChange = vi.fn();
 let root: Root;
 let el: HTMLElement;
 beforeEach(() => {
@@ -58,8 +49,8 @@ afterEach(() => {
   root.unmount();
   el.remove();
 });
-async function draw(next: typeof slotWindow) {
-  slotWindow = next;
+async function draw(next: typeof query) {
+  query = next;
   const { CustomerBookingWhen } = await import("../customer/BookingWhen");
   flushSync(() =>
     root.render(
@@ -67,7 +58,7 @@ async function draw(next: typeof slotWindow) {
         providerId: "p",
         serviceId: "s",
         addressId: "",
-        service: { fixed_start_time: null } as never,
+        service: {} as never,
         durationMinutes: 60,
         maxAdvanceDays: 5,
         cairoTime: false,
@@ -80,10 +71,6 @@ async function draw(next: typeof slotWindow) {
         onRetry: () => {},
         onDateChange,
         onTimeChange: () => {},
-        schedulePage: 0,
-        onSchedulePageChange: () => {},
-        slotWindow,
-        slotLoadOpts: { cairoTime: false },
       }),
     ),
   );
@@ -91,84 +78,21 @@ async function draw(next: typeof slotWindow) {
 }
 
 it("a day cannot be picked until its times are loaded", async () => {
-  const loading = await draw({
-    isSuccess: false,
-    isError: false,
-    isFetching: true,
-    refetch: () => {},
-  });
+  const loading = await draw({ isSuccess: false, isError: false, isFetching: true });
   expect(loading.disabled).toBe(true);
   expect(loading.getAttribute("aria-busy")).toBe("true");
   loading.click();
   expect(onDateChange).not.toHaveBeenCalled();
-  const ready = await draw({
-    data: {
-      provider: {
-        vacation_mode: false,
-        min_notice_hours: 0,
-        max_advance_days: 30,
-        buffer_minutes: 0,
-      },
-      rules: Array.from({ length: 7 }, (_, weekday) => ({
-        weekday,
-        start_time: "09:00",
-        end_time: "18:00",
-      })),
-      vacations: [],
-      exceptions: [],
-      booked: [],
-      expiryValue: null,
-    },
-    isSuccess: true,
-    isError: false,
-    isFetching: false,
-    refetch: () => {},
-  });
+  const ready = await draw({ data: free, isSuccess: true, isError: false, isFetching: false });
   ready.click();
   expect(onDateChange).toHaveBeenCalledTimes(1);
 });
 
 it("a known day off stays off during a refresh; a failed day opens for a retry", async () => {
-  const off = await draw({
-    data: {
-      provider: {
-        vacation_mode: false,
-        min_notice_hours: 0,
-        max_advance_days: 30,
-        buffer_minutes: 0,
-      },
-      rules: [],
-      vacations: [],
-      exceptions: [],
-      booked: [],
-      expiryValue: null,
-    },
-    isSuccess: true,
-    isError: false,
-    isFetching: true,
-    refetch: () => {},
-  });
+  const off = await draw({ data: [], isSuccess: true, isError: false, isFetching: true });
   expect(off.disabled).toBe(true);
-  const stale = await draw({
-    data: {
-      provider: {
-        vacation_mode: false,
-        min_notice_hours: 0,
-        max_advance_days: 30,
-        buffer_minutes: 0,
-      },
-      rules: [],
-      vacations: [],
-      exceptions: [],
-      booked: [],
-      expiryValue: null,
-    },
-    isSuccess: false,
-    isError: true,
-    isFetching: false,
-    refetch: () => {},
-  });
+  const stale = await draw({ data: [], isSuccess: false, isError: true, isFetching: false });
   expect(stale.disabled, "after a failed refresh").toBe(true);
-  const failed = await draw({ isSuccess: false, isError: true, isFetching: false, refetch: () => {} });
+  const failed = await draw({ isSuccess: false, isError: true, isFetching: false });
   expect(failed.disabled).toBe(false);
 });

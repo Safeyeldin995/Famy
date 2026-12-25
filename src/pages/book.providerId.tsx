@@ -1,12 +1,6 @@
 import { readFailed } from "@/lib/query/readPolicy";
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
-import {
-  bookingDayPage,
-  bookingDayPageOf,
-  bookingDayWindow,
-  cairoPickerToday,
-} from "@/lib/booking/bookingDayWindow";
-import { slotsForDayFromWindow } from "@/lib/booking/availableSlotsWindow";
+import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
@@ -72,7 +66,7 @@ import {
   useFixedPackageRate,
   useCreateBooking,
   useAddresses,
-  useAvailableSlotsWindow,
+  useAvailableSlots,
   useResolveZone,
   useProviderBookingSettings,
   useMyProfile,
@@ -454,42 +448,26 @@ function BookContentForm({
     serviceId: eligibilityServiceId,
     addressId: slotAddressId,
   });
+  const slotsQ = useAvailableSlots(
+    providerId,
+    date,
+    selectedCapability?.durationMin || hours * 60 || 120,
+    {
+      serviceId: activeService?.service?.id ?? serviceId,
+      addressId: slotAddressId,
+      // Provider hours are Cairo wall time: always build and show slots in Africa/Cairo,
+      // whatever the device timezone (same as the mobile app).
+      cairoTime: true,
+      fixedStartTime: fixedStart,
+      maxAdvanceDays: bookingSettingsQ.data?.max_advance_days,
+    },
+  );
   const requirementsQ = useRequirementsForService(activeService?.service?.id);
   const stepKeys = BOOKING_SCREENS;
   const stepKey = requestedStep;
   const step = stepKeys.indexOf(stepKey);
   const scheduleStep = stepKeys.indexOf("when");
   const setStep = (index: number) => setRequestedStep(stepKeys[index] ?? "service");
-  const onScheduleStep = stepKey === "when";
-  const scheduleDays = useMemo(
-    () => bookingDayWindow(bookingSettingsQ.data?.max_advance_days),
-    [bookingSettingsQ.data?.max_advance_days],
-  );
-  const [schedulePage, setSchedulePage] = useState(0);
-  useEffect(() => {
-    if (!onScheduleStep || !date) return;
-    setSchedulePage(bookingDayPageOf(scheduleDays, date));
-  }, [onScheduleStep, scheduleDays, date]);
-  const visibleScheduleDays = useMemo(
-    () => bookingDayPage(scheduleDays, schedulePage).map(({ day }) => day),
-    [scheduleDays, schedulePage],
-  );
-  const slotMinutes = selectedCapability?.durationMin || hours * 60 || 120;
-  const slotLoadOpts = useMemo(
-    () => ({
-      serviceId: activeService?.service?.id ?? serviceId,
-      addressId: slotAddressId,
-      cairoTime: true as const,
-      fixedStartTime: fixedStart,
-    }),
-    [activeService?.service?.id, serviceId, slotAddressId, fixedStart],
-  );
-  const slotsQ = useAvailableSlotsWindow(
-    onScheduleStep ? providerId : undefined,
-    onScheduleStep ? visibleScheduleDays : [],
-    slotMinutes,
-    slotLoadOpts,
-  );
 
   useEffect(() => {
     if (guardDefault("forWhom")) return;
@@ -513,13 +491,10 @@ function BookContentForm({
     setSupervisionMode("");
   }, [activeService?.service?.id, serviceId, guardDefault]);
 
-  const packageSlots = useMemo(() => {
-    if (!slotsQ.data || !date) return [];
-    return filterFixedStartSlots(
-      slotsForDayFromWindow(slotsQ.data, date, slotMinutes, slotLoadOpts),
-      activeService?.service,
-    );
-  }, [slotsQ.data, date, slotMinutes, slotLoadOpts, activeService?.service]);
+  const packageSlots = useMemo(
+    () => filterFixedStartSlots(slotsQ.data ?? [], activeService?.service),
+    [slotsQ.data, activeService?.service],
+  );
   useEffect(() => {
     if (!fixedStart) return;
     const slot = !slotsQ.isFetching && !slotsQ.isError ? packageSlots[0] : undefined;
@@ -1531,10 +1506,6 @@ function BookContentForm({
                     setSelectedSlot({ start: slot.start, end: slot.end });
                     setInlineError(null);
                   }}
-                  schedulePage={schedulePage}
-                  onSchedulePageChange={setSchedulePage}
-                  slotWindow={slotsQ}
-                  slotLoadOpts={slotLoadOpts}
                 />
                 {!slotsQ.isLoading && packageSlots.length === 0 && otherProviders}
               </div>
