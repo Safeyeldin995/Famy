@@ -1,5 +1,6 @@
 import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ReactNode } from "react";
+import { AvatarLetter } from "@/ui/AvatarLetter";
 import { Avatar } from "@/ui/ProviderCard";
 import { Text } from "@/ui/Text";
 import { colors, radius, selectionControl, space } from "@/ui/theme";
@@ -56,9 +57,7 @@ export function LetterAvatar({
         justifyContent: "center",
       }}
     >
-      <Text weight="heavy" style={{ color: colors.ink, fontSize: Math.round(size * 0.42) }}>
-        {letter}
-      </Text>
+      <AvatarLetter letter={letter} size={size} />
     </View>
   );
 }
