@@ -8,7 +8,7 @@ appId: com.famy.app
     permissions: {} # keep what the person answered
 - runFlow: _dismiss-system-dialogs.yaml
 - runFlow: _ios-splash-over.yaml
-- runFlow: _ios-rating-dialog.yaml
+- runFlow: _ios-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-profile"

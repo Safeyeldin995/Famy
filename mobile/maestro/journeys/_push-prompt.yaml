@@ -7,7 +7,7 @@
 appId: com.famy.app
 ---
 - runFlow: _dismiss-system-dialogs.yaml
-- runFlow: _ios-rating-dialog.yaml
+- runFlow: _ios-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: "push-prompt-not-now"

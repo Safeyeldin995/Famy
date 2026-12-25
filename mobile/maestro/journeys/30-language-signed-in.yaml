@@ -14,7 +14,8 @@ name: A new language keeps the person signed in
 - extendedWaitUntil:
     notVisible: "(التبديل إلى الإنجليزية|Switch to Arabic)"
     timeout: 30000
-- runFlow: _ios-rating-dialog.yaml
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: "home-door-quran"
@@ -36,7 +37,8 @@ name: A new language keeps the person signed in
 - extendedWaitUntil:
     notVisible: "(التبديل إلى الإنجليزية|Switch to Arabic)"
     timeout: 30000
-- runFlow: _ios-rating-dialog.yaml
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: "home-door-quran"

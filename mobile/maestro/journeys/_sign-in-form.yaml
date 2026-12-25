@@ -31,7 +31,5 @@ appId: com.famy.app
       platform: iOS
     commands:
       - pressKey: Enter
-      - tapOn:
-          text: "Not Now"
-          optional: true
+- runFlow: _ios-system-dialogs.yaml
 - runFlow: _dismiss-system-dialogs.yaml
