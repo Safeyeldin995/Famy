@@ -6,6 +6,7 @@ import { render, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
+import { slotClock } from "@/lib/booking/freeSlots";
 import { applyReadPolicy, readQueryDefaults } from "@/lib/query/readPolicy";
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -69,9 +70,12 @@ function dayOnPage(index: number) {
   return d;
 }
 
-function makeTestWrapper() {
-  const client = new QueryClient({ defaultOptions: { queries: readQueryDefaults } });
-  applyReadPolicy(client);
+function makeTestWrapper(staleTime = 0) {
+  const client = applyReadPolicy(
+    new QueryClient({
+      defaultOptions: { queries: { ...readQueryDefaults, staleTime } },
+    }),
+  );
   function TestWrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   }
@@ -212,5 +216,73 @@ describe("useAvailableSlots shared window", () => {
     resolveSecondLoad();
     await refetchPromise;
     await waitFor(() => expect(result.current.isFetching).toBe(false));
+  });
+
+  it("refetch after time taken does not reuse an in-flight window load (web hook)", async () => {
+    const day0 = dayOnPage(0);
+    const day1 = dayOnPage(1);
+    let releaseStale!: () => void;
+    const staleLoad = new Promise<void>((resolve) => {
+      releaseStale = resolve;
+    });
+    let clashBooked = false;
+
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "marketplace_provider_booking_settings") {
+        return { data: openSettings, error: null };
+      }
+      if (name === "provider_busy_ranges") {
+        if (!clashBooked) {
+          await staleLoad;
+          return { data: [], error: null };
+        }
+        const start = slotClock(day0, true)(10, 0);
+        const end = slotClock(day0, true)(12, 0);
+        return {
+          data: [{ start_at: start.toISOString(), end_at: end.toISOString() }],
+          error: null,
+        };
+      }
+      return { data: [], error: null };
+    });
+
+    const { TestWrapper } = makeTestWrapper();
+    const { result } = renderHook(
+      () => ({
+        d0: useAvailableSlots("provider-1", day0, 120, { cairoTime: true }),
+        d1: useAvailableSlots("provider-1", day1, 120, { cairoTime: true }),
+      }),
+      { wrapper: TestWrapper },
+    );
+
+    await waitFor(() => expect(result.current.d0.isFetching || result.current.d1.isFetching).toBe(true));
+
+    clashBooked = true;
+    const refetchDone = result.current.d0.refetch();
+    await refetchDone;
+
+    await waitFor(() => expect(result.current.d0.isSuccess).toBe(true));
+    const labels = (result.current.d0.data ?? []).map((s) => s.label);
+    expect(labels.some((l) => l.startsWith("10:"))).toBe(false);
+
+    releaseStale();
+    await waitFor(() => expect(result.current.d1.isSuccess).toBe(true), { timeout: 15_000 });
+    expect((result.current.d1.data ?? []).length).toBeGreaterThan(0);
+  });
+
+  it("refetch reloads shared rows when staleTime is 30 seconds (app default)", async () => {
+    const day = dayOnPage(5);
+    const { TestWrapper } = makeTestWrapper(30_000);
+    const { result } = renderHook(
+      () => useAvailableSlots("provider-1", day, 120, { cairoTime: true }),
+      { wrapper: TestWrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const afterFirstOpen = networkCallCount();
+    expect(afterFirstOpen).toBe(6);
+
+    await result.current.refetch();
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    expect(networkCallCount()).toBeGreaterThan(afterFirstOpen);
   });
 });

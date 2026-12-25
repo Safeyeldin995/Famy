@@ -180,6 +180,67 @@ describe("querySlotsForDay without maxAdvanceDays", () => {
   });
 });
 
+describe("loadAvailableSlotsWindow overnight at block end", () => {
+  it("loads a vacation on the day after the block and offers no overnight slot", async () => {
+    const lastOfFirstPage = dayOffset(13);
+    const pageDays = bookingPageDaysContaining(lastOfFirstPage);
+    const next = new Date(lastOfFirstPage);
+    next.setDate(next.getDate() + 1);
+    const nextStr = slotLookupCalendar(next, true).dateStr;
+    const lastW = slotLookupCalendar(lastOfFirstPage, true).weekday;
+    const nextW = slotLookupCalendar(next, true).weekday;
+    const rules = [
+      { weekday: lastW, start_time: "18:00", end_time: "24:00" },
+      { weekday: nextW, start_time: "00:00", end_time: "06:00" },
+    ];
+    const supabase = {
+      from: (table: string) => {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          lte: () => chain,
+          gte: () => chain,
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+          then: (resolve: (v: unknown) => unknown) => {
+            let data: unknown[] = [];
+            if (table === "availability_rules") data = rules;
+            if (table === "provider_vacations") {
+              data = [{ start_date: nextStr, end_date: nextStr }];
+            }
+            return Promise.resolve({ data, error: null }).then(resolve);
+          },
+        };
+        return chain;
+      },
+      rpc: async () => ({ data: [], error: null }),
+    };
+    const deps: SlotWindowDeps = {
+      supabase: supabase as unknown as SlotWindowDeps["supabase"],
+      fetchProviderBookingSettings: vi.fn(async () => ({
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 60,
+        buffer_minutes: 0,
+      })),
+      fetchBookingSchedulingSettings: vi.fn(async () => ({
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 60,
+        buffer_minutes: 0,
+      })),
+    };
+    const bundle = await loadAvailableSlotsWindow(deps, "p1", pageDays, 720, {
+      cairoTime: true,
+      fixedStartTime: "18:00",
+    });
+    const slots = slotsForDayFromWindow(bundle, lastOfFirstPage, 720, {
+      cairoTime: true,
+      fixedStartTime: "18:00",
+    });
+    expect(slots).toHaveLength(0);
+  });
+});
+
 describe("overnight on last day of a block", () => {
   it("uses the next calendar day in the vacation load (last pill of page one)", () => {
     const lastOfFirstPage = dayOffset(13);

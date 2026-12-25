@@ -284,6 +284,7 @@ export function useAvailableSlots(
     ...query,
     refetch: async (options?: Parameters<typeof query.refetch>[0]) => {
       if (providerId && date) {
+        await qc.cancelQueries({ queryKey: ["available-slots-window", providerId] });
         await invalidateWindowForDay(qc, providerId, date, slotMinutes, loadOpts);
       }
       return query.refetch(options);

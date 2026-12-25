@@ -36,6 +36,7 @@ export default defineConfig({
       "src/lib/__tests__/pushTapQueue.test.ts",
       "src/lib/__tests__/combineQueries.test.ts",
       "src/lib/__tests__/readRetry.test.ts",
+      "src/lib/__tests__/useAvailableSlotsCache.test.tsx",
       "src/lib/__tests__/setupNameOnly.test.ts",
       "src/lib/__tests__/bookingBack.test.ts",
       "src/lib/__tests__/bookingCairoTime.test.ts",
