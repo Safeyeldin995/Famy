@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { Linking, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
+import { useAfterModalCloses } from "@/ui/useAfterModalCloses";
 import { colors, radius, space } from "@/ui/theme";
 import { Check, FileText, IdCard, Plus } from "lucide-react-native";
 import { proCard } from "./cards";
+
+type Source = "camera" | "photos" | "file";
 
 export function DocumentUploadCard({
   title,
@@ -37,17 +40,17 @@ export function DocumentUploadCard({
   const [error, setError] = useState("");
   const [cameraDenied, setCameraDenied] = useState(false);
   const [chooser, setChooser] = useState(false);
+  const { openNext, onDismiss } = useAfterModalCloses(chooser);
 
   // «صور دلوقتي» first: the ID is in her hand, not in the gallery.
-  const pick = async (source: "camera" | "photos" | "file") => {
-    setChooser(false);
+  const pick = async (source: Source) => {
     if (disabled || busy) return;
     setError("");
     setCameraDenied(false);
     setBusy(true);
     try {
-      // Let the sheet finish closing; iOS will not present a picker over a closing modal.
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      // Let the sheet finish closing. On iPhone the picker is opened when it has (openNext).
+      if (Platform.OS !== "ios") await new Promise((resolve) => setTimeout(resolve, 350));
       let asset: PickedFile | null = null;
       if (source === "camera") {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -107,6 +110,10 @@ export function DocumentUploadCard({
       setBusy(false);
     }
   };
+  const choose = (source: Source) => {
+    setChooser(false);
+    openNext(() => void pick(source));
+  };
 
   const deniedNote = cameraDenied ? (
     <View style={{ gap: space.xs }}>
@@ -132,6 +139,7 @@ export function DocumentUploadCard({
       transparent
       animationType="slide"
       onRequestClose={() => setChooser(false)}
+      onDismiss={onDismiss}
     >
       <Pressable
         accessibilityRole="button"
@@ -143,19 +151,19 @@ export function DocumentUploadCard({
         <Text size="lg" weight="heavy">
           {t("providerDocuments.chooseHow")}
         </Text>
-        <Button label={t("providerDocuments.takePhoto")} onPress={() => void pick("camera")} />
+        <Button label={t("providerDocuments.takePhoto")} onPress={() => choose("camera")} />
         <Text tone="muted" size="sm">
           {t("providerDocuments.cameraWhy")}
         </Text>
         <Button
           variant="secondary"
           label={t("providerDocuments.chooseFromPhotos")}
-          onPress={() => void pick("photos")}
+          onPress={() => choose("photos")}
         />
         <Button
           variant="secondary"
           label={t("providerDocuments.uploadPdf")}
-          onPress={() => void pick("file")}
+          onPress={() => choose("file")}
         />
         <Button
           variant="ghost"

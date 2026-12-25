@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Alert, Modal, Pressable, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MoreVertical } from "lucide-react-native";
 import { router } from "expo-router";
 import { useBlockChatConversation } from "@/lib/ugcQueries";
 import { UgcReportSheet } from "./UgcReportSheet";
 import { Text } from "@/ui/Text";
+import { useAfterModalCloses } from "@/ui/useAfterModalCloses";
 import { colors, radius, space } from "@/ui/theme";
 
 export function ChatThreadSafetyMenu({
@@ -18,6 +19,7 @@ export function ChatThreadSafetyMenu({
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const { openNext, onDismiss } = useAfterModalCloses(menuOpen);
   const block = useBlockChatConversation();
 
   const confirmBlock = () => {
@@ -51,13 +53,21 @@ export function ChatThreadSafetyMenu({
       >
         <MoreVertical size={22} color={colors.foreground} />
       </Pressable>
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.close")}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" }}
-          onPress={() => setMenuOpen(false)}
-        >
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+        onDismiss={onDismiss}
+      >
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" }}>
+          {/* Behind the choices, not around them: iOS shows a button and what is in it as one. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setMenuOpen(false)}
+          />
           <View
             style={{
               backgroundColor: colors.surface,
@@ -72,7 +82,7 @@ export function ChatThreadSafetyMenu({
               accessibilityLabel={t("ugc.reportThread")}
               onPress={() => {
                 setMenuOpen(false);
-                setReportOpen(true);
+                openNext(() => setReportOpen(true));
               }}
               style={{ paddingVertical: space.md }}
             >
@@ -89,7 +99,7 @@ export function ChatThreadSafetyMenu({
               </Text>
             </Pressable>
           </View>
-        </Pressable>
+        </View>
       </Modal>
       <UgcReportSheet
         visible={reportOpen}
