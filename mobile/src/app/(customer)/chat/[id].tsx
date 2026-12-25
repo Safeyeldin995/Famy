@@ -128,7 +128,7 @@ export default function ChatScreen() {
             ref={list}
             testID="chat-thread"
             style={{ backgroundColor: colors.background }}
-            onLayout={keepLastMessage}
+            {...keepLastMessage}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={
               <View style={styles.notice}>
@@ -194,7 +194,6 @@ export default function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
   header: {
     flexDirection: "row",

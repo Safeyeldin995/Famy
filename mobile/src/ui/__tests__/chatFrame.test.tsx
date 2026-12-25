@@ -36,6 +36,22 @@ function gap() {
 
 const layout = (height: number) => ({ nativeEvent: { layout: { height } } }) as never;
 
+/** The list at `y` while `height` tall, over 2000 points of messages. */
+const scroll = (y: number, height: number) =>
+  ({
+    nativeEvent: {
+      contentOffset: { y },
+      contentSize: { height: 2000 },
+      layoutMeasurement: { height },
+    },
+  }) as never;
+
+function useChat() {
+  const scrollToEnd = vi.fn();
+  const { onLayout, onScroll } = useKeepLastMessage({ current: { scrollToEnd } as never });
+  return { onLayout: onLayout!, onScroll: onScroll!, scrollToEnd };
+}
+
 beforeEach(() => void (phone.OS = "ios"));
 
 describe("a chat on iPhone", () => {
@@ -49,8 +65,7 @@ describe("a chat on iPhone", () => {
   });
 
   it("scrolls to the last message when the list gets shorter, and only then", () => {
-    const scrollToEnd = vi.fn();
-    const onLayout = useKeepLastMessage({ current: { scrollToEnd } as never })!;
+    const { onLayout, scrollToEnd } = useChat();
     onLayout(layout(600));
     onLayout(layout(600));
     expect(scrollToEnd).not.toHaveBeenCalled();
@@ -58,6 +73,33 @@ describe("a chat on iPhone", () => {
     expect(scrollToEnd).toHaveBeenCalledOnce();
     onLayout(layout(600));
     expect(scrollToEnd).toHaveBeenCalledOnce();
+  });
+
+  it("does not move someone who scrolled up to older messages", () => {
+    const { onLayout, onScroll, scrollToEnd } = useChat();
+    onLayout(layout(600));
+    onScroll(scroll(1400, 600));
+    onScroll(scroll(1000, 600));
+    onLayout(layout(580));
+    onScroll(scroll(1000, 580));
+    onLayout(layout(300));
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    // Back near the end, the chat is followed again.
+    onScroll(scroll(1650, 300));
+    onLayout(layout(280));
+    expect(scrollToEnd).toHaveBeenCalledOnce();
+  });
+
+  it("follows to the end through every step of the keyboard opening", () => {
+    const { onLayout, onScroll, scrollToEnd } = useChat();
+    onLayout(layout(600));
+    onScroll(scroll(1400, 600));
+    onScroll(scroll(1350, 600));
+    onLayout(layout(450));
+    // Reported before the scroll to the end has run: further from the end, but not by the person.
+    onScroll(scroll(1350, 450));
+    onLayout(layout(300));
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
   });
 
   it("does not leave the home indicator's room under the messages as well", () => {
@@ -69,13 +111,13 @@ it("leaves Android as it was", () => {
   phone.OS = "android";
   const inner = ChatFrame({ children: null }).props.children.props;
   expect([inner.behavior, inner.keyboardVerticalOffset ?? 0]).toEqual([undefined, 0]);
-  expect(useKeepLastMessage({ current: null })).toBeUndefined();
+  expect(useKeepLastMessage({ current: null })).toEqual({});
   expect(chatListInset(24)).toBe(24);
 });
 
 it.each(["(customer)/chat/[id].tsx", "(provider)/pro-chat/[id].tsx"])("%s uses it", (file) => {
   const screen = readFileSync(path.resolve(__dirname, "../../app", file), "utf8");
   expect(screen).toContain("<ChatFrame>");
-  expect(screen).toContain("onLayout={keepLastMessage}");
+  expect(screen).toContain("{...keepLastMessage}");
   expect(screen).not.toMatch(/KeyboardAvoidingView|keyboardVerticalOffset/);
 });

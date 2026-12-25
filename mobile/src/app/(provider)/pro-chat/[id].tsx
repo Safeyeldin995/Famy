@@ -172,7 +172,7 @@ export default function ProviderChatScreen() {
           <FlatList
             ref={list}
             testID="pro-chat-thread"
-            onLayout={keepLastMessage}
+            {...keepLastMessage}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             data={msgs.data ?? []}
             keyExtractor={(item) => item.id}
@@ -230,7 +230,6 @@ export default function ProviderChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
   header: {
     flexDirection: "row",

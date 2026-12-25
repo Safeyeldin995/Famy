@@ -1,5 +1,12 @@
 import { useRef, type ReactNode, type RefObject } from "react";
-import { Platform, StyleSheet, type FlatList, type LayoutChangeEvent } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  type FlatList,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/ui/theme";
@@ -22,14 +29,33 @@ export function ChatFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** On iPhone, keeps the last message in view when the keyboard makes the list shorter. */
+/** Within this of the end, in points, the person is following the chat, not reading older messages. */
+const NEAR_END = 80;
+
+/**
+ * On iPhone, keeps the last message in view when the list gets shorter (keyboard, a taller message
+ * box, a warning). Someone reading older messages is not moved. Spread on the list.
+ */
 export function useKeepLastMessage(list: RefObject<FlatList | null>) {
   const height = useRef(0);
-  if (Platform.OS !== "ios") return undefined;
-  return (event: LayoutChangeEvent) => {
-    const next = event.nativeEvent.layout.height;
-    if (next < height.current) list.current?.scrollToEnd({ animated: false });
-    height.current = next;
+  const offset = useRef(0);
+  const following = useRef(true);
+  if (Platform.OS !== "ios") return {};
+  return {
+    onLayout: (event: LayoutChangeEvent) => {
+      const next = event.nativeEvent.layout.height;
+      if (next < height.current && following.current)
+        list.current?.scrollToEnd({ animated: false });
+      height.current = next;
+    },
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      const left = contentSize.height - layoutMeasurement.height - contentOffset.y;
+      // Only moving up leaves the end: a shorter list or a new message also adds to what is left.
+      if (left <= NEAR_END) following.current = true;
+      else if (contentOffset.y < offset.current) following.current = false;
+      offset.current = contentOffset.y;
+    },
   };
 }
 
