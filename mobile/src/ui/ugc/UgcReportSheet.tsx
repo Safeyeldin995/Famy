@@ -123,6 +123,8 @@ export function UgcReportSheet({
                 multiline
                 style={{
                   minHeight: 72,
+                  // A long note scrolls in its field and leaves the reasons on the screen.
+                  maxHeight: 140,
                   borderWidth: 1,
                   borderColor: colors.border,
                   borderRadius: 12,

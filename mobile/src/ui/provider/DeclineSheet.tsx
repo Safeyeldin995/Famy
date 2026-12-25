@@ -132,7 +132,9 @@ export function DeclineSheet({
             <Button
               label={t("pro.booking.confirm")}
               loading={cancel.isPending}
-              disabled={!reasonId || (needsNote && !note.trim()) || reasons.isLoading || reasons.isError}
+              disabled={
+                !reasonId || (needsNote && !note.trim()) || reasons.isLoading || reasons.isError
+              }
               onPress={confirm}
               style={{ flex: 1 }}
             />

@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useBlockChatConversation } from "@/lib/ugcQueries";
 import { UgcReportSheet } from "./UgcReportSheet";
 import { Text } from "@/ui/Text";
+import { useAfterModalCloses } from "@/ui/useAfterModalCloses";
 import { colors, radius, space } from "@/ui/theme";
 
 export function ChatThreadSafetyMenu({
@@ -18,6 +19,7 @@ export function ChatThreadSafetyMenu({
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const { openNext, onDismiss } = useAfterModalCloses();
   const block = useBlockChatConversation();
 
   const confirmBlock = () => {
@@ -51,7 +53,13 @@ export function ChatThreadSafetyMenu({
       >
         <MoreVertical size={22} color={colors.foreground} />
       </Pressable>
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+        onDismiss={onDismiss}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("common.close")}
@@ -72,7 +80,7 @@ export function ChatThreadSafetyMenu({
               accessibilityLabel={t("ugc.reportThread")}
               onPress={() => {
                 setMenuOpen(false);
-                setReportOpen(true);
+                openNext(() => setReportOpen(true));
               }}
               style={{ paddingVertical: space.md }}
             >
