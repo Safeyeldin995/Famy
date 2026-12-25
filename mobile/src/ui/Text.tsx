@@ -1,7 +1,7 @@
-import { Text as RNText, type TextProps, type TextStyle } from "react-native";
+import { Platform, StyleSheet, Text as RNText, type TextProps, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import { maxFontSizeMultiplierForText } from "./a11y";
-import { colors, fonts, fontSize, lineHeights, scaledFontSize } from "./theme";
+import { colors, fonts, fontSize, lineHeights, minIosArabicLine, scaledFontSize } from "./theme";
 
 type Weight = "regular" | "bold" | "heavy";
 type Tone = "default" | "muted" | "brand" | "inverse" | "danger" | "success" | "link";
@@ -15,6 +15,13 @@ const toneColor: Record<Tone, string> = {
   success: colors.success,
   link: colors.brandText,
 };
+
+/** On iPhone, room for the whole Arabic letter, whatever size or line the screen asks for. */
+function wholeLine(style: TextProps["style"], language: string): TextProps["style"] {
+  if (Platform.OS !== "ios" || language === "en") return style;
+  const { fontSize: px = 0, lineHeight = 0 } = StyleSheet.flatten(style) ?? {};
+  return [style, { lineHeight: Math.max(lineHeight, minIosArabicLine(px)) }];
+}
 
 /** Noto Kufi Arabic (ar) and Manrope (en) using the Dec 2026 mobile type scale. */
 export function Text({
@@ -41,7 +48,7 @@ export function Text({
       {...rest}
       allowFontScaling
       maxFontSizeMultiplier={maxFontSizeMultiplierForText({ size, weight })}
-      style={[base, style]}
+      style={wholeLine([base, style], i18n.language)}
     />
   );
 }
