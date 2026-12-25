@@ -1,4 +1,5 @@
 import type { OnboardingReference } from "./onboardingReferences";
+import { ACCOUNT_MIN_AGE_YEARS } from "../account/accountAge";
 import { isFixedPackage, packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
 
 export type SetupSnapshot = {
@@ -142,7 +143,9 @@ export function setupDateOfBirth(year: string, month: string, day: string, today
     date.getUTCDate() !== Number(day)
   )
     return null;
-  const cutoff = new Date(Date.UTC(today.getFullYear() - 18, today.getMonth(), today.getDate()));
+  const cutoff = new Date(
+    Date.UTC(today.getFullYear() - ACCOUNT_MIN_AGE_YEARS, today.getMonth(), today.getDate()),
+  );
   return date <= cutoff ? `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}` : null;
 }
 

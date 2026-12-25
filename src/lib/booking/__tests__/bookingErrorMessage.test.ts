@@ -18,6 +18,11 @@ describe("getBookingErrorMessage", () => {
       "t:bookFlow.errors.AUDIENCE_ADULTS_ONLY",
     );
   });
+  it("tells an account holder under 18 that an account is for 18 and over", () => {
+    // The database answers with this code so that installed app versions show a true sentence.
+    const message = "BOOKING_GUARDIAN_CONSENT_REQUIRED: Famy accounts are for people aged 18 and over.";
+    expect(getBookingErrorMessage({ message }, t)).toBe("t:bookFlow.errors.ONLINE_AGE_MINIMUM");
+  });
   it("treats an overlap conflict as a taken slot", () => {
     expect(getBookingErrorMessage({ message: "conflicting key value violates exclusion constraint", code: "23P01" }, t)).toContain("SLOT_UNAVAILABLE");
   });

@@ -70,29 +70,66 @@ describe("runAccountDeletion", () => {
     expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
   });
 
-  it("returns active_bookings when the eligibility RPC blocks", async () => {
-    const supabaseUser = {
-      rpc: vi.fn(async (name: string) => {
-        expect(name).toBe("account_deletion_check");
-        return { data: { ok: false, reason: "active_bookings" }, error: null };
-      }),
-    };
-    const supabaseAdmin = {
-      ...adminRoleClient(false),
-      rpc: vi.fn(),
-      storage: { from: vi.fn() },
-      auth: { admin: { updateUserById: vi.fn() } },
-    };
-
+  it("returns a general answer for a reason it does not know", async () => {
     const result = await runAccountDeletion({
-      supabaseUser: supabaseUser as never,
-      supabaseAdmin: supabaseAdmin as never,
+      supabaseUser: {
+        rpc: vi.fn(async () => ({ data: { ok: false, reason: "something_new" }, error: null })),
+      } as never,
+      supabaseAdmin: { ...adminRoleClient(false), rpc: vi.fn() } as never,
       userId: "user-1",
     });
-
-    expect(result).toEqual({ ok: false, error: "active_bookings", status: 409 });
-    expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: false, error: "deletion_blocked", status: 409 });
   });
+
+  it.each([
+    [
+      { ok: false, reason: "under_review" },
+      { ok: false, error: "under_review", status: 409 },
+    ],
+    [{ ok: true }, { ok: false, error: "deletion_failed", status: 500 }],
+  ])("asks for the reason when the deletion itself is refused: %j", async (second, expected) => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: { ok: true }, error: null })
+      .mockResolvedValueOnce({ data: second, error: null });
+    const result = await runAccountDeletion({
+      supabaseUser: { rpc } as never,
+      supabaseAdmin: {
+        ...adminRoleClient(false),
+        rpc: vi.fn(async () => ({ data: null, error: { message: "account_deletion_blocked" } })),
+      } as never,
+      userId: "user-1",
+    });
+    expect(result).toEqual(expected);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["active_bookings", "under_review"])(
+    "returns %s when the eligibility RPC blocks",
+    async (reason) => {
+      const supabaseUser = {
+        rpc: vi.fn(async (name: string) => {
+          expect(name).toBe("account_deletion_check");
+          return { data: { ok: false, reason }, error: null };
+        }),
+      };
+      const supabaseAdmin = {
+        ...adminRoleClient(false),
+        rpc: vi.fn(),
+        storage: { from: vi.fn() },
+        auth: { admin: { updateUserById: vi.fn() } },
+      };
+
+      const result = await runAccountDeletion({
+        supabaseUser: supabaseUser as never,
+        supabaseAdmin: supabaseAdmin as never,
+        userId: "user-1",
+      });
+
+      expect(result).toEqual({ ok: false, error: reason, status: 409 });
+      expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
+    },
+  );
 
   it("allows a plain customer when check passes", async () => {
     const remove = vi.fn(async () => ({ error: null }));
@@ -128,7 +165,11 @@ describe("runAccountDeletion", () => {
     const supabaseAdmin = {
       ...adminRoleClient(false),
       rpc: vi.fn(async () => ({
-        data: { storage_paths: [{ bucket: "avatars", path: "x.jpg" }] },
+        data: {
+          storage_paths: [
+            { bucket: "avatars", path: "00000000-0000-0000-0000-000000000099/x.jpg" },
+          ],
+        },
         error: null,
       })),
       storage: { from: vi.fn(() => ({ remove })) },
@@ -142,7 +183,7 @@ describe("runAccountDeletion", () => {
     });
 
     expect(result).toEqual({ ok: true });
-    expect(remove).toHaveBeenCalledWith(["x.jpg"]);
+    expect(remove).toHaveBeenCalledWith(["00000000-0000-0000-0000-000000000099/x.jpg"]);
     expect(updateUserById).toHaveBeenCalledWith(
       "00000000-0000-0000-0000-000000000099",
       expect.objectContaining({
@@ -235,6 +276,87 @@ describe("runAccountDeletion: Sign in with Apple revoke (issue #509)", () => {
     });
     expect(result).toEqual({ ok: false, error: "deletion_failed", status: 500 });
     expect(appleRevoke.revokeAppleTokenForUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("runAccountDeletion: only files in the person's own folders are removed", () => {
+  const USER = "00000000-0000-0000-0000-000000000055";
+  const PROVIDER = "00000000-0000-0000-0000-000000000056";
+  const OTHER = "00000000-0000-0000-0000-000000000057";
+
+  function clients(providers: { data: { id: string }[] | null; error: unknown }) {
+    const removed: Record<string, string[]> = {};
+    const supabaseUser = { rpc: vi.fn(async () => ({ data: { ok: true }, error: null })) };
+    const supabaseAdmin = {
+      from: vi.fn((table: string) => ({
+        select: () => {
+          const result = table === "providers" ? providers : { data: [], error: null };
+          const chain = {
+            eq: () => chain,
+            limit: async () => result,
+            then: (done: (value: unknown) => unknown) => Promise.resolve(result).then(done),
+          };
+          return chain;
+        },
+      })),
+      rpc: vi.fn(async () => ({
+        data: {
+          storage_paths: [
+            { bucket: "avatars", path: `${USER}/a.jpg` },
+            { bucket: "avatars", path: `${OTHER}/a.jpg` },
+            { bucket: "avatars", path: `${USER}/../${OTHER}/a.jpg` },
+            { bucket: "avatars", path: `${USER}-x/a.jpg` },
+            { bucket: "provider-documents", path: `${PROVIDER}/id.jpg` },
+            { bucket: "provider-documents", path: `${USER}/id.jpg` },
+            { bucket: "provider-credentials", path: `${PROVIDER}/cert.pdf` },
+            { bucket: "provider-credentials", path: `${OTHER}/cert.pdf` },
+            { bucket: "payment-proofs", path: `${USER}/proof.jpg` },
+          ],
+        },
+        error: null,
+      })),
+      storage: {
+        from: (bucket: string) => ({
+          remove: vi.fn(async (paths: string[]) => {
+            removed[bucket] = paths;
+            return { error: null };
+          }),
+        }),
+      },
+      auth: { admin: { updateUserById: vi.fn(async () => ({ error: null })) } },
+    };
+    return { supabaseUser, supabaseAdmin, removed };
+  }
+
+  it("skips every other path and still completes the deletion", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { supabaseUser, supabaseAdmin, removed } = clients({
+      data: [{ id: PROVIDER }],
+      error: null,
+    });
+    const result = await runAccountDeletion({
+      supabaseUser: supabaseUser as never,
+      supabaseAdmin: supabaseAdmin as never,
+      userId: USER,
+    });
+    expect(result).toEqual({ ok: true });
+    expect(removed).toEqual({
+      avatars: [`${USER}/a.jpg`],
+      "provider-documents": [`${PROVIDER}/id.jpg`],
+      "provider-credentials": [`${PROVIDER}/cert.pdf`],
+    });
+  });
+
+  it("stops for a retry when the provider folder cannot be read, removing nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { supabaseUser, supabaseAdmin, removed } = clients({ data: null, error: new Error("x") });
+    const result = await runAccountDeletion({
+      supabaseUser: supabaseUser as never,
+      supabaseAdmin: supabaseAdmin as never,
+      userId: USER,
+    });
+    expect(result).toEqual({ ok: false, error: "deletion_failed", status: 500 });
+    expect(removed).toEqual({});
   });
 });
 

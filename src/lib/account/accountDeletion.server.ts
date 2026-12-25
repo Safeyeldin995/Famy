@@ -41,6 +41,42 @@ export function parseAnonymizeStoragePaths(payload: unknown): StoragePathRef[] {
   return out;
 }
 
+const PROVIDER_BUCKETS = ["provider-documents", "provider-credentials"];
+
+/**
+ * Second check before the service role removes anything: a profile photo must be
+ * in the person's own folder, a provider file in their own provider folder.
+ * Any other path is skipped and the deletion goes on.
+ */
+export async function keepOwnStoragePaths(
+  supabaseAdmin: SupabaseClient<Database>,
+  userId: string,
+  paths: StoragePathRef[],
+): Promise<StoragePathRef[]> {
+  let providerIds: string[] = [];
+  if (paths.some(({ bucket }) => PROVIDER_BUCKETS.includes(bucket))) {
+    const { data, error } = await supabaseAdmin
+      .from("providers")
+      .select("id")
+      .eq("profile_id", userId);
+    if (error) throw error;
+    providerIds = (data ?? []).map((row) => row.id);
+  }
+
+  const own = paths.filter(({ bucket, path }) => {
+    const [folder, ...rest] = path.split("/");
+    if (rest.length === 0 || rest.some((part) => part === "" || part === "." || part === "..")) {
+      return false;
+    }
+    if (bucket === "avatars") return folder === userId;
+    return PROVIDER_BUCKETS.includes(bucket) && providerIds.includes(folder);
+  });
+  if (own.length < paths.length) {
+    console.error("[account.delete] skipped storage paths:", paths.length - own.length);
+  }
+  return own;
+}
+
 export async function removeAnonymizedStorageObjects(
   supabaseAdmin: ServiceSupabase,
   paths: StoragePathRef[],
@@ -86,6 +122,25 @@ export async function finalizeDeletedAuthUser(
   if (error) throw error;
 }
 
+const BLOCKED_REASONS = [
+  "active_bookings",
+  "unpaid_balance",
+  "funds_owed_to_user",
+  "under_review",
+] as const;
+
+/** The API answer for a reason account_deletion_check gives. */
+function blockedDeletion(reason = "not_authenticated") {
+  if (reason === "not_authenticated") {
+    return { ok: false as const, error: "unauthorized", status: 401 };
+  }
+  if (reason === "admin") {
+    return { ok: false as const, error: "admin_not_allowed", status: 403 };
+  }
+  const known = BLOCKED_REASONS.some((item) => item === reason);
+  return { ok: false as const, error: known ? reason : "deletion_blocked", status: 409 };
+}
+
 export async function runAccountDeletion(params: {
   supabaseUser: SupabaseClient<Database>;
   supabaseAdmin: ServiceSupabase & AdminAuthClient;
@@ -110,20 +165,7 @@ export async function runAccountDeletion(params: {
   }
 
   if (!check?.ok) {
-    const reason = check?.reason ?? "not_authenticated";
-    if (reason === "not_authenticated") {
-      return { ok: false, error: "unauthorized", status: 401 };
-    }
-    if (reason === "admin") {
-      return { ok: false, error: "admin_not_allowed", status: 403 };
-    }
-    if (reason === "unpaid_balance") {
-      return { ok: false, error: "unpaid_balance", status: 409 };
-    }
-    if (reason === "funds_owed_to_user") {
-      return { ok: false, error: "funds_owed_to_user", status: 409 };
-    }
-    return { ok: false, error: "active_bookings", status: 409 };
+    return blockedDeletion(check?.reason);
   }
 
   const { data: anonymized, error: anonymizeError } = await params.supabaseAdmin.rpc(
@@ -138,13 +180,23 @@ export async function runAccountDeletion(params: {
     if (anonymizeError.message?.includes("wallet_forfeit_confirm_required")) {
       return { ok: false, error: "wallet_forfeit_confirm_required", status: 409 };
     }
+    if (anonymizeError.message?.includes("account_deletion_blocked")) {
+      // Something changed after the check above: ask again for the reason.
+      const { data } = await params.supabaseUser.rpc("account_deletion_check");
+      const latest = data as AccountDeletionCheck | null;
+      if (latest && !latest.ok) return blockedDeletion(latest.reason);
+    }
     return { ok: false, error: "deletion_failed", status: 500 };
   }
 
   try {
     await removeAnonymizedStorageObjects(
       params.supabaseAdmin,
-      parseAnonymizeStoragePaths(anonymized),
+      await keepOwnStoragePaths(
+        params.supabaseAdmin,
+        params.userId,
+        parseAnonymizeStoragePaths(anonymized),
+      ),
     );
     await finalizeDeletedAuthUser(params.supabaseAdmin, params.userId);
     // Old email/phone also live in auth.identities and user metadata; leaving

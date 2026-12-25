@@ -13,6 +13,8 @@ export function bookingDisabledReason(input: {
   supervisionRequired?: boolean;
   hasSupervision?: boolean;
   hasRecipient?: boolean;
+  /** Online lesson for a child under 12: the parent has not ticked the confirmation. */
+  parentConfirmationMissing?: boolean;
   /** Recipient is chosen but the follow-up questions (tasks, who is home...) are not answered. */
   hasRecipientDetails?: boolean;
   /** Babysitting: missing details are the babysitting questions. */
@@ -49,6 +51,7 @@ export function bookingDisabledReason(input: {
           ? "bookingUx.answerBabysittingDetails"
           : "bookingUx.chooseRecipientDetails";
       }
+      if (input.parentConfirmationMissing) return "bookingUx.confirmParentSupervision";
       return input.hasRecipient === true ? "bookingUx.reviewChoices" : "bookingUx.chooseRecipient";
     case "requirements":
       return "bookingUx.chooseRequirements";

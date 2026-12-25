@@ -6,8 +6,8 @@ Use this when completing **App Privacy** in App Store Connect. Canonical store c
 
 | Category | Examples | Purpose | Third parties |
 | --- | --- | --- | --- |
-| Contact info (Name, Phone Number, Email Address) | Name, phone, email (profile or OAuth), parent or guardian phone and email for students aged 12–17 | Account, bookings, OTP sign-in, guardian contact | Firebase Auth (phone), Supabase |
-| Other data (Other Data Types) | Date of birth (students 12–17 and online-lesson eligibility); gender (family members and providers, and the sign-up choice for the default picture) | Age eligibility, matching care to the person, default picture | Supabase |
+| Contact info (Name, Phone Number, Email Address) | Name, phone, email (profile or OAuth) | Account, bookings, OTP sign-in | Firebase Auth (phone), Supabase |
+| Other data (Other Data Types) | Date of birth of an account holder who books an online lesson for themselves (accounts are 18+), of family members and of providers; gender (family members and providers, and the sign-up choice for the default picture) | Age eligibility, matching care to the person, default picture | Supabase |
 | Location (Precise Location) and Contact info (Physical Address) | Address text and precise coordinates of saved service addresses | Booking fulfillment | Supabase (not sold) |
 | User content (Photos or Videos, Customer Support, Other User Content) | Profile photo, payment proof, provider ID docs, support requests, chat, booking notes | App functionality | Supabase storage |
 | Purchases (Purchase History) | Booking payment history (not card numbers in-app) | Payments | Paymob (hosted checkout) |
@@ -43,6 +43,5 @@ Camera and microphone streams pass through LiveKit during the lesson and are nev
 ## Children and age audience
 
 - Parents may enter a child's name, date of birth or age, relationship and optional allergy or medical notes. This is children's data entered by an adult; it is linked to the parent account, shared only with the matched provider for an active booking, and not used for ads.
-- **Not live yet:** the age rule is not in the app. Do not publish or declare the 18+ line below before it is.
-- Audience: parents and adults 18+. Do not choose "Made for Kids" or the Kids category. Age rating: answer the questionnaire for user-generated content (chat) and real-money payments for real-world services.
+- Audience: adults 18+. An account is for people aged 18 and over, and parents book for their children from their own accounts. Do not choose "Made for Kids" or the Kids category. Age rating: answer the questionnaire for user-generated content (chat) and real-money payments for real-world services.
 - Not collected: contacts, advertising ID, background location, health data from sensors. Camera is also used (photo capture only) for ID document photos.

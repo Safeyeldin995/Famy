@@ -1551,7 +1551,7 @@ const en = {
     phonePlaceholder: "Enter your mobile number",
     phonePlaceholderExample: "10 1234 5678",
     phoneInvalidEgypt: "Enter a valid mobile number, e.g. 10 1234 5678",
-    terms: "By signing up, you agree to Famy's",
+    terms: "By signing up, you confirm you are 18 or older and agree to Famy's",
     termsLink: "Terms",
     and: "and",
     privacyLink: "Privacy Policy",
@@ -2034,8 +2034,6 @@ const en = {
   studentParentLink: {
     title: "Parent or guardian",
     lead: "Update your parent or guardian phone and email while you are under 18",
-    bookingStepLead:
-      "Before your first online lesson, add your parent’s phone and email so they can follow your bookings",
     parentPhone: "Parent phone number",
     parentEmail: "Parent email",
     parentPhoneHint: "Your parent’s mobile number",
@@ -2044,8 +2042,6 @@ const en = {
     changeContact: "Change parent details",
     requestSent: "Guardian contact saved",
     contactRequired: "Parent phone and email are required",
-    contactRetryHint:
-      "Your lesson request was sent. You can add guardian contact later from your account settings",
     notOnFamy: "We notified the email and they can download Famy when ready",
     linkedState: "Guardian linked on Famy",
     notifiedState: "Guardian notified by email",
@@ -2791,6 +2787,9 @@ const en = {
     walletForfeitConfirm:
       "I understand my wallet balance will be forfeited and cannot be recovered",
     blockedActiveBookings: "Finish or cancel your upcoming bookings first.",
+    blockedUnderReview:
+      "The account cannot be deleted now because a request is under review. Contact support",
+    blockedOther: "The account cannot be deleted right now. Contact support",
     blockedAdmin: "Admin accounts cannot be deleted from the app. Contact engineering support.",
     confirmWord: "DELETE",
     typeConfirm: "Type {{word}} to confirm",
@@ -2805,6 +2804,9 @@ const en = {
       funds_owed_to_user:
         "Famy still owes you money. Contact support before deleting your account.",
       active_bookings: "Finish or cancel your upcoming bookings first.",
+      deletion_blocked: "The account cannot be deleted right now. Contact support",
+      under_review:
+        "The account cannot be deleted now because a request is under review. Contact support",
       admin_not_allowed: "Admin accounts cannot be deleted from the app.",
       deletion_failed: "Could not delete your account. Try again later.",
       wallet_forfeit_confirm_required:
@@ -2948,6 +2950,8 @@ const en = {
     chooseRecipient: "Choose an eligible recipient or add a family member.",
     chooseRecipientDetails: "Answer the required questions to continue.",
     answerBabysittingDetails: "Answer the babysitting questions to continue.",
+    confirmParentSupervision:
+      "Confirm that you will be with your child or supervising the lesson",
     chooseSupervision: "Choose how your child will be supervised during the service.",
     chooseRequirements: "Choose who will provide each requirement.",
     choosePayment: "Choose an available payment method.",
@@ -3109,8 +3113,9 @@ const en = {
         "Your booking details changed since your last attempt. Please review and submit again.",
       UNAUTHORIZED: "You are not authorized to create this booking.",
       ONLINE_BIRTH_DATE_REQUIRED:
-        "Add a date of birth on your profile before booking an online lesson.",
-      ONLINE_AGE_MINIMUM: "Online lessons are available from age 12.",
+        "Add your age or date of birth on the booking page before you request an online lesson for yourself.",
+      ONLINE_AGE_MINIMUM:
+        "An account is for people aged 18 and over. If you are younger, ask a parent to book for you from their own account. If your age was saved by mistake, contact support.",
       PARENT_SUPERVISION_REQUIRED:
         "Confirm you'll be with your child or supervising the lesson before booking.",
       ONLINE_REGION_CLOSED: "Online lessons aren't available in your governorate right now.",
@@ -3118,7 +3123,6 @@ const en = {
       PROVIDER_SETTLEMENT_BLOCKED:
         "This tutor can't take new bookings right now. Please choose another tutor.",
       PREPAID_REQUIRED: "Online lessons are paid by card, wallet or InstaPay, not cash.",
-      GUARDIAN_CONSENT_REQUIRED: "A parent's approval is needed before booking this lesson.",
       TOO_EARLY: "This step isn't open yet. Try again closer to the lesson time.",
       AUDIENCE_KIDS_ONLY: "This tutor teaches kids only.",
       AUDIENCE_ADULTS_ONLY: "This tutor teaches adults only.",
@@ -3127,7 +3131,8 @@ const en = {
       NURSE_REQUIRED: "This case needs nursing care. Choose a nurse",
     },
     onlineBirthDatePrompt:
-      "Add your date of birth so we can confirm you meet the age requirement for online lessons.",
+      "Enter your own age so we can confirm you are 18 or older before you book an online lesson for yourself. If the lesson is for your child, choose or add your child instead.",
+    saveOwnAge: "Save age",
     stepLabel: "Step {{current}} of {{total}}",
     ctaPickWhen: "Choose a time",
     ctaConfirmVisit: "Confirm visit details",
@@ -4512,6 +4517,17 @@ const en = {
       blockedBy: "Blocked by",
       unblock: "Unblock",
       unblockNotes: "Why are you removing this block?",
+      tabIncidents: "Provider cases",
+      noIncidents: "No open cases",
+      incident: "Case",
+      severity: "Severity",
+      severities: {
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+        critical: "Critical",
+      },
+      dismissIncident: "Close with no action",
     },
     onlineLessonIssues: {
       title: "Online lesson reports",
@@ -7212,7 +7228,7 @@ Object.assign(en, {
       faqCancelQ: "What if I need to cancel?",
       faqMinorQ: "My child is under 18. Can they book on their own?",
       faqMinorA:
-        "Yes. From age 12 they can book and pay, and we ask for a parent's phone and email so the parent is told and can follow their lessons",
+        "No. An account is for people aged 18 and over. You can book for your child from your own account",
       faqRefundQ: "What if the tutor can't make it?",
       faqRefundA:
         "If the tutor cancels or doesn't show up, the lesson amount goes back to your Famy wallet for any future booking",
@@ -7383,9 +7399,9 @@ Object.assign(en, {
       areYouTutor: "Are you a tutor?",
       areYouStudent: "Are you a student or parent?",
       signInHere: "Sign in here",
-      signUpTitle: "Create a student account",
+      signUpTitle: "Create an account",
       signUpLead:
-        "For students and parents. Book online lessons right from the website, no app needed",
+        "For adult learners and parents. Book online lessons right from the website, no app needed",
       phoneSignupHint:
         "You can also create an account with your mobile number from the sign-in page",
       passwordRule: "At least {{min}} characters, with an English letter and a digit",
@@ -7446,7 +7462,7 @@ Object.assign(en, {
       profileSeoTitle: "Online tutor | Quran and languages | Famy",
       profileSeoDescription:
         "View this tutor's subjects and prices and book Quran memorization or language lessons online on Famy.",
-      signupSeoTitle: "Student sign up | online lessons | Famy",
+      signupSeoTitle: "Create an account | online lessons | Famy",
       signupSeoDescription:
         "Create a student or parent account on Famy to book online Quran and language lessons.",
       search: "Search by name or bio",
@@ -7478,12 +7494,11 @@ Object.assign(en, {
       noSlots: "No open times on this day — try another date.",
       noService: "This tutor is not bookable online right now.",
       success: "Lesson requested — we will notify you when it is confirmed.",
-      dobLead: "We need your date of birth to confirm you are at least 12 years old.",
+      dobLead: "We need your date of birth to confirm you are 18 or older.",
       dobLabel: "Date of birth",
       dobContinue: "Continue",
       dobSaved: "Profile updated",
       dobInvalid: "Enter a valid date of birth.",
-      dobTooYoung: "You must be at least 12 years old to book a lesson for yourself.",
     },
     lessons: {
       title: "My online lessons",
@@ -7550,7 +7565,7 @@ Object.assign(en, {
     },
     tutorAccount: {
       title: "You're signed in as a tutor",
-      body: "Booking lessons is for students and parents. To book a lesson, sign out and sign in with a student account.",
+      body: "Booking lessons is for students and parents. To book a lesson, sign out and sign in with a customer account.",
       cta: "Go to lesson requests",
     },
     cancel: {

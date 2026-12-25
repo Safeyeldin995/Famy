@@ -68,6 +68,13 @@ describe("mapRebookPrefill", () => {
     expect(result.notices).toEqual([]);
   });
 
+  it("says nothing about the parent's confirmation of an online lesson, which is asked again", () => {
+    const codes = (supervision_mode: string) =>
+      mapRebookPrefill({ ...baseBooking, supervision_mode }, ctx()).notices.map((n) => n.code);
+    expect(codes("parent_online")).not.toContain("supervisionUnavailable");
+    expect(codes("unknown")).toContain("supervisionUnavailable");
+  });
+
   it("drops service when it is no longer bookable", () => {
     const result = mapRebookPrefill(
       { ...baseBooking, service_id: "svc-old" },

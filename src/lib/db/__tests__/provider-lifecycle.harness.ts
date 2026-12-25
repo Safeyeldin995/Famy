@@ -294,7 +294,7 @@ export async function fillOnboardingSections(
       `${IDS.provider}/profile_photo-test.jpg`,
     ]);
     await db.exec(
-      `UPDATE public.profiles SET avatar_url = '${IDS.provider}/profile_photo-test.jpg' WHERE id = '${IDS.providerUser}'`,
+      `UPDATE public.profiles SET avatar_url = '${IDS.providerUser}/avatar-test.jpg' WHERE id = '${IDS.providerUser}'`,
     );
   });
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { memberAgeToDate, memberToday } from "@/lib/familyMemberAge";
 import {
   ONLINE_PARENT_SUPERVISION_MODE,
   onlineBookingLearnerAgeIssue,
@@ -6,50 +7,52 @@ import {
   onlineLearnerReady,
 } from "@/lib/online/onlineBookingLearnerAge";
 
-describe("onlineBookingLearnerAgeIssue", () => {
-  it("requires profile date of birth when booking for myself", () => {
+const bornYearsAgo = (years: number) => memberAgeToDate({ years, months: 0 });
+
+describe("the account holder booking an online lesson for themselves", () => {
+  it("needs their date of birth", () => {
     expect(onlineBookingLearnerAgeIssue("myself", null, [])).toBe("birth_date_required");
   });
 
-  it("blocks learners under 12", () => {
-    expect(
-      onlineBookingLearnerAgeIssue("myself", "2018-06-01", []),
-    ).toBe("age_minimum");
+  it("is refused under 18, whatever is confirmed", () => {
+    for (const years of [2, 11, 12, 15, 17]) {
+      const issue = onlineBookingLearnerAgeIssue("myself", bornYearsAgo(years), []);
+      expect(issue, `${years}`).toBe("age_minimum");
+      expect(onlineLearnerReady(issue, true)).toBe(false);
+      expect(onlineBookingSupervisionMode(issue, true)).toBeNull();
+    }
   });
 
-  it("allows learners 12 and older", () => {
+  it("is allowed from the 18th birthday", () => {
+    const [year, month, day] = memberToday().split("-");
+    // 1 March stands in for a 29 February birthday in a year without one.
+    const birthday = month === "02" && day === "29" ? "03-01" : `${month}-${day}`;
     expect(
-      onlineBookingLearnerAgeIssue("myself", "2010-06-01", []),
+      onlineBookingLearnerAgeIssue("myself", `${Number(year) - 18}-${birthday}`, []),
     ).toBeNull();
+    expect(onlineBookingLearnerAgeIssue("myself", bornYearsAgo(40), [])).toBeNull();
   });
 });
-describe("online lessons for a child under 12 booked by the parent", () => {
-  const child = { id: "child-1", date_of_birth: "2019-03-01" };
-  const teen = { id: "teen-1", date_of_birth: "2010-03-01" };
 
-  it("asks the parent to confirm supervision instead of blocking", () => {
-    expect(onlineBookingLearnerAgeIssue("child-1", null, [child])).toBe(
-      "parent_supervision_required",
-    );
-  });
-
-  it("does not need supervision for a child 12 or older", () => {
-    expect(onlineBookingLearnerAgeIssue("teen-1", null, [teen])).toBeNull();
+describe("a child booked by the account holder", () => {
+  it("keeps the same rule at every age, whoever the account holder is", () => {
+    for (const holder of [null, bornYearsAgo(40), bornYearsAgo(15)]) {
+      for (let years = 0; years <= 18; years += 1) {
+        const child = { id: "child", date_of_birth: bornYearsAgo(years) };
+        const issue = onlineBookingLearnerAgeIssue("child", holder, [child]);
+        expect(issue, `${years}`).toBe(years < 12 ? "parent_supervision_required" : null);
+        expect(onlineLearnerReady(issue, true)).toBe(true);
+        expect(onlineBookingSupervisionMode(issue, true)).toBe(
+          years < 12 ? ONLINE_PARENT_SUPERVISION_MODE : null,
+        );
+      }
+    }
   });
 
   it("is ready only after the parent confirms", () => {
     expect(onlineLearnerReady("parent_supervision_required", false)).toBe(false);
-    expect(onlineLearnerReady("parent_supervision_required", true)).toBe(true);
-    expect(onlineLearnerReady("age_minimum", true)).toBe(false);
-    expect(onlineLearnerReady(null, false)).toBe(true);
-  });
-
-  it("sends parent_online only for a confirmed child under 12", () => {
-    expect(onlineBookingSupervisionMode("parent_supervision_required", true)).toBe(
-      ONLINE_PARENT_SUPERVISION_MODE,
-    );
     expect(onlineBookingSupervisionMode("parent_supervision_required", false)).toBeNull();
+    expect(onlineLearnerReady(null, false)).toBe(true);
     expect(onlineBookingSupervisionMode(null, true)).toBeNull();
-    expect(onlineBookingSupervisionMode("age_minimum", true)).toBeNull();
   });
 });

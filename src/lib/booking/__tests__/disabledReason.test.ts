@@ -38,3 +38,12 @@ it("does not ask for curriculum or grade on Quran/music lessons", () => {
     "bookingUx.chooseLessonSession",
   );
 });
+it("asks a parent to confirm an online lesson for a child under 12", () => {
+  const base = { step: "forWhom" as const, allowed: false, submitting: false, hasRecipient: true };
+  expect(bookingDisabledReason({ ...base, parentConfirmationMissing: true })).toBe(
+    "bookingUx.confirmParentSupervision",
+  );
+  expect(
+    bookingDisabledReason({ ...base, hasRecipient: false, parentConfirmationMissing: true }),
+  ).toBe("bookingUx.chooseRecipient");
+});
