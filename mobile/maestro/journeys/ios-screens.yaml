@@ -26,5 +26,3 @@ name: Profile tab and a chat, for a look at the Arabic text
 - takeScreenshot: chat
 - runFlow: _ios-latin-digits.yaml
 - runFlow: _ios-chat-keyboard.yaml
-# Last: the screenshots above do not depend on it.
-- runFlow: _ios-report-keyboard.yaml

@@ -1,0 +1,21 @@
+# iOS only: starts the app as the seeded customer and opens her chat with أمل, which has a message
+# box because the lessons are confirmed.
+appId: com.famy.app
+---
+- runFlow: _customer-session.yaml
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: ".*منى التجربة.*"
+    timeout: 20000
+- tapOn: "الرسائل"
+- extendedWaitUntil:
+    visible:
+      id: "conversation-[0-9a-f]+-.*"
+    timeout: 20000
+- tapOn: ".*أمل.*"
+- extendedWaitUntil:
+    visible:
+      id: "chat-thread"
+    timeout: 20000
+- waitForAnimationToEnd

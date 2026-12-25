@@ -1,0 +1,23 @@
+# iOS only: on the provider's documents, opens the page PAGE from the account menu in Apple's
+# in-app browser and closes it. SHOT names the screenshot. The browser's button follows the
+# language of the phone; the documents page has no such button.
+appId: com.famy.app
+---
+- tapOn: "حسابي"
+- extendedWaitUntil:
+    visible: ${PAGE}
+    timeout: 10000
+- tapOn: ${PAGE}
+- extendedWaitUntil:
+    visible: "(Done|Close|تم|إغلاق)"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}
+- tapOn: "(Done|Close|تم|إغلاق)"
+- extendedWaitUntil:
+    notVisible: "(Done|Close|تم|إغلاق)"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "المستندات والتوثيق"
+    timeout: 10000
+- waitForAnimationToEnd

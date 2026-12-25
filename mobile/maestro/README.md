@@ -52,7 +52,7 @@ GitHub Actions → `Mobile iOS simulator`: builds the iPhone app on a free Mac r
 Two options, both off by default:
 
 - `start_rounds`: `ios-start-loop`, one clean and one normal start per round, each round with a new Maestro, with the starts and reloads counted;
-- `journeys`: `language` (10, 31; no backend) or `booking` (11, 30, 17, 25, then the screenshots: `ios-screens`, `ios-provider-home`, `ios-provider-upload` (opens the photo picker and cancels it), and with `@large` at the largest text size `ios-provider-home` and `ios-large-text`; never confirms or pays). `booking` starts the same local stack as above, without Docker, through the experimental native runtime of the Supabase CLI (`qa/ios-simulator/backend.sh`).
+- `journeys`: `language` (10, 31; no backend) or `booking` (11, 30, 17, 25, then the screenshots: `ios-screens`, `ios-provider-home`, and with `@large` at the largest text size `ios-provider-home` and `ios-large-text`; and `ios-modal-report`, `ios-modal-block`, `ios-modal-legal`, `ios-modal-photo-picker`, which open something from a closing menu twice in a row and cancel; never confirms, pays, sends or uploads). `booking` starts the same local stack as above, without Docker, through the experimental native runtime of the Supabase CLI (`qa/ios-simulator/backend.sh`).
 
 Flows that need changes before they can run on iOS:
 
