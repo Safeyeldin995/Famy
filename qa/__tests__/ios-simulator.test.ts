@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 const dirs: string[] = [];
@@ -24,6 +25,10 @@ case "$*" in
     done
     [ -z "$LOG_LINE" ] || echo "$LOG_LINE"
     [ -z "$CRASH_REPORT" ] || { mkdir -p "$HOME/Library/Logs/DiagnosticReports"; touch "$HOME/Library/Logs/DiagnosticReports/Famy-1.ips"; } ;;
+  *"screenshot "*)
+    [ -n "$PLAIN_SCREENSHOT" ] || exit 0
+    out="\${*: -1}"
+    cp "$PLAIN_SCREENSHOT_FIXTURE" "$out" ;;
   "launch "*) echo "com.famy.app: $APP_PID" ;;
   *"launchctl list") echo "18218 0 UIKitApplication:com.famy.app[1a][rb-legacy]" ;;
   *) echo "$*" >> "$HOME/calls" ;;
@@ -74,6 +79,10 @@ function run(env: Record<string, string> = {}, flows = ["ios-first-screen"]) {
       GITHUB_STEP_SUMMARY: "",
       MAINS: "3",
       APP_PID: String(process.pid),
+      PLAIN_SCREENSHOT_FIXTURE: path.join(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "fixtures/plain-start-ui.png",
+      ),
       ...env,
     },
   });
@@ -111,6 +120,12 @@ describe("run.sh", () => {
     const { status, results } = run(env);
     expect(results).toContain(note);
     expect(status).toBe(1);
+  });
+
+  it("passes plain-start when the log misses the start line but the screenshot shows UI", () => {
+    const { status, results } = run({ PLAIN_MAINS: "0", PLAIN_SCREENSHOT: "1" });
+    expect(results).toContain("plain-start\tpassed\tstill running after 30 seconds; the log missed the start line");
+    expect(status).toBe(0);
   });
 
   it("runs an @large flow at the largest text size, and only that flow", () => {

@@ -36,12 +36,33 @@ xcrun simctl bootstatus "$UDID" -b > "$OUT/boot.log" 2>&1 || die "The simulator 
 xcrun simctl install "$UDID" "$APP" || die "iOS refused to install the app."
 
 log_pid=""
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # React Native writes console lines at the info level, which iOS keeps only for a live reader.
 log_start() {
   touch "$1/started"
+  : > "$1/app.log"
   xcrun simctl spawn "$UDID" log stream --level info --style compact --predicate 'process == "Famy"' > "$1/app.log" 2>/dev/null &
   log_pid=$!
-  sleep 2
+  log_ready "$1"
+}
+# Do not launch until the reader is attached, or the first "Running main" lines can be lost.
+log_ready() {
+  local dir="$1" n=0
+  while [ "$n" -lt 40 ]; do
+    kill -0 "$log_pid" 2>/dev/null || return 1
+    [ -s "$dir/app.log" ] && return 0
+    sleep 0.25
+    n=$((n + 1))
+  done
+  sleep 1
+}
+# screenshot_shows_ui <png>: 0 when there is real UI, 1 when blank, 0 when there is no file to judge.
+screenshot_shows_ui() {
+  local png="$1" code
+  [ -f "$png" ] || return 0
+  python3 "$SCRIPT_DIR/screenshot-blank.py" "$png" >/dev/null 2>&1
+  code=$?
+  [ "$code" = 1 ]
 }
 # log_stop <dir>: also collects the crash. Sets CRASH to its first line, or nothing.
 log_stop() {
@@ -79,17 +100,20 @@ result() {
 }
 
 plain_start() {
-  local dir="$OUT/plain-start" pid
+  local dir="$OUT/plain-start" pid png="$OUT/plain-start/after-30-seconds.png" js
   mkdir -p "$dir"
   log_start "$dir"
   pid="$(xcrun simctl launch "$UDID" "$APP_ID" | sed -n "s/^$APP_ID: //p")"
   sleep "${PLAIN_START_WAIT:-30}"
-  xcrun simctl io "$UDID" screenshot "$dir/after-30-seconds.png" > /dev/null 2>&1
+  xcrun simctl io "$UDID" screenshot "$png" > /dev/null 2>&1
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then alive=1; else alive=0; fi
   log_stop "$dir"
+  js="$(starts "$dir")"
   if [ -n "$CRASH" ]; then result plain-start failed "the app crashed when opened: $CRASH"
   elif [ "$alive" = 0 ]; then result plain-start failed "the app closed when opened"
-  elif [ "$(starts "$dir")" = 0 ]; then result plain-start failed "the app runs, but its JavaScript never started"
+  elif ! screenshot_shows_ui "$png"; then result plain-start failed "the screen looked blank after 30 seconds"
+  elif [ "$js" = 0 ] && [ -f "$png" ]; then result plain-start passed "still running after 30 seconds; the log missed the start line"
+  elif [ "$js" = 0 ]; then result plain-start failed "the app runs, but its JavaScript never started"
   else result plain-start passed "still running after 30 seconds"
   fi
   xcrun simctl terminate "$UDID" "$APP_ID" 2>/dev/null

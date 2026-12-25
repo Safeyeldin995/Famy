@@ -1,0 +1,15 @@
+# iOS only: provider chat with the keyboard open — hard assertions and a screenshot proof. Never
+# sends a message: «chat-send» is not tapped.
+appId: com.famy.app
+---
+- assertVisible:
+    id: "pro-chat-thread"
+- assertVisible:
+    id: "chat-input"
+- tapOn:
+    id: "chat-input"
+- inputText: "مساء الخير"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "chat-send"
+- takeScreenshot: provider-chat-keyboard

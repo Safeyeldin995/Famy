@@ -52,4 +52,4 @@ name: Provider home, bookings and a chat, for a look at the Arabic text
     file: _ios-open-chat.yaml
     env:
       ROW: "2"
-- runFlow: _ios-chat-keyboard.yaml
+- runFlow: _ios-provider-chat-keyboard.yaml
