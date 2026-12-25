@@ -86,6 +86,7 @@ export default defineConfig({
       "src/ui/__tests__/themeTypeScale.test.ts",
       "src/ui/__tests__/avatarArtTokens.test.ts",
       "src/ui/__tests__/avatarLetter.test.tsx",
+      "src/ui/__tests__/chatFrame.test.tsx",
       "src/ui/__tests__/mobileUiConsistency.test.ts",
       "src/ui/__tests__/textFontScaleCap.test.ts",
       "src/lib/__tests__/homeFreezeDiagnostics.test.ts",
