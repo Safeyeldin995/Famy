@@ -16,9 +16,8 @@ name: Profile tab and a chat, for a look at the Arabic text
       id: "conversation-[0-9a-f]+-.*"
     timeout: 20000
 - takeScreenshot: chat-list
-- tapOn:
-    id: "conversation-[0-9a-f]+-.*"
-    index: 0
+# أمل's lessons are confirmed, so this chat has a message box.
+- tapOn: ".*أمل.*"
 - extendedWaitUntil:
     visible:
       id: "chat-thread"
@@ -26,3 +25,4 @@ name: Profile tab and a chat, for a look at the Arabic text
 - waitForAnimationToEnd
 - takeScreenshot: chat
 - runFlow: _ios-latin-digits.yaml
+- runFlow: _ios-chat-keyboard.yaml

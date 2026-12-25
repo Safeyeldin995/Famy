@@ -1,8 +1,8 @@
-# iOS only: screenshots of the provider home and bookings (with their status pills), in Arabic,
+# iOS only: screenshots of the provider home, bookings (with status pills) and a chat, in Arabic,
 # as the seeded tutor (qa/local-ci/fixtures.mjs). Keeps the session when he is already signed in,
-# so run.sh can do it again as ios-provider-home@large. Answers no request.
+# so run.sh can do it again as ios-provider-home@large. Answers no request and sends nothing.
 appId: com.famy.app
-name: Provider home and bookings, for a look at the Arabic text
+name: Provider home, bookings and a chat, for a look at the Arabic text
 ---
 - launchApp:
     permissions: {} # keep what the person answered
@@ -31,3 +31,25 @@ name: Provider home and bookings, for a look at the Arabic text
     timeout: 20000
 - takeScreenshot: provider-bookings
 - runFlow: _ios-latin-digits.yaml
+- tapOn:
+    id: "pro-tab-dashboard"
+- tapOn:
+    id: "pro-home-messages"
+- extendedWaitUntil:
+    visible:
+      id: "conversation-[0-9a-f]+-.*"
+    timeout: 20000
+# One of his three chats is open for writing; the list does not say which in a way Maestro sees.
+- runFlow:
+    file: _ios-open-chat.yaml
+    env:
+      ROW: "0"
+- runFlow:
+    file: _ios-open-chat.yaml
+    env:
+      ROW: "1"
+- runFlow:
+    file: _ios-open-chat.yaml
+    env:
+      ROW: "2"
+- runFlow: _ios-chat-keyboard.yaml
