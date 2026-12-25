@@ -70,6 +70,7 @@ export function ProviderBookingDecision({
     addressId: addressQ.data?.id ?? null,
     cairoTime: true,
     fixedStartTime: fixed ? row?.service.fixed_start_time : null,
+    maxAdvanceDays: settingsQ.data?.max_advance_days,
   });
   const slots = useMemo(
     () => (row ? filterFixedStartSlots(slotsQ.data ?? [], row.service) : []),

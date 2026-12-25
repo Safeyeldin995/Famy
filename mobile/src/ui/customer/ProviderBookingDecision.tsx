@@ -80,6 +80,7 @@ export function ProviderBookingDecision({
     // Same Cairo wall-time grid and lead-time filter as the booking slot picker.
     cairoTime: true,
     fixedStartTime: fixed ? row?.service.fixed_start_time : null,
+    maxAdvanceDays: settings.data?.max_advance_days,
   });
   const available = useMemo(
     () => (row ? filterFixedStartSlots(slots.data ?? [], row.service) : []),

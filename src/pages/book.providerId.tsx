@@ -832,12 +832,13 @@ function BookContentForm({
               : missingStep === "payment"
                 ? methodsQ
                 : servicesQ;
+  const scheduleLoadFailed = missingStep === "schedule" && readFailed(slotsQ);
   const disabledReason = bookingDisabledReason({
     step: missingStep ?? "summary",
     allowed: canNext(),
     submitting: createBooking.isPending,
     loading: stepQuery.isLoading,
-    error: stepQuery.isError,
+    error: scheduleLoadFailed || (missingStep === "schedule" ? false : stepQuery.isError),
     hasDate: !!date,
     hasSlots: packageSlots.length > 0,
     hasAddress: !!addressId,

@@ -4,11 +4,7 @@
  * times are derived on the device with the same rules as the former per-day loader.
  */
 import { slotLookupCalendar } from "../../components/famio/customerDates";
-import {
-  bookingDayPage,
-  bookingDayPageOf,
-  bookingDayWindow,
-} from "./bookingDayWindow";
+import { BOOKING_DAYS_PAGE, cairoPickerToday } from "./bookingDayWindow";
 import {
   buildCandidateSlots,
   buildOvernightSlots,
@@ -43,10 +39,20 @@ export type AvailableSlotsLoadOpts = {
 };
 
 /** The 14-day booking strip page that contains `day` (shared slot-window cache key). */
-export function bookingPageDaysContaining(day: Date, maxAdvanceDays?: number | null): Date[] {
-  const window = bookingDayWindow(maxAdvanceDays);
-  const page = bookingDayPageOf(window, day);
-  return bookingDayPage(window, page).map(({ day: d }) => d);
+export function bookingPageDaysContaining(day: Date, _maxAdvanceDays?: number | null): Date[] {
+  const today = cairoPickerToday();
+  const normalized = new Date(day);
+  normalized.setHours(0, 0, 0, 0);
+  const todayStart = new Date(today);
+  todayStart.setHours(0, 0, 0, 0);
+  const dayIndex = Math.round((+normalized - +todayStart) / 86400000);
+  if (dayIndex < 0) return [normalized];
+  const pageStart = Math.floor(dayIndex / BOOKING_DAYS_PAGE) * BOOKING_DAYS_PAGE;
+  return Array.from({ length: BOOKING_DAYS_PAGE }, (_, offset) => {
+    const d = new Date(todayStart);
+    d.setDate(d.getDate() + pageStart + offset);
+    return d;
+  });
 }
 
 type AvailabilityRuleRow = AvailabilityRule & { weekday: number };

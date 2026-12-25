@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { slotLookupCalendar } from "../../../components/famio/customerDates";
+import { cairoPickerToday } from "../bookingDayWindow";
 import {
+  bookingPageDaysContaining,
   loadAvailableSlotsWindow,
+  querySlotsForDay,
   slotsForDayFromWindow,
   type SlotWindowDeps,
 } from "../availableSlotsWindow";
+import { slotClock } from "../freeSlots";
 
 function makeSupabase() {
   let calls = 0;
@@ -38,7 +42,7 @@ function makeSupabase() {
 const provider = {
   vacation_mode: false,
   min_notice_hours: 2,
-  max_advance_days: 14,
+  max_advance_days: 60,
   buffer_minutes: 0,
 };
 
@@ -49,6 +53,29 @@ function depsFor(supabase: ReturnType<typeof makeSupabase>): SlotWindowDeps {
     fetchBookingSchedulingSettings: vi.fn(async () => provider),
   };
 }
+
+function dayOffset(offset: number) {
+  const d = cairoPickerToday();
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+describe("bookingPageDaysContaining", () => {
+  it("includes day 20 on the second page when maxAdvanceDays is omitted", () => {
+    const day20 = dayOffset(20);
+    const page = bookingPageDaysContaining(day20, undefined);
+    expect(page.some((d) => d.toDateString() === day20.toDateString())).toBe(true);
+    expect(page.some((d) => d.toDateString() === dayOffset(0).toDateString())).toBe(false);
+    expect(page).toHaveLength(14);
+  });
+
+  it("includes day 40 on the third page when maxAdvanceDays is omitted", () => {
+    const day40 = dayOffset(40);
+    const page = bookingPageDaysContaining(day40, undefined);
+    expect(page.some((d) => d.toDateString() === day40.toDateString())).toBe(true);
+    expect(page.some((d) => d.toDateString() === dayOffset(13).toDateString())).toBe(false);
+  });
+});
 
 describe("loadAvailableSlotsWindow", () => {
   it("uses at most eight network reads for a full fourteen-day page", async () => {
@@ -67,6 +94,118 @@ describe("loadAvailableSlotsWindow", () => {
     });
     expect(supabase.callCount).toBeLessThanOrEqual(5);
     expect(deps.fetchProviderBookingSettings).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("querySlotsForDay without maxAdvanceDays", () => {
+  const openProvider = {
+    vacation_mode: false,
+    min_notice_hours: 0,
+    max_advance_days: 60,
+    buffer_minutes: 0,
+  };
+
+  function busySupabase(busyOnDay: Date, vacationDateStr?: string) {
+    const rules = Array.from({ length: 7 }, (_, weekday) => ({
+      weekday,
+      start_time: "09:00",
+      end_time: "18:00",
+    }));
+    const atTime = slotClock(busyOnDay, true);
+    const busyStart = atTime(9, 0);
+    const busyEnd = atTime(18, 0);
+  return {
+      from: (table: string) => {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          lte: () => chain,
+          gte: () => chain,
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+          then: (resolve: (v: unknown) => unknown) => {
+            let data: unknown[] = [];
+            if (table === "availability_rules") data = rules;
+            if (table === "provider_vacations" && vacationDateStr) {
+              data = [{ start_date: vacationDateStr, end_date: vacationDateStr }];
+            }
+            return Promise.resolve({ data, error: null }).then(resolve);
+          },
+        };
+        return chain;
+      },
+      rpc: async (_name: string, args: { p_from: string; p_to: string }) => {
+        const from = +new Date(args.p_from);
+        const to = +new Date(args.p_to);
+        const overlaps = +busyStart < to && +busyEnd > from;
+        if (!overlaps) return { data: [], error: null };
+        return {
+          data: [{ start_at: busyStart.toISOString(), end_at: busyEnd.toISOString() }],
+          error: null,
+        };
+      },
+    };
+  }
+
+  const cache = {
+    fetches: 0,
+    async fetchQuery<T>({ queryFn }: { queryFn: () => Promise<T> }) {
+      this.fetches += 1;
+      return queryFn();
+    },
+    async refetchQueries() {},
+  };
+
+  it("offers nothing on day 20 when that day is fully booked", async () => {
+    const day20 = dayOffset(20);
+    const deps: SlotWindowDeps = {
+      supabase: busySupabase(day20) as unknown as SlotWindowDeps["supabase"],
+      fetchProviderBookingSettings: vi.fn(async () => openProvider),
+      fetchBookingSchedulingSettings: vi.fn(async () => openProvider),
+    };
+    const slots = await querySlotsForDay(cache, deps, "p1", day20, 120, { cairoTime: true });
+    expect(slots).toHaveLength(0);
+    expect(cache.fetches).toBe(1);
+  });
+
+  it("offers nothing on day 40 during a vacation", async () => {
+    const day40 = dayOffset(40);
+    const dateStr = slotLookupCalendar(day40, true).dateStr;
+    const deps: SlotWindowDeps = {
+      supabase: busySupabase(day40, dateStr) as unknown as SlotWindowDeps["supabase"],
+      fetchProviderBookingSettings: vi.fn(async () => openProvider),
+      fetchBookingSchedulingSettings: vi.fn(async () => openProvider),
+    };
+    const slots = await querySlotsForDay(cache, deps, "p1", day40, 120, { cairoTime: true });
+    expect(slots).toHaveLength(0);
+  });
+});
+
+describe("overnight on last day of a block", () => {
+  it("uses the next calendar day in the vacation load (last pill of page one)", () => {
+    const lastOfFirstPage = dayOffset(13);
+    const next = new Date(lastOfFirstPage);
+    next.setDate(next.getDate() + 1);
+    const nextStr = slotLookupCalendar(next, true).dateStr;
+    const bundle = {
+      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      rules: [
+        {
+          weekday: slotLookupCalendar(lastOfFirstPage, true).weekday,
+          start_time: "18:00",
+          end_time: "24:00",
+        },
+        { weekday: slotLookupCalendar(next, true).weekday, start_time: "00:00", end_time: "06:00" },
+      ],
+      vacations: [{ start_date: nextStr, end_date: nextStr }],
+      exceptions: [],
+      booked: [],
+      expiryValue: null,
+    };
+    const slots = slotsForDayFromWindow(bundle, lastOfFirstPage, 720, {
+      cairoTime: true,
+      fixedStartTime: "18:00",
+    });
+    expect(slots).toHaveLength(0);
   });
 });
 
@@ -119,5 +258,27 @@ describe("slotsForDayFromWindow parity", () => {
     const slots = slotsForDayFromWindow(bundle, day, 120, { cairoTime: true });
     expect(slots).toHaveLength(2);
     expect(slots.every((s) => s.available !== false)).toBe(true);
+  });
+
+  it("matches a later-page day when the window bundle covers that page", () => {
+    const day20 = dayOffset(20);
+    const atTime = slotClock(day20, true);
+    const occupiedStart = atTime(9, 0);
+    const occupiedEnd = atTime(18, 0);
+    const bundle = {
+      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      rules: [
+        {
+          weekday: slotLookupCalendar(day20, true).weekday,
+          start_time: "09:00",
+          end_time: "18:00",
+        },
+      ],
+      vacations: [],
+      exceptions: [],
+      booked: [{ start_at: occupiedStart.toISOString(), end_at: occupiedEnd.toISOString() }],
+      expiryValue: null,
+    };
+    expect(slotsForDayFromWindow(bundle, day20, 120, { cairoTime: true })).toHaveLength(0);
   });
 });

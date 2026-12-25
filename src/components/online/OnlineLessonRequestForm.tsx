@@ -13,6 +13,7 @@ import {
   useAvailableSlots,
   useBookableServiceIds,
   useCreateBooking,
+  useProviderBookingSettings,
   useProviderServices,
 } from "@/lib/db/queries";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
@@ -216,12 +217,18 @@ export function OnlineLessonRequestForm({
   }, [learner?.curriculumId, learner?.levelId, initialCapabilityId]);
   const slotMinutes = selectedCapability?.durationMin ?? 0;
   const slotsDay = useMemo(() => localMidnightForCairoInstant(day), [day]);
+  const bookingSettingsQ = useProviderBookingSettings(providerId, {
+    serviceId: resolvedServiceId,
+    addressId: null,
+    serviceMode: "online",
+  });
 
   const slotsQ = useAvailableSlots(providerId, slotsDay, slotMinutes || 60, {
     serviceId: resolvedServiceId,
     addressId: null,
     serviceMode: "online",
     cairoTime: true,
+    maxAdvanceDays: bookingSettingsQ.data?.max_advance_days,
   });
   const availableSlots = useMemo(
     () => (slotsQ.data ?? []).filter((s) => s.available !== false),
