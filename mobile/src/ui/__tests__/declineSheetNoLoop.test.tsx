@@ -30,6 +30,7 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@/ui/Button", () => ({ Button: () => null }));
 vi.mock("@/ui/Text", () => ({ Text: host("span") }));
+vi.mock("@/ui/SheetKeyboardView", () => ({ SheetKeyboardView: host("div") }));
 vi.mock("@/ui/theme", () => ({
   colors: {},
   fonts: { ar: { bold: "a" }, en: { bold: "e" } },

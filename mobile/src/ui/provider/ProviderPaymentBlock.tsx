@@ -16,6 +16,7 @@ import { money } from "@/lib/presentation";
 import { providerPaymentErrorKey } from "@/lib/serverErrorMessages";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
+import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { proCard } from "./cards";
 import { bodyTextInputProps } from "../a11y";
@@ -161,12 +162,12 @@ export function ProviderPaymentBlock({
         </Text>
       ) : null}
       <Modal visible={rejectOpen} transparent animationType="fade">
-        <View
+        <SheetKeyboardView
           style={{
             flex: 1,
             backgroundColor: "rgba(0,0,0,0.4)",
             justifyContent: "center",
-            padding: space.lg,
+            paddingHorizontal: space.lg,
           }}
         >
           <View style={[proCard.card, { gap: space.md }]}>
@@ -216,7 +217,7 @@ export function ProviderPaymentBlock({
               />
             </View>
           </View>
-        </View>
+        </SheetKeyboardView>
       </Modal>
     </View>
   );

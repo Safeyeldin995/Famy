@@ -9,6 +9,7 @@ import {
   useReportUgc,
 } from "@/lib/ugcQueries";
 import { Text } from "@/ui/Text";
+import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { Button } from "@/ui/Button";
 import { Choices, ui } from "@/ui/Page";
 import { colors, space } from "@/ui/theme";
@@ -73,7 +74,7 @@ export function UgcReportSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
-      <View
+      <SheetKeyboardView
         style={{
           flex: 1,
           justifyContent: "flex-end",
@@ -115,6 +116,7 @@ export function UgcReportSheet({
                 }))}
               />
               <TextInput
+                testID="ugc-report-detail"
                 value={detail}
                 onChangeText={setDetail}
                 placeholder={t("ugc.detailPlaceholder")}
@@ -151,7 +153,7 @@ export function UgcReportSheet({
             </>
           )}
         </View>
-      </View>
+      </SheetKeyboardView>
     </Modal>
   );
 }

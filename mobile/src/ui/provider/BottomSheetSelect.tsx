@@ -4,6 +4,7 @@ import { ChevronDown, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/ui/Text";
+import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { bodyTextInputProps } from "@/ui/a11y";
 import { colors, fontSize, fonts, radius, space } from "@/ui/theme";
 
@@ -59,7 +60,7 @@ export function BottomSheetSelect({
         </View>
       </Pressable>
       <Modal visible={open && !disabled} transparent animationType="slide" onRequestClose={close}>
-        <View style={styles.modal}>
+        <SheetKeyboardView style={styles.modal}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={close}
@@ -138,7 +139,7 @@ export function BottomSheetSelect({
               ))}
             </ScrollView>
           </View>
-        </View>
+        </SheetKeyboardView>
       </Modal>
     </View>
   );
