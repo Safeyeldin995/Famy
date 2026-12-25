@@ -116,6 +116,7 @@ export function UgcReportSheet({
                 }))}
               />
               <TextInput
+                testID="ugc-report-detail"
                 value={detail}
                 onChangeText={setDetail}
                 placeholder={t("ugc.detailPlaceholder")}
