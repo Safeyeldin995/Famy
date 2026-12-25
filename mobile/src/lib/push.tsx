@@ -64,6 +64,26 @@ function pushSupported(): boolean {
   return false;
 }
 
+/** Kept across sign-outs, as the question is asked once per phone. A language change reloads the app: a new start. */
+let answeredInThisStart = false;
+
+async function markQuestionAnswered() {
+  answeredInThisStart = true;
+  await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
+}
+
+/**
+ * True when another question may cover home: the notifications question is not open or still to
+ * come, and was not answered since the app started. One question per start is enough.
+ */
+export async function pushQuestionOutOfTheWay(): Promise<boolean> {
+  if (!pushSupported()) return true;
+  const permission = mobileOsPermission(await Notifications.getPermissionsAsync());
+  const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
+  // Read last: the answer may come while the phone is being asked.
+  return !answeredInThisStart && !shouldShowMobileLaunchPushModal("customer", permission, seen);
+}
+
 let androidChannelReady = false;
 
 async function ensureAndroidChannel() {
@@ -201,7 +221,7 @@ export async function enablePushNotifications(): Promise<PushDeviceState> {
   if (current.status !== "granted") {
     if (current.status === "denied" && !current.canAskAgain) return "blocked";
     // Asked here, so the launch explanation must not ask a second time.
-    await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
+    await markQuestionAnswered();
     const requested = await Notifications.requestPermissionsAsync();
     if (requested.status !== "granted") return requested.canAskAgain ? "off" : "blocked";
   }
@@ -373,7 +393,7 @@ export function PushBridge() {
 
   const onEnable = async () => {
     setPromptOpen(false);
-    await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
+    await markQuestionAnswered();
     try {
       // expo-notifications: Android 13+ needs a channel before the system question.
       await ensureAndroidChannel();
@@ -386,7 +406,7 @@ export function PushBridge() {
 
   const onDismiss = async () => {
     setPromptOpen(false);
-    await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
+    await markQuestionAnswered();
   };
 
   if (!promptOpen) return null;

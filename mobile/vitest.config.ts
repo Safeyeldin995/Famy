@@ -46,6 +46,7 @@ export default defineConfig({
       "src/ui/__tests__/customerParity.test.ts",
       "src/ui/__tests__/customerPushDevices.test.ts",
       "src/ui/__tests__/pushBridge.test.tsx",
+      "src/ui/__tests__/storeReviewAfterSignIn.test.tsx",
       "src/ui/__tests__/workManagerRelease.test.ts",
       "src/lib/__tests__/familyMemberAge.test.ts",
       "../src/lib/promo/__tests__/display.test.ts",
