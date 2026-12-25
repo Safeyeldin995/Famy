@@ -34,6 +34,8 @@ const app = vi.hoisted(() => ({
   rpc: [] as unknown[][],
   opened: [] as unknown[],
   reported: [] as unknown[],
+  /** The store's rating question (Apple or Google draws it over the app). */
+  rated: 0,
 }));
 
 vi.mock("react-native", async () => {
@@ -95,8 +97,18 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
     removeItem: async (key: string) => void app.storage.delete(key),
   },
 }));
+vi.mock("expo-store-review", () => ({
+  hasAction: async () => true,
+  isAvailableAsync: async () => true,
+  requestReview: async () => void app.rated++,
+}));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
+    // The rating question counts the finished bookings.
+    from: () => {
+      const query = { select: () => query, eq: () => query, count: 2, error: null };
+      return query;
+    },
     rpc: async (name: string, args: unknown) => {
       app.rpc.push([name, args]);
       return { error: null };
@@ -106,6 +118,8 @@ vi.mock("@/lib/supabase", () => ({
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ session: app.session, ready: app.ready }),
   resolveWorkspace: async () => ({ workspace: app.workspace }),
+  // storeReviewAfterSignIn.test.tsx covers it; here only the notifications question counts.
+  signedInThisStart: () => false,
 }));
 vi.mock("@/lib/sentry", () => ({
   captureMobileSentryException: (error: unknown) => void app.reported.push(error),
@@ -193,6 +207,7 @@ beforeEach(() => {
     rpc: [],
     opened: [],
     reported: [],
+    rated: 0,
   });
   app.storage.clear();
 });
@@ -419,5 +434,101 @@ describe("tapping a notification", () => {
     expect(app.opened).toEqual(["/login"]);
     expect(await consumePendingPushDeepLink(userId)).toBe(opens);
     expect(await consumePendingPushDeepLink("u1")).toBeNull();
+  });
+});
+
+describe("the store's rating question and the notifications question", () => {
+  const NEVER_ASKED = { status: "undetermined", canAskAgain: true };
+
+  /** A new start of the app: the phone keeps its storage, the code starts from nothing. */
+  async function start() {
+    await act(async () => unmounts.splice(0).forEach((unmount) => unmount()));
+    vi.resetModules();
+    const push = await import("@/lib/push");
+    const { PushHome: Home } = await import("@/lib/pushHome");
+    const { maybePromptForStoreReview } = await import("@/lib/storeReviewPrompt");
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    unmounts.push(() => root.unmount());
+    const render = async () => {
+      const home = app.path === "/home" ? createElement(Home) : null;
+      await act(async () =>
+        root.render(createElement("div", null, createElement(push.PushBridge), home)),
+      );
+      await flush();
+    };
+    await render();
+    /** What home does each time it comes on screen. */
+    const homeFocus = async () => {
+      await maybePromptForStoreReview((app.session as typeof SESSION).user.id);
+      return app.rated;
+    };
+    return { el, render, homeFocus, push };
+  }
+
+  it.each(["push-prompt-not-now", "push-prompt-enable"])(
+    "never asks for a rating before %s or in the same start, and asks in the next one",
+    async (answer) => {
+      phone.permission = NEVER_ASKED;
+      const first = await start();
+      expect(asked(first.el)).toBe(true);
+      expect(await first.homeFocus()).toBe(0);
+      await press(first.el, answer);
+      expect(await first.homeFocus()).toBe(0);
+      const next = await start();
+      expect(asked(next.el)).toBe(false);
+      expect(await next.homeFocus()).toBe(1);
+    },
+  );
+
+  it("still waits when the person signs out and another account signs in", async () => {
+    phone.permission = NEVER_ASKED;
+    const { el, render, homeFocus } = await start();
+    await press(el, "push-prompt-not-now");
+    app.session = null;
+    app.path = "/login";
+    await render();
+    app.session = { access_token: "t2", user: { id: "u2" } };
+    app.path = "/home";
+    await render();
+    expect(asked(el)).toBe(false);
+    expect(await homeFocus()).toBe(0);
+  });
+
+  it("waits while the question is unanswered, also after a link closed it", async () => {
+    phone.permission = NEVER_ASKED;
+    const { el, render, homeFocus } = await start();
+    app.path = "/bookings/b1";
+    await render();
+    expect(asked(el)).toBe(false);
+    expect(await homeFocus()).toBe(0);
+  });
+
+  it("waits after the notifications button in settings asked", async () => {
+    phone.permission = NEVER_ASKED;
+    phone.afterRequest = { status: "denied", canAskAgain: false };
+    app.path = "/notification-settings";
+    const { homeFocus, push } = await start();
+    await act(async () => void (await push.enablePushNotifications()));
+    expect(await homeFocus()).toBe(0);
+  });
+
+  it.each([
+    ["already allowed", { status: "granted", canAskAgain: true }, null],
+    ["refused for good", { status: "denied", canAskAgain: false }, null],
+    ["answered in an earlier start", NEVER_ASKED, "1"],
+  ])("asks for a rating at once when notifications were %s", async (_, permission, seen) => {
+    phone.permission = permission;
+    if (seen) app.storage.set("famy.mobilePush.promptSeen", seen);
+    const { el, homeFocus } = await start();
+    expect(asked(el)).toBe(false);
+    expect(await homeFocus()).toBe(1);
+  });
+
+  it("asks for a rating where the app never asks about notifications", async () => {
+    phone.isDevice = false;
+    phone.permission = NEVER_ASKED;
+    const { homeFocus } = await start();
+    expect(await homeFocus()).toBe(1);
   });
 });

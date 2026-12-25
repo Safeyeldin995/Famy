@@ -12,6 +12,11 @@ import { supabase } from "./supabase";
 
 type SessionState = { session: Session | null; ready: boolean };
 
+let signedIn = false;
+
+/** Someone signed in since the app started, unlike a session the phone kept from before. */
+export const signedInThisStart = () => signedIn;
+
 const SessionContext = createContext<SessionState>({ session: null, ready: false });
 
 /**
@@ -51,6 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (previousUserId !== undefined && (userId !== previousUserId || event === "SIGNED_OUT")) {
         qc.clear();
       }
+      if (previousUserId !== undefined && userId && userId !== previousUserId) signedIn = true;
       if (event === "SIGNED_IN" && session?.user?.created_at) {
         const createdMs = Date.parse(session.user.created_at);
         if (Number.isFinite(createdMs) && Date.now() - createdMs < 5 * 60 * 1000) {
