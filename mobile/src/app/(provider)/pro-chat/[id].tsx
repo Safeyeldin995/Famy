@@ -1,11 +1,10 @@
 import { readFailed } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, Platform, Pressable, StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CONTACT_BLOCKED_MESSAGE,
   containsContactInfo,
@@ -21,6 +20,7 @@ import { chatComposerVisible, isChatClosedError } from "@/ui/chat/chatThreadPres
 import { useSession } from "@/lib/session";
 import { Avatar } from "@/ui/ProviderCard";
 import { ChatComposer } from "@/ui/chat/ChatComposer";
+import { ChatFrame, chatListInset, useKeepLastMessage } from "@/ui/chat/ChatFrame";
 import { MessageBubble } from "@/ui/chat/MessageBubble";
 import { Button } from "@/ui/Button";
 import { combineQueries } from "@/ui/combineQueries";
@@ -42,6 +42,7 @@ export default function ProviderChatScreen() {
   const send = useSendMessage(id);
   const markRead = useMarkBookingMessagesRead();
   const list = useRef<FlatList>(null);
+  const keepLastMessage = useKeepLastMessage(list);
   const [draft, setDraft] = useState("");
   const [warning, setWarning] = useState<string | null>(null);
   const [reportMessageId, setReportMessageId] = useState<string | null>(null);
@@ -109,114 +110,112 @@ export default function ProviderChatScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 88 : 0}
-      >
-        <Stack.Screen options={{ headerShown: false }} />
-        {conv.isLoading || msgs.isLoading ? (
-          <>
-            {backHeader}
-            <ChatThreadSkeleton />
-          </>
-        ) : readFailed(conv) || readFailed(msgs) ? (
-          <View style={{ gap: space.md }}>
-            {backHeader}
-            <View style={{ margin: space.lg }}>
-              <QueryState query={combineQueries([conv, msgs])} />
-            </View>
+    <ChatFrame>
+      <Stack.Screen options={{ headerShown: false }} />
+      {conv.isLoading || msgs.isLoading ? (
+        <>
+          {backHeader}
+          <ChatThreadSkeleton />
+        </>
+      ) : readFailed(conv) || readFailed(msgs) ? (
+        <View style={{ gap: space.md }}>
+          {backHeader}
+          <View style={{ margin: space.lg }}>
+            <QueryState query={combineQueries([conv, msgs])} />
           </View>
-        ) : !conv.data ? (
-          <View style={{ gap: space.md }}>
-            {backHeader}
-            <View style={[ui.card, { margin: space.lg }]}>
-              <Text weight="heavy">{t("customerChat.unavailable")}</Text>
-              <Text tone="muted">{t("bookingChat.unavailableBodyProvider")}</Text>
-              <Button
-                variant="secondary"
-                label={t("bookingChat.backToMessages")}
-                onPress={() => router.replace("/pro-messages")}
-              />
-            </View>
-          </View>
-        ) : (
-          <>
-            <View style={styles.header}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("common.back")}
-                onPress={() => router.back()}
-                style={styles.back}
-              >
-                {i18n.language.startsWith("ar") ? (
-                  <ArrowRight size={22} color={colors.foreground} />
-                ) : (
-                  <ArrowLeft size={22} color={colors.foreground} />
-                )}
-              </Pressable>
-              <Avatar raw={otherAvatar} avatarStyle={otherAvatarStyle} name={otherName} size={44} />
-              <View style={styles.headerText}>
-                <Text weight="heavy" size="lg">
-                  {otherName}
-                </Text>
-                <Text tone="muted" size="sm">
-                  {t("messages.chatNotice")}
-                </Text>
-              </View>
-              {conv.data ? (
-                <ChatThreadSafetyMenu conversationId={conv.data.id} afterBlockTo="/pro-messages" />
-              ) : null}
-            </View>
-            <View style={styles.notice}>
-              <ShieldCheck size={14} color={colors.success} />
-              <Text size="sm">{t("messages.stayInApp")}</Text>
-            </View>
-            <FlatList
-              ref={list}
-              testID="pro-chat-thread"
-              onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
-              data={msgs.data ?? []}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={[styles.thread, { paddingBottom: space.xxxl + insets.bottom }]}
-              renderItem={({ item }) => (
-                <MessageBubble
-                  message={item}
-                  mine={!!meId && item.sender_id === meId}
-                  otherAvatar={otherAvatar}
-                  otherAvatarStyle={otherAvatarStyle}
-                  otherName={otherName}
-                  onReport={
-                    item.message_type === "text" && item.sender_id !== meId
-                      ? () => setReportMessageId(item.id)
-                      : undefined
-                  }
-                />
-              )}
-              ListEmptyComponent={
-                <View style={styles.emptyThread}>
-                  <Text tone="muted">{t("bookingChat.emptyTitle")}</Text>
-                </View>
-              }
+        </View>
+      ) : !conv.data ? (
+        <View style={{ gap: space.md }}>
+          {backHeader}
+          <View style={[ui.card, { margin: space.lg }]}>
+            <Text weight="heavy">{t("customerChat.unavailable")}</Text>
+            <Text tone="muted">{t("bookingChat.unavailableBodyProvider")}</Text>
+            <Button
+              variant="secondary"
+              label={t("bookingChat.backToMessages")}
+              onPress={() => router.replace("/pro-messages")}
             />
-            {showComposer ? (
-              <ChatComposer
-                value={draft}
-                onChangeText={setDraft}
-                onSend={handleSend}
-                pending={send.isPending}
-                warning={warning}
-                onClearWarning={() => setWarning(null)}
-              />
-            ) : phase === "readonly" ? (
-              <ChatClosedFooter testID="provider-chat-closed" />
-            ) : phase === "disputed" || phase === "unavailable" ? (
-              <ChatPhaseNote phase={phase} testID="provider-chat-phase-note" />
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.back")}
+              onPress={() => router.back()}
+              style={styles.back}
+            >
+              {i18n.language.startsWith("ar") ? (
+                <ArrowRight size={22} color={colors.foreground} />
+              ) : (
+                <ArrowLeft size={22} color={colors.foreground} />
+              )}
+            </Pressable>
+            <Avatar raw={otherAvatar} avatarStyle={otherAvatarStyle} name={otherName} size={44} />
+            <View style={styles.headerText}>
+              <Text weight="heavy" size="lg">
+                {otherName}
+              </Text>
+              <Text tone="muted" size="sm">
+                {t("messages.chatNotice")}
+              </Text>
+            </View>
+            {conv.data ? (
+              <ChatThreadSafetyMenu conversationId={conv.data.id} afterBlockTo="/pro-messages" />
             ) : null}
-          </>
-        )}
-      </KeyboardAvoidingView>
+          </View>
+          <View style={styles.notice}>
+            <ShieldCheck size={14} color={colors.success} />
+            <Text size="sm">{t("messages.stayInApp")}</Text>
+          </View>
+          <FlatList
+            ref={list}
+            testID="pro-chat-thread"
+            {...keepLastMessage}
+            onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+            data={msgs.data ?? []}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={[
+              styles.thread,
+              { paddingBottom: space.xxxl + chatListInset(insets.bottom) },
+            ]}
+            renderItem={({ item }) => (
+              <MessageBubble
+                message={item}
+                mine={!!meId && item.sender_id === meId}
+                otherAvatar={otherAvatar}
+                otherAvatarStyle={otherAvatarStyle}
+                otherName={otherName}
+                onReport={
+                  item.message_type === "text" && item.sender_id !== meId
+                    ? () => setReportMessageId(item.id)
+                    : undefined
+                }
+              />
+            )}
+            ListEmptyComponent={
+              <View style={styles.emptyThread}>
+                <Text tone="muted">{t("bookingChat.emptyTitle")}</Text>
+              </View>
+            }
+          />
+          {showComposer ? (
+            <ChatComposer
+              value={draft}
+              onChangeText={setDraft}
+              onSend={handleSend}
+              pending={send.isPending}
+              warning={warning}
+              onClearWarning={() => setWarning(null)}
+            />
+          ) : phase === "readonly" ? (
+            <ChatClosedFooter testID="provider-chat-closed" />
+          ) : phase === "disputed" || phase === "unavailable" ? (
+            <ChatPhaseNote phase={phase} testID="provider-chat-phase-note" />
+          ) : null}
+        </>
+      )}
       {conv.data && reportMessageId ? (
         <UgcReportSheet
           visible
@@ -226,12 +225,11 @@ export default function ProviderChatScreen() {
           onClose={() => setReportMessageId(null)}
         />
       ) : null}
-    </SafeAreaView>
+    </ChatFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
   header: {
     flexDirection: "row",

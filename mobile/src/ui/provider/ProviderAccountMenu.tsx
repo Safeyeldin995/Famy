@@ -3,13 +3,14 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Globe, LogOut, MoreHorizontal } from "lucide-react-native";
-import { openLegalPage } from "@/lib/legalLinks";
+import { openLegalPage, type LegalPagePath } from "@/lib/legalLinks";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { reloadApp } from "@/lib/reloadApp";
 import { signOutWithPushRevoke } from "@/lib/push";
 import { ActionError, Row } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
+import { useAfterModalCloses } from "@/ui/useAfterModalCloses";
 import { colors, radius, shadow, space } from "@/ui/theme";
 
 export function ProviderAccountMenu() {
@@ -17,7 +18,13 @@ export function ProviderAccountMenu() {
   const [open, setOpen] = useState(false);
   const [actionError, setActionError] = useState(false);
 
+  const { openNext, onDismiss } = useAfterModalCloses(open);
+
   const close = () => setOpen(false);
+  const openLegal = (path: LegalPagePath) => {
+    close();
+    openNext(() => openLegalPage(path, i18n.language));
+  };
 
   const switchLanguage = async () => {
     const next = i18n.language === "en" ? "ar" : "en";
@@ -37,7 +44,13 @@ export function ProviderAccountMenu() {
       >
         <MoreHorizontal size={22} color={colors.foreground} />
       </Pressable>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+      <Modal
+        visible={open}
+        transparent
+        animationType="slide"
+        onRequestClose={close}
+        onDismiss={onDismiss}
+      >
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" }}>
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -63,14 +76,8 @@ export function ProviderAccountMenu() {
               label={t("profile.help")}
               onPress={() => void (close(), router.push("/pro-help"))}
             />
-            <Row
-              label={t("profile.terms")}
-              onPress={() => void (close(), openLegalPage("/terms", i18n.language))}
-            />
-            <Row
-              label={t("profile.privacy")}
-              onPress={() => void (close(), openLegalPage("/privacy", i18n.language))}
-            />
+            <Row label={t("profile.terms")} onPress={() => openLegal("/terms")} />
+            <Row label={t("profile.privacy")} onPress={() => openLegal("/privacy")} />
             <Row
               label={t("accountDeletion.menuLabel")}
               onPress={() => void (close(), router.push("/pro-delete-account"))}

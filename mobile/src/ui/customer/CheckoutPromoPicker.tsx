@@ -12,6 +12,7 @@ import { promoDescription, promoDiscountLabel } from "@shared/promo/display";
 import { colors, fontSize, fonts, radius, shadow, space } from "@/ui/theme";
 import { bodyTextInputProps } from "@/ui/a11y";
 import { Text } from "@/ui/Text";
+import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { Button } from "@/ui/Button";
 import { QueryState } from "@/ui/Page";
 
@@ -146,7 +147,7 @@ export function CheckoutPromoPicker({
         </Text>
       ) : null}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={styles.modal}>
+        <SheetKeyboardView style={styles.modal}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => setOpen(false)}
@@ -274,7 +275,7 @@ export function CheckoutPromoPicker({
               {t("bookFlow.promoOnePerBooking")}
             </Text>
           </View>
-        </View>
+        </SheetKeyboardView>
       </Modal>
     </View>
   );

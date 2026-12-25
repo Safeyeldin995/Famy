@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
+import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
 import {
@@ -88,7 +89,9 @@ export function ScheduleDateSheet({
   };
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(15,13,16,.42)" }}>
+      <SheetKeyboardView
+        style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(15,13,16,.42)" }}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("providerApply.close")}
@@ -161,7 +164,7 @@ export function ScheduleDateSheet({
             }}
           />
         </View>
-      </View>
+      </SheetKeyboardView>
     </Modal>
   );
 }
