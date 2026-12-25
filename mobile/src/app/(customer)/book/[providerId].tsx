@@ -464,7 +464,6 @@ function BookForm({
     // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (issue 802).
     cairoTime: true,
     fixedStartTime: fixed ? service?.service.fixed_start_time : null,
-    maxAdvanceDays: settings.data?.max_advance_days,
   });
   const available = useMemo(
     () => filterFixedStartSlots(slots.data ?? [], service?.service),

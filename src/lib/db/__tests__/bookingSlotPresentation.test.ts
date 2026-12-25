@@ -83,7 +83,6 @@ describe("unavailable slot presentation", () => {
       "in_person",
       false,
       null,
-      null,
     ]);
     const normal = await state.queryFn();
     expect(normal.map((slot) => slot.start.getHours())).toEqual([9, 13]);

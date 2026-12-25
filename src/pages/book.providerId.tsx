@@ -459,7 +459,6 @@ function BookContentForm({
       // whatever the device timezone (same as the mobile app).
       cairoTime: true,
       fixedStartTime: fixedStart,
-      maxAdvanceDays: bookingSettingsQ.data?.max_advance_days,
     },
   );
   const requirementsQ = useRequirementsForService(activeService?.service?.id);

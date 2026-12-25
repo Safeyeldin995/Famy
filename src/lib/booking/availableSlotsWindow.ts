@@ -34,12 +34,32 @@ export type AvailableSlotsLoadOpts = {
   serviceMode?: "in_person" | "online";
   rescheduleBookingId?: string | null;
   noticePolicy?: SlotNoticePolicy;
-  /** Same window as the date strip (bookingDayWindow); one shared load per 14-day page. */
-  maxAdvanceDays?: number | null;
 };
 
+export function slotAddressKey(addressId?: string | null) {
+  return addressId ? addressId : null;
+}
+
+export function normalizeSlotLoadOpts(opts: AvailableSlotsLoadOpts): AvailableSlotsLoadOpts {
+  return { ...opts, addressId: slotAddressKey(opts.addressId) };
+}
+
+/** Fields that affect the shared window load (not per-day presentation). */
+export function optsForWindowKey(opts: AvailableSlotsLoadOpts): AvailableSlotsLoadOpts {
+  const normalized = normalizeSlotLoadOpts(opts);
+  return {
+    serviceId: normalized.serviceId,
+    addressId: normalized.addressId,
+    cairoTime: normalized.cairoTime,
+    fixedStartTime: normalized.fixedStartTime,
+    serviceMode: normalized.serviceMode,
+    rescheduleBookingId: normalized.rescheduleBookingId,
+    noticePolicy: normalized.noticePolicy,
+  };
+}
+
 /** The 14-day booking strip page that contains `day` (shared slot-window cache key). */
-export function bookingPageDaysContaining(day: Date, _maxAdvanceDays?: number | null): Date[] {
+export function bookingPageDaysContaining(day: Date): Date[] {
   const today = cairoPickerToday();
   const normalized = new Date(day);
   normalized.setHours(0, 0, 0, 0);
@@ -312,27 +332,26 @@ export function availableSlotsWindowQueryKey(
     ordered.map((d) => d.toDateString()).join("|"),
     slotMinutes,
     opts.serviceId ?? null,
-    opts.addressId ?? null,
+    slotAddressKey(opts.addressId),
     opts.cairoTime ?? false,
     opts.fixedStartTime ?? null,
-    ...(opts.includeUnavailable ? ["include-unavailable"] : []),
     ...(opts.serviceMode ? [opts.serviceMode] : []),
     ...(opts.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
     ...(opts.noticePolicy === "reschedule" ? ["notice", "reschedule"] : []),
-    opts.maxAdvanceDays ?? null,
   ] as const;
-}
-
-export function availableSlotsWindowPrefix(providerId: string) {
-  return ["available-slots-window", providerId] as const;
 }
 
 type SlotsQueryCache = {
   fetchQuery<T>(options: {
     queryKey: readonly unknown[];
     queryFn: () => Promise<T>;
+    retry?: boolean | number;
   }): Promise<T>;
-  refetchQueries(options: { queryKey: readonly unknown[]; exact?: boolean }): Promise<unknown>;
+  invalidateQueries(options: {
+    queryKey: readonly unknown[];
+    exact?: boolean;
+    refetchType?: "none" | "active" | "all" | "inactive";
+  }): Promise<unknown>;
 };
 
 export function windowKeyForDay(
@@ -341,10 +360,16 @@ export function windowKeyForDay(
   slotMinutes: number,
   opts: AvailableSlotsLoadOpts,
 ) {
-  const pageDays = bookingPageDaysContaining(day, opts.maxAdvanceDays);
+  const normalized = normalizeSlotLoadOpts(opts);
+  const pageDays = bookingPageDaysContaining(day);
   return {
     pageDays,
-    queryKey: availableSlotsWindowQueryKey(providerId, pageDays, slotMinutes, opts),
+    queryKey: availableSlotsWindowQueryKey(
+      providerId,
+      pageDays,
+      slotMinutes,
+      optsForWindowKey(normalized),
+    ),
   };
 }
 
@@ -356,15 +381,17 @@ export async function querySlotsForDay(
   slotMinutes: number,
   opts: AvailableSlotsLoadOpts,
 ): Promise<FreeSlot[]> {
-  const { pageDays, queryKey } = windowKeyForDay(providerId, day, slotMinutes, opts);
+  const normalized = normalizeSlotLoadOpts(opts);
+  const { pageDays, queryKey } = windowKeyForDay(providerId, day, slotMinutes, normalized);
   const bundle = await cache.fetchQuery({
     queryKey,
-    queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, opts),
+    queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, normalized),
+    retry: false,
   });
-  return slotsForDayFromWindow(bundle, day, slotMinutes, opts);
+  return slotsForDayFromWindow(bundle, day, slotMinutes, normalized);
 }
 
-export function refetchWindowForDay(
+export function invalidateWindowForDay(
   cache: SlotsQueryCache,
   providerId: string,
   day: Date,
@@ -372,5 +399,5 @@ export function refetchWindowForDay(
   opts: AvailableSlotsLoadOpts,
 ) {
   const { queryKey } = windowKeyForDay(providerId, day, slotMinutes, opts);
-  return cache.refetchQueries({ queryKey, exact: true });
+  return cache.invalidateQueries({ queryKey, exact: true, refetchType: "none" });
 }

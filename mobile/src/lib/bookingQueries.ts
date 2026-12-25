@@ -2,8 +2,10 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   providerBookingSettingsQueryKey,
+  invalidateWindowForDay,
+  normalizeSlotLoadOpts,
   querySlotsForDay,
-  refetchWindowForDay,
+  slotAddressKey,
   type AvailableSlotsLoadOpts,
   type SlotWindowDeps,
 } from "@shared/booking/availableSlotsWindow";
@@ -257,7 +259,7 @@ export function useAvailableSlots(
   opts?: AvailableSlotsLoadOpts,
 ) {
   const qc = useQueryClient();
-  const loadOpts = opts ?? {};
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
   const deps = bookingSlotWindowDeps();
   const query = useQuery({
     enabled: !!providerId && !!date,
@@ -267,10 +269,9 @@ export function useAvailableSlots(
       date?.toDateString(),
       slotMinutes,
       opts?.serviceId ?? null,
-      opts?.addressId ?? null,
+      slotAddressKey(opts?.addressId),
       opts?.cairoTime ?? false,
       opts?.fixedStartTime ?? null,
-      opts?.maxAdvanceDays ?? null,
       ...(opts?.includeUnavailable ? ["include-unavailable"] : []),
       ...(opts?.serviceMode ? [opts.serviceMode] : []),
       ...(opts?.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
@@ -283,7 +284,7 @@ export function useAvailableSlots(
     ...query,
     refetch: async (options?: Parameters<typeof query.refetch>[0]) => {
       if (providerId && date) {
-        await refetchWindowForDay(qc, providerId, date, slotMinutes, loadOpts);
+        await invalidateWindowForDay(qc, providerId, date, slotMinutes, loadOpts);
       }
       return query.refetch(options);
     },

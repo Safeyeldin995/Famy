@@ -63,7 +63,7 @@ function dayOffset(offset: number) {
 describe("bookingPageDaysContaining", () => {
   it("includes day 20 on the second page when maxAdvanceDays is omitted", () => {
     const day20 = dayOffset(20);
-    const page = bookingPageDaysContaining(day20, undefined);
+    const page = bookingPageDaysContaining(day20);
     expect(page.some((d) => d.toDateString() === day20.toDateString())).toBe(true);
     expect(page.some((d) => d.toDateString() === dayOffset(0).toDateString())).toBe(false);
     expect(page).toHaveLength(14);
@@ -71,7 +71,7 @@ describe("bookingPageDaysContaining", () => {
 
   it("includes day 40 on the third page when maxAdvanceDays is omitted", () => {
     const day40 = dayOffset(40);
-    const page = bookingPageDaysContaining(day40, undefined);
+    const page = bookingPageDaysContaining(day40);
     expect(page.some((d) => d.toDateString() === day40.toDateString())).toBe(true);
     expect(page.some((d) => d.toDateString() === dayOffset(13).toDateString())).toBe(false);
   });
@@ -152,7 +152,7 @@ describe("querySlotsForDay without maxAdvanceDays", () => {
       this.fetches += 1;
       return queryFn();
     },
-    async refetchQueries() {},
+    async invalidateQueries() {},
   };
 
   it("offers nothing on day 20 when that day is fully booked", async () => {

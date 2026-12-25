@@ -54,7 +54,6 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
     serviceMode: props.serviceMode,
     rescheduleBookingId: props.rescheduleBookingId,
     noticePolicy: props.noticePolicy,
-    maxAdvanceDays: props.maxAdvanceDays,
   });
   // Not open until its times are known, so a tap never lands on a day that then turns off.
   // A day that failed with no answer opens: picking it shows the error with a retry.
@@ -94,7 +93,6 @@ export function BookingWhen(props: Props) {
     serviceMode: props.serviceMode,
     rescheduleBookingId: props.rescheduleBookingId,
     noticePolicy: props.noticePolicy,
-    maxAdvanceDays: props.maxAdvanceDays,
     includeUnavailable: true,
   });
   const displaySlots = candidates.isSuccess

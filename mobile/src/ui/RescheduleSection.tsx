@@ -94,7 +94,6 @@ export function RescheduleSection({
       // slots (as on accept).
       rescheduleBookingId: booking.id,
       noticePolicy,
-      maxAdvanceDays: bookingSettings.data?.max_advance_days,
     },
   );
   const [form, setForm] = useState<"" | "request" | "reject" | "withdraw" | "counter">("");

@@ -105,7 +105,6 @@ export function RescheduleSection({
       fixedStartTime: rule.fixedStartTime,
       rescheduleBookingId: bookingId,
       noticePolicy,
-      maxAdvanceDays: bookingSettings.data?.max_advance_days,
     },
   );
   const choices = rescheduleOfferedSlots(freeSlots.data ?? [], currentStart, rule.service);
