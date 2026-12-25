@@ -17,6 +17,7 @@ import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider
 import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
 import { AvatarArt } from "./AvatarArt";
+import { AvatarLetter } from "./AvatarLetter";
 import { localizedPlaceLabel } from "../../../src/components/famio/customerAreaLabel";
 import { colors, radius, serviceColorForCategory, space } from "./theme";
 import { ui } from "./Page";
@@ -76,9 +77,7 @@ export function Avatar({
         >
           {!avatarStyle && label ? (
             // No photo and no illustrated style: the first letter, like the provider app.
-            <Text weight="heavy" style={{ color: colors.ink, fontSize: Math.round(size * 0.42) }}>
-              {Array.from(label.trim())[0]}
-            </Text>
+            <AvatarLetter letter={Array.from(label.trim())[0]} size={size} />
           ) : (
             <AvatarArt kind={avatarArtKind(avatarStyle)} size={size} />
           )}
