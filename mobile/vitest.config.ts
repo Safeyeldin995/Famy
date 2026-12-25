@@ -61,6 +61,7 @@ export default defineConfig({
       "src/ui/__tests__/chatThreadPresentation.test.ts",
       "src/ui/__tests__/noGlobalCryptoRandomUUID.test.ts",
       "src/ui/__tests__/starRating.test.ts",
+      "src/ui/__tests__/pickerErrors.test.tsx",
       "src/ui/__tests__/declineSheetNoLoop.test.tsx",
       "src/ui/__tests__/authCallbackScreen.test.tsx",
       "src/ui/__tests__/onlineSessionRoomTiles.test.tsx",
