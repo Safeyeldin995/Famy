@@ -13,12 +13,6 @@ import { proCard } from "./cards";
 
 type Source = "camera" | "photos" | "file";
 
-/**
- * iOS can refuse a picker without telling the app. After this long the button works again; an open
- * picker covers it, so nobody sees that, and a later answer still uploads.
- */
-const NO_ANSWER_MS = 10_000;
-
 export function DocumentUploadCard({
   title,
   statusLabel,
@@ -46,19 +40,17 @@ export function DocumentUploadCard({
   const [error, setError] = useState("");
   const [cameraDenied, setCameraDenied] = useState(false);
   const [chooser, setChooser] = useState(false);
-  const { openNext, onDismiss } = useAfterModalCloses();
+  const { openNext, onDismiss } = useAfterModalCloses(chooser);
 
   // «صور دلوقتي» first: the ID is in her hand, not in the gallery.
   const pick = async (source: Source) => {
     if (disabled || busy) return;
-    const ios = Platform.OS === "ios";
-    let release: ReturnType<typeof setTimeout> | undefined;
     setError("");
     setCameraDenied(false);
     setBusy(true);
     try {
       // Let the sheet finish closing. On iPhone the picker is opened when it has (openNext).
-      if (!ios) await new Promise((resolve) => setTimeout(resolve, 350));
+      if (Platform.OS !== "ios") await new Promise((resolve) => setTimeout(resolve, 350));
       let asset: PickedFile | null = null;
       if (source === "camera") {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -66,9 +58,6 @@ export function DocumentUploadCard({
           setCameraDenied(true);
           return;
         }
-      }
-      if (ios) release = setTimeout(() => setBusy(false), NO_ANSWER_MS);
-      if (source === "camera") {
         const result = await ImagePicker.launchCameraAsync({
           mediaTypes: ["images"],
           quality: 0.85,
@@ -111,18 +100,13 @@ export function DocumentUploadCard({
           };
         }
       }
-      clearTimeout(release);
-      if (asset) {
-        setBusy(true);
-        await onPick(asset);
-      }
+      if (asset) await onPick(asset);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (msg === "file_too_large") setError(t("mobilePro.fileTooLarge"));
       else if (msg === "invalid_file_type") setError(t("mobilePro.invalidFileType"));
       else setError(t("common.somethingWentWrong"));
     } finally {
-      clearTimeout(release);
       setBusy(false);
     }
   };

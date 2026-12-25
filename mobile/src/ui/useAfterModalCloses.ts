@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
 /**
@@ -6,8 +6,9 @@ import { Platform } from "react-native";
  * refuses to present while a Modal is still closing and nothing tries again, so there `openNext`
  * waits for `onDismiss`: put it on the closing Modal. Android has no `onDismiss` and opens at once.
  */
-export function useAfterModalCloses() {
+export function useAfterModalCloses(visible: boolean) {
   const next = useRef<(() => void) | null>(null);
+  useEffect(() => void (visible && (next.current = null)), [visible]); // opened again: forget it
   return {
     openNext: (open: () => void) => {
       if (Platform.OS === "ios") next.current = open;

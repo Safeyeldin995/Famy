@@ -19,7 +19,7 @@ export function ChatThreadSafetyMenu({
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const { openNext, onDismiss } = useAfterModalCloses();
+  const { openNext, onDismiss } = useAfterModalCloses(menuOpen);
   const block = useBlockChatConversation();
 
   const confirmBlock = () => {

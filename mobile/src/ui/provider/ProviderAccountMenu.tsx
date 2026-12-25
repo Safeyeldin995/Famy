@@ -18,7 +18,7 @@ export function ProviderAccountMenu() {
   const [open, setOpen] = useState(false);
   const [actionError, setActionError] = useState(false);
 
-  const { openNext, onDismiss } = useAfterModalCloses();
+  const { openNext, onDismiss } = useAfterModalCloses(open);
 
   const close = () => setOpen(false);
   const openLegal = (path: LegalPagePath) => {

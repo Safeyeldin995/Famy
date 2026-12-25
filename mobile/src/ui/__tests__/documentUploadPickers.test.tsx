@@ -2,7 +2,7 @@
 /**
  * A provider cannot join without her ID, so its upload must not hang. On iPhone a picker opened
  * over the closing chooser is refused without an answer: it opens once the chooser is gone
- * (`onDismiss`), and a picker that never answers gives the button back.
+ * (`onDismiss`). One pick at a time, or an older photo could replace a newer one.
  */
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -20,11 +20,17 @@ const native = vi.hoisted(() => ({
   permission: vi.fn(),
 }));
 
-type Props = { children?: ReactNode; label?: string; loading?: boolean; onPress?: () => void };
-function button({ children, label, loading, onPress }: Props) {
+type Props = {
+  children?: ReactNode;
+  label?: string;
+  accessibilityLabel?: string;
+  loading?: boolean;
+  onPress?: () => void;
+};
+function button({ children, label, accessibilityLabel, loading, onPress }: Props) {
   return createElement(
     "button",
-    { "data-label": label, disabled: !!loading, onClick: onPress },
+    { "data-label": label ?? accessibilityLabel, disabled: !!loading, onClick: onPress },
     children,
   );
 }
@@ -81,17 +87,11 @@ const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeA
 const chooserIsGone = () => act(async () => chooser.onDismiss?.());
 const text = () => document.body.textContent;
 
-async function show(tile = false) {
+async function show(kind: { compact?: boolean; tile?: { hint: string; doneHint: string } } = {}) {
   root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root.render(
-      <DocumentUploadCard
-        title="ID"
-        statusLabel=""
-        captured={false}
-        onPick={onPick}
-        tile={tile ? { hint: "", doneHint: "" } : undefined}
-      />,
+      <DocumentUploadCard title="ID" statusLabel="" captured={false} onPick={onPick} {...kind} />,
     ),
   );
 }
@@ -148,29 +148,36 @@ describe.each(SOURCES)("iPhone, %s", (source, label) => {
     expect(text()).toContain(ERROR);
   });
 
-  it("gives the button back when the picker never answers", async () => {
-    native[source].mockReturnValue(new Promise(() => undefined));
+  it("starts no second pick while one is pending, however long, and uploads once", async () => {
+    let answer!: (value: unknown) => void;
+    native[source].mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await choose(label);
     await chooserIsGone();
+    // A photo from iCloud can still be loading long after the picker has closed.
+    await wait(10 * 60_000);
     expect(find(UPLOAD).disabled).toBe(true);
-    await wait(10_000);
+    await tap(UPLOAD);
+    expect(chooser.visible).toBe(false);
+    await act(async () => answer(picked));
+    expect(native[source]).toHaveBeenCalledOnce();
+    expect(onPick).toHaveBeenCalledOnce();
     expect(find(UPLOAD).disabled).toBe(false);
   });
 });
 
-it("iPhone: a picker open for minutes still uploads, and the button is busy meanwhile", async () => {
+it("iPhone: a row with a small upload link starts no second pick either", async () => {
   let answer!: (value: unknown) => void;
-  let uploaded!: () => void;
   native.photos.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-  onPick.mockReturnValue(new Promise<void>((resolve) => (uploaded = resolve)));
-  await choose("providerDocuments.chooseFromPhotos");
-  await chooserIsGone();
-  await wait(120_000);
+  await show({ compact: true });
+  for (let i = 0; i < 2; i++) {
+    await tap(UPLOAD);
+    await tap("providerDocuments.chooseFromPhotos");
+    await chooserIsGone();
+    await wait(60_000);
+  }
   await act(async () => answer(picked));
+  expect(native.photos).toHaveBeenCalledOnce();
   expect(onPick).toHaveBeenCalledOnce();
-  expect(find(UPLOAD).disabled).toBe(true);
-  await act(async () => uploaded());
-  expect(find(UPLOAD).disabled).toBe(false);
 });
 
 it("iPhone: a slow upload stays busy until it ends", async () => {
@@ -191,7 +198,7 @@ it("iPhone: a refused camera permission gives the button back", async () => {
 });
 
 it("iPhone: the apply tile has no chooser and opens the picker at once", async () => {
-  await show(true);
+  await show({ tile: { hint: "", doneHint: "" } });
   await tap("providerDocuments.chooseFromPhotos");
   expect(native.photos).toHaveBeenCalledOnce();
 });
