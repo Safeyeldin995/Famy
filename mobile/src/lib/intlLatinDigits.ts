@@ -50,7 +50,7 @@ export function installLatinDigits() {
   const asked = "ar-EG-u-nu-latn";
   const written =
     new Intl.NumberFormat(asked).format(1) +
-    new Intl.DateTimeFormat(asked, { day: "numeric" }).format(0);
+    new Intl.DateTimeFormat(asked, { day: "numeric", timeZone: "Africa/Cairo" }).format(0);
   if (latinDigits(written) === written) return;
 
   wrapFormat(Intl.NumberFormat.prototype, latinNumber);
