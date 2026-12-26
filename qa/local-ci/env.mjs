@@ -90,14 +90,19 @@ export function parseEnvText(raw) {
   return out;
 }
 
-/** Reads `supabase status -o env` from the running local stack. */
+/**
+ * Reads the keys and addresses of the running local stack. A stack without Docker
+ * (FAMY_NATIVE_STACK=1, qa/ios-simulator/backend.sh) has no `-o env`, only JSON.
+ */
 export function readSupabaseStatus(cwd = process.cwd()) {
-  const raw = execFileSync("supabase", ["status", "-o", "env"], {
+  const native = process.env.FAMY_NATIVE_STACK === "1";
+  const format = native ? ["--env", "--output-format", "json"] : ["-o", "env"];
+  const raw = execFileSync("supabase", ["status", ...format], {
     cwd,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
-  const status = parseEnvText(raw);
+  const status = native ? JSON.parse(raw) : parseEnvText(raw);
   const apiUrl = status.API_URL;
   const publishable = status.PUBLISHABLE_KEY || status.ANON_KEY;
   const serviceRole = status.SERVICE_ROLE_KEY || status.SECRET_KEY;

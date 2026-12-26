@@ -1,0 +1,31 @@
+appId: com.famy.app
+name: First screen on the iOS simulator, in Arabic and in English
+---
+# Offline: the first screen needs no server. 2 reloads: the clean start on an English phone, and
+# the change to English, made from the second slide: only a reloaded app is on the first one again.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+      notifications: unset
+- extendedWaitUntil:
+    visible: "مدرسون وجليسات موثوقون"
+    timeout: 90000
+- runFlow: _ios-splash-over.yaml
+- takeScreenshot: first-screen-arabic
+- runFlow:
+    file: _ios-started.yaml
+    env:
+      SLIDE: "مدرسون وجليسات موثوقون"
+- tapOn:
+    id: "onboarding-language"
+- extendedWaitUntil:
+    visible: "Trusted teachers and sitters"
+    timeout: 60000
+- runFlow: _ios-splash-over.yaml
+- takeScreenshot: first-screen-english
+- runFlow:
+    file: _ios-started.yaml
+    env:
+      SLIDE: "Trusted teachers and sitters"

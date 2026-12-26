@@ -18,12 +18,15 @@ appId: com.famy.app
           optional: true
 - assertVisible:
     id: "onboarding-next"
+- runFlow: _ios-splash-over.yaml
 - takeScreenshot: onboarding-1
 - tapOn:
     id: "onboarding-language"
+- runFlow: _ios-splash-over.yaml
 - takeScreenshot: onboarding-1-english
 - tapOn:
     id: "onboarding-language"
+- runFlow: _ios-splash-over.yaml
 - tapOn:
     id: "onboarding-next"
 - takeScreenshot: onboarding-2

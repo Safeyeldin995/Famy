@@ -34,6 +34,7 @@ appId: com.famy.app
         id: "auth-phone-input"
     timeout: 60000
 - assertVisible: "Welcome to Famy"
+- runFlow: _ios-splash-over.yaml
 - tapOn:
     id: "login-language"
 - extendedWaitUntil:

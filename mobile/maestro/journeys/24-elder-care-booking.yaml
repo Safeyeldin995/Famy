@@ -31,7 +31,7 @@ name: Elder care booking shows caregiver gender and the emergency note
             visible: ".*اختر موعدا متاحا.*"
           commands:
             - tapOn:
-                text: "\\d{1,2}:00 (ص|م)"
+                text: "\\d{1,2}:00[ \\u00a0](ص|م)"
                 index: 0
                 optional: true
       - tapOn:

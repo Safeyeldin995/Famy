@@ -1,0 +1,33 @@
+# iOS only: starts the app as the seeded tutor (qa/local-ci/fixtures.mjs) and opens his documents.
+appId: com.famy.app
+---
+- launchApp:
+    permissions: {} # keep what the person answered
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
+- runFlow:
+    when:
+      notVisible:
+        id: "pro-tab-dashboard"
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "pro-tab-dashboard"
+    timeout: 20000
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
+- tapOn:
+    id: "pro-tab-profile"
+- scrollUntilVisible:
+    element: "المستندات"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "المستندات"
+- extendedWaitUntil:
+    visible: "المستندات والتوثيق"
+    timeout: 20000
+- waitForAnimationToEnd

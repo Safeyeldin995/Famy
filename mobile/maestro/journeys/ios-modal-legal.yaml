@@ -1,0 +1,21 @@
+# iOS only: the terms open from the provider's account menu twice in a row, then the privacy page.
+# iOS refuses the in-app browser over a menu that is still closing. Only reads.
+appId: com.famy.app
+name: Terms and privacy from the provider menu
+---
+- runFlow: _ios-provider-documents.yaml
+- runFlow:
+    file: _ios-legal-page.yaml
+    env:
+      PAGE: "شروط الخدمة"
+      SHOT: terms-first
+- runFlow:
+    file: _ios-legal-page.yaml
+    env:
+      PAGE: "شروط الخدمة"
+      SHOT: terms-second
+- runFlow:
+    file: _ios-legal-page.yaml
+    env:
+      PAGE: "سياسة الخصوصية"
+      SHOT: privacy

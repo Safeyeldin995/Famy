@@ -1,0 +1,22 @@
+appId: com.famy.app
+name: Start the app again and again on the iOS simulator
+---
+# One round: a clean start (1 reload, behind the splash) and a normal start (none).
+# qa/ios-simulator/run.sh runs START_ROUNDS of them, each with a new Maestro, and counts.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+      notifications: unset
+- runFlow:
+    file: _ios-started.yaml
+    env:
+      SLIDE: "مدرسون وجليسات موثوقون"
+- stopApp
+- launchApp:
+    permissions: {} # keep what the person answered
+- runFlow:
+    file: _ios-started.yaml
+    env:
+      SLIDE: "مدرسون وجليسات موثوقون"

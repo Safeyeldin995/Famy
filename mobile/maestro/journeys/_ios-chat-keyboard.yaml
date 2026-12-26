@@ -1,0 +1,13 @@
+# iOS only: in an open chat, a screenshot with the keyboard open and a text typed. Never sends it:
+# «chat-send» is not tapped and the return key is not pressed.
+appId: com.famy.app
+---
+- assertVisible:
+    id: "chat-input"
+- tapOn:
+    id: "chat-input"
+- inputText: "مساء الخير"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "chat-send"
+- takeScreenshot: chat-keyboard

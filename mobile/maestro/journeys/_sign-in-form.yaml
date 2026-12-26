@@ -14,10 +14,23 @@ appId: com.famy.app
     visible:
       id: "auth-password-input"
     timeout: 20000
+- takeScreenshot: login-password
 - tapOn:
     id: "auth-password-input"
 - inputText: ${PASSWORD}
-- hideKeyboard
-# The password step's button has no testID in APKs built before #819; use its label.
-- tapOn: "(تسجيل الدخول|Sign in)"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+      # The password step's button has no testID in APKs built before #819; use its label.
+      - tapOn: "(تسجيل الدخول|Sign in)"
+# On an iPhone Maestro hides the keyboard by scrolling, which often fails: the keyboard's own
+# return key signs in. iOS may then offer to save the password, over the app.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+- runFlow: _ios-system-dialogs.yaml
 - runFlow: _dismiss-system-dialogs.yaml

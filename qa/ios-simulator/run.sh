@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# Starts the simulator build of the app and runs Maestro flows on it.
+# Usage: run.sh <Famy.app> <out-dir> <flows...>, from the repository root.
+# <flow>@large runs that flow at the largest text size of iOS.
+#
+# First a plain start without Maestro (a screenshot and "is it still running"), then the flows.
+# Each flow gets a folder with Maestro's report and screenshots, the app's log, its crash reports
+# and, when it failed with the app still running, its thread stacks. Exits 1 when a flow failed,
+# the app crashed, or it reloaded a wrong number of times. Works with the bash 3.2 of macOS.
+set -uo pipefail
+
+APP="$1"
+OUT="$2"
+shift 2
+APP_ID=com.famy.app
+FLOWS_DIR="$PWD/mobile/maestro/journeys"
+START_ROUNDS="${START_ROUNDS:-10}"
+REPORTS="$HOME/Library/Logs/DiagnosticReports"
+CRASH_RE='Terminating app due to uncaught exception|Fatal error:|Unhandled JS Exception|Library not loaded'
+RESULTS="$OUT/results.tsv"
+failed=0
+
+log() { printf '[simulator %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
+die() { echo "::error::$*"; exit 1; }
+
+mkdir -p "$OUT"
+: > "$RESULTS"
+[ -d "$APP" ] || die "No app at $APP."
+
+# One of the runner's own iPhones: a plain iPhone 17 when it is there, else the first one.
+iphones="$(xcrun simctl list devices available | grep -E '^ +iPhone ')"
+UDID="$({ grep -E '^ +iPhone 17 \(' <<< "$iphones"; echo "$iphones"; } | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)"
+[ -n "$UDID" ] || die "The runner has no iPhone simulator."
+log "simulator: $(grep "$UDID" <<< "$iphones")"
+xcrun simctl bootstatus "$UDID" -b > "$OUT/boot.log" 2>&1 || die "The simulator did not start (boot.log)."
+xcrun simctl install "$UDID" "$APP" || die "iOS refused to install the app."
+
+log_pid=""
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# React Native writes console lines at the info level, which iOS keeps only for a live reader.
+log_start() {
+  touch "$1/started"
+  : > "$1/app.log"
+  xcrun simctl spawn "$UDID" log stream --level info --style compact --predicate 'process == "Famy"' > "$1/app.log" 2>/dev/null &
+  log_pid=$!
+  log_ready "$1"
+}
+# Do not launch until the reader is attached, or the first "Running main" lines can be lost.
+log_ready() {
+  local dir="$1" n=0
+  while [ "$n" -lt 40 ]; do
+    kill -0 "$log_pid" 2>/dev/null || return 1
+    [ -s "$dir/app.log" ] && return 0
+    sleep 0.25
+    n=$((n + 1))
+  done
+  sleep 1
+}
+# screenshot_shows_ui <png>: 0 when there is real UI, 1 when blank, 0 when there is no file to judge.
+screenshot_shows_ui() {
+  local png="$1" code
+  [ -f "$png" ] || return 0
+  python3 "$SCRIPT_DIR/screenshot-blank.py" "$png" >/dev/null 2>&1
+  code=$?
+  [ "$code" = 1 ]
+}
+# log_stop <dir>: also collects the crash. Sets CRASH to its first line, or nothing.
+log_stop() {
+  sleep 5 # iOS writes a crash report a moment later
+  kill "$log_pid" 2>/dev/null
+  wait "$log_pid" 2>/dev/null
+  CRASH="$(grep -m1 -oE "($CRASH_RE).*" "$1/app.log" | cut -c1-200)"
+  local report
+  while IFS= read -r report; do
+    cp "$report" "$1/"
+    CRASH="${CRASH:-crash report $(basename "$report")}"
+  done < <(find "$REPORTS" -name 'Famy*.ips' -newer "$1/started" 2>/dev/null)
+}
+
+# The app writes this line at every start and every reload, so: lines minus processes.
+starts() { grep 'Running "main"' "$1/app.log" | grep -oE 'Famy\[[0-9]+' | sort -u | wc -l | tr -d ' '; }
+reloads() { echo $(( $(grep -c 'Running "main"' "$1/app.log") - $(starts "$1") )); }
+
+# expected_reloads <flow> <dir>: as in qa/maestro/run-emulator-flows.sh.
+expected_reloads() {
+  case "$1" in
+    ios-first-screen) echo 2 ;;
+    10-first-run) echo 3 ;;
+    30-language-signed-in)
+      if [ -n "$(find "$2" -name 'onboarding-1.png' 2>/dev/null)" ]; then echo 5; else echo 2; fi ;;
+    31-language-signed-out) echo 5 ;;
+  esac
+}
+
+# result <name> <passed|failed> <note>
+result() {
+  log "$1: $2. $3"
+  printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$RESULTS"
+  [ "$2" = passed ] || failed=1
+}
+
+plain_start() {
+  local dir="$OUT/plain-start" pid png="$OUT/plain-start/after-30-seconds.png" js
+  mkdir -p "$dir"
+  log_start "$dir"
+  pid="$(xcrun simctl launch "$UDID" "$APP_ID" | sed -n "s/^$APP_ID: //p")"
+  sleep "${PLAIN_START_WAIT:-30}"
+  xcrun simctl io "$UDID" screenshot "$png" > /dev/null 2>&1
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then alive=1; else alive=0; fi
+  log_stop "$dir"
+  js="$(starts "$dir")"
+  if [ -n "$CRASH" ]; then result plain-start failed "the app crashed when opened: $CRASH"
+  elif [ "$alive" = 0 ]; then result plain-start failed "the app closed when opened"
+  elif ! screenshot_shows_ui "$png"; then result plain-start failed "the screen looked blank after 30 seconds"
+  elif [ "$js" = 0 ] && [ -f "$png" ]; then result plain-start passed "still running after 30 seconds; the log missed the start line"
+  elif [ "$js" = 0 ]; then result plain-start failed "the app runs, but its JavaScript never started"
+  else result plain-start passed "still running after 30 seconds"
+  fi
+  xcrun simctl terminate "$UDID" "$APP_ID" 2>/dev/null
+}
+
+# maestro_test <flow> <dir> <limit>: one Maestro run with the app's log around it. Sets STATUS
+# (0 = passed), NOTE, CRASH and DRIVER_DIED.
+maestro_test() {
+  local flow="$1" dir="$2" pid="" name env_args=()
+  NOTE=""
+  DRIVER_DIED=0
+  mkdir -p "$dir"
+  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_PASSWORD; do
+    if [ -n "${!name:-}" ]; then env_args+=(-e "$name=${!name}"); fi
+  done
+  log_start "$dir"
+  # macOS has no `timeout`; the alarm stays with the process that replaces perl.
+  # (bash 3.2 calls an empty array unset, hence the "+".)
+  perl -e 'alarm shift; exec @ARGV or die' "$3" \
+    maestro --device "$UDID" test ${env_args[@]+"${env_args[@]}"} --format junit --output "$dir/junit.xml" \
+    --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/${flow%@large}.yaml" > "$dir/maestro.log" 2>&1
+  STATUS=$?
+  if [ "$STATUS" -ne 0 ]; then
+    xcrun simctl io "$UDID" screenshot "$dir/at-failure.png" > /dev/null 2>&1
+    pid="$(xcrun simctl spawn "$UDID" launchctl list | awk -v app="UIKitApplication:$APP_ID" 'index($3, app) == 1 && $1 != "-" { print $1 }' | head -1)"
+    if [ -n "$pid" ]; then sample "$pid" 3 -file "$dir/thread-stacks.txt" > /dev/null 2>&1; fi
+    NOTE="$(grep -E 'FAILED|Assertion|not found|Element|Exception' "$dir/maestro.log" | tail -1 | tr '\t' ' ' | cut -c1-200). "
+    tail -15 "$dir/maestro.log" | sed 's/^/    /'
+  fi
+  log_stop "$dir"
+  if [ "$STATUS" -ne 0 ] && [ -n "$pid" ] && [ -z "$CRASH" ] && driver_died "$dir" "$pid"; then DRIVER_DIED=1; fi
+}
+
+# driver_died <dir> <app pid>: Maestro lost its own test on the phone, for a reason that is not
+# the app. That test ends when it reads an element that has just gone; seen with the keyboard
+# service of iOS, while the app was running and on its first screen. Only this exact case counts:
+# every element that could not be read belongs to another process than the app.
+driver_died() {
+  local driver_log pids
+  grep -q 'Device became unreachable' "$1/junit.xml" 2>/dev/null || return 1
+  driver_log="$(find "$1/maestro-output" -name 'xctest_runner*.log' | head -1)"
+  [ -n "$driver_log" ] && grep -q "testHttpServer\]' failed" "$driver_log" || return 1
+  pids="$(sed -n 's/.*Failed to resolve query.*element pid: \([0-9]*\).*/\1/p' "$driver_log")"
+  [ -n "$pids" ] && ! grep -qxF "$2" <<< "$pids"
+}
+
+run_flow() {
+  local flow="$1" dir="$OUT/$1" expected count
+  [ -f "$FLOWS_DIR/${flow%@large}.yaml" ] || { result "$flow" failed "there is no such flow"; return; }
+  log "---- $flow ----"
+  if [ "$flow" != "${flow%@large}" ]; then
+    xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large \
+      || { result "$flow" failed "iOS did not take the large text size"; return; }
+  fi
+  maestro_test "$flow" "$dir" "${FLOW_LIMIT:-600}"
+  if [ "$flow" != "${flow%@large}" ]; then
+    # "large" is the size of a new iPhone.
+    xcrun simctl ui "$UDID" content_size large || result "$flow" failed "the text size was not put back"
+  fi
+  expected="$(expected_reloads "$flow" "$dir/maestro-output")"
+  if [ -n "$expected" ]; then
+    count="$(reloads "$dir")"
+    NOTE="${NOTE}starts: $(starts "$dir"), reloads: $count of $expected. "
+    [ "$count" = "$expected" ] || STATUS=1
+  fi
+  if [ -n "$CRASH" ]; then
+    NOTE="${NOTE}crash: $CRASH"
+    STATUS=1
+  fi
+  if [ "$STATUS" -eq 0 ]; then result "$flow" passed "$NOTE"; else result "$flow" failed "$NOTE"; fi
+}
+
+# START_ROUNDS rounds of one clean start (1 reload) and one normal start (none). Each round has its
+# own Maestro, so a round that fails does not end the others, and its own counts, so one round
+# cannot make up for another. A round that Maestro's driver left unfinished (driver_died) proves
+# nothing: it is done again, at most twice in the whole loop, and the result says so.
+run_start_loop() {
+  local loop="$OUT/ios-start-loop" round=1 good=0 redone=0 all_starts=0 all_reloads=0 note="" dir s r
+  while [ "$round" -le "$START_ROUNDS" ]; do
+    dir="$loop/round-$round"
+    [ ! -d "$dir" ] || dir="$dir-again-$redone"
+    log "---- ios-start-loop, round $round of $START_ROUNDS ----"
+    maestro_test ios-start-loop "$dir" "${FLOW_LIMIT:-300}"
+    if [ "$DRIVER_DIED" = 1 ] && [ "$redone" -lt 2 ]; then
+      redone=$((redone + 1))
+      note="${note}round $round done again: Maestro's driver ended, the app was running. "
+      continue
+    fi
+    s="$(starts "$dir")"
+    r="$(reloads "$dir")"
+    all_starts=$((all_starts + s))
+    all_reloads=$((all_reloads + r))
+    if [ "$STATUS" -eq 0 ] && [ -z "$CRASH" ] && [ "$s" = 2 ] && [ "$r" = 1 ]; then
+      good=$((good + 1))
+    else
+      note="${note}round $round failed: ${NOTE}starts: $s of 2, reloads: $r of 1. ${CRASH:+crash: $CRASH. }"
+    fi
+    round=$((round + 1))
+  done
+  note="rounds: $good of $START_ROUNDS, starts: $all_starts of $((START_ROUNDS * 2)), reloads: $all_reloads of $START_ROUNDS. $note"
+  if [ "$good" = "$START_ROUNDS" ]; then result ios-start-loop passed "$note"; else result ios-start-loop failed "$note"; fi
+}
+
+plain_start
+for flow in "$@"; do
+  if [ "$flow" = ios-start-loop ]; then run_start_loop; else run_flow "$flow"; fi
+done
+
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "### iOS simulator"
+    echo ""
+    echo "| Flow | Result | Notes |"
+    echo "|---|---|---|"
+    tr '|' '/' < "$RESULTS" | awk -F '\t' '{ print "| " $1 " | " $2 " | " $3 " |" }'
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+[ "$failed" = 0 ] || die "At least one check failed or the app crashed. See the summary and the ios-simulator-results artifact."
