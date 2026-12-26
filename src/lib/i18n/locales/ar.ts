@@ -1018,9 +1018,11 @@ const ar: Translation = {
       zones: "مناطق العمل",
       careTypeLabel: "نوع الرعاية",
       careNurse: "ممرض / ممرضة",
-      careNurseHint: "كل ما سبق، مع الحقن والجروح ورعاية الحالات الصعبة، ويلزم كارنيه النقابة والمؤهل",
+      careNurseHint:
+        "كل ما سبق، مع الحقن والجروح ورعاية الحالات الصعبة، ويلزم كارنيه النقابة والمؤهل",
       careCompanion: "مرافق / مرافقة",
-      careCompanionHint: "مساعدة في الحركة والحمام والطعام، وإعطاء الأقراص في موعدها، وقياس الضغط والسكر",
+      careCompanionHint:
+        "مساعدة في الحركة والحمام والطعام، وإعطاء الأقراص في موعدها، وقياس الضغط والسكر",
       careCompanionNoVisit: "زيارة التمريض المنزلية للممرضين والممرضات فقط",
       careNurseOnly: "رعاية كبار السن تتطلب كارنيه النقابة ومؤهل التمريض",
       step3Title: "إثبات الهوية",
@@ -1108,7 +1110,10 @@ const ar: Translation = {
     items: {
       photo: { title: "صورتك الشخصية", reason: "يرغب الأهالي في معرفة من سيأتي إليهم" },
       subjects: { title: "المواد التي تدرسها", reason: "حتى يجدك الطلاب في البحث" },
-      "elder-care": { title: "نوع رعاية كبار السن", reason: "حتى نعرف هل تقدم رعاية تمريضية أم مرافقة" },
+      "elder-care": {
+        title: "نوع رعاية كبار السن",
+        reason: "حتى نعرف هل تقدم رعاية تمريضية أم مرافقة",
+      },
       babysitting: { title: "أعمار الأطفال", reason: "حتى يعرف الأهالي الأعمار التي ترعاها" },
       hours: { title: "مواعيد عملك", reason: "حتى تحجز في المواعيد التي تناسبك" },
       about: { title: "نبذة عنك", reason: "تجعل ملفك أوضح للأهالي" },
@@ -1284,10 +1289,13 @@ const ar: Translation = {
       extraChildPriceInvalid: "سعر الطفل الإضافي غير صالح، اختر سعرا ضمن الحد المسموح",
       elderCareTypeRequired: "اختر نوع الرعاية: ممرض أو مرافق",
       elderCareSkillInvalid: "إحدى المهارات المختارة غير صالحة، أعد اختيار المهارات",
-      elderCareCompanionPriceOutOfRange: "سعر المرافق يجب أن يكون من {{min}} إلى {{max}} جنيه في الساعة",
-      elderCareTypePriceOutOfRange: "عدل سعر الساعة أولا ليكون من {{min}} إلى {{max}} جنيه، ثم غير نوع الرعاية",
+      elderCareCompanionPriceOutOfRange:
+        "سعر المرافق يجب أن يكون من {{min}} إلى {{max}} جنيه في الساعة",
+      elderCareTypePriceOutOfRange:
+        "عدل سعر الساعة أولا ليكون من {{min}} إلى {{max}} جنيه، ثم غير نوع الرعاية",
       elderCareNurseOnlyService: "زيارة التمريض المنزلية للممرضين والممرضات فقط",
-      elderCareOpenNursingBookings: "لديك حجوزات تمريض مفتوحة، أكملها أو ألغها أولا ثم غير نوع الرعاية",
+      elderCareOpenNursingBookings:
+        "لديك حجوزات تمريض مفتوحة، أكملها أو ألغها أولا ثم غير نوع الرعاية",
       providerAuthRequired: "سجل الدخول بحساب مقدم خدمة للمتابعة",
       openSupportRequest: "لديك طلب دعم مفتوح في هذا التصنيف لهذا الحجز",
       bookingProgressed:
@@ -1402,7 +1410,10 @@ const ar: Translation = {
     monthEarnings: "أرباح هذا الشهر",
     seeEarnings: "عرض الأرباح",
     seeBookings: "عرض الحجوزات",
-    zone: { title: "خدمة لم تبدأ في منطقتك بعد", body: "سنبلغك فور بدء الخدمة في منطقتك، ولا يلزمك شيء" },
+    zone: {
+      title: "خدمة لم تبدأ في منطقتك بعد",
+      body: "سنبلغك فور بدء الخدمة في منطقتك، ولا يلزمك شيء",
+    },
     hours: { title: "حدد مواعيد عملك لتظهر للعملاء", btn: "حدد مواعيد العمل" },
     price: { title: "حدد سعرا لهذه الخدمات", btn: "حدد السعر" },
     details: { title: "أكمل بيانات هذه الخدمات", btn: "أكمل البيانات" },
@@ -2694,7 +2705,7 @@ const ar: Translation = {
     marketingSub: "العروض الترويجية والإعلانات",
     emailSection: "البريد الإلكتروني",
     emailBooking: "الحجوزات والمدفوعات",
-    emailBookingSub: "تأكيد الحجز وإلغاؤه، والدفع، والمبالغ المعادة إلى محفظتك",
+    emailBookingSub: "تأكيد الحجز وإلغاؤه وتغيير الموعد، والدفع، والمبالغ المعادة إلى محفظتك",
     emailReminders: "تذكير قبل الحصة",
     emailRemindersSub: "رسالة بريد قبل موعد الحجز",
     emailAccount: "حسابك كمقدم خدمة",
@@ -3054,7 +3065,8 @@ const ar: Translation = {
       PHONE_UNVERIFIED: "أكد رقم هاتفك بالرمز أولا لتتمكن من الحجز",
       DUPLICATE_REQUEST_CONFLICT: "تغيرت تفاصيل حجزك منذ آخر محاولة، راجعها وأرسل الطلب مرة أخرى",
       UNAUTHORIZED: "غير مصرح لك بإنشاء هذا الحجز",
-      ONLINE_BIRTH_DATE_REQUIRED: "أضف عمرك أو تاريخ ميلادك في صفحة الحجز قبل أن تطلب حصة أونلاين لنفسك",
+      ONLINE_BIRTH_DATE_REQUIRED:
+        "أضف عمرك أو تاريخ ميلادك في صفحة الحجز قبل أن تطلب حصة أونلاين لنفسك",
       ONLINE_AGE_MINIMUM:
         "الحساب لمن عمره 18 سنة أو أكثر، فإن كنت أصغر فاطلب من ولي أمرك أن يحجز لك من حسابه، وإن كان عمرك مسجلا بالخطأ فتواصل مع الدعم",
       PARENT_SUPERVISION_REQUIRED: "أكد أنك ستكون موجودا مع طفلك أو تتابع الحصة قبل الحجز",
@@ -4093,7 +4105,8 @@ const ar: Translation = {
       priceChangeCancelled: "تم إلغاء طلب تغيير السعر",
       preparationNotesLabel: "تعليمات للعميل (اختياري)",
       preparationNotesPlaceholder: "مثال: كتب رياضيات وقلم وممحاة، أو زجاجات الرضيع جاهزة",
-      preparationNotesPlaceholderElder: "مثال: جهزوا الأدوية والتقارير الطبية وبيانات الطبيب المعالج",
+      preparationNotesPlaceholderElder:
+        "مثال: جهزوا الأدوية والتقارير الطبية وبيانات الطبيب المعالج",
       preparationNotesPlaceholderBabysitting: "مثال: جهزوا زجاجات الرضيع والحفاضات وأرقام الطوارئ",
       preparationNotesPlaceholderTeaching: "مثال: جهزوا الكتب والكراسات والأقلام",
       preparationNotesPlaceholderGeneric: "مثال: جهزوا ما تحتاجه الخدمة قبل وصولي",
@@ -4339,7 +4352,8 @@ const ar: Translation = {
     closedBooking: "الحجز مغلق، ولا يوجد دفع مطلوب",
     fileTooLarge: "الملف كبير جدا (الحد الأقصى 10 ميجابايت)",
     receiptUploaded: "تم رفع الإيصال، وستراجعه فامي قريبا",
-    cancelledTransferUnderReview: "تم إلغاء الحجز، وتراجع فامي إيصال التحويل، وإذا تأكدنا من وصول المبلغ نعيده إلى محفظتك",
+    cancelledTransferUnderReview:
+      "تم إلغاء الحجز، وتراجع فامي إيصال التحويل، وإذا تأكدنا من وصول المبلغ نعيده إلى محفظتك",
     transferStarted: "تم حفظ طريقة الدفع، حول المبلغ ثم ارفع صورة الإيصال بالأسفل",
     methodSaved: "تم حفظ طريقة الدفع",
     uploadFailed: "لم يكتمل الرفع، حاول مرة أخرى",
@@ -5943,7 +5957,8 @@ const ar: Translation = {
       companionPriceMin: "الحد الأدنى",
       companionPriceMax: "الحد الأعلى",
       companionPriceInvalid: "أدخل حدين صحيحين، والأدنى أقل من الأعلى، ولا يزيد الأعلى على 100000",
-      companionPriceServerInvalid: "النطاق غير مقبول، اجعل الحد الأدنى أقل من الأعلى والأعلى لا يزيد على 100000",
+      companionPriceServerInvalid:
+        "النطاق غير مقبول، اجعل الحد الأدنى أقل من الأعلى والأعلى لا يزيد على 100000",
       companionPriceSaveError: "تعذر حفظ نطاق السعر",
       contentTermsElderCare: "رعاية كبار السن — الشروط",
       contentPrivacyElderCare: "رعاية كبار السن — الخصوصية",
@@ -6217,7 +6232,8 @@ const ar: Translation = {
     approveWithout: "سيتم اعتماد الطلب بدون: {{items}}",
     approveWithoutHint: "تبقى هذه البنود مرفوضة، ولا تظهر للعملاء",
     unsentChanges: "لم ترسل طلب التعديل بعد",
-    unsentChangesHint: "رفضت بنودا في هذا الطلب، ولن يصل إلى مقدم الخدمة إشعار بها حتى ترسل طلب التعديل",
+    unsentChangesHint:
+      "رفضت بنودا في هذا الطلب، ولن يصل إلى مقدم الخدمة إشعار بها حتى ترسل طلب التعديل",
     unsentChangesHintCanApprove:
       "رفضت بنودا في هذا الطلب، ولن يصل إلى مقدم الخدمة إشعار بها حتى ترسل طلب التعديل، أو يمكنك اعتماد الطلب بدونها",
     leaveTitle: "مغادرة الصفحة دون إرسال طلب التعديل؟",
@@ -7874,12 +7890,14 @@ Object.assign(ar, {
     balanceAfterAdjust: "رصيده {{balance}} وسيصبح {{after}}",
   },
   adminErrors: {
-    elderCareNurseOnlyService: "لا يمكن قبول زيارة التمريض المنزلية لمرافق، فهي للممرضين والممرضات فقط، ارفضها بسبب",
+    elderCareNurseOnlyService:
+      "لا يمكن قبول زيارة التمريض المنزلية لمرافق، فهي للممرضين والممرضات فقط، ارفضها بسبب",
     elderCareNotVerified:
       "لا يمكن قبول خدمة رعاية كبار السن بعد، يجب أن يختار مقدم الخدمة نوع الرعاية (ممرضة مرخصة أو مرافقة) ويحدد الجنس في بياناته الشخصية، ويجب قبول صورتي بطاقة الهوية الأمامية والخلفية أولا",
     serviceInactive: "هذه الخدمة غير متاحة لمقدمي خدمة جدد الآن",
     serviceRequirementsMissing: "مقدم الخدمة لم يكمل المتطلبات الإلزامية لهذه الخدمة بعد",
-    tutoringSubjectsMissing: "يجب أن يضيف مقدم الخدمة مادة ومرحلة دراسية واحدة على الأقل قبل القبول",
+    tutoringSubjectsMissing:
+      "يجب أن يضيف مقدم الخدمة مادة ومرحلة دراسية واحدة على الأقل قبل القبول",
     elderCarePriceOutOfRange:
       "السعر خارج النطاق المسموح ({{min}} إلى {{max}} جنيه في الساعة)، اطلب من مقدم الخدمة تعديل السعر أو ارفض الخدمة مع ذكر السبب",
     walletRefundTooHigh: "المبلغ أكبر من المحتجز لهذا الحجز",

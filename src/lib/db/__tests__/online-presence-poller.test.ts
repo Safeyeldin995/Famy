@@ -10,6 +10,7 @@ import {
   tryAsAnon,
   tryAsUser,
 } from "./booking-lifecycle.harness";
+import { readMigrationFile, sanitizeMigrationForPglite } from "./migration-replay.harness";
 
 /**
  * Online lesson attendance from the server-side LiveKit presence poller
@@ -101,7 +102,12 @@ async function bookingRow(bookingId: string) {
 }
 
 async function events(bookingId: string) {
-  return queryRows<{ participant: string; joined_min: number; left_min: number | null; source: string }>(
+  return queryRows<{
+    participant: string;
+    joined_min: number;
+    left_min: number | null;
+    source: string;
+  }>(
     db,
     `SELECT participant,
             (EXTRACT(epoch FROM (joined_at - timestamptz '${LESSON_START}')) / 60)::int AS joined_min,
@@ -121,6 +127,36 @@ async function walletRefunds(bookingId: string) {
     [bookingId],
   );
   return Number(rows[0]!.n);
+}
+
+async function overlapMinutes(bookingId: string): Promise<number> {
+  const rows = await asServiceRole(db, () =>
+    queryRows<{ m: string }>(
+      db,
+      `SELECT public.online_session_overlap_minutes($1::uuid)::text AS m`,
+      [bookingId],
+    ),
+  );
+  return Number(rows[0]!.m);
+}
+
+async function insertAttendanceSpan(
+  bookingId: string,
+  participant: "customer" | "provider",
+  joinedMin: number,
+  leftMin: number | null,
+) {
+  const leftSql =
+    leftMin === null
+      ? "NULL"
+      : `timestamptz '${LESSON_START}' + (${leftMin} * interval '1 minute')`;
+  await asServiceRole(db, () =>
+    db.query(
+      `INSERT INTO public.session_events (booking_id, participant, joined_at, left_at, source)
+       VALUES ($1, $2, timestamptz '${LESSON_START}' + ($3::int * interval '1 minute'), ${leftSql}, 'webhook')`,
+      [bookingId, participant, joinedMin],
+    ),
+  );
 }
 
 async function openReviews(bookingId: string) {
@@ -151,7 +187,9 @@ describe("presence poller records attendance", () => {
     await pollMinutes(bookingId, 0, 2, { customer: true, provider: false });
     await pollMinutes(bookingId, 3, 5, { customer: false, provider: false }, false);
     const rows = await events(bookingId);
-    expect(rows).toEqual([{ participant: "customer", joined_min: 0, left_min: null, source: "poll" }]);
+    expect(rows).toEqual([
+      { participant: "customer", joined_min: 0, left_min: null, source: "poll" },
+    ]);
     const polls = await queryRows<{ ok: boolean; n: string }>(
       db,
       "SELECT ok, count(*)::text AS n FROM public.session_presence_polls WHERE booking_id = $1 GROUP BY ok ORDER BY ok",
@@ -236,15 +274,17 @@ describe("webhook and poller are deduplicated", () => {
     // Webhook arrives late but reports the real join time (minute 0).
     await webhook(bookingId, "participant_joined", "provider", 0);
     let rows = await events(bookingId);
-    expect(rows).toEqual([{ participant: "provider", joined_min: 0, left_min: null, source: "webhook" }]);
+    expect(rows).toEqual([
+      { participant: "provider", joined_min: 0, left_min: null, source: "webhook" },
+    ]);
 
     // The poller sees the tutor leave at minute 30, then the webhook "left" arrives.
     await pollMinutes(bookingId, 30, 30, { customer: false, provider: false });
     await webhook(bookingId, "participant_left", "provider", 29);
     rows = await events(bookingId);
-    expect(rows.filter((r) => r.participant === "provider" && r.left_min !== r.joined_min)).toEqual([
-      { participant: "provider", joined_min: 0, left_min: 30, source: "webhook" },
-    ]);
+    expect(rows.filter((r) => r.participant === "provider" && r.left_min !== r.joined_min)).toEqual(
+      [{ participant: "provider", joined_min: 0, left_min: 30, source: "webhook" }],
+    );
   });
 
   it("a webhook join while a row is open never fails on the one-open-row index", async () => {
@@ -257,6 +297,75 @@ describe("webhook and poller are deduplicated", () => {
       [bookingId],
     );
     expect(open[0]?.n).toBe("1");
+  });
+});
+
+describe("shared attendance counts only from lesson start", () => {
+  const OVERLAP_MIGRATION = "20261228130000_online_session_overlap_from_lesson_start.sql";
+
+  it("migration is idempotent and keeps service_role grants", async () => {
+    const sql = sanitizeMigrationForPglite(readMigrationFile(OVERLAP_MIGRATION));
+    await db.exec(sql);
+    await db.exec(sql);
+    const grants = await queryRows<{ acl: string }>(
+      db,
+      `SELECT proacl::text AS acl FROM pg_proc
+       WHERE oid = 'public.online_session_overlap_minutes(uuid)'::regprocedure`,
+    );
+    expect(grants[0]?.acl).toContain("service_role");
+    expect(grants[0]?.acl).not.toContain("authenticated");
+  });
+
+  it("early room time does not count: 20 shared lesson minutes is admin review, not complete", async () => {
+    const bookingId = await pastOnlineLesson();
+    await insertAttendanceSpan(bookingId, "customer", -10, 20);
+    await insertAttendanceSpan(bookingId, "provider", -10, 20);
+    expect(await overlapMinutes(bookingId)).toBeCloseTo(20, 5);
+    await resolveSessions();
+    const row = await bookingRow(bookingId);
+    expect(row.outcome).toBe("admin_review_overlap");
+    expect(row.status).toBe("confirmed");
+  });
+
+  it("30 shared lesson minutes from the start still completes a 60 minute lesson", async () => {
+    const bookingId = await pastOnlineLesson();
+    await insertAttendanceSpan(bookingId, "customer", -10, 30);
+    await insertAttendanceSpan(bookingId, "provider", -10, 30);
+    expect(await overlapMinutes(bookingId)).toBeCloseTo(30, 5);
+    await resolveSessions();
+    const row = await bookingRow(bookingId);
+    expect(row.outcome).toBe("complete");
+    expect(row.status).toBe("completed");
+  });
+
+  it("both leave before the lesson start: zero overlap, no automatic completion", async () => {
+    const bookingId = await pastOnlineLesson();
+    await pollMinutes(bookingId, -10, -1, { customer: true, provider: true });
+    await pollMinutes(bookingId, 0, 0, { customer: false, provider: false });
+    expect(await overlapMinutes(bookingId)).toBe(0);
+    await resolveSessions();
+    const row = await bookingRow(bookingId);
+    expect(row.outcome).toBe("admin_review_overlap");
+    expect(row.status).toBe("confirmed");
+  });
+
+  it("a short disconnect across the start still counts shared time from start_at", async () => {
+    const bookingId = await pastOnlineLesson();
+    // Gap of 2 minutes (< disconnect_ignore_seconds): merged presence spans -5..20.
+    await insertAttendanceSpan(bookingId, "customer", -5, -2);
+    await insertAttendanceSpan(bookingId, "customer", -1, 20);
+    await insertAttendanceSpan(bookingId, "provider", -5, -2);
+    await insertAttendanceSpan(bookingId, "provider", -1, 20);
+    expect(await overlapMinutes(bookingId)).toBeCloseTo(20, 5);
+  });
+
+  it("when both join only after the start, overlap matches the full shared span", async () => {
+    const bookingId = await pastOnlineLesson();
+    await insertAttendanceSpan(bookingId, "customer", 5, 35);
+    await insertAttendanceSpan(bookingId, "provider", 5, 35);
+    expect(await overlapMinutes(bookingId)).toBeCloseTo(30, 5);
+    await resolveSessions();
+    expect((await bookingRow(bookingId)).outcome).toBe("complete");
   });
 });
 
@@ -290,14 +399,18 @@ describe("poll invocation and access", () => {
       "SELECT id::text FROM public.online_presence_poll_tickets ORDER BY created_at DESC LIMIT 1",
     );
     const first = await asServiceRole(db, () =>
-      queryRows<{ ok: boolean }>(db, "SELECT public.claim_online_presence_poll_ticket($1::uuid) AS ok", [
-        ticket[0]!.id,
-      ]),
+      queryRows<{ ok: boolean }>(
+        db,
+        "SELECT public.claim_online_presence_poll_ticket($1::uuid) AS ok",
+        [ticket[0]!.id],
+      ),
     );
     const second = await asServiceRole(db, () =>
-      queryRows<{ ok: boolean }>(db, "SELECT public.claim_online_presence_poll_ticket($1::uuid) AS ok", [
-        ticket[0]!.id,
-      ]),
+      queryRows<{ ok: boolean }>(
+        db,
+        "SELECT public.claim_online_presence_poll_ticket($1::uuid) AS ok",
+        [ticket[0]!.id],
+      ),
     );
     expect(first[0]?.ok).toBe(true);
     expect(second[0]?.ok).toBe(false);
@@ -316,7 +429,11 @@ describe("poll invocation and access", () => {
       expect((await tryAsAnon(db, sql)).ok).toBe(false);
       expect((await tryAsUser(db, IDS.customer, sql)).ok).toBe(false);
     }
-    const tickets = await tryAsUser(db, IDS.customer, "SELECT count(*) FROM public.online_presence_poll_tickets");
+    const tickets = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT count(*) FROM public.online_presence_poll_tickets",
+    );
     expect(tickets.ok).toBe(false);
   });
 });
