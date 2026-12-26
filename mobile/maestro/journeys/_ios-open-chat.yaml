@@ -1,0 +1,27 @@
+# iOS only: from the provider's messages, opens chat number ROW, unless a chat with a message box
+# is already open. A finished lesson's chat has none: the next call goes back from it.
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      notVisible:
+        id: "chat-input"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "pro-chat-thread"
+          commands:
+            - tapOn: "رجوع"
+      - extendedWaitUntil:
+          visible:
+            id: "conversation-[0-9a-f]+-.*"
+          timeout: 20000
+      - tapOn:
+          id: "conversation-[0-9a-f]+-.*"
+          index: ${ROW}
+      - extendedWaitUntil:
+          visible:
+            id: "pro-chat-thread"
+          timeout: 20000
+      - waitForAnimationToEnd

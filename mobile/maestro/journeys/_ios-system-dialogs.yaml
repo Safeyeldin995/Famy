@@ -1,0 +1,22 @@
+# iOS only; does nothing on Android. Two of Apple's own dialogs can cover the app at home, in
+# either order: «Save Password?» after a sign-in, and «Enjoying Famy?», which home asks for
+# because the seeded customer has finished bookings. Closes each with its own «Not Now». A tap
+# while a dialog is still sliding in can miss, so there are more turns than dialogs. With no
+# dialog this only takes Maestro's own look for one (7 seconds). Nothing here is required: the
+# caller's assertions say whether the app is right.
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 4
+          while:
+            visible: "(Enjoying Famy|Save Password).*"
+          commands:
+            # Below its title: the app's own notifications question also has a «Not now».
+            - tapOn:
+                text: "Not Now"
+                below: "(Enjoying Famy|Save Password).*"
+                optional: true

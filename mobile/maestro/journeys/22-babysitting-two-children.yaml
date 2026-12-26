@@ -37,8 +37,17 @@ name: Babysitting for two children shows the extra-child price and the questions
     visible:
       id: "booking-progress-bar"
     timeout: 20000
+- extendedWaitUntil:
+    visible: "متى؟"
+    timeout: 20000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
-    text: "\\d{1,2}:\\d{2} (ص|م)"
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
     index: 0
 - extendedWaitUntil:
     visible: ".*من .* إلى .*"

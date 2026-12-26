@@ -1,0 +1,24 @@
+# iOS only: the report sheet opens from the chat menu, twice in a row, the first time with the
+# keyboard up. iOS refuses a sheet over a menu that is still closing. Never sends a report.
+appId: com.famy.app
+name: Report a chat from its menu, twice, and cancel
+---
+- runFlow: _ios-customer-chat.yaml
+- runFlow: _ios-report-keyboard.yaml
+- waitForAnimationToEnd
+- tapOn: "إجراءات الأمان"
+- tapOn: "الإبلاغ عن المحادثة"
+- extendedWaitUntil:
+    visible:
+      id: "ugc-report-detail"
+    timeout: 20000
+- waitForAnimationToEnd
+- assertVisible: "إرسال البلاغ"
+- takeScreenshot: report-second
+- tapOn: "إلغاء"
+- extendedWaitUntil:
+    notVisible:
+      id: "ugc-report-detail"
+    timeout: 10000
+- assertVisible:
+    id: "chat-thread"

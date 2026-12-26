@@ -1,0 +1,14 @@
+# iOS only: «حظر» in the chat menu asks first, twice in a row. The question is an Alert that opens
+# while the menu is closing. Blocks nobody.
+appId: com.famy.app
+name: Block a chat from its menu, twice, and cancel
+---
+- runFlow: _ios-customer-chat.yaml
+- runFlow:
+    file: _ios-block-question.yaml
+    env:
+      SHOT: block-first
+- runFlow:
+    file: _ios-block-question.yaml
+    env:
+      SHOT: block-second

@@ -1,0 +1,20 @@
+# iOS only: the photo picker opens after the document chooser has closed, twice in a row, so a
+# cancel also gives the button back. Picks and uploads nothing. An approved provider may add a
+# nursing card, so the tutor's nursing rows have the button without any change to his account.
+appId: com.famy.app
+name: Choose a document from the photos, twice, and cancel
+---
+- runFlow: _ios-provider-documents.yaml
+- scrollUntilVisible:
+    element: "ارفع مستند"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: _ios-photo-picker.yaml
+    env:
+      SHOT: photo-picker-first
+- runFlow:
+    file: _ios-photo-picker.yaml
+    env:
+      SHOT: photo-picker-second

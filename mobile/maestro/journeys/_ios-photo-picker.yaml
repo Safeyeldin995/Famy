@@ -1,0 +1,29 @@
+# iOS only: on the provider's documents, opens the photo picker from the upload chooser and cancels
+# it. SHOT names the screenshot. The picker is Apple's own and its button follows the language of
+# the phone; the documents page has no such button.
+appId: com.famy.app
+---
+- tapOn:
+    text: "ارفع مستند"
+    index: 0
+- extendedWaitUntil:
+    visible: "اختر من الصور"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}-chooser
+- tapOn: "اختر من الصور"
+- extendedWaitUntil:
+    visible: "(Cancel|Close|إلغاء|إغلاق)"
+    timeout: 20000
+- assertNotVisible: "اختر من الصور"
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}
+- tapOn: "(Cancel|Close|إلغاء|إغلاق)"
+- extendedWaitUntil:
+    notVisible: "(Cancel|Close|إلغاء|إغلاق)"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "المستندات والتوثيق"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: ".*حدثت مشكلة.*"

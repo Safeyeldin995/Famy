@@ -1,0 +1,21 @@
+# iOS only: in an open chat, asks to block from the menu and answers the question with cancel.
+# Never taps «حظر» in the question. SHOT names the screenshot.
+appId: com.famy.app
+---
+- tapOn: "إجراءات الأمان"
+- extendedWaitUntil:
+    visible: "الإبلاغ عن المحادثة"
+    timeout: 10000
+- tapOn: "حظر"
+- extendedWaitUntil:
+    visible: "هل تريد حظر هذا المستخدم؟"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}
+- tapOn: "إلغاء"
+- extendedWaitUntil:
+    notVisible: "هل تريد حظر هذا المستخدم؟"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: "chat-thread"

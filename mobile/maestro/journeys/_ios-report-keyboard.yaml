@@ -1,0 +1,26 @@
+# iOS only: in an open chat, the report sheet with the keyboard open and a text typed. Never sends
+# the report: «إرسال البلاغ» is only looked at. Cancel works only if the keyboard does not cover
+# the buttons, which share one row.
+appId: com.famy.app
+---
+# Closes the keyboard, if the chat's message box has it open.
+- tapOn:
+    id: "chat-thread"
+- waitForAnimationToEnd
+- tapOn: "إجراءات الأمان"
+- tapOn: "الإبلاغ عن المحادثة"
+- extendedWaitUntil:
+    visible:
+      id: "ugc-report-detail"
+    timeout: 20000
+- tapOn:
+    id: "ugc-report-detail"
+- inputText: "تجربة"
+- waitForAnimationToEnd
+- assertVisible: "إرسال البلاغ"
+- takeScreenshot: report-keyboard
+- tapOn: "إلغاء"
+- extendedWaitUntil:
+    notVisible:
+      id: "ugc-report-detail"
+    timeout: 10000

@@ -7,6 +7,8 @@ appId: com.famy.app
 - launchApp:
     permissions: {} # keep what the person answered
 - runFlow: _dismiss-system-dialogs.yaml
+- runFlow: _ios-splash-over.yaml
+- runFlow: _ios-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-profile"
@@ -36,3 +38,4 @@ appId: com.famy.app
     timeout: 10000
     optional: true
 - takeScreenshot: signed-in-home
+- runFlow: _ios-latin-digits.yaml
