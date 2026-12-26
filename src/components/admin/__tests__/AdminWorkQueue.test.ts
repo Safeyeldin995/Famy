@@ -15,6 +15,7 @@ describe("admin work queue counts", () => {
     expect(counts.payments_pending_review).toBe(13);
     expect(counts.online_lesson_issue_reports).toBe(14);
     expect(counts.ugc_reports).toBe(15);
+    expect(counts.provider_incidents).toBe(16);
     expect(WORK_QUEUE_ITEMS.every((item) => item.route.startsWith("/admin/"))).toBe(true);
   });
 

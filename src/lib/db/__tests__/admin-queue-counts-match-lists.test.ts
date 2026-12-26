@@ -58,6 +58,8 @@ const ROW_LISTS: Record<string, string> = {
   online_session_reviews: `SELECT count(*)::int AS n FROM public.online_session_admin_reviews WHERE status = 'open'`,
   online_lesson_issue_reports: `SELECT count(*)::int AS n FROM public.online_lesson_issue_reports WHERE status = 'open'`,
   ugc_reports: `SELECT count(*)::int AS n FROM public.ugc_reports WHERE status = 'open'`,
+  provider_incidents: `SELECT count(*)::int AS n FROM public.provider_incidents
+    WHERE status IN ('open', 'investigating')`,
   pending_settlements: `SELECT count(*)::int AS n FROM public.provider_settlements WHERE status = 'pending'`,
   elder_visit_reports_needs_doctor: `SELECT count(*)::int AS n FROM public.elder_visit_reports
     WHERE general_condition = 'needs_doctor' AND created_at > now() - interval '30 days'`,
