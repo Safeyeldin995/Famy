@@ -820,12 +820,14 @@ function BookForm({
     settings.isLoading ||
     billing.isLoading ||
     (needsRate && packageRate.isLoading);
+  const onScheduleStep = BOOKING_SCREENS[step] === "when";
+  const slotsLoadFailed = onScheduleStep && readFailed(slots);
   const reason = bookingDisabledReason({
     step: missing ?? "summary",
     allowed: !missing,
     submitting: busy,
     loading,
-    error: !!blocked,
+    error: !!blocked || slotsLoadFailed,
     hasDate: true,
     hasSlots: available.length > 0,
     hasAddress: isOnlineBooking || !!addressId,

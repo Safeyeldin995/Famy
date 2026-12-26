@@ -12,6 +12,9 @@ vi.mock("@tanstack/react-query", () => ({
     state.key = options.queryKey;
     return {};
   },
+  useQueryClient: () => ({
+    fetchQuery: async ({ queryFn }: { queryFn: () => unknown }) => queryFn(),
+  }),
 }));
 vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => ({}) }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -42,10 +45,19 @@ vi.mock("@/integrations/supabase/client", () => ({
     },
   },
 }));
+import { slotLookupCalendar } from "@/components/famio/customerDates";
 import { useAvailableSlots } from "../queries";
 
 beforeEach(() => {
-  state.data = { availability_rules: [{ start_time: "09:00", end_time: "15:00" }], settings: null };
+  const day = new Date();
+  day.setDate(day.getDate() + 2);
+  day.setHours(0, 0, 0, 0);
+  state.data = {
+    availability_rules: [
+      { weekday: slotLookupCalendar(day, false).weekday, start_time: "09:00", end_time: "15:00" },
+    ],
+    settings: null,
+  };
 });
 
 describe("unavailable slot presentation", () => {

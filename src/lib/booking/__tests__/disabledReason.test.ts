@@ -12,6 +12,9 @@ it("explains loading, errors and submission without inventing a missing choice",
 it("distinguishes date, empty slots, time, missing address and unserved area", () => {
   const state = { step: "schedule" as const, allowed: false, submitting: false };
   expect(bookingDisabledReason(state)).toBe("bookingUx.chooseDate");
+  expect(bookingDisabledReason({ ...state, hasDate: true, hasSlots: false, error: true })).toBe(
+    "bookingUx.retryLoad",
+  );
   expect(bookingDisabledReason({ ...state, hasDate: true, hasSlots: false })).toBe(
     "bookingUx.noSlots",
   );
@@ -19,9 +22,9 @@ it("distinguishes date, empty slots, time, missing address and unserved area", (
     "bookingUx.chooseTime",
   );
   expect(bookingDisabledReason({ ...state, step: "address" })).toBe("bookingUx.chooseAddress");
-  expect(bookingDisabledReason({ ...state, step: "address", hasAddress: true, addressOutside: true })).toBe(
-    "bookingUx.outsideArea",
-  );
+  expect(
+    bookingDisabledReason({ ...state, step: "address", hasAddress: true, addressOutside: true }),
+  ).toBe("bookingUx.outsideArea");
 });
 it.each(["service", "duration", "forWhom", "requirements", "payment", "summary"] as const)(
   "explains a blocked %s screen",

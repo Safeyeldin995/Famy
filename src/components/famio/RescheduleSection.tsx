@@ -99,7 +99,13 @@ export function RescheduleSection({
     slotSource && showRequestForm ? providerId! : undefined,
     pickDay,
     rule.slotMinutes,
-    { ...slotOpts, cairoTime: true, fixedStartTime: rule.fixedStartTime, rescheduleBookingId: bookingId, noticePolicy },
+    {
+      ...slotOpts,
+      cairoTime: true,
+      fixedStartTime: rule.fixedStartTime,
+      rescheduleBookingId: bookingId,
+      noticePolicy,
+    },
   );
   const choices = rescheduleOfferedSlots(freeSlots.data ?? [], currentStart, rule.service);
   const requestOk =

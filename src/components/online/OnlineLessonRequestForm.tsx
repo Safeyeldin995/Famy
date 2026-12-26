@@ -216,7 +216,6 @@ export function OnlineLessonRequestForm({
   }, [learner?.curriculumId, learner?.levelId, initialCapabilityId]);
   const slotMinutes = selectedCapability?.durationMin ?? 0;
   const slotsDay = useMemo(() => localMidnightForCairoInstant(day), [day]);
-
   const slotsQ = useAvailableSlots(providerId, slotsDay, slotMinutes || 60, {
     serviceId: resolvedServiceId,
     addressId: null,
