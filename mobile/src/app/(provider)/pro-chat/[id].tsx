@@ -42,7 +42,7 @@ export default function ProviderChatScreen() {
   const send = useSendMessage(id);
   const markRead = useMarkBookingMessagesRead();
   const list = useRef<FlatList>(null);
-  const keepLastMessage = useKeepLastMessage(list);
+  const { followNextMessage, ...keepLastMessage } = useKeepLastMessage(list);
   const [draft, setDraft] = useState("");
   const [warning, setWarning] = useState<string | null>(null);
   const [reportMessageId, setReportMessageId] = useState<string | null>(null);
@@ -69,6 +69,7 @@ export default function ProviderChatScreen() {
       setWarning(t("ugc.abusiveText"));
       return;
     }
+    followNextMessage();
     send.mutate(body, {
       onSuccess: () => {
         setWarning(null);
@@ -173,7 +174,6 @@ export default function ProviderChatScreen() {
             ref={list}
             testID="pro-chat-thread"
             {...keepLastMessage}
-            onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             data={msgs.data ?? []}
             keyExtractor={(item) => item.id}
             contentContainerStyle={[

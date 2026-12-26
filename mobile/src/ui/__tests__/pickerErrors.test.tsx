@@ -104,6 +104,19 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
+it("certificate PDF: a failed pick then a successful file clears the error", async () => {
+  native.file.mockRejectedValueOnce(new Error("no view controller")).mockResolvedValueOnce({
+    canceled: false,
+    assets: [{ uri: "file:///cert.pdf", name: "cert.pdf", mimeType: "application/pdf" }],
+  });
+  await openCertificate();
+  await tap("PDF");
+  expect(document.body.textContent).toContain(ERROR);
+  await tap("PDF");
+  expect(document.body.textContent).not.toContain(ERROR);
+  expect(document.body.textContent).toContain("cert.pdf");
+});
+
 it.each([
   ["certificate photo", openCertificate, "providerCredentials.certificates.pickFile", "photos"],
   ["certificate PDF", openCertificate, "PDF", "file"],

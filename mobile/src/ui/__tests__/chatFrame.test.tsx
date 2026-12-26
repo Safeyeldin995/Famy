@@ -48,8 +48,14 @@ const scroll = (y: number, height: number) =>
 
 function useChat() {
   const scrollToEnd = vi.fn();
-  const { onLayout, onScroll } = useKeepLastMessage({ current: { scrollToEnd } as never });
-  return { onLayout: onLayout!, onScroll: onScroll!, scrollToEnd };
+  const handlers = useKeepLastMessage({ current: { scrollToEnd } as never });
+  return {
+    onLayout: handlers.onLayout,
+    onScroll: handlers.onScroll!,
+    onContentSizeChange: handlers.onContentSizeChange!,
+    followNextMessage: handlers.followNextMessage!,
+    scrollToEnd,
+  };
 }
 
 beforeEach(() => void (phone.OS = "ios"));
@@ -72,6 +78,21 @@ describe("a chat on iPhone", () => {
     onLayout(layout(300));
     expect(scrollToEnd).toHaveBeenCalledOnce();
     onLayout(layout(600));
+    expect(scrollToEnd).toHaveBeenCalledOnce();
+  });
+
+  it("follows new content only near the end or after send", () => {
+    const { onScroll, onContentSizeChange, followNextMessage, scrollToEnd } = useChat();
+    onScroll(scroll(1400, 600));
+    onScroll(scroll(1000, 600));
+    onContentSizeChange();
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    onScroll(scroll(1650, 600));
+    onContentSizeChange();
+    expect(scrollToEnd).toHaveBeenCalledOnce();
+    scrollToEnd.mockClear();
+    onScroll(scroll(1400, 600));
+    followNextMessage();
     expect(scrollToEnd).toHaveBeenCalledOnce();
   });
 
@@ -111,7 +132,10 @@ it("leaves Android as it was", () => {
   phone.OS = "android";
   const inner = ChatFrame({ children: null }).props.children.props;
   expect([inner.behavior, inner.keyboardVerticalOffset ?? 0]).toEqual([undefined, 0]);
-  expect(useKeepLastMessage({ current: null })).toEqual({});
+  const android = useKeepLastMessage({ current: null });
+  expect(android.onLayout).toBeUndefined();
+  expect(android.onScroll).toBeTypeOf("function");
+  expect(android.onContentSizeChange).toBeTypeOf("function");
   expect(chatListInset(24)).toBe(24);
 });
 
@@ -119,5 +143,7 @@ it.each(["(customer)/chat/[id].tsx", "(provider)/pro-chat/[id].tsx"])("%s uses i
   const screen = readFileSync(path.resolve(__dirname, "../../app", file), "utf8");
   expect(screen).toContain("<ChatFrame>");
   expect(screen).toContain("{...keepLastMessage}");
+  expect(screen).toContain("followNextMessage()");
+  expect(screen).not.toMatch(/onContentSizeChange=\{\(\) => list\.current\?\.scrollToEnd/);
   expect(screen).not.toMatch(/KeyboardAvoidingView|keyboardVerticalOffset/);
 });
