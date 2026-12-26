@@ -16,8 +16,14 @@ const OUT_DIR = path.resolve("qa/report/local-ci-emails");
 const CAPTURE = path.join(OUT_DIR, "resend.jsonl");
 const LESSON = seed.bookings.upcoming_paid.bookingId;
 const AT_HOME = randomUUID();
+const MUSIC = randomUUID();
+const LANG_BOOKING = randomUUID();
+const ONLINE_ONLY = randomUUID();
+/** Bookings this spec inserts; removed in afterAll (seeded lesson rows are cleaned by payment id). */
+const FIXTURE_BOOKING_IDS = [AT_HOME, MUSIC, LANG_BOOKING, ONLINE_ONLY];
 const CUSTOMER = LOCAL_CI_USERS.customer.email;
 const PROVIDER = LOCAL_CI_USERS.tutor.email;
+const LANG_PROVIDER = LOCAL_CI_USERS.langTutor.email;
 
 type Email = { to: string[]; subject: string; html: string; text: string; idempotencyKey: string };
 let server: ChildProcess;
@@ -31,6 +37,19 @@ function psql(sql: string) {
     ["--no-psqlrc", "-X", "-q", "-v", "ON_ERROR_STOP=1", process.env.LOCAL_DB_URL!, "-c", sql],
     { stdio: ["ignore", "ignore", "inherit"] },
   );
+}
+
+function insertFixtureBooking(id: string, serviceSlug: string, overrides: Record<string, unknown>) {
+  const changes = JSON.stringify({
+    id,
+    idempotency_key: randomUUID(),
+    ...overrides,
+  });
+  psql(`SET session_replication_role = replica;
+    INSERT INTO public.bookings
+    SELECT (jsonb_populate_record(b, '${changes}'::jsonb || jsonb_build_object('service_id',
+      (SELECT id FROM public.services WHERE slug = '${serviceSlug}')))).*
+    FROM public.bookings b WHERE b.id = '${LESSON}';`);
 }
 
 /** Writes both «paid» notifications of a booking through the function the payment trigger calls. */
@@ -93,18 +112,18 @@ test.describe.serial("email worker says which booking", () => {
     // An at-home babysitting visit between the seeded people: a copy of the seeded lesson
     // with another service, so no zone or sitter set-up is needed. Removed again below.
     const start = new Date(Date.now() + 9 * 86_400_000);
-    const changes = JSON.stringify({
-      id: AT_HOME,
-      idempotency_key: randomUUID(),
-      service_mode: "in_person",
+    const window = {
       start_at: start.toISOString(),
       end_at: new Date(start.getTime() + 7_200_000).toISOString(),
+    };
+    insertFixtureBooking(AT_HOME, "hourly-babysitting", { service_mode: "in_person", ...window });
+    insertFixtureBooking(MUSIC, "music-lessons", { service_mode: "in_person", ...window });
+    insertFixtureBooking(LANG_BOOKING, "language-learning", {
+      service_mode: "online",
+      provider_id: seed.langProviderId,
+      ...window,
     });
-    psql(`SET session_replication_role = replica;
-      INSERT INTO public.bookings
-      SELECT (jsonb_populate_record(b, '${changes}'::jsonb || jsonb_build_object('service_id',
-        (SELECT id FROM public.services WHERE slug = 'hourly-babysitting')))).*
-      FROM public.bookings b WHERE b.id = '${LESSON}';`);
+    insertFixtureBooking(ONLINE_ONLY, "elderly-companionship", { service_mode: "online", ...window });
 
     server = spawn(
       process.execPath,
@@ -141,15 +160,18 @@ test.describe.serial("email worker says which booking", () => {
 
   test.afterAll(async () => {
     server?.kill();
-    // The seeded lesson keeps the notifications it had before this spec.
-    const ours = `booking_id = '${AT_HOME}' OR payload->>'payment_id' IN ('${paymentIds.join("','")}')`;
+    const bookingIds = FIXTURE_BOOKING_IDS.join("','");
+    const payIds =
+      paymentIds.length > 0 ? ` OR payload->>'payment_id' IN ('${paymentIds.join("','")}')` : "";
+    // Rows on the seeded lesson from this spec are tied to payment ids we created.
+    const ours = `booking_id IN ('${bookingIds}', '${LESSON}')${payIds}`;
     psql(`SET session_replication_role = replica;
       DELETE FROM public.notification_email_outbox WHERE notification_id IN
         (SELECT id FROM public.notifications WHERE ${ours});
       DELETE FROM public.notification_outbox WHERE notification_id IN
         (SELECT id FROM public.notifications WHERE ${ours});
       DELETE FROM public.notifications WHERE ${ours};
-      DELETE FROM public.bookings WHERE id = '${AT_HOME}';
+      DELETE FROM public.bookings WHERE id IN ('${bookingIds}');
       DELETE FROM public.error_logs WHERE context_label = 'email_booking_details_missing';`);
     await db.from("profiles").update({ locale: providerLocale }).eq("id", seed.users.tutor);
   });
@@ -189,6 +211,111 @@ test.describe.serial("email worker says which booking", () => {
       }
     });
   }
+
+  for (const [label, bookingId, providerEmail, providerSubject] of [
+    ["music", MUSIC, PROVIDER, "Lesson paid"],
+    ["languages", LANG_BOOKING, LANG_PROVIDER, "Lesson paid"],
+    ["online mode alone", ONLINE_ONLY, PROVIDER, "Lesson paid"],
+  ] as const) {
+    test(`${label}: provider payment email uses lesson wording (#992)`, async () => {
+      notifyPaid(bookingId);
+      const emails = await runWorker();
+      const toProvider = emails.find((e) => e.to[0] === providerEmail)!;
+      expect(toProvider.subject).toBe(providerSubject);
+      expect(toProvider.text).toMatch(/lesson is ready to go/i);
+    });
+  }
+
+  test("when complete fails after send, the row is reclaimed and sent once", async () => {
+    const paymentId = randomUUID();
+    paymentIds.push(paymentId);
+    const payment = JSON.stringify({
+      id: paymentId,
+      booking_id: AT_HOME,
+      status: "captured",
+      amount: 100,
+    });
+    psql(`SELECT public.notify_payment_status_change(
+      jsonb_populate_record(NULL::public.payments, '${payment}'::jsonb));`);
+
+    psql(
+      "REVOKE EXECUTE ON FUNCTION public.complete_notification_email(uuid, text, text, text) FROM service_role;",
+    );
+    let failed = false;
+    try {
+      const res = await fetch(`${ORIGIN}/api/notifications/email-worker`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticket: (
+            await db.from("notification_email_worker_tickets").insert({}).select("id").single()
+          ).data!.id,
+        }),
+      });
+      failed = res.status === 500;
+    } finally {
+      psql(
+        "GRANT EXECUTE ON FUNCTION public.complete_notification_email(uuid, text, text, text) TO service_role;",
+      );
+    }
+    expect(failed).toBe(true);
+
+    const stuckCount = execFileSync(
+      "psql",
+      [
+        "--no-psqlrc",
+        "-X",
+        "-q",
+        "-t",
+        "-v",
+        "ON_ERROR_STOP=1",
+        process.env.LOCAL_DB_URL!,
+        "-c",
+        `SELECT count(*)::int FROM public.notification_email_outbox o
+          JOIN public.notifications n ON n.id = o.notification_id
+          WHERE n.booking_id = '${AT_HOME}' AND n.payload->>'payment_id' = '${paymentId}'
+            AND o.status = 'processing' AND o.attempts = 0`,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    expect(Number(stuckCount)).toBeGreaterThanOrEqual(1);
+
+    psql(`UPDATE public.notification_email_outbox o
+      SET processing_started_at = processing_started_at - interval '6 minutes'
+      FROM public.notifications n
+      WHERE n.id = o.notification_id AND n.booking_id = '${AT_HOME}'
+        AND n.payload->>'payment_id' = '${paymentId}' AND o.status = 'processing';`);
+    fs.writeFileSync(CAPTURE, "");
+    const ticket = await db.from("notification_email_worker_tickets").insert({}).select("id").single();
+    if (ticket.error) throw ticket.error;
+    const retry = await fetch(`${ORIGIN}/api/notifications/email-worker`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket: ticket.data.id }),
+    });
+    const retryBody = await retry.text();
+    expect(retry.status, retryBody).toBe(200);
+    expect(JSON.parse(retryBody)).toMatchObject({ ok: true, sent: 2 });
+    const pending = execFileSync(
+      "psql",
+      [
+        "--no-psqlrc",
+        "-X",
+        "-q",
+        "-t",
+        "-v",
+        "ON_ERROR_STOP=1",
+        process.env.LOCAL_DB_URL!,
+        "-c",
+        `SELECT count(*)::int FROM public.notification_email_outbox o
+          JOIN public.notifications n ON n.id = o.notification_id
+          WHERE n.booking_id = '${AT_HOME}' AND n.payload->>'payment_id' = '${paymentId}'
+            AND o.status <> 'sent'`,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    expect(Number(pending)).toBe(0);
+  });
 
   test("a lookup the database refuses still sends, and leaves a trace for the admin", async () => {
     const since = new Date().toISOString();
