@@ -15,6 +15,7 @@ export const ADMIN_WORK_QUEUE_KEYS = [
   "payments_pending_review",
   "online_lesson_issue_reports",
   "ugc_reports",
+  "provider_incidents",
   "pending_settlements",
   "providers_at_cash_limit",
   "tutors_missing_teaching_data",

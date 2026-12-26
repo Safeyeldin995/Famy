@@ -58,6 +58,11 @@ describe("adminNavBadgeCount", () => {
     expect(adminNavBadgeCount("/admin/providers", queue, noExtras)).toBe(1);
   });
 
+  it("sums UGC reports and open provider incidents on «بلاغات المحتوى»", () => {
+    const queue = { ...emptyQueue, ugc_reports: 2, provider_incidents: 3 };
+    expect(adminNavBadgeCount("/admin/reports-ugc", queue, noExtras)).toBe(5);
+  });
+
   it("uses student parent flag count on student-links", () => {
     expect(
       adminNavBadgeCount("/admin/student-links", emptyQueue, {
