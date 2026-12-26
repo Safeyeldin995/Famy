@@ -161,10 +161,11 @@ test.describe.serial("email worker says which booking", () => {
   test.afterAll(async () => {
     server?.kill();
     const bookingIds = FIXTURE_BOOKING_IDS.join("','");
-    if (paymentIds.length === 0) throw new Error("expected paymentIds for teardown");
-    // Fixture bookings: delete by booking_id. Seeded lesson: only rows from our payments.
-    const ours = `booking_id IN ('${bookingIds}')
-      OR (booking_id = '${LESSON}' AND payload->>'payment_id' IN ('${paymentIds.join("','")}'))`;
+    // Fixture bookings: always delete by booking_id. Seeded lesson: only rows from our payments.
+    let ours = `booking_id IN ('${bookingIds}')`;
+    if (paymentIds.length > 0) {
+      ours += ` OR (booking_id = '${LESSON}' AND payload->>'payment_id' IN ('${paymentIds.join("','")}'))`;
+    }
     psql(`SET session_replication_role = replica;
       DELETE FROM public.notification_email_outbox WHERE notification_id IN
         (SELECT id FROM public.notifications WHERE ${ours});
@@ -226,7 +227,7 @@ test.describe.serial("email worker says which booking", () => {
     });
   }
 
-  test("when complete fails after send, the row is reclaimed and sent once", async () => {
+  test("when complete fails after send, the row is kept and the retry reuses the idempotency key", async () => {
     const paymentId = randomUUID();
     paymentIds.push(paymentId);
     const payment = JSON.stringify({
@@ -280,12 +281,20 @@ test.describe.serial("email worker says which booking", () => {
     ).trim();
     expect(Number(stuckCount)).toBeGreaterThanOrEqual(1);
 
+    const readCaptured = () =>
+      fs
+        .readFileSync(CAPTURE, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as Email);
+    const sentBeforeRetry = readCaptured();
+    expect(sentBeforeRetry.length).toBeGreaterThan(0);
+
     psql(`UPDATE public.notification_email_outbox o
       SET processing_started_at = processing_started_at - interval '6 minutes'
       FROM public.notifications n
       WHERE n.id = o.notification_id AND n.booking_id = '${AT_HOME}'
         AND n.payload->>'payment_id' = '${paymentId}' AND o.status = 'processing';`);
-    fs.writeFileSync(CAPTURE, "");
     const ticket = await db.from("notification_email_worker_tickets").insert({}).select("id").single();
     if (ticket.error) throw ticket.error;
     const retry = await fetch(`${ORIGIN}/api/notifications/email-worker`, {
@@ -315,6 +324,19 @@ test.describe.serial("email worker says which booking", () => {
       { encoding: "utf8" },
     ).trim();
     expect(Number(pending)).toBe(0);
+
+    const sentAfterRetry = readCaptured();
+    expect(sentAfterRetry.length).toBeGreaterThan(sentBeforeRetry.length);
+    for (const first of sentBeforeRetry) {
+      const recipient = first.to[0];
+      const forRecipient = sentAfterRetry.filter((e) => e.to[0] === recipient);
+      expect(forRecipient).toHaveLength(2);
+      const retry = forRecipient[1]!;
+      expect(retry.idempotencyKey).toBe(first.idempotencyKey);
+      expect(retry.subject).toBe(first.subject);
+      expect(retry.text).toBe(first.text);
+      expect(retry.html).toBe(first.html);
+    }
   });
 
   test("a lookup the database refuses still sends, and leaves a trace for the admin", async () => {
