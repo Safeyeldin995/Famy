@@ -74,17 +74,18 @@ async function seedConfirmedBooking() {
 }
 
 async function insertRescheduleRequest(bookingId: string, requestedBy: string, dayOffset = 1) {
+  const day = cairoDatePlusDays(lifecycleBookingBaseDate(), dayOffset);
   const rows = await queryRows<{ id: string }>(
     db,
     `INSERT INTO public.booking_reschedule_requests
        (booking_id, original_start_at, original_end_at, proposed_start_at, proposed_end_at, requested_by)
      SELECT id, start_at, end_at,
-            start_at + make_interval(days => $3::int),
-            end_at + make_interval(days => $3::int),
+            ($3::date + time '${LIFECYCLE_RESCHEDULE_START}') AT TIME ZONE 'Africa/Cairo',
+            ($3::date + time '${LIFECYCLE_RESCHEDULE_END}') AT TIME ZONE 'Africa/Cairo',
             $2::uuid
      FROM public.bookings WHERE id = $1
      RETURNING id::text`,
-    [bookingId, requestedBy, dayOffset],
+    [bookingId, requestedBy, day],
   );
   return rows[0]!.id;
 }
