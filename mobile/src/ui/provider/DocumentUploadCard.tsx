@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { Linking, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
@@ -307,16 +315,26 @@ export function DocumentUploadCard({
           </View>
           {!disabled ? (
             <Pressable
+              testID="document-upload-compact-link"
               accessibilityRole="button"
+              accessibilityState={{ busy, disabled: busy }}
               accessibilityLabel={t(
                 captured ? "providerDocuments.replace" : "providerDocuments.upload",
               )}
-              onPress={() => setChooser(true)}
+              disabled={busy}
+              onPress={() => {
+                if (busy) return;
+                setChooser(true);
+              }}
               style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}
             >
-              <Text tone="brand" weight="bold" size="xs">
-                {t(captured ? "providerDocuments.replace" : "providerDocuments.upload")}
-              </Text>
+              {busy ? (
+                <ActivityIndicator size="small" color={colors.brand} />
+              ) : (
+                <Text tone="brand" weight="bold" size="xs">
+                  {t(captured ? "providerDocuments.replace" : "providerDocuments.upload")}
+                </Text>
+              )}
             </Pressable>
           ) : null}
         </View>
