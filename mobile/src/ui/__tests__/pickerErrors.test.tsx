@@ -104,17 +104,24 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-it("certificate PDF: a failed pick then a successful file clears the error", async () => {
-  native.file.mockRejectedValueOnce(new Error("no view controller")).mockResolvedValueOnce({
-    canceled: false,
-    assets: [{ uri: "file:///cert.pdf", name: "cert.pdf", mimeType: "application/pdf" }],
-  });
+it("certificate PDF: overlapping picks clear the error when the first returns a file", async () => {
+  let finishFirst!: (value: unknown) => void;
+  native.file
+    .mockImplementationOnce(() => new Promise((resolve) => (finishFirst = resolve)))
+    .mockRejectedValueOnce(new Error("already presenting"));
   await openCertificate();
   await tap("PDF");
-  expect(document.body.textContent).toContain(ERROR);
   await tap("PDF");
-  expect(document.body.textContent).not.toContain(ERROR);
+  expect(native.file).toHaveBeenCalledTimes(2);
+  expect(document.body.textContent).toContain(ERROR);
+  await act(async () =>
+    finishFirst({
+      canceled: false,
+      assets: [{ uri: "file:///cert.pdf", name: "cert.pdf", mimeType: "application/pdf" }],
+    }),
+  );
   expect(document.body.textContent).toContain("cert.pdf");
+  expect(document.body.textContent).not.toContain(ERROR);
 });
 
 it.each([
