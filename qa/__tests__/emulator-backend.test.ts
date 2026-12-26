@@ -20,6 +20,17 @@ describe("emulator APK backend", () => {
     });
   });
 
+  it("points ci-local-ios at the Mac's own loopback, and never in an EAS build", () => {
+    const env = { FAMY_APK_BACKEND: "ci-local-ios", FAMY_APK_SUPABASE_KEY: "k" };
+    const flag = { EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR: "1" };
+    expect(resolveApkBackend({ ...env, ...flag })).toEqual({
+      supabaseUrl: "http://127.0.0.1:54321",
+      supabasePublishableKey: "k",
+      webOrigin: "http://127.0.0.1:8099",
+    });
+    expect(() => resolveApkBackend({ ...env, EAS_BUILD: "true" })).toThrow(/never allowed in an EAS/);
+  });
+
   it("refuses unknown backends and a missing key", () => {
     expect(() => resolveApkBackend({ FAMY_APK_BACKEND: "qa" })).toThrow(/Unknown/);
     expect(() => resolveApkBackend({ FAMY_APK_BACKEND: "ci-local" })).toThrow(/FAMY_APK_SUPABASE_KEY/);

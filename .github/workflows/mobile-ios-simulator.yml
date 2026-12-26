@@ -294,12 +294,8 @@ jobs:
         run: |
           set -euo pipefail
           PATH="$(brew --prefix libpq)/bin:$PATH"
-          rounds="${{ inputs.booking_rounds }}"
+          rounds="$BOOKING_ROUNDS"
           [[ "$rounds" =~ ^[1-9]$ ]] || { echo "::error::booking_rounds must be 1-9 (or 0 to skip)."; exit 1; }
-          case "${{ inputs.journeys }}" in booking|all) ;; *)
-            echo "::error::booking_rounds needs journeys booking or all."
-            exit 1 ;;
-          esac
           passed=0
           for round in $(seq 1 "$rounds"); do
             echo "::group::Round $round/$rounds — 25-review-pay-promo"

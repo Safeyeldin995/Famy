@@ -2,12 +2,17 @@
  * Emulator test builds only: point the APK at the throwaway Supabase stack and
  * web server that the "Mobile Maestro" workflow starts on the same GitHub
  * runner. The Android emulator reaches the runner's loopback at 10.0.2.2.
+ * ci-local-ios is the same for the iOS simulator ("Mobile iOS simulator"),
+ * which shares the Mac's own loopback.
  *
  * Default builds (store, preview for people) are untouched: without
- * FAMY_APK_BACKEND=ci-local this returns null and app.json decides.
+ * FAMY_APK_BACKEND=ci-local or ci-local-ios this returns null and app.json decides.
  */
 const CI_LOCAL = "ci-local";
-const EMULATOR_HOST = "10.0.2.2";
+const HOSTS = new Map([
+  [CI_LOCAL, "10.0.2.2"],
+  ["ci-local-ios", "127.0.0.1"],
+]);
 const SUPABASE_PORT = 54321;
 const WEB_PORT = 8099;
 
@@ -30,22 +35,27 @@ const CI_LOCAL_ONLY_FLAGS = [
 function resolveApkBackend(env) {
   const backend = env.FAMY_APK_BACKEND?.trim();
   for (const flag of CI_LOCAL_ONLY_FLAGS) {
-    if (env[flag] && backend !== CI_LOCAL) {
+    if (env[flag] && !HOSTS.has(backend)) {
       throw new Error(`[app.config] ${flag} is only allowed with FAMY_APK_BACKEND=${CI_LOCAL}.`);
     }
   }
   if (!backend || backend === "production") return null;
-  if (backend !== CI_LOCAL) {
+  const host = HOSTS.get(backend);
+  if (!host) {
     throw new Error(`[app.config] Unknown FAMY_APK_BACKEND "${backend}" (use production or ${CI_LOCAL}).`);
+  }
+  // Every iPhone build for people comes from EAS, and the simulator build never does.
+  if (backend !== CI_LOCAL && env.EAS_BUILD) {
+    throw new Error(`[app.config] FAMY_APK_BACKEND=${backend} is never allowed in an EAS build.`);
   }
   const key = env.FAMY_APK_SUPABASE_KEY?.trim();
   if (!key) {
-    throw new Error("[app.config] FAMY_APK_BACKEND=ci-local needs FAMY_APK_SUPABASE_KEY (the local stack's anon key).");
+    throw new Error(`[app.config] FAMY_APK_BACKEND=${backend} needs FAMY_APK_SUPABASE_KEY (the local stack's anon key).`);
   }
   return {
-    supabaseUrl: `http://${EMULATOR_HOST}:${SUPABASE_PORT}`,
+    supabaseUrl: `http://${host}:${SUPABASE_PORT}`,
     supabasePublishableKey: key,
-    webOrigin: `http://${EMULATOR_HOST}:${WEB_PORT}`,
+    webOrigin: `http://${host}:${WEB_PORT}`,
   };
 }
 
