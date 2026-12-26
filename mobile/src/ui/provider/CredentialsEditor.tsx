@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Switch } from "@/ui/Switch";
 import * as DocumentPicker from "expo-document-picker";
@@ -271,6 +271,7 @@ function EntryForm({
   const [file, setFile] = useState<PickedFile | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState("");
+  const pickGeneration = useRef(0);
   const errors: Record<string, string | undefined> =
     kind === "education"
       ? validateEducation(edu)
@@ -281,6 +282,7 @@ function EntryForm({
   const busy = m.education.isPending || m.experience.isPending || m.certificate.isPending;
 
   const pickFile = async (pdf: boolean) => {
+    const generation = ++pickGeneration.current;
     setError("");
     try {
       if (pdf) {
@@ -289,23 +291,28 @@ function EntryForm({
           copyToCacheDirectory: true,
         });
         const a = !result.canceled ? result.assets[0] : null;
-        if (a) setFile({ uri: a.uri, mimeType: a.mimeType, fileName: a.name, fileSize: a.size });
+        if (a) {
+          setFile({ uri: a.uri, mimeType: a.mimeType, fileName: a.name, fileSize: a.size });
+          setError("");
+        }
       } else {
         const result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ["images"],
           quality: 0.85,
         });
         const a = !result.canceled ? result.assets[0] : null;
-        if (a)
+        if (a) {
           setFile({
             uri: a.uri,
             mimeType: a.mimeType ?? "image/jpeg",
             fileName: a.fileName,
             fileSize: a.fileSize,
           });
+          setError("");
+        }
       }
     } catch {
-      setError(t("common.somethingWentWrong"));
+      if (generation === pickGeneration.current) setError(t("common.somethingWentWrong"));
     }
   };
 

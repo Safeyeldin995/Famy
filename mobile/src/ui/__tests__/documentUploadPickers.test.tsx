@@ -25,12 +25,17 @@ type Props = {
   label?: string;
   accessibilityLabel?: string;
   loading?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
 };
-function button({ children, label, accessibilityLabel, loading, onPress }: Props) {
+function button({ children, label, accessibilityLabel, loading, disabled, onPress }: Props) {
   return createElement(
     "button",
-    { "data-label": label ?? accessibilityLabel, disabled: !!loading, onClick: onPress },
+    {
+      "data-label": label ?? accessibilityLabel,
+      disabled: !!(loading || disabled),
+      onClick: onPress,
+    },
     children,
   );
 }
@@ -40,6 +45,7 @@ function box({ children }: Props) {
 
 vi.mock("react-native", () => ({
   Platform: phone,
+  ActivityIndicator: () => null,
   Linking: { openSettings: vi.fn() },
   Modal: (props: { visible: boolean; onDismiss?: () => void; children?: ReactNode }) => {
     Object.assign(chooser, { visible: props.visible, onDismiss: props.onDismiss });
@@ -169,15 +175,17 @@ it("iPhone: a row with a small upload link starts no second pick either", async 
   let answer!: (value: unknown) => void;
   native.photos.mockReturnValue(new Promise((resolve) => (answer = resolve)));
   await show({ compact: true });
-  for (let i = 0; i < 2; i++) {
-    await tap(UPLOAD);
-    await tap("providerDocuments.chooseFromPhotos");
-    await chooserIsGone();
-    await wait(60_000);
-  }
+  await tap(UPLOAD);
+  await tap("providerDocuments.chooseFromPhotos");
+  await chooserIsGone();
+  await wait(60_000);
+  expect(find(UPLOAD).disabled).toBe(true);
+  await tap(UPLOAD);
+  expect(chooser.visible).toBe(false);
   await act(async () => answer(picked));
   expect(native.photos).toHaveBeenCalledOnce();
   expect(onPick).toHaveBeenCalledOnce();
+  expect(find(UPLOAD).disabled).toBe(false);
 });
 
 it("iPhone: a slow upload stays busy until it ends", async () => {
@@ -185,6 +193,22 @@ it("iPhone: a slow upload stays busy until it ends", async () => {
   await choose("providerDocuments.chooseFromPhotos");
   await chooserIsGone();
   await wait(60_000);
+  expect(find(UPLOAD).disabled).toBe(true);
+});
+
+it("iPhone: the compact link stays busy until the upload ends, including after a failure", async () => {
+  onPick.mockRejectedValueOnce(new Error("no view controller"));
+  native.photos.mockResolvedValueOnce(picked);
+  await show({ compact: true });
+  await tap(UPLOAD);
+  await tap("providerDocuments.chooseFromPhotos");
+  await chooserIsGone();
+  expect(find(UPLOAD).disabled).toBe(false);
+  expect(text()).toContain(ERROR);
+  onPick.mockReturnValue(new Promise(() => undefined));
+  await tap(UPLOAD);
+  await tap("providerDocuments.chooseFromPhotos");
+  await chooserIsGone();
   expect(find(UPLOAD).disabled).toBe(true);
 });
 

@@ -36,7 +36,7 @@ export default function ChatScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList>(null);
-  const keepLastMessage = useKeepLastMessage(list);
+  const { followNextMessage, ...keepLastMessage } = useKeepLastMessage(list);
   const [draft, setDraft] = useState("");
   const { session } = useSession();
   const meId = session?.user.id ?? null;
@@ -69,6 +69,7 @@ export default function ChatScreen() {
       setWarning(t("ugc.abusiveText"));
       return;
     }
+    followNextMessage();
     send.mutate(body, {
       onSuccess: () => {
         setWarning(null);
@@ -129,7 +130,6 @@ export default function ChatScreen() {
             testID="chat-thread"
             style={{ backgroundColor: colors.background }}
             {...keepLastMessage}
-            onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={
               <View style={styles.notice}>
                 <ShieldCheck size={12} color={colors.success} />
