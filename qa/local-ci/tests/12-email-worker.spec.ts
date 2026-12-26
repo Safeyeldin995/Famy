@@ -242,6 +242,7 @@ test.describe.serial("email worker says which booking", () => {
     psql(
       "REVOKE EXECUTE ON FUNCTION public.complete_notification_email(uuid, text, text, text) FROM service_role;",
     );
+    fs.writeFileSync(CAPTURE, "");
     let failed = false;
     try {
       const res = await fetch(`${ORIGIN}/api/notifications/email-worker`, {
