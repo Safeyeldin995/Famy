@@ -17,8 +17,67 @@ import {
   tryAsUser,
 } from "./booking-lifecycle.harness";
 import { cairoDatePlusDays } from "./cairo-stable-booking-date";
+import { readMigrationFile, sanitizeMigrationForPglite } from "./migration-replay.harness";
 
 const TEEN_MEMBER_ID = "00000000-0000-0000-0000-000000000612";
+
+const AVG_FROM_LESSON_START_MIGRATION =
+  "20261228150000_admin_online_lessons_avg_attended_from_lesson_start.sql";
+
+function reportDayWindow(lessonStartIso: string): { from: string; to: string } {
+  const day = lessonStartIso.slice(0, 10);
+  return { from: `${day}T00:00:00.000Z`, to: `${day}T23:59:59.999Z` };
+}
+
+async function readAvgAttendedMinutes(
+  database: PGlite,
+  opts: {
+    lessonStart: string;
+    lessonDurationMinutes: number;
+    slotDayOffset: number;
+    segments: ReadonlyArray<{
+      participant: "customer" | "provider";
+      joinOffset: string;
+      leaveOffset: string;
+    }>;
+  },
+): Promise<number> {
+  const { lessonStart, lessonDurationMinutes, slotDayOffset, segments } = opts;
+  const { from, to } = reportDayWindow(lessonStart);
+  const slotDate = cairoDatePlusDays(lifecycleBookingBaseDate(), slotDayOffset);
+  const startAt = `${slotDate}T${LIFECYCLE_RESCHEDULE_START}:00+02:00`;
+  const endAt = `${slotDate}T${LIFECYCLE_RESCHEDULE_END}:00+02:00`;
+
+  const bookingId = await createOnlineTutoringBooking(database, startAt, endAt);
+
+  await asServiceRole(database, async () => {
+    await database.query(
+      `UPDATE public.bookings
+       SET start_at = $1::timestamptz,
+           end_at = $1::timestamptz + ($2::text || ' minutes')::interval,
+           status = 'completed',
+           completed_at = $1::timestamptz + interval '45 minutes'
+       WHERE id = $3`,
+      [lessonStart, String(lessonDurationMinutes), bookingId],
+    );
+    for (const { participant, joinOffset, leaveOffset } of segments) {
+      await database.query(
+        `INSERT INTO public.session_events (booking_id, participant, joined_at, left_at)
+         VALUES ($1, $2, $3::timestamptz + $4::interval, $3::timestamptz + $5::interval)`,
+        [bookingId, participant, lessonStart, joinOffset, leaveOffset],
+      );
+    }
+  });
+
+  const rows = await asUser(database, IDS.adminUser, () =>
+    queryRows<{ report: { quality: { avg_attended_minutes: number } } }>(
+      database,
+      `SELECT public.admin_online_lessons_report($1::timestamptz, $2::timestamptz) AS report`,
+      [from, to],
+    ),
+  );
+  return Number(rows[0]?.report.quality.avg_attended_minutes);
+}
 
 async function createOnlineTutoringBooking(
   db: PGlite,
@@ -358,6 +417,71 @@ describe("admin_online_lessons_report", () => {
       ),
     );
     expect(Number(rows[0]?.report.quality.avg_attended_minutes)).toBe(60);
+  });
+
+  describe("avg_attended_minutes from lesson start (not room open)", () => {
+    const both = (
+      joinOffset: string,
+      leaveOffset: string,
+    ): ReadonlyArray<{
+      participant: "customer" | "provider";
+      joinOffset: string;
+      leaveOffset: string;
+    }> => [
+      { participant: "customer", joinOffset, leaveOffset },
+      { participant: "provider", joinOffset, leaveOffset },
+    ];
+
+    it("migration is idempotent", async () => {
+      const sql = sanitizeMigrationForPglite(readMigrationFile(AVG_FROM_LESSON_START_MIGRATION));
+      await db.exec(sql);
+      await db.exec(sql);
+    });
+
+    it("does not credit time before start when joining early through lesson end", async () => {
+      const avg = await readAvgAttendedMinutes(db, {
+        lessonStart: "2028-10-05T10:00:00.000Z",
+        lessonDurationMinutes: 60,
+        slotDayOffset: 40,
+        segments: both("-10 minutes", "60 minutes"),
+      });
+      expect(avg).toBe(60);
+    });
+
+    it("counts zero when a stay ends before the lesson starts", async () => {
+      const avg = await readAvgAttendedMinutes(db, {
+        lessonStart: "2028-10-06T10:00:00.000Z",
+        lessonDurationMinutes: 60,
+        slotDayOffset: 41,
+        segments: both("-10 minutes", "-1 minutes"),
+      });
+      expect(avg).toBe(0);
+    });
+
+    it("starts the clock at start_at when joining late", async () => {
+      const avg = await readAvgAttendedMinutes(db, {
+        lessonStart: "2028-10-07T10:00:00.000Z",
+        lessonDurationMinutes: 60,
+        slotDayOffset: 42,
+        segments: both("10 minutes", "60 minutes"),
+      });
+      expect(avg).toBe(50);
+    });
+
+    it("sums reconnect stays from lesson start without early-room inflation", async () => {
+      const avg = await readAvgAttendedMinutes(db, {
+        lessonStart: "2028-10-08T10:00:00.000Z",
+        lessonDurationMinutes: 62,
+        slotDayOffset: 43,
+        segments: [
+          { participant: "customer", joinOffset: "-10 minutes", leaveOffset: "30 minutes" },
+          { participant: "customer", joinOffset: "32 minutes", leaveOffset: "62 minutes" },
+          { participant: "provider", joinOffset: "-10 minutes", leaveOffset: "30 minutes" },
+          { participant: "provider", joinOffset: "32 minutes", leaveOffset: "62 minutes" },
+        ],
+      });
+      expect(avg).toBe(60);
+    });
   });
 
   it("counts admin cancellations in their own bucket", async () => {
