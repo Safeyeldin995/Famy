@@ -161,10 +161,10 @@ test.describe.serial("email worker says which booking", () => {
   test.afterAll(async () => {
     server?.kill();
     const bookingIds = FIXTURE_BOOKING_IDS.join("','");
-    const payIds =
-      paymentIds.length > 0 ? ` OR payload->>'payment_id' IN ('${paymentIds.join("','")}')` : "";
-    // Rows on the seeded lesson from this spec are tied to payment ids we created.
-    const ours = `booking_id IN ('${bookingIds}', '${LESSON}')${payIds}`;
+    if (paymentIds.length === 0) throw new Error("expected paymentIds for teardown");
+    // Fixture bookings: delete by booking_id. Seeded lesson: only rows from our payments.
+    const ours = `booking_id IN ('${bookingIds}')
+      OR (booking_id = '${LESSON}' AND payload->>'payment_id' IN ('${paymentIds.join("','")}'))`;
     psql(`SET session_replication_role = replica;
       DELETE FROM public.notification_email_outbox WHERE notification_id IN
         (SELECT id FROM public.notifications WHERE ${ours});
