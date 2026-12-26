@@ -28,6 +28,7 @@ const LANG_PROVIDER = LOCAL_CI_USERS.langTutor.email;
 type Email = { to: string[]; subject: string; html: string; text: string; idempotencyKey: string };
 let server: ChildProcess;
 let providerLocale: string | null = null;
+let langProviderLocale: string | null = null;
 /** The payments this spec makes up, to find its own notifications again. */
 const paymentIds: string[] = [];
 
@@ -109,21 +110,38 @@ test.describe.serial("email worker says which booking", () => {
     providerLocale = data?.locale ?? null;
     const english = await db.from("profiles").update({ locale: "en" }).eq("id", seed.users.tutor);
     if (english.error) throw english.error;
+    const { data: langProfile } = await db
+      .from("profiles")
+      .select("locale")
+      .eq("id", seed.users.langTutor)
+      .single();
+    langProviderLocale = langProfile?.locale ?? null;
+    const langEnglish = await db.from("profiles").update({ locale: "en" }).eq("id", seed.users.langTutor);
+    if (langEnglish.error) throw langEnglish.error;
     // An at-home babysitting visit between the seeded people: a copy of the seeded lesson
     // with another service, so no zone or sitter set-up is needed. Removed again below.
-    const start = new Date(Date.now() + 9 * 86_400_000);
-    const window = {
-      start_at: start.toISOString(),
-      end_at: new Date(start.getTime() + 7_200_000).toISOString(),
+    // One slot per fixture: the tutor overlap constraint is real; do not stack four copies.
+    const fixtureWindow = (daysAhead: number) => {
+      const start = new Date(Date.now() + daysAhead * 86_400_000);
+      return {
+        start_at: start.toISOString(),
+        end_at: new Date(start.getTime() + 7_200_000).toISOString(),
+      };
     };
-    insertFixtureBooking(AT_HOME, "hourly-babysitting", { service_mode: "in_person", ...window });
-    insertFixtureBooking(MUSIC, "music-lessons", { service_mode: "in_person", ...window });
+    insertFixtureBooking(AT_HOME, "hourly-babysitting", {
+      service_mode: "in_person",
+      ...fixtureWindow(9),
+    });
+    insertFixtureBooking(MUSIC, "music-lessons", { service_mode: "in_person", ...fixtureWindow(10) });
     insertFixtureBooking(LANG_BOOKING, "language-learning", {
       service_mode: "online",
       provider_id: seed.langProviderId,
-      ...window,
+      ...fixtureWindow(11),
     });
-    insertFixtureBooking(ONLINE_ONLY, "elderly-companionship", { service_mode: "online", ...window });
+    insertFixtureBooking(ONLINE_ONLY, "elderly-companionship", {
+      service_mode: "online",
+      ...fixtureWindow(12),
+    });
 
     server = spawn(
       process.execPath,
@@ -175,6 +193,7 @@ test.describe.serial("email worker says which booking", () => {
       DELETE FROM public.bookings WHERE id IN ('${bookingIds}');
       DELETE FROM public.error_logs WHERE context_label = 'email_booking_details_missing';`);
     await db.from("profiles").update({ locale: providerLocale }).eq("id", seed.users.tutor);
+    await db.from("profiles").update({ locale: langProviderLocale }).eq("id", seed.users.langTutor);
   });
 
   for (const [name, bookingId, provider] of [
