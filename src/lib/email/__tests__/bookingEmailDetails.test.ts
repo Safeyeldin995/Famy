@@ -77,17 +77,44 @@ const EMAILED_BOOKING_TYPES = [
   "wallet_credited",
   "wallet_lesson_refund",
   "lesson_report_ready",
+  "reschedule_requested",
+  "reschedule_accepted",
+  "reschedule_rejected",
+  "reschedule_cancelled",
 ];
+
+const RESCHEDULE_FACTS_LOADER = async () =>
+  new Map<string, BookingEmailFacts>([
+    [
+      "n-1",
+      {
+        ...FACTS,
+        reschedule: {
+          originalStartAt: "2026-12-03T15:00:00+00:00",
+          proposedStartAt: "2026-12-05T16:30:00+00:00",
+        },
+      },
+    ],
+  ]);
 
 describe("booking emails say which booking", () => {
   it.each(EMAILED_BOOKING_TYPES)(
     "%s: Arabic email has the service and Cairo time",
     async (type) => {
-      const email = await sendOne(row({ type }), async () => new Map([["n-1", FACTS]]));
+      const factsLoader =
+        type === "reschedule_requested" || type === "reschedule_accepted"
+          ? RESCHEDULE_FACTS_LOADER
+          : async () => new Map([["n-1", FACTS]]);
+      const email = await sendOne(row({ type }), factsLoader);
       expect(email.html).toContain("تحفيظ قرآن");
-      expect(email.html).toContain(WHEN_AR);
       expect(email.text).toContain("الخدمة: تحفيظ قرآن");
-      expect(email.text).toContain(`الموعد: ${WHEN_AR}`);
+      if (type === "reschedule_requested" || type === "reschedule_accepted") {
+        expect(email.text).toContain("الموعد الجديد:");
+        expect(email.text).toContain("السبت 5 ديسمبر، 6:30 م");
+      } else {
+        expect(email.html).toContain(WHEN_AR);
+        expect(email.text).toContain(`الموعد: ${WHEN_AR}`);
+      }
       // The compact English section names the booking too.
       expect(email.html).toContain("Quran memorization");
       expect(email.html).toContain(WHEN_EN);
@@ -97,13 +124,18 @@ describe("booking emails say which booking", () => {
   it.each(EMAILED_BOOKING_TYPES)(
     "%s: English email has the service and Cairo time",
     async (type) => {
-      const email = await sendOne(
-        row({ type, locale: "en", recipient_name: "Mona" }),
-        async () => new Map([["n-1", FACTS]]),
-      );
+      const factsLoader =
+        type === "reschedule_requested" || type === "reschedule_accepted"
+          ? RESCHEDULE_FACTS_LOADER
+          : async () => new Map([["n-1", FACTS]]);
+      const email = await sendOne(row({ type, locale: "en", recipient_name: "Mona" }), factsLoader);
       expect(email.text).toContain("Service: Quran memorization");
-      expect(email.text).toContain(`Date and time: ${WHEN_EN}`);
-      expect(email.html).toContain(WHEN_EN);
+      if (type === "reschedule_requested" || type === "reschedule_accepted") {
+        expect(email.text).toContain("New time: Saturday, December 5, 6:30 PM");
+      } else {
+        expect(email.text).toContain(`Date and time: ${WHEN_EN}`);
+        expect(email.html).toContain(WHEN_EN);
+      }
       expect(email.html).not.toMatch(/[\u0600-\u06FF]/);
     },
   );

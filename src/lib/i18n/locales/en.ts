@@ -898,7 +898,8 @@ const en = {
       minute: "1 minute",
       review: "Famy team review",
       reviewTitle: "Your application is under review",
-      reviewNext: "The Famy team is reviewing your details and documents. We will tell you as soon as you are approved",
+      reviewNext:
+        "The Famy team is reviewing your details and documents. We will tell you as soon as you are approved",
       reviewLater: "You can finish the rest of your profile after approval",
       reviewHint: "We're reviewing your ID",
       waiting: "In progress",
@@ -1022,9 +1023,11 @@ const en = {
       zones: "Work areas",
       careTypeLabel: "Type of care",
       careNurse: "Nurse",
-      careNurseHint: "All of the above, plus injections, wounds and complex cases. Requires the syndicate card and qualification",
+      careNurseHint:
+        "All of the above, plus injections, wounds and complex cases. Requires the syndicate card and qualification",
       careCompanion: "Companion",
-      careCompanionHint: "Help with moving, bathing and meals, giving tablets on time, and checking blood pressure and sugar",
+      careCompanionHint:
+        "Help with moving, bathing and meals, giving tablets on time, and checking blood pressure and sugar",
       careCompanionNoVisit: "The home nursing visit is for nurses only",
       careNurseOnly: "Elder care needs your syndicate card and nursing qualification",
       step3Title: "Verify your identity",
@@ -1056,7 +1059,8 @@ const en = {
       hours: "Working hours",
       hoursHint: "You can change them any time",
       hoursMissingTitle: "Set your working hours",
-      hoursMissingBody: "Your working hours are not saved yet. Set them so customers can see your profile as soon as your application is approved",
+      hoursMissingBody:
+        "Your working hours are not saved yet. Set them so customers can see your profile as soon as your application is approved",
       hoursMissingAction: "Set working hours",
       support: "Contact support",
       changesTitle: "Your application needs changes",
@@ -1112,7 +1116,10 @@ const en = {
     items: {
       photo: { title: "Your photo", reason: "Parents like to see who is coming" },
       subjects: { title: "What you teach", reason: "So students can find you in search" },
-      "elder-care": { title: "Your elder care type", reason: "So we know if you offer nursing or companionship" },
+      "elder-care": {
+        title: "Your elder care type",
+        reason: "So we know if you offer nursing or companionship",
+      },
       babysitting: { title: "Children's ages", reason: "So parents know which ages you care for" },
       hours: { title: "Your working hours", reason: "So you get booked at times that suit you" },
       about: { title: "A few words about you", reason: "Makes your profile clearer for parents" },
@@ -1294,10 +1301,13 @@ const en = {
         "The extra child price is not valid. Choose a price within the allowed limit",
       elderCareTypeRequired: "Choose the care type: nurse or companion",
       elderCareSkillInvalid: "One of the selected skills is not valid. Choose your skills again",
-      elderCareCompanionPriceOutOfRange: "A companion price must be {{min}} to {{max}} EGP per hour",
-      elderCareTypePriceOutOfRange: "First change your hourly price to {{min}} to {{max}} EGP, then change the care type",
+      elderCareCompanionPriceOutOfRange:
+        "A companion price must be {{min}} to {{max}} EGP per hour",
+      elderCareTypePriceOutOfRange:
+        "First change your hourly price to {{min}} to {{max}} EGP, then change the care type",
       elderCareNurseOnlyService: "The home nursing visit is for nurses only",
-      elderCareOpenNursingBookings: "You have open nursing bookings. Finish or cancel them first, then change the care type",
+      elderCareOpenNursingBookings:
+        "You have open nursing bookings. Finish or cancel them first, then change the care type",
       providerAuthRequired: "Sign in with a provider account to continue",
       openSupportRequest:
         "You already have an open support request in this category for this booking",
@@ -1383,7 +1393,8 @@ const en = {
     profileSuspendedLine: "Your account is paused",
     profileReadOnly: "Your profile is view-only for now",
     famyReason: "Famy's reason",
-    rejectedBodyReason: "The Famy team reviewed your application and did not accept it. This is the reason",
+    rejectedBodyReason:
+      "The Famy team reviewed your application and did not accept it. This is the reason",
     suspendedBodyReason: "The Famy team paused your account. This is the reason",
     prepareBody: "Set your working hours so you can receive requests as soon as you are approved",
     vacationTitle: "You paused new requests",
@@ -1399,12 +1410,14 @@ const en = {
     appData: "Application details",
     editAfterReview: "Editable after the review ends",
     changeViaSupport: "To change these details, contact support",
-    servicesNote: "We are reviewing your services and prices with your application; you can edit them after the review",
+    servicesNote:
+      "We are reviewing your services and prices with your application; you can edit them after the review",
     priceHint: "From {{min}} to {{max}} EGP",
     editInApplication: "Edit your application",
     priceOutOfRange: "The price must be between {{min}} and {{max}} EGP",
     rejectedTitle: "We could not accept your application",
-    rejectedBody: "The Famy team reviewed your application and did not accept it. Contact support to learn why and what you can do",
+    rejectedBody:
+      "The Famy team reviewed your application and did not accept it. Contact support to learn why and what you can do",
     hoursRow: "Working hours",
     vacationRow: "Vacation and pausing requests",
     loadError: "We could not load your data",
@@ -1414,7 +1427,10 @@ const en = {
     monthEarnings: "This month's earnings",
     seeEarnings: "View earnings",
     seeBookings: "View bookings",
-    zone: { title: "A service has not started in your area yet", body: "We will tell you when it starts in your area; nothing is needed from you" },
+    zone: {
+      title: "A service has not started in your area yet",
+      body: "We will tell you when it starts in your area; nothing is needed from you",
+    },
     hours: { title: "Set your working hours to appear to customers", btn: "Set working hours" },
     price: { title: "Set a price for these services", btn: "Set price" },
     details: { title: "Complete the details of these services", btn: "Complete details" },
@@ -1611,7 +1627,8 @@ const en = {
         invalid_credentials: "Email or password is wrong",
         email_not_confirmed: "Confirm your email first — check your inbox for the link",
         already_registered: "This email already has an account. Sign in or reset your password",
-        weak_password: "Password is too weak. Use at least 8 characters with an English letter and a digit",
+        weak_password:
+          "Password is too weak. Use at least 8 characters with an English letter and a digit",
         rate_limited: "Too many tries. Wait a moment and try again",
         failed: "Something went wrong. Try again",
       },
@@ -2730,7 +2747,8 @@ const en = {
     marketingSub: "Promotions and announcements",
     emailSection: "Email",
     emailBooking: "Bookings and money",
-    emailBookingSub: "Booking confirmed or cancelled, payments, and refunds to your wallet",
+    emailBookingSub:
+      "Booking confirmed or cancelled, time changes, payments, and refunds to your wallet",
     emailReminders: "Lesson reminders",
     emailRemindersSub: "An email before your booking starts",
     emailAccount: "Your provider account",
@@ -2856,7 +2874,8 @@ const en = {
     reportCopy: "Copy number",
     reportCopied: "Number copied",
     reportFailed: "Could not send the report, try again",
-    reportAlreadyOpen: "You already have an open report of this type. The Famy team will contact you soon",
+    reportAlreadyOpen:
+      "You already have an open report of this type. The Famy team will contact you soon",
     reportSignIn: "Sign in first, then send the report",
     reportClose: "Close",
     noBooking: "No booking",
@@ -2950,8 +2969,7 @@ const en = {
     chooseRecipient: "Choose an eligible recipient or add a family member.",
     chooseRecipientDetails: "Answer the required questions to continue.",
     answerBabysittingDetails: "Answer the babysitting questions to continue.",
-    confirmParentSupervision:
-      "Confirm that you will be with your child or supervising the lesson",
+    confirmParentSupervision: "Confirm that you will be with your child or supervising the lesson",
     chooseSupervision: "Choose how your child will be supervised during the service.",
     chooseRequirements: "Choose who will provide each requirement.",
     choosePayment: "Choose an available payment method.",
@@ -4140,7 +4158,8 @@ const en = {
         nursing_documents_required: "Upload your nursing syndicate card and nursing qualification.",
         elder_care_type_required: "Choose your elder care type: licensed nurse or companion.",
         gender_required: "Choose your gender: male or female.",
-        elder_care_companion_unavailable: "Companion care is not available now; choose nursing care.",
+        elder_care_companion_unavailable:
+          "Companion care is not available now; choose nursing care.",
         elder_care_nurse_only_service: "Remove the home nursing visit. It is for nurses only.",
       },
     },
@@ -4174,10 +4193,13 @@ const en = {
       preparationNotesLabel: "Instructions for the customer (optional)",
       preparationNotesPlaceholder:
         "Example: bring math workbook, pencil and eraser, or baby bottles ready",
-      preparationNotesPlaceholderElder: "Example: have medicines, medical reports and the doctor's details ready",
-      preparationNotesPlaceholderBabysitting: "Example: have baby bottles, diapers and emergency numbers ready",
+      preparationNotesPlaceholderElder:
+        "Example: have medicines, medical reports and the doctor's details ready",
+      preparationNotesPlaceholderBabysitting:
+        "Example: have baby bottles, diapers and emergency numbers ready",
       preparationNotesPlaceholderTeaching: "Example: have books, notebooks and pens ready",
-      preparationNotesPlaceholderGeneric: "Example: have what the service needs ready before I arrive",
+      preparationNotesPlaceholderGeneric:
+        "Example: have what the service needs ready before I arrive",
       preparationNotesCounter: "{{count}} / {{max}} characters",
       preparationNotesSaved: "Customer instructions saved",
       priceSaved: "Price saved",
@@ -4430,7 +4452,8 @@ const en = {
     closedBooking: "This booking is closed — no payment is needed.",
     fileTooLarge: "File too large (max 10MB).",
     receiptUploaded: "Receipt uploaded — Famy will review it shortly.",
-    cancelledTransferUnderReview: "The booking was cancelled and Famy is checking your transfer receipt. Once we confirm the money arrived, we return it to your wallet.",
+    cancelledTransferUnderReview:
+      "The booking was cancelled and Famy is checking your transfer receipt. Once we confirm the money arrived, we return it to your wallet.",
     transferStarted: "Payment method saved. Transfer the amount, then upload your receipt below.",
     methodSaved: "Payment method saved.",
     uploadFailed: "Upload failed",
@@ -4457,7 +4480,8 @@ const en = {
     cashToCollect: "Cash to collect from the customer",
     completedCashDue: "Pay the provider in cash now that the visit has ended.",
     completedAwaiting: "Payment is not complete yet. Contact support if you need help.",
-    cashToCollectHint: "Includes Famy's service fee and VAT. This is not your earnings from the visit.",
+    cashToCollectHint:
+      "Includes Famy's service fee and VAT. This is not your earnings from the visit.",
     providerLoadFailed: "We couldn't load the payment details or the amount to collect. Try again.",
     reject: "Reject",
     confirmed: "Payment confirmed",
@@ -5976,11 +6000,11 @@ const en = {
       platformFee: "Fixed service fee (EGP)",
       commissionPercent: "At-home lessons commission",
       commissionPercentOnline: "Online lessons commission (%)",
-      commissionRequired: "Commission is required: enter a number from 0 to 50 for home bookings and online lessons.",
+      commissionRequired:
+        "Commission is required: enter a number from 0 to 50 for home bookings and online lessons.",
       commissionPercentHint:
         "Required for home and online bookings. Changing this does not affect existing bookings.",
-      commissionPercentInvalid:
-        "Enter a number from 0 to 50 with at most 2 decimal places.",
+      commissionPercentInvalid: "Enter a number from 0 to 50 with at most 2 decimal places.",
       commissionPercentRange: "Commission must be between 0 and 50.",
       commissionPercentDecimals: "Use at most 2 decimal places.",
       billingSaveError: "Could not save billing settings",
@@ -6066,8 +6090,10 @@ const en = {
       companionPriceTitle: "Companion hourly price",
       companionPriceMin: "Minimum",
       companionPriceMax: "Maximum",
-      companionPriceInvalid: "Enter two valid numbers, with the minimum below the maximum and at most 100000",
-      companionPriceServerInvalid: "The range was rejected. The minimum must be below the maximum, and the maximum at most 100000",
+      companionPriceInvalid:
+        "Enter two valid numbers, with the minimum below the maximum and at most 100000",
+      companionPriceServerInvalid:
+        "The range was rejected. The minimum must be below the maximum, and the maximum at most 100000",
       companionPriceSaveError: "Could not save the price range",
       contentTermsElderCare: "Elder care — terms",
       contentPrivacyElderCare: "Elder care — privacy",
@@ -6341,17 +6367,20 @@ const en = {
     askChanges: "Request changes",
     askChangesFor: "Request changes to {{items}}",
     approveApplication: "Approve application",
-    approveWhenAccepted: "Approval opens after every item is accepted or rejected and at least one service is accepted",
+    approveWhenAccepted:
+      "Approval opens after every item is accepted or rejected and at least one service is accepted",
     approveTitle: "Approve the application of {{name}}?",
     approveBody: "Customers will be able to see this provider",
     approveWithout: "The application will be approved without: {{items}}",
     approveWithoutHint: "These items stay rejected and are not shown to customers",
     unsentChanges: "You have not sent the change request yet",
-    unsentChangesHint: "You rejected items in this application. The provider is not notified about them until you send the change request",
+    unsentChangesHint:
+      "You rejected items in this application. The provider is not notified about them until you send the change request",
     unsentChangesHintCanApprove:
       "You rejected items in this application. The provider is not notified about them until you send the change request, or you can approve the application without them",
     leaveTitle: "Leave without sending the change request?",
-    leaveBody: "You rejected items in this application. The provider is not notified about them until you send the change request",
+    leaveBody:
+      "You rejected items in this application. The provider is not notified about them until you send the change request",
     leaveConfirm: "Leave page",
     stayOnPage: "Stay on page",
     rejectFinal: "Reject application permanently",
@@ -7438,7 +7467,8 @@ Object.assign(en, {
         email_not_confirmed:
           "Please confirm your email first. Open the confirmation email we sent you",
         already_registered: "This email already has an account. Sign in or reset your password",
-        weak_password: "Password is too weak. Use at least 8 characters with an English letter and a digit",
+        weak_password:
+          "Password is too weak. Use at least 8 characters with an English letter and a digit",
         rate_limited: "Too many attempts. Wait a little and try again",
         failed: "Something went wrong. Try again",
       },
@@ -7572,9 +7602,11 @@ Object.assign(en, {
       requestAction: "Cancel request",
       providerAction: "Cancel this lesson",
       providerTitle: "Cancel this lesson?",
-      providerBody: "The customer gets a full refund to their Famy wallet. Choose the reason so we can tell them.",
+      providerBody:
+        "The customer gets a full refund to their Famy wallet. Choose the reason so we can tell them.",
       providerDone: "Lesson cancelled. The customer was refunded in full",
-      providerBodyUnpaid: "The customer hasn't paid yet, so nothing is charged. Choose the reason so we can tell them.",
+      providerBodyUnpaid:
+        "The customer hasn't paid yet, so nothing is charged. Choose the reason so we can tell them.",
       providerDoneUnpaid: "Lesson cancelled. Nothing was charged to the customer",
       lessonAction: "Cancel lesson",
       requestTitle: "Cancel this request?",
@@ -8040,7 +8072,8 @@ Object.assign(en, {
     elderCareNotVerified:
       "Elder care service cannot be approved yet. The provider must choose a care type (licensed nurse or companion) and set their gender in personal details, and the front and back ID card photos must be approved first.",
     serviceInactive: "This service is not open to new providers right now",
-    serviceRequirementsMissing: "The provider has not completed the required items for this service yet",
+    serviceRequirementsMissing:
+      "The provider has not completed the required items for this service yet",
     tutoringSubjectsMissing: "The provider must add at least one subject and grade before approval",
     elderCarePriceOutOfRange:
       "The price is outside the allowed range ({{min}} to {{max}} EGP per hour). Ask the provider to change it, or reject the service with a reason",
