@@ -28,9 +28,9 @@ test("cancellation reason: create, edit, deactivate", async ({ browser }) => {
   const row = page.getByRole("listitem").filter({ hasText: nameAr });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: ar.common.edit }).click();
-  await row.getByLabel(t.nameAr).fill(nameArEdited);
-  await row.getByLabel(t.nameEn).fill(nameEnEdited);
-  await row.getByRole("button", { name: ar.common.save }).click();
+  await page.getByLabel(t.nameAr).fill(nameArEdited);
+  await page.getByLabel(t.nameEn).fill(nameEnEdited);
+  await page.getByRole("button", { name: ar.common.save }).click();
   await expect(row).toContainText(nameArEdited);
 
   await row.getByRole("button", { name: t.deactivate }).click();

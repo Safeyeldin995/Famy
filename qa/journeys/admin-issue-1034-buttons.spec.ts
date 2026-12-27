@@ -103,6 +103,9 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
     })
     .eq("id", bookingId);
 
+  const startedLocal = "2026-06-10T10:00";
+  const endedLocal = "2026-06-10T11:00";
+
   const admin = await openAs(browser, "admin");
   const { page } = admin;
   await page.goto("/admin/bookings");
@@ -112,16 +115,30 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
   const item = page.getByTestId("admin-row").first();
   await item.getByRole("button", { name: "التفاصيل", exact: true }).click();
   const panel = item.getByText(ar.admin.bookings.sessionTimes).locator("xpath=ancestor::div[1]");
-  await panel.locator('input[type="datetime-local"]').nth(0).fill("2026-06-10T10:00");
-  await panel.locator('input[type="datetime-local"]').nth(1).fill("2026-06-10T11:00");
-  await item
+  await panel.locator('input[type="datetime-local"]').nth(0).fill(startedLocal);
+  await panel.locator('input[type="datetime-local"]').nth(1).fill(endedLocal);
+  await panel
     .getByPlaceholder(ar.admin.bookings.sessionTimesReasonPlaceholder)
     .fill("تحديث أوقات الحصة من الدعم");
-  await panel.getByRole("button", { name: ar.admin.bookings.saveSessionTimes }).click();
+  const saveSessionTimes = panel.getByRole("button", {
+    name: ar.admin.bookings.saveSessionTimes,
+  });
+  await expect(saveSessionTimes).toBeEnabled();
+  await saveSessionTimes.click();
   await expect(
     page.locator("[data-sonner-toast]").getByText(ar.admin.bookings.sessionTimesUpdated),
   ).toBeVisible({ timeout: 30_000 });
 
+  await expect
+    .poll(async () => {
+      const { data } = await db
+        .from("bookings")
+        .select("session_started_at, session_ended_at")
+        .eq("id", bookingId)
+        .single();
+      return Boolean(data?.session_started_at && data?.session_ended_at);
+    })
+    .toBe(true);
   const { data: stored } = await db
     .from("bookings")
     .select("arrival_confirmed_at, session_started_at, session_ended_at")
