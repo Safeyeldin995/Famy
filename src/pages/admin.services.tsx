@@ -1232,6 +1232,7 @@ export function AdminServices() {
                 {
                   key: "price",
                   header: t("adminSettingsUi.price"),
+                  className: "min-w-28",
                   cell: (s: any) =>
                     t("adminCatalog.priceRange", {
                       min: s.minimum_price ?? s.base_price ?? "—",
