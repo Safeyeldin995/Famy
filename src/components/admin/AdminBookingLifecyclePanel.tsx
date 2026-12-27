@@ -202,14 +202,17 @@ export function AdminBookingLifecyclePanel({
         <button
           type="button"
           disabled={!sessionTimesReason.trim() || setTimes.isPending || !hasTimeChange}
-          onClick={() =>
+          onClick={() => {
+            const sessionStartedAt = changedIso(sessionStarted, initialStarted);
+            const sessionEndedAt = changedIso(sessionEnded, initialEnded);
+            const arrivalConfirmedAt = changedIso(arrivalConfirmed, initialArrival);
             setTimes.mutate(
               {
                 bookingId: booking.id,
                 reason: sessionTimesReason.trim(),
-                sessionStartedAt: startedIso,
-                sessionEndedAt: endedIso,
-                arrivalConfirmedAt: arrivalIso,
+                sessionStartedAt,
+                sessionEndedAt,
+                arrivalConfirmedAt,
               },
               {
                 onSuccess: () => {

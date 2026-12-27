@@ -109,10 +109,10 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
   const admin = await openAs(browser, "admin");
   const { page } = admin;
   await page.goto("/admin/bookings");
-  await page
-    .getByRole("searchbox", { name: "ابحث بالاسم أو رقم الحجز" })
-    .fill(`#${bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}`);
-  const item = page.getByTestId("admin-row").first();
+  const shortCode = `#${bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  await page.getByRole("searchbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(shortCode);
+  const item = page.getByTestId("admin-row").filter({ hasText: shortCode });
+  await expect(item).toHaveCount(1, { timeout: 30_000 });
   await item.getByRole("button", { name: "التفاصيل", exact: true }).click();
   const panel = item.getByText(ar.admin.bookings.sessionTimes).locator("xpath=ancestor::div[1]");
   await panel.locator('input[type="datetime-local"]').nth(0).fill(startedLocal);
