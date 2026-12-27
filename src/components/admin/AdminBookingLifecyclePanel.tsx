@@ -202,17 +202,14 @@ export function AdminBookingLifecyclePanel({
         <button
           type="button"
           disabled={!sessionTimesReason.trim() || setTimes.isPending || !hasTimeChange}
-          onClick={() => {
-            const sessionStartedAt = changedIso(sessionStarted, initialStarted);
-            const sessionEndedAt = changedIso(sessionEnded, initialEnded);
-            const arrivalConfirmedAt = changedIso(arrivalConfirmed, initialArrival);
+          onClick={() =>
             setTimes.mutate(
               {
                 bookingId: booking.id,
                 reason: sessionTimesReason.trim(),
-                sessionStartedAt,
-                sessionEndedAt,
-                arrivalConfirmedAt,
+                sessionStartedAt: startedIso,
+                sessionEndedAt: endedIso,
+                arrivalConfirmedAt: arrivalIso,
               },
               {
                 onSuccess: () => {
@@ -222,8 +219,8 @@ export function AdminBookingLifecyclePanel({
                 onError: (error) =>
                   toast.error(adminErrorText(t, error, t("adminOps.actionError"))),
               },
-            );
-          }}
+            )
+          }
           className="focus-ring rounded-lg border border-border px-3 py-2 text-[13px] font-bold disabled:opacity-50"
         >
           {t("admin.bookings.saveSessionTimes")}
