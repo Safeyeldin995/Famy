@@ -57,6 +57,8 @@ beforeAll(async () => {
           Object.values(args),
         );
         if (
+          fn === "orphan_account_storage_manifest" ||
+          fn === "orphan_storage_cleanup_approved_manifest" ||
           fn === "orphan_storage_cleanup_check_live_manifest" ||
           fn === "orphan_storage_cleanup_ensure_approved"
         ) {
@@ -95,6 +97,30 @@ afterAll(async () => {
   vi.unstubAllEnvs();
   await db?.close();
 });
+
+function ghostId(n: number) {
+  return `eeeeeeee-eeee-4eee-8eee-${String(n).padStart(12, "0")}`;
+}
+
+async function seedOrphanAvatars(count: number) {
+  await clearOrphanCleanupApproved(db);
+  await asServiceRole(db, () =>
+    db.query(`DELETE FROM storage.objects WHERE bucket_id = 'avatars' AND name LIKE 'eeeeeeee%'`),
+  );
+  const rows = Array.from({ length: count }, (_, i) => [
+    "avatars",
+    `${ghostId(i + 1)}/file.jpg`,
+  ] as const);
+  for (const [bucket, name] of rows) {
+    await asServiceRole(db, () =>
+      db.query(
+        `INSERT INTO storage.objects (bucket_id, name, created_at) VALUES ($1, $2, timestamptz '${OLD_TS}')`,
+        [bucket, name],
+      ),
+    );
+  }
+  await syncOrphanCleanupSettingsFromLiveManifest(db);
+}
 
 async function seedTwoOrphans() {
   await clearOrphanCleanupApproved(db);
@@ -139,7 +165,6 @@ describe("orphan storage cleanup API route", () => {
     await seedTwoOrphans();
     removeCalls = 0;
     failAfterRemoves = 99;
-    vi.stubEnv("ORPHAN_STORAGE_CLEANUP_BATCH_SIZE", "1");
     const run = await callWorker("check");
     expect(run.body.status).toBe("check_ok");
     expect(removeCalls).toBe(0);
@@ -173,21 +198,20 @@ describe("orphan storage cleanup API route", () => {
   });
 
   it("delete finishes a partial run with the same approved manifest", async () => {
-    await seedTwoOrphans();
+    await seedOrphanAvatars(22);
     removeCalls = 0;
     failAfterRemoves = 1;
-    vi.stubEnv("ORPHAN_STORAGE_CLEANUP_BATCH_SIZE", "1");
 
     const first = await callWorker("delete");
     expect(first.body.status).toBe("delete_partial");
-    expect(first.body.removed_count).toBe(1);
+    expect(first.body.removed_count).toBe(20);
 
     removeCalls = 0;
     failAfterRemoves = 99;
     const second = await callWorker("delete");
     expect(second.body.status).toBe("delete_complete");
     expect(second.body.total_count).toBe(first.body.total_count);
-    expect(second.body.removed_count).toBe(1);
+    expect(second.body.removed_count).toBe(2);
 
     const left = await asServiceRole(db, () =>
       queryRows<{ n: string }>(
@@ -218,7 +242,6 @@ describe("orphan storage cleanup API route", () => {
 
     removeCalls = 0;
     failAfterRemoves = 99;
-    vi.stubEnv("ORPHAN_STORAGE_CLEANUP_BATCH_SIZE", "1");
     const run = await callWorker("delete");
     expect(run.body.status).toBe("delete_complete");
     expect(run.body.removed_count).toBe(1);

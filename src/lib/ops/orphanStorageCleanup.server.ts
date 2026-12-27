@@ -7,6 +7,8 @@ export type OrphanStorageManifest = {
   digest: string;
 };
 
+export const ORPHAN_STORAGE_CLEANUP_BATCH_SIZE = 20;
+
 export type OrphanCleanupStatus =
   | "check_ok"
   | "count_mismatch"
@@ -26,6 +28,17 @@ export type OrphanCleanupSummary = {
 
 export type RemoveBatchResult = { removed: number; error?: string };
 
+export class OrphanManifestMismatchError extends Error {
+  readonly status: "count_mismatch" | "digest_mismatch";
+  readonly manifest: OrphanStorageManifest;
+
+  constructor(status: "count_mismatch" | "digest_mismatch", manifest: OrphanStorageManifest) {
+    super(status);
+    this.status = status;
+    this.manifest = manifest;
+  }
+}
+
 export function manifestRowFromRpc(data: unknown): OrphanStorageManifest {
   const row = Array.isArray(data) ? data[0] : data;
   if (!row || typeof row !== "object") {
@@ -40,10 +53,10 @@ export function manifestRowFromRpc(data: unknown): OrphanStorageManifest {
   };
 }
 
-export function statusFromManifestError(message: string): OrphanCleanupStatus {
+export function statusFromManifestSqlError(message: string): "count_mismatch" | "digest_mismatch" | null {
   if (message.includes("orphan_storage_cleanup_count_mismatch")) return "count_mismatch";
   if (message.includes("orphan_storage_cleanup_digest_mismatch")) return "digest_mismatch";
-  return "server_error";
+  return null;
 }
 
 export async function runOrphanStorageCleanup(opts: {
@@ -53,23 +66,31 @@ export async function runOrphanStorageCleanup(opts: {
   listDeleteTargets: () => Promise<OrphanStorageFile[]>;
   removeBatch: (bucket: string, names: string[]) => Promise<RemoveBatchResult>;
   recordResult: (summary: OrphanCleanupSummary) => Promise<void>;
-  batchSize: number;
+  batchSize?: number;
 }): Promise<OrphanCleanupSummary> {
+  const batchSize = opts.batchSize ?? ORPHAN_STORAGE_CLEANUP_BATCH_SIZE;
   const record = async (summary: OrphanCleanupSummary) => {
     await opts.recordResult(summary);
   };
 
+  const summaryFromManifest = (
+    mode: "check" | "delete",
+    status: OrphanCleanupStatus,
+    manifest: OrphanStorageManifest,
+    removed_count = 0,
+  ): OrphanCleanupSummary => ({
+    mode,
+    status,
+    avatars_count: manifest.avatars_count,
+    provider_documents_count: manifest.provider_documents_count,
+    total_count: manifest.total_count,
+    removed_count,
+  });
+
   try {
     if (opts.mode === "check") {
       const manifest = await opts.checkLiveManifest();
-      const summary: OrphanCleanupSummary = {
-        mode: "check",
-        status: "check_ok",
-        avatars_count: manifest.avatars_count,
-        provider_documents_count: manifest.provider_documents_count,
-        total_count: manifest.total_count,
-        removed_count: 0,
-      };
+      const summary = summaryFromManifest("check", "check_ok", manifest);
       await record(summary);
       return summary;
     }
@@ -81,8 +102,8 @@ export async function runOrphanStorageCleanup(opts: {
     const byBucket = groupByBucket(targets);
 
     for (const [bucket, names] of byBucket) {
-      for (let i = 0; i < names.length; i += opts.batchSize) {
-        const chunk = names.slice(i, i + opts.batchSize);
+      for (let i = 0; i < names.length; i += batchSize) {
+        const chunk = names.slice(i, i + batchSize);
         const result = await opts.removeBatch(bucket, chunk);
         if (result.error) {
           failed = true;
@@ -96,30 +117,21 @@ export async function runOrphanStorageCleanup(opts: {
     targets = await opts.listDeleteTargets();
     const complete = !failed && targets.length === 0;
 
-    const summary: OrphanCleanupSummary = {
-      mode: "delete",
-      avatars_count: manifest.avatars_count,
-      provider_documents_count: manifest.provider_documents_count,
-      total_count: manifest.total_count,
+    const summary = summaryFromManifest(
+      "delete",
+      complete ? "delete_complete" : "delete_partial",
+      manifest,
       removed_count,
-      status: complete ? "delete_complete" : "delete_partial",
-    };
+    );
     await record(summary);
     return summary;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown";
-    const status = statusFromManifestError(message);
-    if (status === "server_error") throw error;
-    const summary: OrphanCleanupSummary = {
-      mode: opts.mode,
-      status,
-      avatars_count: 0,
-      provider_documents_count: 0,
-      total_count: 0,
-      removed_count: 0,
-    };
-    await record(summary);
-    return summary;
+    if (error instanceof OrphanManifestMismatchError) {
+      const summary = summaryFromManifest(opts.mode, error.status, error.manifest);
+      await record(summary);
+      return summary;
+    }
+    throw error;
   }
 }
 

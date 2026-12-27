@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   bucket_id text NOT NULL,
   name text NOT NULL,
   owner uuid,
-  owner_id uuid,
+  owner_id text,
   created_at timestamptz DEFAULT now()
 );
 

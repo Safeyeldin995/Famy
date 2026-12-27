@@ -73,7 +73,7 @@ describe("orphan_account_storage_files rules", () => {
           ('avatars', '${GHOST}/nested/extra.jpg', NULL, timestamptz '${OLD_TS}'),
           ('avatars', '${IDS.customer}/has-account.jpg', NULL, timestamptz '${OLD_TS}'),
           ('avatars', '${IDS.provider}/provider-folder.jpg', NULL, timestamptz '${OLD_TS}'),
-          ('avatars', '${GHOST}/owned-by-live.jpg', '${IDS.customer}'::uuid, timestamptz '${OLD_TS}'),
+          ('avatars', '${GHOST}/owned-by-live.jpg', '${IDS.customer}', timestamptz '${OLD_TS}'),
           ('avatars', '${GHOST}/in-avatar-url.jpg', NULL, timestamptz '${OLD_TS}'),
           ('provider-documents', '${GHOST}/in-doc-path.pdf', NULL, timestamptz '${OLD_TS}');
       `);

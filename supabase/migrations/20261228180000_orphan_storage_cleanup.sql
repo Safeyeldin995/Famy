@@ -84,8 +84,8 @@ AS $$
      AND (
        o.owner_id IS NULL
        OR (
-         NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = o.owner_id)
-         AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = o.owner_id)
+         NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id::text = o.owner_id)
+         AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = o.owner_id)
        )
      )
      AND NOT public.orphan_account_storage_file_referenced(o.name);

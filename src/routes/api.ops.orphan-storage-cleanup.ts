@@ -2,8 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
   manifestRowFromRpc,
+  OrphanManifestMismatchError,
+  ORPHAN_STORAGE_CLEANUP_BATCH_SIZE,
   runOrphanStorageCleanup,
+  statusFromManifestSqlError,
   type OrphanStorageFile,
+  type OrphanStorageManifest,
 } from "@/lib/ops/orphanStorageCleanup.server";
 
 /**
@@ -14,9 +18,7 @@ import {
 
 const BodySchema = z.object({ ticket: z.string().uuid() }).passthrough();
 
-function orphanStorageCleanupBatchSize(): number {
-  return Number(process.env.ORPHAN_STORAGE_CLEANUP_BATCH_SIZE ?? 20) || 20;
-}
+const RPC_ERROR_CODES = new Set(["list_failed", "record_failed", "server_error"]);
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -63,31 +65,55 @@ export const Route = createFileRoute("/api/ops/orphan-storage-cleanup")({
           return json({ ok: false, error: "unauthorized" }, 401);
         }
 
+        const readLiveManifest = async (): Promise<OrphanStorageManifest> => {
+          const res = await admin.rpc("orphan_account_storage_manifest");
+          if (res.error) throw new Error("list_failed");
+          return manifestRowFromRpc(res.data);
+        };
+
+        const manifestForMismatch = async (): Promise<OrphanStorageManifest> => {
+          const approved = await admin.rpc("orphan_storage_cleanup_approved_manifest");
+          if (!approved.error) {
+            const m = manifestRowFromRpc(approved.data);
+            if (m.total_count > 0) return m;
+          }
+          return readLiveManifest();
+        };
+
         try {
           const listRpc = async (fn: string): Promise<OrphanStorageFile[]> => {
             const { data, error } = await admin.rpc(fn);
-            if (error) throw new Error(error.message ?? "list_failed");
+            if (error) throw new Error("list_failed");
             return (data ?? []) as OrphanStorageFile[];
           };
 
           const summary = await runOrphanStorageCleanup({
             mode,
-            batchSize: orphanStorageCleanupBatchSize(),
+            batchSize: ORPHAN_STORAGE_CLEANUP_BATCH_SIZE,
             checkLiveManifest: async () => {
+              const live = await readLiveManifest();
               const res = await admin.rpc("orphan_storage_cleanup_check_live_manifest");
-              if (res.error) throw new Error(res.error.message ?? "check_failed");
-              return manifestRowFromRpc(res.data);
+              if (res.error) {
+                const st = statusFromManifestSqlError(res.error.message ?? "");
+                if (st) throw new OrphanManifestMismatchError(st, live);
+                throw new Error("list_failed");
+              }
+              return live;
             },
             ensureApproved: async () => {
               const res = await admin.rpc("orphan_storage_cleanup_ensure_approved");
-              if (res.error) throw new Error(res.error.message ?? "ensure_failed");
+              if (res.error) {
+                const st = statusFromManifestSqlError(res.error.message ?? "");
+                if (st) throw new OrphanManifestMismatchError(st, await manifestForMismatch());
+                throw new Error("server_error");
+              }
               return manifestRowFromRpc(res.data);
             },
             listDeleteTargets: () => listRpc("orphan_account_storage_delete_targets"),
             removeBatch: async (bucket, names) => {
               const { data, error } = await admin.storage.from(bucket).remove(names);
               if (error) {
-                console.error("[api.ops.orphan-storage-cleanup] storage_remove_failed", bucket);
+                console.error("[api.ops.orphan-storage-cleanup] storage_remove_failed");
                 return { removed: 0, error: "storage_remove_failed" };
               }
               if (!Array.isArray(data)) {
@@ -104,7 +130,7 @@ export const Route = createFileRoute("/api/ops/orphan-storage-cleanup")({
                 p_total_count: result.total_count,
                 p_removed_count: result.removed_count,
               });
-              if (res.error) throw new Error(res.error.message ?? "record_failed");
+              if (res.error) throw new Error("record_failed");
             },
           });
 
@@ -113,9 +139,12 @@ export const Route = createFileRoute("/api/ops/orphan-storage-cleanup")({
             ...summary,
           });
         } catch (error) {
-          const message = error instanceof Error ? error.message.slice(0, 120) : "unknown";
-          console.error("[api.ops.orphan-storage-cleanup] failed", message);
-          return json({ ok: false, error: "server_error" }, 500);
+          const code =
+            error instanceof Error && RPC_ERROR_CODES.has(error.message)
+              ? error.message
+              : "server_error";
+          console.error("[api.ops.orphan-storage-cleanup]", code);
+          return json({ ok: false, error: code }, 500);
         }
       },
     },
