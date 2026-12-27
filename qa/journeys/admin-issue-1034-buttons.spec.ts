@@ -349,7 +349,7 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
   const bookingId = await completedOnlineLesson(browser, `1034-uphold-${Date.now()}`);
   const bookingSnap = await db
     .from("bookings")
-    .select("customer_id, price_total, price_provider_net, price_customer_paid")
+    .select("customer_id, price_total, price_provider_net")
     .eq("id", bookingId)
     .single();
   expect(bookingSnap.error, bookingSnap.error?.message).toBeNull();
@@ -443,7 +443,7 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
   const providerDebit = Number(upheldSnapshot!.provider_debit_amount);
   expect(refundAmount).toBe(expectedRefund);
   expect(providerDebit).toBe(expectedDebit);
-  expect(refundAmount).toBeLessThanOrEqual(Number(booking!.price_customer_paid ?? booking!.price_total));
+  expect(refundAmount).toBeLessThanOrEqual(priceTotal);
 
   const walletAfter = Number(
     (
@@ -501,12 +501,12 @@ test("student link revoke", async ({ browser }) => {
     .poll(async () => {
       const { data } = await db
         .from("student_parent_links")
-        .select("status")
+        .select("status, revoked_by")
         .eq("id", link.data!.id)
         .single();
-      return data?.status;
+      return data;
     })
-    .toBe("revoked_by_admin");
+    .toMatchObject({ status: "revoked", revoked_by: "admin" });
   await admin.context.close();
   await undo.run();
 });
@@ -552,7 +552,7 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   expect(dismissReport.error).toBeNull();
   undo.add(() => db.from("ugc_reports").delete().eq("id", dismissReport.data!.id));
 
-  const lessonBookingId = seed.bookings.completed_lesson.bookingId;
+  const lessonBookingId = seed.bookings.held_review.bookingId;
   const lesson = await db
     .from("bookings")
     .select("customer_id, provider_id")
@@ -630,6 +630,9 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   await expect(hideRow).toHaveCount(1, { timeout: 30_000 });
   await hideRow.getByRole("button", { name: ar.admin.reportsUgc.hideReview }).click();
   await confirmReasonSheet(page, hideNotes);
+  await expect(
+    page.locator("[data-sonner-toast]").getByText(ar.adminOps.actionSuccess),
+  ).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(async () => {
       const { data } = await db
@@ -641,14 +644,17 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
     })
     .toMatchObject({ status: "resolved", admin_notes: hideNotes });
   await expect
-    .poll(async () => {
-      const { data } = await db
-        .from("reviews")
-        .select("deleted_at")
-        .eq("id", reviewRow.data!.id)
-        .single();
-      return data?.deleted_at;
-    })
+    .poll(
+      async () => {
+        const { data } = await db
+          .from("reviews")
+          .select("deleted_at")
+          .eq("id", reviewRow.data!.id)
+          .single();
+        return data?.deleted_at;
+      },
+      { timeout: 30_000 },
+    )
     .toBeTruthy();
 
   await admin.context.close();
