@@ -14,9 +14,6 @@ import {
   bookingRow,
 } from "./payments-helpers";
 
-const undo = cleanupStack();
-test.afterEach(async () => undo.run());
-
 async function confirmReasonSheet(page: import("@playwright/test").Page, notes: string) {
   await page.getByRole("textbox").fill(notes);
   await page.getByRole("button", { name: "تأكيد" }).click();
@@ -52,8 +49,8 @@ async function lessonTakesPlace(bookingId: string) {
   if (resolved.error) throw new Error(`resolve_online_session_bookings: ${resolved.error.message}`);
 }
 
-async function completedOnlineLesson(browser: Browser) {
-  const customer = await newCustomerAccount("1034-uphold");
+async function completedOnlineLesson(browser: Browser, accountSuffix: string) {
+  const customer = await newCustomerAccount(accountSuffix);
   await creditWallet(customer.userId, 5000);
   const { page, context } = await openAsCustomer(browser, customer);
   const bookingId = await requestLanguageLesson(page, customer.childName);
@@ -82,6 +79,7 @@ async function sumProviderDebitsForBooking(bookingId: string) {
 
 test("partial session times save keeps arrival unchanged", async ({ browser }) => {
   test.setTimeout(180_000);
+  const undo = cleanupStack();
   const bookingId = seed.bookings.completed_lesson.bookingId;
   const before = await db
     .from("bookings")
@@ -146,6 +144,7 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
   expect(stored!.session_started_at).toBeTruthy();
   expect(stored!.session_ended_at).toBeTruthy();
   await admin.context.close();
+  await undo.run();
 });
 
 test("service request approve and reject", async ({ browser }) => {
@@ -171,7 +170,7 @@ test("service request approve and reject", async ({ browser }) => {
     .toMatchObject({ status: "approved", rejection_reason: null });
 
   await page.goto(`/admin/service-request/${rejected.serviceRequestId}`);
-  await page.getByPlaceholder(/سبب الرفض/).fill(rejectReason);
+  await page.getByPlaceholder(ar.adminReview.rejectServicePlaceholder).fill(rejectReason);
   await page.getByRole("button", { name: ar.adminReview.reject }).click();
   await expect(page.getByText(ar.adminServiceRequest.rejected)).toBeVisible({ timeout: 30_000 });
   await expect
@@ -255,6 +254,7 @@ test("price change approve and reject", async ({ browser }) => {
 
 test("online lesson issue resolve and reject", async ({ browser }) => {
   test.setTimeout(300_000);
+  const undo = cleanupStack();
   const bookingId = seed.bookings.completed_lesson.bookingId;
 
   const resolveNotes = "راجعنا السجل وأبقينا حق المدرس";
@@ -327,16 +327,19 @@ test("online lesson issue resolve and reject", async ({ browser }) => {
     .toMatchObject({ status: "rejected", admin_notes: rejectNotes });
 
   await admin.context.close();
+  await undo.run();
 });
 
 test("online lesson issue uphold matches booking refund and tutor debit", async ({ browser }) => {
   test.setTimeout(360_000);
-  const bookingId = await completedOnlineLesson(browser);
-  const { data: booking } = await db
+  const bookingId = await completedOnlineLesson(browser, `1034-uphold-${Date.now()}`);
+  const bookingSnap = await db
     .from("bookings")
     .select("customer_id, price_total, price_provider_net, price_customer_paid")
     .eq("id", bookingId)
     .single();
+  expect(bookingSnap.error, bookingSnap.error?.message).toBeNull();
+  const booking = bookingSnap.data;
   expect(booking).toBeTruthy();
 
   const termsRes = await db.rpc("admin_booking_refund_terms", { p_booking_id: bookingId });
@@ -454,6 +457,7 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
 
 test("student link revoke", async ({ browser }) => {
   test.setTimeout(120_000);
+  const undo = cleanupStack();
   const customer = await newCustomerAccount("1034-link");
   const link = await db
     .from("student_parent_links")
@@ -461,7 +465,8 @@ test("student link revoke", async ({ browser }) => {
       student_id: customer.userId,
       requested_parent_phone: "+201111111111",
       parent_email: "parent-1034@famy-local-ci.test",
-      status: "active",
+      status: "flagged_not_my_child",
+      decided_at: new Date().toISOString(),
     })
     .select("id")
     .single();
@@ -487,10 +492,12 @@ test("student link revoke", async ({ browser }) => {
     })
     .toBe("revoked_by_admin");
   await admin.context.close();
+  await undo.run();
 });
 
 test("ugc report resolve, dismiss, and hide review closes report", async ({ browser }) => {
   test.setTimeout(240_000);
+  const undo = cleanupStack();
   const bookingId = seed.bookings.upcoming_paid.bookingId;
   const conv = await db.from("conversations").select("id").eq("booking_id", bookingId).single();
   expect(conv.data?.id).toBeTruthy();
@@ -535,6 +542,7 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
     .select("customer_id, provider_id")
     .eq("id", lessonBookingId)
     .single();
+  await db.from("reviews").delete().eq("booking_id", lessonBookingId);
   const reviewRow = await db
     .from("reviews")
     .insert({
@@ -625,10 +633,12 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
     .toBeTruthy();
 
   await admin.context.close();
+  await undo.run();
 });
 
 test("provider incident close and chat unblock", async ({ browser }) => {
   test.setTimeout(180_000);
+  const undo = cleanupStack();
   const incidentNotes = "تحققنا ولا إجراء إضافي";
   const incident = await db
     .from("provider_incidents")
@@ -707,10 +717,12 @@ test("provider incident close and chat unblock", async ({ browser }) => {
     .toBeNull();
 
   await admin.context.close();
+  await undo.run();
 });
 
 test("finance: record provider cash received", async ({ browser }) => {
   test.setTimeout(240_000);
+  const undo = cleanupStack();
   const { providerId, account } = await approvedProvider("1034-cash");
   const debit = await db.from("provider_ledger_entries").insert({
     provider_id: providerId,
@@ -731,7 +743,12 @@ test("finance: record provider cash received", async ({ browser }) => {
   const admin = await openAs(browser, "admin");
   const { page } = admin;
   await page.goto("/admin/finance");
-  const row = page.getByTestId("admin-row").filter({ hasText: account.fullName });
+  await expect(page.getByText(ar.admin.finance.providersTitle)).toBeVisible({ timeout: 30_000 });
+  const row = page
+    .getByRole("row")
+    .filter({ hasText: account.fullName })
+    .filter({ has: page.getByRole("button", { name: ar.admin.finance.recordReceived }) });
+  await expect(row).toBeVisible({ timeout: 90_000 });
   await row.getByRole("button", { name: ar.admin.finance.recordReceived }).click();
   await page.getByRole("button", { name: ar.wallet.admin.actionReceive }).click();
   await page.getByRole("dialog").locator('input[inputmode="decimal"]').fill("150");
@@ -756,4 +773,5 @@ test("finance: record provider cash received", async ({ browser }) => {
     .toBe(true);
 
   await admin.context.close();
+  await undo.run();
 });
