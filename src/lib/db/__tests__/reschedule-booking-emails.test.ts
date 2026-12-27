@@ -13,7 +13,7 @@ import {
 import { cairoDatePlusDays } from "./cairo-stable-booking-date";
 import { readMigrationFile, sanitizeMigrationForPglite } from "./migration-replay.harness";
 
-const MIGRATION = "20261228130100_reschedule_booking_emails.sql";
+const MIGRATION = "20261228160000_reschedule_emails_accepted_only.sql";
 
 let db: PGlite;
 
@@ -90,18 +90,6 @@ async function insertRescheduleRequest(bookingId: string, requestedBy: string, d
   return rows[0]!.id;
 }
 
-async function requestRescheduleCustomer(bookingId: string) {
-  const day = cairoDatePlusDays(lifecycleBookingBaseDate(), 90);
-  return asUser(db, IDS.customer, () =>
-    queryRows<{ id: string }>(
-      db,
-      `SELECT public.request_reschedule($1::uuid, ($2::date + time '${LIFECYCLE_RESCHEDULE_START}') AT TIME ZONE 'Africa/Cairo',
-         ($2::date + time '${LIFECYCLE_RESCHEDULE_END}') AT TIME ZONE 'Africa/Cairo', 'please move') AS id`,
-      [bookingId, day],
-    ),
-  );
-}
-
 describe("reschedule booking emails migration", () => {
   it("is idempotent and keeps famy_email_preference grants", async () => {
     await rerunMigration();
@@ -116,57 +104,72 @@ describe("reschedule booking emails migration", () => {
   });
 
   it.each([
-    ["reschedule_requested", IDS.customer, IDS.providerUser],
-    ["reschedule_accepted", IDS.providerUser, IDS.customer],
-    ["reschedule_rejected", IDS.customer, IDS.providerUser],
-    ["reschedule_cancelled", IDS.providerUser, IDS.customer],
-  ] as const)("%s queues one email for the notified party", async (type, requester, otherParty) => {
-    const bookingId = await seedConfirmedBooking();
-    const requestId = await insertRescheduleRequest(bookingId, requester);
+    ["reschedule_requested", IDS.customer, IDS.providerUser, null, 2] as const,
+    ["reschedule_rejected", IDS.customer, IDS.providerUser, "reject", 3] as const,
+    ["reschedule_cancelled", IDS.providerUser, IDS.customer, "cancel", 4] as const,
+  ])(
+    "%s creates in-app notification and queues no email",
+    async (type, requester, responderOrRecipient, action, dayOffset) => {
+      const bookingId = await seedConfirmedBooking();
+      const requestId = await insertRescheduleRequest(bookingId, requester, dayOffset);
 
-    if (type === "reschedule_requested") {
-      // Already created by INSERT trigger.
-    } else if (type === "reschedule_accepted") {
-      await asUser(db, otherParty, () =>
-        db.query(`SELECT public.respond_reschedule($1::uuid, 'accept')`, [requestId]),
-      );
-    } else if (type === "reschedule_rejected") {
-      await asUser(db, otherParty, () =>
-        db.query(`SELECT public.respond_reschedule($1::uuid, 'reject', 'no')`, [requestId]),
-      );
-    } else {
-      await asUser(db, requester, () =>
-        db.query(`SELECT public.cancel_reschedule_request($1::uuid)`, [requestId]),
-      );
-    }
+      const notifiedUser =
+        type === "reschedule_rejected" ? requester : (responderOrRecipient as string);
 
-    const recipient =
-      type === "reschedule_requested"
-        ? otherParty
-        : type === "reschedule_cancelled"
-          ? otherParty
-          : requester;
-    expect(await noteCount(bookingId, type, recipient)).toBe(1);
-    expect((await emailForUser(bookingId, type, recipient))?.status).toBe("queued");
-  });
+      if (action === "reject") {
+        await asUser(db, responderOrRecipient, () =>
+          db.query(`SELECT public.respond_reschedule($1::uuid, 'reject', 'no')`, [requestId]),
+        );
+      } else if (action === "cancel") {
+        await asUser(db, requester, () =>
+          db.query(`SELECT public.cancel_reschedule_request($1::uuid)`, [requestId]),
+        );
+      }
 
-  it("respects booking_email opt-out", async () => {
-    const bookingId = await seedConfirmedBooking();
-    await setPrefs(IDS.providerUser, false);
-    await insertRescheduleRequest(bookingId, IDS.customer);
-    expect((await emailForUser(bookingId, "reschedule_requested", IDS.providerUser))?.status).toBe(
-      "opted_out",
+      expect(await noteCount(bookingId, type, notifiedUser)).toBe(1);
+      expect(await emailForUser(bookingId, type, notifiedUser)).toBeUndefined();
+    },
+  );
+
+  it("admin reject notifies both parties and queues no email", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, {
+      status: "confirmed",
+      providerId: IDS.otherProvider,
+    });
+    await setEmail(IDS.customer, "parent@example.com");
+    await setEmail(IDS.otherProviderUser, "other-tutor@example.com");
+    const requestId = await insertRescheduleRequest(bookingId, IDS.otherProviderUser, 55);
+    await asUser(db, IDS.adminUser, () =>
+      db.query(`SELECT public.admin_resolve_reschedule($1::uuid, 'reject', 'admin no')`, [
+        requestId,
+      ]),
     );
-    await db.query(`DELETE FROM public.notification_preferences WHERE user_id = $1`, [
-      IDS.providerUser,
-    ]);
+    expect(await noteCount(bookingId, "reschedule_rejected")).toBe(2);
+    for (const user of [IDS.customer, IDS.otherProviderUser]) {
+      expect(await emailForUser(bookingId, "reschedule_rejected", user)).toBeUndefined();
+    }
   });
 
-  it("admin accept and reject notify and email both parties once each", async () => {
+  it.each([
+    ["provider accepts customer request", IDS.customer, IDS.providerUser, 60] as const,
+    ["customer accepts provider request", IDS.providerUser, IDS.customer, 95] as const,
+  ])("%s queues one email per party", async (_label, requester, responder, dayOffset) => {
+    const bookingId = await seedConfirmedBooking();
+    const requestId = await insertRescheduleRequest(bookingId, requester, dayOffset);
+    await asUser(db, responder, () =>
+      db.query(`SELECT public.respond_reschedule($1::uuid, 'accept')`, [requestId]),
+    );
+    expect(await noteCount(bookingId, "reschedule_accepted")).toBe(2);
+    for (const user of [IDS.customer, IDS.providerUser]) {
+      expect((await emailForUser(bookingId, "reschedule_accepted", user))?.status).toBe("queued");
+    }
+  });
+
+  it("admin accept queues one email per party with correct copy and links", async () => {
     await db.query(`DELETE FROM public.notification_preferences WHERE user_id IN ($1, $2, $3)`, [
       IDS.customer,
       IDS.providerUser,
-      IDS.otherProviderUser,
+      IDS.adminUser,
     ]);
     const bookingId = await seedConfirmedBooking();
     const requestId = await insertRescheduleRequest(bookingId, IDS.customer, 50);
@@ -179,22 +182,6 @@ describe("reschedule booking emails migration", () => {
     expect(await noteCount(bookingId, "reschedule_accepted")).toBe(2);
     for (const user of [IDS.customer, IDS.providerUser]) {
       expect((await emailForUser(bookingId, "reschedule_accepted", user))?.status).toBe("queued");
-    }
-
-    const { bookingId: bookingId2 } = await seedLifecycleBooking(db, {
-      status: "confirmed",
-      providerId: IDS.otherProvider,
-    });
-    await setEmail(IDS.otherProviderUser, "other-tutor@example.com");
-    const requestId2 = await insertRescheduleRequest(bookingId2, IDS.otherProviderUser, 55);
-    await asUser(db, IDS.adminUser, () =>
-      db.query(`SELECT public.admin_resolve_reschedule($1::uuid, 'reject', 'admin no')`, [
-        requestId2,
-      ]),
-    );
-    expect(await noteCount(bookingId2, "reschedule_rejected")).toBe(2);
-    for (const user of [IDS.customer, IDS.otherProviderUser]) {
-      expect((await emailForUser(bookingId2, "reschedule_rejected", user))?.status).toBe("queued");
     }
 
     const adminAcceptNotes = await queryRows<{
@@ -221,15 +208,43 @@ describe("reschedule booking emails migration", () => {
     );
   });
 
-  it("customer or provider response still notifies only the requester", async () => {
+  it("non-admin accept notifies both parties with booking-time-changed copy for the accepter", async () => {
     const bookingId = await seedConfirmedBooking();
-    const [req] = await requestRescheduleCustomer(bookingId);
-    expect(await noteCount(bookingId, "reschedule_requested")).toBe(1);
+    const requestId = await insertRescheduleRequest(bookingId, IDS.customer, 45);
     await asUser(db, IDS.providerUser, () =>
-      db.query(`SELECT public.respond_reschedule($1::uuid, 'accept')`, [req.id]),
+      db.query(`SELECT public.respond_reschedule($1::uuid, 'accept')`, [requestId]),
     );
-    expect(await noteCount(bookingId, "reschedule_accepted")).toBe(1);
+    const notes = await queryRows<{ user_id: string; body_ar: string; deep_link: string }>(
+      db,
+      `SELECT user_id::text, body_ar, deep_link FROM public.notifications
+       WHERE booking_id = $1 AND type = 'reschedule_accepted'`,
+      [bookingId],
+    );
+    expect(notes.find((n) => n.user_id === IDS.customer)?.body_ar).toContain("تم تحديث موعد حجزك");
+    expect(notes.find((n) => n.user_id === IDS.providerUser)?.body_ar).toBe("تم تغيير موعد حجزك");
+    expect(notes.find((n) => n.user_id === IDS.customer)?.deep_link).toBe(`/booking/${bookingId}`);
+    expect(notes.find((n) => n.user_id === IDS.providerUser)?.deep_link).toBe(
+      `/pro/booking/${bookingId}`,
+    );
+  });
+
+  it("respects booking_email opt-out on accept while still notifying in-app", async () => {
+    const bookingId = await seedConfirmedBooking();
+    await setPrefs(IDS.providerUser, false);
+    const requestId = await insertRescheduleRequest(bookingId, IDS.customer, 48);
+    await asUser(db, IDS.providerUser, () =>
+      db.query(`SELECT public.respond_reschedule($1::uuid, 'accept')`, [requestId]),
+    );
     expect(await noteCount(bookingId, "reschedule_accepted", IDS.customer)).toBe(1);
-    expect(await noteCount(bookingId, "reschedule_accepted", IDS.providerUser)).toBe(0);
+    expect(await noteCount(bookingId, "reschedule_accepted", IDS.providerUser)).toBe(1);
+    expect((await emailForUser(bookingId, "reschedule_accepted", IDS.customer))?.status).toBe(
+      "queued",
+    );
+    expect((await emailForUser(bookingId, "reschedule_accepted", IDS.providerUser))?.status).toBe(
+      "opted_out",
+    );
+    await db.query(`DELETE FROM public.notification_preferences WHERE user_id = $1`, [
+      IDS.providerUser,
+    ]);
   });
 });
