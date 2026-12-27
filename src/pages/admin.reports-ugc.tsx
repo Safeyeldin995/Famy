@@ -134,7 +134,8 @@ export function AdminReportsUgc() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"reports" | "incidents" | "blocks">("reports");
   const [sheet, setSheet] = useState<{
-    kind: "resolve" | "dismiss" | "hide_review" | "unblock" | "resolve_incident" | "dismiss_incident";
+    kind:
+      "resolve" | "dismiss" | "hide_review" | "unblock" | "resolve_incident" | "dismiss_incident";
     reportId: string;
     reviewId?: string;
     blockId?: string;
@@ -223,15 +224,36 @@ export function AdminReportsUgc() {
   });
 
   const hideReview = useMutation({
-    mutationFn: async ({ reviewId, notes }: { reviewId: string; notes: string }) => {
-      const { error } = await supabase.rpc("admin_hide_ugc_review", {
+    mutationFn: async ({
+      reviewId,
+      reportId,
+      notes,
+    }: {
+      reviewId: string;
+      reportId: string;
+      notes: string;
+    }) => {
+      const { error: hideError } = await supabase.rpc("admin_hide_ugc_review", {
         p_review_id: reviewId,
         p_admin_notes: notes,
       });
-      if (error) throw error;
+      if (hideError) throw hideError;
+      const { error: resolveError } = await supabase.rpc("admin_resolve_ugc_report", {
+        p_report_id: reportId,
+        p_status: "resolved",
+        p_admin_notes: notes,
+      });
+      if (resolveError) {
+        return { reportStillOpen: true as const };
+      }
+      return { reportStillOpen: false as const };
     },
-    onSuccess: () => {
-      toast.success(t("adminOps.actionSuccess"));
+    onSuccess: (result) => {
+      if (result.reportStillOpen) {
+        toast.error(t("admin.reportsUgc.hideReviewReportOpen"));
+      } else {
+        toast.success(t("adminOps.actionSuccess"));
+      }
       void qc.invalidateQueries({ queryKey: ["admin-ugc-reports"] });
       void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       setSheet(null);
@@ -339,7 +361,9 @@ export function AdminReportsUgc() {
             {
               key: "by",
               header: t("admin.reportsUgc.blockedBy"),
-              cell: (row) => <span className="font-bold">{row.blocked_by_name || row.blocked_by}</span>,
+              cell: (row) => (
+                <span className="font-bold">{row.blocked_by_name || row.blocked_by}</span>
+              ),
             },
             {
               key: "when",
@@ -479,18 +503,18 @@ export function AdminReportsUgc() {
               ? t("admin.reportsUgc.hideReview")
               : sheet.kind === "unblock"
                 ? t("admin.reportsUgc.unblock")
-              : sheet.kind === "dismiss_incident"
-                ? t("admin.reportsUgc.dismissIncident")
-              : sheet.kind === "resolve" || sheet.kind === "resolve_incident"
-                ? t("admin.reportsUgc.resolve")
-                : t("admin.reportsUgc.dismiss")
+                : sheet.kind === "dismiss_incident"
+                  ? t("admin.reportsUgc.dismissIncident")
+                  : sheet.kind === "resolve" || sheet.kind === "resolve_incident"
+                    ? t("admin.reportsUgc.resolve")
+                    : t("admin.reportsUgc.dismiss")
           }
           description={
             sheet.kind === "hide_review"
               ? t("admin.reportsUgc.hideReviewNotes")
               : sheet.kind === "unblock"
                 ? t("admin.reportsUgc.unblockNotes")
-              : t("admin.reportsUgc.notesPlaceholder")
+                : t("admin.reportsUgc.notesPlaceholder")
           }
           busy={busy}
           maxLength={2000}
@@ -501,7 +525,11 @@ export function AdminReportsUgc() {
               return;
             }
             if (sheet.kind === "hide_review" && sheet.reviewId) {
-              hideReview.mutate({ reviewId: sheet.reviewId, notes });
+              hideReview.mutate({
+                reviewId: sheet.reviewId,
+                reportId: sheet.reportId,
+                notes,
+              });
               return;
             }
             if (sheet.kind === "resolve_incident" || sheet.kind === "dismiss_incident") {

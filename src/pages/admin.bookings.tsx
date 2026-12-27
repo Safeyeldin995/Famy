@@ -25,15 +25,16 @@ import {
 } from "@/lib/db/admin-queries";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
+import { AdminCustomerNotes } from "@/components/admin/AdminCustomerNotes";
 import { AdminElderCareDetails } from "@/components/admin/AdminElderCareDetails";
 import { AdminElderVisitReport } from "@/components/admin/AdminElderVisitReport";
-import { homeCategoryDbSlug, visibleHomeDoors, type HomeCategoryId } from "@/lib/catalog/homeCategories";
-import { currentLang } from "@/lib/i18n";
 import {
-  bookingCode,
-  canCancelBooking,
-  operationDate,
-} from "@/components/admin/operations";
+  homeCategoryDbSlug,
+  visibleHomeDoors,
+  type HomeCategoryId,
+} from "@/lib/catalog/homeCategories";
+import { currentLang } from "@/lib/i18n";
+import { bookingCode, canCancelBooking, operationDate } from "@/components/admin/operations";
 import { AdminBookingReadContext } from "@/components/admin/AdminBookingReadContext";
 import { AdminOnlineSessionTimeline } from "@/components/admin/AdminOnlineSessionTimeline";
 import { AdminOnlineSessionReviewQueue } from "@/components/admin/AdminOnlineSessionReviewQueue";
@@ -75,7 +76,6 @@ import {
   type AdminBookingDay,
   type AdminBookingDayField,
 } from "@/lib/admin/adminDayRange";
-
 
 const routeApi = getRouteApi("/admin/bookings");
 function AdminCancellationDetails({ cancellation }: { cancellation: any }) {
@@ -126,9 +126,7 @@ function AdminRescheduleHistory({
 
   if (rows.length === 0)
     return (
-      <p className="text-[13px] text-muted-foreground">
-        {t("admin.bookings.noRescheduleHistory")}
-      </p>
+      <p className="text-[13px] text-muted-foreground">{t("admin.bookings.noRescheduleHistory")}</p>
     );
 
   return (
@@ -261,6 +259,7 @@ function paymentTone(status: string | undefined) {
 /** Everything about one booking, shown under its row. */
 function BookingDetail({ b }: { b: any }) {
   const { t } = useTranslation();
+  const isElderCare = b.service?.category?.slug === "elderly-care";
   return (
     <div className="space-y-3">
       {b.status === "cancelled" && isProviderNoResponseCancellation(b) && (
@@ -272,21 +271,25 @@ function BookingDetail({ b }: { b: any }) {
         <AdminCancellationDetails cancellation={b.cancellation} />
       )}
       {b.family_member && <FamilyMemberSnapshot member={b.family_member} />}
-      <AdminElderCareDetails
-        details={(b as { elder_care_details?: unknown }).elder_care_details}
-        caregiverGenderPreference={
-          (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
-        }
-        elder={(b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder}
-        bookingNotes={b.notes}
-      />
-      {b.service?.category?.slug === "elderly-care" ? (
-        <AdminElderVisitReport bookingId={b.id} />
-      ) : null}
+      {isElderCare ? (
+        <AdminElderCareDetails
+          details={(b as { elder_care_details?: unknown }).elder_care_details}
+          caregiverGenderPreference={
+            (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
+          }
+          elder={(b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder}
+          bookingNotes={b.notes}
+        />
+      ) : (
+        <AdminCustomerNotes notes={b.notes} />
+      )}
+      {isElderCare ? <AdminElderVisitReport bookingId={b.id} /> : null}
       <AdminBabysittingDetails
         details={(b as { babysitting_details?: unknown }).babysitting_details}
         childCount={(b as { child_count?: number | null }).child_count}
-        children={(b as { children?: Parameters<typeof AdminBabysittingDetails>[0]["children"] }).children}
+        children={
+          (b as { children?: Parameters<typeof AdminBabysittingDetails>[0]["children"] }).children
+        }
       />
       <AdminBookingMoneyCard
         bookingId={b.id}
@@ -486,7 +489,11 @@ export function AdminBookings({ search }: { search: AdminBookingsSearch }) {
         activeFilters={activeFilters}
         filters={
           <>
-            <OpsSelect label={t("admin.bookings.statusSelect")} value={statusSelect} onChange={setStatus}>
+            <OpsSelect
+              label={t("admin.bookings.statusSelect")}
+              value={statusSelect}
+              onChange={setStatus}
+            >
               <option value="">{t("admin.bookings.allStatuses")}</option>
               {STATUS_FILTERS.map((s) => (
                 <option key={s.key} value={s.key}>
@@ -615,7 +622,8 @@ export function AdminBookings({ search }: { search: AdminBookingsSearch }) {
                           ? paymentStatusLabel(payment.status, t)
                           : t("admin.bookings.noPayment")}
                       </AdminStatusBadge>
-                      {noResponse && (b.payments ?? []).some((p: any) => isExpiredCapturedPayment(p)) ? (
+                      {noResponse &&
+                      (b.payments ?? []).some((p: any) => isExpiredCapturedPayment(p)) ? (
                         <AdminStatusBadge tone="problem" className="!whitespace-normal">
                           {t("admin.bookings.expiredCaptured")}
                         </AdminStatusBadge>
