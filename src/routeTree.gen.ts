@@ -135,6 +135,7 @@ import { Route as ApiMobilePaymobCheckoutRouteImport } from './routes/api.mobile
 import { Route as ApiNotificationsEmailWorkerRouteImport } from './routes/api.notifications.email-worker'
 import { Route as ApiNotificationsUnsubscribeRouteImport } from './routes/api.notifications.unsubscribe'
 import { Route as ApiOnlineSessionsPresencePollRouteImport } from './routes/api.online-sessions.presence-poll'
+import { Route as ApiOpsOrphanStorageCleanupRouteImport } from './routes/api.ops.orphan-storage-cleanup'
 import { Route as ApiSessionCapabilitiesRouteImport } from './routes/api.session.capabilities'
 import { Route as ApiSessionReportRouteImport } from './routes/api.session.report'
 import { Route as ApiSessionTokenRouteImport } from './routes/api.session.token'
@@ -807,6 +808,12 @@ const ApiOnlineSessionsPresencePollRoute =
     path: '/api/online-sessions/presence-poll',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiOpsOrphanStorageCleanupRoute =
+  ApiOpsOrphanStorageCleanupRouteImport.update({
+    id: '/api/ops/orphan-storage-cleanup',
+    path: '/api/ops/orphan-storage-cleanup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiSessionCapabilitiesRoute = ApiSessionCapabilitiesRouteImport.update({
   id: '/api/session/capabilities',
   path: '/api/session/capabilities',
@@ -1108,6 +1115,7 @@ export interface FileRoutesByFullPath {
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
   '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
+  '/api/ops/orphan-storage-cleanup': typeof ApiOpsOrphanStorageCleanupRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
@@ -1260,6 +1268,7 @@ export interface FileRoutesByTo {
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
   '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
+  '/api/ops/orphan-storage-cleanup': typeof ApiOpsOrphanStorageCleanupRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
@@ -1420,6 +1429,7 @@ export interface FileRoutesById {
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
   '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
+  '/api/ops/orphan-storage-cleanup': typeof ApiOpsOrphanStorageCleanupRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
@@ -1583,6 +1593,7 @@ export interface FileRouteTypes {
     | '/api/notifications/email-worker'
     | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
+    | '/api/ops/orphan-storage-cleanup'
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
@@ -1735,6 +1746,7 @@ export interface FileRouteTypes {
     | '/api/notifications/email-worker'
     | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
+    | '/api/ops/orphan-storage-cleanup'
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
@@ -1894,6 +1906,7 @@ export interface FileRouteTypes {
     | '/api/notifications/email-worker'
     | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
+    | '/api/ops/orphan-storage-cleanup'
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
@@ -1989,6 +2002,7 @@ export interface RootRouteChildren {
   ApiNotificationsEmailWorkerRoute: typeof ApiNotificationsEmailWorkerRoute
   ApiNotificationsUnsubscribeRoute: typeof ApiNotificationsUnsubscribeRoute
   ApiOnlineSessionsPresencePollRoute: typeof ApiOnlineSessionsPresencePollRoute
+  ApiOpsOrphanStorageCleanupRoute: typeof ApiOpsOrphanStorageCleanupRoute
   ApiSessionCapabilitiesRoute: typeof ApiSessionCapabilitiesRoute
   ApiSessionReportRoute: typeof ApiSessionReportRoute
   ApiSessionTokenRoute: typeof ApiSessionTokenRoute
@@ -2890,6 +2904,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOnlineSessionsPresencePollRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ops/orphan-storage-cleanup': {
+      id: '/api/ops/orphan-storage-cleanup'
+      path: '/api/ops/orphan-storage-cleanup'
+      fullPath: '/api/ops/orphan-storage-cleanup'
+      preLoaderRoute: typeof ApiOpsOrphanStorageCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/session/capabilities': {
       id: '/api/session/capabilities'
       path: '/api/session/capabilities'
@@ -3464,6 +3485,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNotificationsEmailWorkerRoute: ApiNotificationsEmailWorkerRoute,
   ApiNotificationsUnsubscribeRoute: ApiNotificationsUnsubscribeRoute,
   ApiOnlineSessionsPresencePollRoute: ApiOnlineSessionsPresencePollRoute,
+  ApiOpsOrphanStorageCleanupRoute: ApiOpsOrphanStorageCleanupRoute,
   ApiSessionCapabilitiesRoute: ApiSessionCapabilitiesRoute,
   ApiSessionReportRoute: ApiSessionReportRoute,
   ApiSessionTokenRoute: ApiSessionTokenRoute,
