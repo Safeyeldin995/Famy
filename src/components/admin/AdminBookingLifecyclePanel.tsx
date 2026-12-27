@@ -58,6 +58,7 @@ export function AdminBookingLifecyclePanel({
   const [targetStatus, setTargetStatus] = useState<TargetStatus>(nextStatus(booking.status));
   const [confirmStatus, setConfirmStatus] = useState(false);
   const [reason, setReason] = useState("");
+  const [sessionTimesReason, setSessionTimesReason] = useState("");
   const showStatusBox = !CLOSED_STATUSES.includes(booking.status);
   const initialStarted = cairoDateTimeInputValue(booking.session_started_at);
   const initialEnded = cairoDateTimeInputValue(booking.session_ended_at);
@@ -189,20 +190,32 @@ export function AdminBookingLifecyclePanel({
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
         </label>
+        <label className="block">
+          <span className="font-semibold">{t("admin.bookings.sessionTimesReasonLabel")}</span>
+          <textarea
+            value={sessionTimesReason}
+            onChange={(e) => setSessionTimesReason(e.target.value)}
+            placeholder={t("admin.bookings.sessionTimesReasonPlaceholder")}
+            className="mt-1 min-h-[72px] w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+          />
+        </label>
         <button
           type="button"
-          disabled={!reason.trim() || setTimes.isPending || !hasTimeChange}
+          disabled={!sessionTimesReason.trim() || setTimes.isPending || !hasTimeChange}
           onClick={() =>
             setTimes.mutate(
               {
                 bookingId: booking.id,
-                reason: reason.trim(),
+                reason: sessionTimesReason.trim(),
                 sessionStartedAt: startedIso,
                 sessionEndedAt: endedIso,
                 arrivalConfirmedAt: arrivalIso,
               },
               {
-                onSuccess: () => toast.success(t("admin.bookings.sessionTimesUpdated")),
+                onSuccess: () => {
+                  toast.success(t("admin.bookings.sessionTimesUpdated"));
+                  setSessionTimesReason("");
+                },
                 onError: (error) =>
                   toast.error(adminErrorText(t, error, t("adminOps.actionError"))),
               },

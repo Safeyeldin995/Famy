@@ -33,7 +33,7 @@ describe("AdminBookingNotesSection", () => {
     expect(titles?.length).toBe(1);
   });
 
-  it.each(["hourly-babysitting", "online-tutoring"] as const)(
+  it.each(["babysitting", "tutoring"] as const)(
     "shows customer notes once for %s without elder card",
     (slug) => {
     const { container } = render(

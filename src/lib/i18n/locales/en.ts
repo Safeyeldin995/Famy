@@ -4521,7 +4521,7 @@ const en = {
       notesPlaceholder: "What action did you take?",
       hideReviewNotes: "Reason for hiding this review",
       hideReviewReportOpen:
-        "The review is hidden but this report is still open. Resolve the report from the list.",
+        "The review is hidden, but this report is still open — you can close it from the list.",
       reporter: "Reporter",
       booking: "Booking",
       detail: "Details",
@@ -5343,6 +5343,8 @@ const en = {
       applyStatus: "Apply status",
       statusUpdated: "Booking status updated.",
       customerNotes: "Customer notes",
+      sessionTimesReasonLabel: "Reason for updating session times",
+      sessionTimesReasonPlaceholder: "Required for the audit log",
       sessionTimes: "Recorded session times",
       sessionStarted: "Session started",
       sessionEnded: "Session ended",
