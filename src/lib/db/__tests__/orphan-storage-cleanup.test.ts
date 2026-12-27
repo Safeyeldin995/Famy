@@ -12,7 +12,8 @@ import {
 import {
   clearOrphanCleanupApproved,
   grantOrphanStorageTestAccess,
-  syncOrphanCleanupSettingsFromLiveManifest,
+  installTestOrphanManifestGuard,
+  syncOrphanCleanupTestExpectationsFromLiveManifest,
 } from "./orphan-storage-cleanup.harness";
 
 const GHOST = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeee0001";
@@ -29,6 +30,7 @@ const SERVICE_FUNCTIONS = [
   "orphan_storage_cleanup_check_live_manifest()",
   "orphan_storage_cleanup_ensure_approved()",
   "orphan_account_storage_delete_targets()",
+  "orphan_storage_cleanup_approved_still_in_storage_count()",
   "claim_orphan_storage_cleanup_ticket('00000000-0000-0000-0000-000000000001'::uuid)",
   "record_orphan_storage_cleanup_result('check', 'check_ok', 0, 0, 0, 0)",
   "orphan_account_storage_file_referenced('x')",
@@ -56,6 +58,51 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.close();
+});
+
+describe("orphan storage cleanup production stop rule", () => {
+  it("hard-codes Production counts and digest in require_manifest", async () => {
+    const [row] = await asServiceRole(db, () =>
+      queryRows<{ def: string }>(
+        db,
+        `SELECT pg_get_functiondef(
+           'public.orphan_storage_cleanup_require_manifest(bigint,bigint,bigint,text)'::regprocedure
+         ) AS def`,
+      ),
+    );
+    const def = row!.def;
+    expect(def).toContain("112");
+    expect(def).toContain("60");
+    expect(def).toContain("52");
+    expect(def).toContain("0ac4d646bed9c3489f5812b67f778fe5");
+    expect(def).not.toContain("FROM public.settings");
+  });
+
+  it("does not read settings for manifest checks", async () => {
+    await asServiceRole(db, () =>
+      db.query(
+        `INSERT INTO public.settings (key, value) VALUES (
+           'orphan_storage_cleanup',
+           '{"expected_total": 1, "expected_avatars": 1, "expected_provider_documents": 0, "expected_md5": "00000000000000000000000000000000"}'::jsonb
+         )
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      ),
+    );
+    let err = "";
+    await asServiceRole(db, async () => {
+      try {
+        await db.query(
+          `SELECT public.orphan_storage_cleanup_require_manifest(2::bigint, 1::bigint, 3::bigint, 'deadbeef')`,
+        );
+      } catch (error) {
+        err = error instanceof Error ? error.message : String(error);
+      }
+    });
+    expect(err).toContain("orphan_storage_cleanup_count_mismatch");
+    await asServiceRole(db, () =>
+      db.query(`DELETE FROM public.settings WHERE key = 'orphan_storage_cleanup'`),
+    );
+  });
 });
 
 describe("orphan_account_storage_files rules", () => {
@@ -326,6 +373,10 @@ describe("orphan path references in product columns", () => {
 });
 
 describe("orphan storage cleanup manifest and approval", () => {
+  beforeAll(async () => {
+    await installTestOrphanManifestGuard(db);
+  });
+
   it("uses COLLATE C for digest on mixed-case names", async () => {
     await asServiceRole(db, async () => {
       await db.query(
@@ -355,11 +406,11 @@ describe("orphan storage cleanup manifest and approval", () => {
 
   it("wrong md5 never stores approved files", async () => {
     await clearOrphanCleanupApproved(db);
-    await syncOrphanCleanupSettingsFromLiveManifest(db);
+    await syncOrphanCleanupTestExpectationsFromLiveManifest(db);
     await asServiceRole(db, () =>
       db.query(
         `UPDATE public.settings SET value = jsonb_set(value, '{expected_md5}', '"00000000000000000000000000000000"')
-          WHERE key = 'orphan_storage_cleanup'`,
+          WHERE key = 'orphan_storage_cleanup_test'`,
       ),
     );
     let digestError = "";
@@ -412,27 +463,25 @@ describe("orphan storage cleanup access control", () => {
     }
   });
 
-  it("famy_invoke raises when the worker URL is invalid", async () => {
-    await asServiceRole(db, () =>
-      db.query(
-        `UPDATE public.settings SET value = jsonb_set(value, '{url}', '"https://bad.example/nowhere"')
-          WHERE key = 'orphan_storage_cleanup'`,
+  it("famy_invoke uses a hard-coded Production worker URL", async () => {
+    const [row] = await asServiceRole(db, () =>
+      queryRows<{ def: string }>(
+        db,
+        `SELECT pg_get_functiondef('public.famy_invoke_orphan_storage_cleanup(text)'::regprocedure) AS def`,
       ),
     );
-    let urlError = "";
+    const def = row!.def;
+    expect(def).toContain("https://famyeg.com/api/ops/orphan-storage-cleanup");
+    expect(def).not.toContain("FROM public.settings");
     await asServiceRole(db, async () => {
-      try {
-        await db.query(`SELECT public.famy_invoke_orphan_storage_cleanup('check')`);
-      } catch (error) {
-        urlError = error instanceof Error ? error.message : String(error);
-      }
+      await db.query(`SELECT public.famy_invoke_orphan_storage_cleanup('check')`);
     });
-    expect(urlError).toContain("orphan_storage_cleanup_worker_url_invalid");
-    await asServiceRole(db, () =>
-      db.query(
-        `UPDATE public.settings SET value = jsonb_set(value, '{url}', '"https://famyeg.com/api/ops/orphan-storage-cleanup"')
-          WHERE key = 'orphan_storage_cleanup'`,
+    const tickets = await asServiceRole(db, () =>
+      queryRows<{ n: string }>(
+        db,
+        `SELECT count(*)::text AS n FROM public.orphan_storage_cleanup_tickets`,
       ),
     );
+    expect(Number(tickets[0]?.n)).toBeGreaterThan(0);
   });
 });

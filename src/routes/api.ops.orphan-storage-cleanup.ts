@@ -4,6 +4,7 @@ import {
   manifestRowFromRpc,
   OrphanManifestMismatchError,
   ORPHAN_STORAGE_CLEANUP_BATCH_SIZE,
+  parseApprovedStillInStorageCount,
   runOrphanStorageCleanup,
   statusFromManifestSqlError,
   type OrphanStorageFile,
@@ -110,6 +111,11 @@ export const Route = createFileRoute("/api/ops/orphan-storage-cleanup")({
               return manifestRowFromRpc(res.data);
             },
             listDeleteTargets: () => listRpc("orphan_account_storage_delete_targets"),
+            countApprovedStillInStorage: async () => {
+              const res = await admin.rpc("orphan_storage_cleanup_approved_still_in_storage_count");
+              if (res.error) throw new Error("list_failed");
+              return parseApprovedStillInStorageCount(res.data);
+            },
             removeBatch: async (bucket, names) => {
               const { data, error } = await admin.storage.from(bucket).remove(names);
               if (error) {
