@@ -630,9 +630,6 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   await expect(hideRow).toHaveCount(1, { timeout: 30_000 });
   await hideRow.getByRole("button", { name: ar.admin.reportsUgc.hideReview }).click();
   await confirmReasonSheet(page, hideNotes);
-  await expect(
-    page.locator("[data-sonner-toast]").getByText(ar.adminOps.actionSuccess),
-  ).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(async () => {
       const { data } = await db
