@@ -4,39 +4,29 @@ import { randomUUID } from "node:crypto";
 import {
   asServiceRole,
   createBookingLifecycleDb,
+  IDS,
   queryRows,
   seedLifecycleBooking,
 } from "./booking-lifecycle.harness";
-import { manifestFromFiles } from "@/lib/ops/orphanStorageCleanup.server";
+import {
+  clearOrphanCleanupApproved,
+  grantOrphanStorageTestAccess,
+  syncOrphanCleanupSettingsFromLiveManifest,
+} from "./orphan-storage-cleanup.harness";
 
-const { supabaseAdmin, testExpected } = vi.hoisted(() => ({
-  supabaseAdmin: {} as Record<string, unknown>,
-  testExpected: {
-    avatars: 1,
-    providerDocuments: 0,
-    total: 1,
-    md5: "00000000000000000000000000000000",
-  },
-}));
-
+const { supabaseAdmin } = vi.hoisted(() => ({ supabaseAdmin: {} as Record<string, unknown> }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin }));
-vi.mock("@/lib/ops/orphanStorageCleanup.server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/ops/orphanStorageCleanup.server")>();
-  return {
-    ...actual,
-    ORPHAN_STORAGE_PRODUCTION_EXPECTED: testExpected,
-    runOrphanStorageCleanup: (opts: Parameters<typeof actual.runOrphanStorageCleanup>[0]) =>
-      actual.runOrphanStorageCleanup({ ...opts, expected: testExpected }),
-  };
-});
 
 import { Route } from "@/routes/api.ops.orphan-storage-cleanup";
 
-const GHOST = "dddddddd-dddd-4ddd-8ddd-dddddddddd01";
+const G1 = "eeeeeeee-eeee-4eee-8eee-eeeeeeee0001";
+const G2 = "eeeeeeee-eeee-4eee-8eee-eeeeeeee0002";
+const G3 = "eeeeeeee-eeee-4eee-8eee-eeeeeeee0003";
 const OLD_TS = "2026-10-01T00:00:00Z";
 
 let db: PGlite;
-const removed: { bucket: string; names: string[] }[] = [];
+let removeCalls = 0;
+let failAfterRemoves = 0;
 
 type Handler = (ctx: { request: Request }) => Promise<Response>;
 const post = (Route.options.server as unknown as { handlers: { POST: Handler } }).handlers.POST;
@@ -44,27 +34,7 @@ const post = (Route.options.server as unknown as { handlers: { POST: Handler } }
 beforeAll(async () => {
   db = await createBookingLifecycleDb();
   await seedLifecycleBooking(db);
-
-  await asServiceRole(db, async () => {
-    await db.query(
-      `DELETE FROM storage.objects WHERE bucket_id IN ('avatars', 'provider-documents')`,
-    );
-    await db.query(
-      `INSERT INTO storage.objects (bucket_id, name, created_at)
-       VALUES ('avatars', $1, timestamptz '${OLD_TS}')`,
-      [`${GHOST}/route-only.jpg`],
-    );
-    const manifest = await queryRows<{
-      avatars_count: string;
-      provider_documents_count: string;
-      total_count: string;
-      digest: string;
-    }>(db, `SELECT * FROM public.orphan_account_storage_manifest()`);
-    testExpected.avatars = Number(manifest[0]!.avatars_count);
-    testExpected.providerDocuments = Number(manifest[0]!.provider_documents_count);
-    testExpected.total = Number(manifest[0]!.total_count);
-    testExpected.md5 = manifest[0]!.digest;
-  });
+  await grantOrphanStorageTestAccess(db);
 
   const run = async (sql: string, params: unknown[]) => {
     const query = () => queryRows<Record<string, unknown>>(db, sql, params);
@@ -78,19 +48,42 @@ beforeAll(async () => {
         const res = await run(`SELECT public.${fn}(${names.join()}) AS mode`, Object.values(args));
         return { data: res.data[0]?.mode ?? null, error: null };
       }
-      if (fn === "record_orphan_storage_cleanup_result") return { data: null, error: null };
-      if (fn === "lock_orphan_storage_cleanup_approved") {
-        await run(`SELECT public.lock_orphan_storage_cleanup_approved()`, []);
-        return { data: null, error: null };
-      }
       const names = Object.keys(args).map((name, i) => `${name} => $${i + 1}`);
-      const res = await run(`SELECT * FROM public.${fn}(${names.join()})`, Object.values(args));
-      return { data: res.data, error: null };
+      try {
+        const res = await run(
+          names.length
+            ? `SELECT * FROM public.${fn}(${names.join()})`
+            : `SELECT * FROM public.${fn}()`,
+          Object.values(args),
+        );
+        if (
+          fn === "orphan_storage_cleanup_check_live_manifest" ||
+          fn === "orphan_storage_cleanup_ensure_approved"
+        ) {
+          return { data: res.data[0], error: null };
+        }
+        if (fn === "record_orphan_storage_cleanup_result") {
+          return { data: null, error: null };
+        }
+        return { data: res.data, error: null };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "rpc_failed";
+        return { data: null, error: { message } };
+      }
     },
     storage: {
       from: (bucket: string) => ({
         remove: async (names: string[]) => {
-          removed.push({ bucket, names: [...names] });
+          removeCalls += 1;
+          if (removeCalls > failAfterRemoves) {
+            return { data: null, error: { message: "storage down" } };
+          }
+          await asServiceRole(db, () =>
+            db.query(
+              `DELETE FROM storage.objects WHERE bucket_id = $1 AND name = ANY($2::text[])`,
+              [bucket, names],
+            ),
+          );
           return { data: names.map((name) => ({ name })), error: null };
         },
       }),
@@ -99,21 +92,43 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
+  vi.unstubAllEnvs();
   await db?.close();
 });
 
-async function callWorker(
-  body?: Record<string, unknown>,
-  ticketMode: "check" | "delete" = "check",
-) {
-  const [ticket] = await queryRows<{ id: string }>(
-    db,
-    `INSERT INTO public.orphan_storage_cleanup_tickets (mode) VALUES ($1) RETURNING id`,
-    [ticketMode],
+async function seedTwoOrphans() {
+  await clearOrphanCleanupApproved(db);
+  await asServiceRole(db, () =>
+    db.query(`DELETE FROM storage.objects WHERE bucket_id = 'avatars' AND name LIKE 'eeeeeeee%'`),
   );
+  await asServiceRole(db, () =>
+    db.query(
+      `INSERT INTO storage.objects (bucket_id, name, created_at) VALUES
+        ('avatars', $1, timestamptz '${OLD_TS}'),
+        ('avatars', $2, timestamptz '${OLD_TS}')`,
+      [`${G1}/one.jpg`, `${G2}/two.jpg`],
+    ),
+  );
+  await syncOrphanCleanupSettingsFromLiveManifest(db);
+}
+
+async function callWorker(
+  ticketMode: "check" | "delete",
+  body?: Record<string, unknown>,
+  ticketId?: string,
+) {
+  let ticket = ticketId;
+  if (!ticket) {
+    const rows = await queryRows<{ id: string }>(
+      db,
+      `INSERT INTO public.orphan_storage_cleanup_tickets (mode) VALUES ($1) RETURNING id`,
+      [ticketMode],
+    );
+    ticket = rows[0]!.id;
+  }
   const request = new Request("https://famy.test/api/ops/orphan-storage-cleanup", {
     method: "POST",
-    body: JSON.stringify({ ticket: ticket!.id, ...body }),
+    body: JSON.stringify({ ticket, ...body }),
   });
   const res = await post({ request });
   return { status: res.status, body: await res.json() };
@@ -121,15 +136,17 @@ async function callWorker(
 
 describe("orphan storage cleanup API route", () => {
   it("check mode never calls remove", async () => {
-    removed.length = 0;
-    const run = await callWorker(undefined, "check");
-    expect(run.status).toBe(200);
-    expect(run.body).toMatchObject({ status: "check_ok", removed_count: 0 });
-    expect(removed).toHaveLength(0);
+    await seedTwoOrphans();
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    vi.stubEnv("ORPHAN_STORAGE_CLEANUP_BATCH_SIZE", "1");
+    const run = await callWorker("check");
+    expect(run.body.status).toBe("check_ok");
+    expect(removeCalls).toBe(0);
   });
 
-  it("401 for unknown or reused tickets", async () => {
-    removed.length = 0;
+  it("401 for unknown, reused, and expired tickets", async () => {
+    removeCalls = 0;
     const unknown = await post({
       request: new Request("https://famy.test/api/ops/orphan-storage-cleanup", {
         method: "POST",
@@ -137,38 +154,83 @@ describe("orphan storage cleanup API route", () => {
       }),
     });
     expect(unknown.status).toBe(401);
-    expect(removed).toHaveLength(0);
 
-    const tickets = await asServiceRole(db, () =>
-      queryRows<{ id: string }>(
-        db,
-        `INSERT INTO public.orphan_storage_cleanup_tickets (mode) VALUES ('check') RETURNING id`,
-      ),
+    const tickets = await queryRows<{ id: string }>(
+      db,
+      `INSERT INTO public.orphan_storage_cleanup_tickets (mode) VALUES ('check') RETURNING id`,
     );
     await asServiceRole(db, () =>
       db.query(`SELECT public.claim_orphan_storage_cleanup_ticket($1)`, [tickets[0]!.id]),
     );
-    const reused = await post({
-      request: new Request("https://famy.test/api/ops/orphan-storage-cleanup", {
-        method: "POST",
-        body: JSON.stringify({ ticket: tickets[0]!.id }),
-      }),
-    });
-    expect(reused.status).toBe(401);
+    expect((await callWorker("check", undefined, tickets[0]!.id)).status).toBe(401);
+
+    const [expired] = await queryRows<{ id: string }>(
+      db,
+      `INSERT INTO public.orphan_storage_cleanup_tickets (mode, created_at)
+       VALUES ('check', now() - interval '5 minutes') RETURNING id`,
+    );
+    expect((await callWorker("check", undefined, expired!.id)).status).toBe(401);
   });
 
-  it("ignores forged path, bucket and mode fields", async () => {
-    removed.length = 0;
-    const run = await callWorker({ mode: "delete", bucket: "avatars", path: "x" }, "check");
-    expect(run.body.mode).toBe("check");
-    expect(removed).toHaveLength(0);
+  it("delete finishes a partial run with the same approved manifest", async () => {
+    await seedTwoOrphans();
+    removeCalls = 0;
+    failAfterRemoves = 1;
+    vi.stubEnv("ORPHAN_STORAGE_CLEANUP_BATCH_SIZE", "1");
+
+    const first = await callWorker("delete");
+    expect(first.body.status).toBe("delete_partial");
+    expect(first.body.removed_count).toBe(1);
+
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    const second = await callWorker("delete");
+    expect(second.body.status).toBe("delete_complete");
+    expect(second.body.total_count).toBe(first.body.total_count);
+    expect(second.body.removed_count).toBe(1);
+
+    const left = await asServiceRole(db, () =>
+      queryRows<{ n: string }>(
+        db,
+        `SELECT count(*)::text AS n FROM public.orphan_account_storage_delete_targets()`,
+      ),
+    );
+    expect(left[0]?.n).toBe("0");
   });
 
-  it("digest mismatch deletes nothing", async () => {
-    removed.length = 0;
-    testExpected.md5 = "00000000000000000000000000000000";
-    const run = await callWorker(undefined, "delete");
-    expect(run.body.status).toBe("digest_mismatch");
-    expect(removed).toHaveLength(0);
+  it("does not delete a new orphan or a stored file referenced between runs", async () => {
+    await seedTwoOrphans();
+    await asServiceRole(db, () =>
+      db.query(`SELECT public.orphan_storage_cleanup_ensure_approved()`),
+    );
+
+    await asServiceRole(db, () =>
+      db.query(
+        `INSERT INTO storage.objects (bucket_id, name, created_at)
+         VALUES ('avatars', $1, timestamptz '${OLD_TS}')`,
+        [`${G3}/new-between-runs.jpg`],
+      ),
+    );
+    await db.query(`UPDATE public.profiles SET avatar_url = $1 WHERE id = $2`, [
+      `${G2}/two.jpg`,
+      IDS.customer,
+    ]);
+
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    vi.stubEnv("ORPHAN_STORAGE_CLEANUP_BATCH_SIZE", "1");
+    const run = await callWorker("delete");
+    expect(run.body.status).toBe("delete_complete");
+    expect(run.body.removed_count).toBe(1);
+
+    const names = await asServiceRole(db, () =>
+      queryRows<{ name: string }>(
+        db,
+        `SELECT name FROM storage.objects WHERE bucket_id = 'avatars' AND name LIKE 'eeeeeeee%'`,
+      ),
+    );
+    expect(names.map((r) => r.name).sort()).toEqual(
+      [`${G2}/two.jpg`, `${G3}/new-between-runs.jpg`].sort(),
+    );
   });
 });

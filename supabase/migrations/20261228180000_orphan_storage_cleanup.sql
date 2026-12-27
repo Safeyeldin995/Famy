@@ -2,12 +2,59 @@
 -- results, approved snapshot for resumable delete, and the website worker route
 -- setting. Files are never removed from SQL.
 
-GRANT USAGE ON SCHEMA storage TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO service_role;
-
 -- ---------------------------------------------------------------------------
 -- 1. Orphan list (service_role only)
 -- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.orphan_account_storage_file_referenced(p_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+     WHERE strpos(COALESCE(p.avatar_url, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.provider_documents d
+     WHERE strpos(COALESCE(d.storage_path, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.provider_certificates c
+     WHERE strpos(COALESCE(c.file_path, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.provider_education e
+     WHERE strpos(COALESCE(e.proof_path, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.provider_requirement_fulfillments f
+     WHERE strpos(COALESCE(f.evidence_storage_path, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.payments pay
+     WHERE strpos(COALESCE(pay.proof_path, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.customer_debt_settlements s
+     WHERE strpos(COALESCE(s.proof_path, ''), p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.disputes d
+     CROSS JOIN LATERAL unnest(COALESCE(d.evidence_paths, '{}')) AS ep(path)
+     WHERE strpos(ep.path, p_name) > 0
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.no_show_reports r
+     CROSS JOIN LATERAL unnest(COALESCE(r.evidence_paths, '{}')) AS ep(path)
+     WHERE strpos(ep.path, p_name) > 0
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.orphan_account_storage_file_referenced(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.orphan_account_storage_file_referenced(text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.orphan_account_storage_files()
 RETURNS TABLE(bucket_id text, name text)
@@ -16,45 +63,6 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, storage
 AS $$
-  WITH referenced AS (
-    SELECT btrim(p.avatar_url) AS path
-      FROM public.profiles p
-     WHERE p.avatar_url IS NOT NULL AND btrim(p.avatar_url) <> ''
-    UNION
-    SELECT btrim(d.storage_path)
-      FROM public.provider_documents d
-     WHERE d.storage_path IS NOT NULL AND btrim(d.storage_path) <> ''
-    UNION
-    SELECT btrim(c.file_path)
-      FROM public.provider_certificates c
-     WHERE c.file_path IS NOT NULL AND btrim(c.file_path) <> ''
-    UNION
-    SELECT btrim(e.proof_path)
-      FROM public.provider_education e
-     WHERE e.proof_path IS NOT NULL AND btrim(e.proof_path) <> ''
-    UNION
-    SELECT btrim(f.evidence_storage_path)
-      FROM public.provider_requirement_fulfillments f
-     WHERE f.evidence_storage_path IS NOT NULL AND btrim(f.evidence_storage_path) <> ''
-    UNION
-    SELECT btrim(pay.proof_path)
-      FROM public.payments pay
-     WHERE pay.proof_path IS NOT NULL AND btrim(pay.proof_path) <> ''
-    UNION
-    SELECT btrim(s.proof_path)
-      FROM public.customer_debt_settlements s
-     WHERE s.proof_path IS NOT NULL AND btrim(s.proof_path) <> ''
-    UNION
-    SELECT btrim(ep.path)
-      FROM public.disputes d
-     CROSS JOIN LATERAL unnest(COALESCE(d.evidence_paths, '{}')) AS ep(path)
-     WHERE ep.path IS NOT NULL AND btrim(ep.path) <> ''
-    UNION
-    SELECT btrim(ep.path)
-      FROM public.no_show_reports r
-     CROSS JOIN LATERAL unnest(COALESCE(r.evidence_paths, '{}')) AS ep(path)
-     WHERE ep.path IS NOT NULL AND btrim(ep.path) <> ''
-  )
   SELECT o.bucket_id::text, o.name::text
     FROM storage.objects o
    WHERE o.bucket_id IN ('avatars', 'provider-documents')
@@ -74,15 +82,13 @@ AS $$
         WHERE u.id = split_part(o.name, '/', 1)::uuid
      )
      AND (
-       o.owner IS NULL
+       o.owner_id IS NULL
        OR (
-         NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = o.owner)
-         AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = o.owner)
+         NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = o.owner_id)
+         AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = o.owner_id)
        )
      )
-     AND NOT EXISTS (
-       SELECT 1 FROM referenced r WHERE r.path = o.name
-     );
+     AND NOT public.orphan_account_storage_file_referenced(o.name);
 $$;
 
 REVOKE ALL ON FUNCTION public.orphan_account_storage_files() FROM PUBLIC, anon, authenticated;
@@ -155,14 +161,175 @@ CREATE TABLE IF NOT EXISTS public.orphan_storage_cleanup_approved_files (
 );
 ALTER TABLE public.orphan_storage_cleanup_approved_files ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.orphan_storage_cleanup_approved_files FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT ON public.orphan_storage_cleanup_approved_files TO service_role;
+GRANT SELECT, INSERT, DELETE ON public.orphan_storage_cleanup_approved_files TO service_role;
+
+CREATE OR REPLACE FUNCTION public.orphan_storage_cleanup_approved_manifest()
+RETURNS TABLE(
+  avatars_count bigint,
+  provider_documents_count bigint,
+  total_count bigint,
+  digest text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    count(*) FILTER (WHERE a.bucket_id = 'avatars')::bigint,
+    count(*) FILTER (WHERE a.bucket_id = 'provider-documents')::bigint,
+    count(*)::bigint,
+    coalesce(
+      md5(
+        string_agg(
+          a.bucket_id || '/' || a.name,
+          E'\n' ORDER BY (a.bucket_id || '/' || a.name) COLLATE "C"
+        )
+      ),
+      md5('')
+    )
+  FROM public.orphan_storage_cleanup_approved_files a;
+$$;
+
+REVOKE ALL ON FUNCTION public.orphan_storage_cleanup_approved_manifest() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.orphan_storage_cleanup_approved_manifest() TO service_role;
 
 INSERT INTO public.settings (key, value)
 VALUES (
   'orphan_storage_cleanup',
-  jsonb_build_object('url', 'https://famyeg.com/api/ops/orphan-storage-cleanup')
+  jsonb_build_object(
+    'url', 'https://famyeg.com/api/ops/orphan-storage-cleanup',
+    'expected_avatars', 60,
+    'expected_provider_documents', 52,
+    'expected_total', 112,
+    'expected_md5', '0ac4d646bed9c3489f5812b67f778fe5'
+  )
 )
 ON CONFLICT (key) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.orphan_storage_cleanup_require_manifest(
+  p_avatars_count bigint,
+  p_provider_documents_count bigint,
+  p_total_count bigint,
+  p_digest text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_settings jsonb;
+  v_expected_avatars int;
+  v_expected_provider_documents int;
+  v_expected_total int;
+  v_expected_md5 text;
+BEGIN
+  SELECT s.value INTO v_settings
+    FROM public.settings s
+   WHERE s.key = 'orphan_storage_cleanup';
+
+  v_expected_avatars := (v_settings ->> 'expected_avatars')::int;
+  v_expected_provider_documents := (v_settings ->> 'expected_provider_documents')::int;
+  v_expected_total := (v_settings ->> 'expected_total')::int;
+  v_expected_md5 := NULLIF(btrim(v_settings ->> 'expected_md5'), '');
+
+  IF v_expected_total IS NULL OR v_expected_md5 IS NULL THEN
+    RAISE EXCEPTION 'orphan_storage_cleanup_settings_incomplete';
+  END IF;
+
+  IF p_total_count IS DISTINCT FROM v_expected_total
+     OR p_avatars_count IS DISTINCT FROM v_expected_avatars
+     OR p_provider_documents_count IS DISTINCT FROM v_expected_provider_documents
+  THEN
+    RAISE EXCEPTION 'orphan_storage_cleanup_count_mismatch';
+  END IF;
+
+  IF p_digest IS DISTINCT FROM v_expected_md5 THEN
+    RAISE EXCEPTION 'orphan_storage_cleanup_digest_mismatch';
+  END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.orphan_storage_cleanup_require_manifest(bigint, bigint, bigint, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.orphan_storage_cleanup_require_manifest(bigint, bigint, bigint, text)
+  TO service_role;
+
+CREATE OR REPLACE FUNCTION public.orphan_storage_cleanup_check_live_manifest()
+RETURNS TABLE(
+  avatars_count bigint,
+  provider_documents_count bigint,
+  total_count bigint,
+  digest text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, storage
+AS $$
+DECLARE
+  v_row record;
+BEGIN
+  SELECT * INTO v_row FROM public.orphan_account_storage_manifest();
+  PERFORM public.orphan_storage_cleanup_require_manifest(
+    v_row.avatars_count,
+    v_row.provider_documents_count,
+    v_row.total_count,
+    v_row.digest
+  );
+  RETURN QUERY SELECT
+    v_row.avatars_count,
+    v_row.provider_documents_count,
+    v_row.total_count,
+    v_row.digest;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.orphan_storage_cleanup_check_live_manifest() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.orphan_storage_cleanup_check_live_manifest() TO service_role;
+
+CREATE OR REPLACE FUNCTION public.orphan_storage_cleanup_ensure_approved()
+RETURNS TABLE(
+  avatars_count bigint,
+  provider_documents_count bigint,
+  total_count bigint,
+  digest text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, storage
+AS $$
+DECLARE
+  v_row record;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.orphan_storage_cleanup_approved_files) THEN
+    SELECT * INTO v_row FROM public.orphan_account_storage_manifest();
+    PERFORM public.orphan_storage_cleanup_require_manifest(
+      v_row.avatars_count,
+      v_row.provider_documents_count,
+      v_row.total_count,
+      v_row.digest
+    );
+    INSERT INTO public.orphan_storage_cleanup_approved_files (bucket_id, name)
+    SELECT f.bucket_id, f.name
+      FROM public.orphan_account_storage_files() f;
+  END IF;
+
+  SELECT * INTO v_row FROM public.orphan_storage_cleanup_approved_manifest();
+  PERFORM public.orphan_storage_cleanup_require_manifest(
+    v_row.avatars_count,
+    v_row.provider_documents_count,
+    v_row.total_count,
+    v_row.digest
+  );
+
+  RETURN QUERY SELECT
+    v_row.avatars_count,
+    v_row.provider_documents_count,
+    v_row.total_count,
+    v_row.digest;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.orphan_storage_cleanup_ensure_approved() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.orphan_storage_cleanup_ensure_approved() TO service_role;
 
 CREATE OR REPLACE FUNCTION public.claim_orphan_storage_cleanup_ticket(p_ticket uuid)
 RETURNS text
@@ -215,29 +382,6 @@ REVOKE ALL ON FUNCTION public.record_orphan_storage_cleanup_result(text, text, i
 GRANT EXECUTE ON FUNCTION public.record_orphan_storage_cleanup_result(text, text, int, int, int, int)
   TO service_role;
 
-CREATE OR REPLACE FUNCTION public.lock_orphan_storage_cleanup_approved()
-RETURNS int
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_inserted int;
-BEGIN
-  IF EXISTS (SELECT 1 FROM public.orphan_storage_cleanup_approved_files) THEN
-    RETURN 0;
-  END IF;
-  INSERT INTO public.orphan_storage_cleanup_approved_files (bucket_id, name)
-  SELECT f.bucket_id, f.name
-    FROM public.orphan_account_storage_files() f
-  ON CONFLICT DO NOTHING;
-  GET DIAGNOSTICS v_inserted = ROW_COUNT;
-  RETURN v_inserted;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.lock_orphan_storage_cleanup_approved() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lock_orphan_storage_cleanup_approved() TO service_role;
-
 CREATE OR REPLACE FUNCTION public.orphan_account_storage_delete_targets()
 RETURNS TABLE(bucket_id text, name text)
 LANGUAGE sql
@@ -245,14 +389,11 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, storage
 AS $$
-  SELECT f.bucket_id, f.name
-    FROM public.orphan_account_storage_files() f
-   WHERE NOT EXISTS (SELECT 1 FROM public.orphan_storage_cleanup_approved_files)
-      OR EXISTS (
-        SELECT 1
-          FROM public.orphan_storage_cleanup_approved_files a
-         WHERE a.bucket_id = f.bucket_id AND a.name = f.name
-      );
+  SELECT a.bucket_id, a.name
+    FROM public.orphan_storage_cleanup_approved_files a
+   INNER JOIN public.orphan_account_storage_files() f
+      ON f.bucket_id = a.bucket_id AND f.name = a.name
+   WHERE EXISTS (SELECT 1 FROM public.orphan_storage_cleanup_approved_files);
 $$;
 
 REVOKE ALL ON FUNCTION public.orphan_account_storage_delete_targets() FROM PUBLIC, anon, authenticated;
@@ -284,8 +425,7 @@ BEGIN
    WHERE s.key = 'orphan_storage_cleanup';
 
   IF v_url IS NULL OR v_url !~ '^https://[^/?#]+/api/ops/orphan-storage-cleanup$' THEN
-    RAISE NOTICE 'famy_invoke_orphan_storage_cleanup skipped: settings.orphan_storage_cleanup.url missing or invalid';
-    RETURN;
+    RAISE EXCEPTION 'orphan_storage_cleanup_worker_url_invalid';
   END IF;
 
   INSERT INTO public.orphan_storage_cleanup_tickets (mode)
