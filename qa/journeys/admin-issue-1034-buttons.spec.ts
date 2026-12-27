@@ -645,10 +645,10 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
       async () => {
         const { data } = await db
           .from("reviews")
-          .select("deleted_at")
+          .select("moderation_hidden_at")
           .eq("id", reviewRow.data!.id)
           .single();
-        return data?.deleted_at;
+        return data?.moderation_hidden_at;
       },
       { timeout: 30_000 },
     )
