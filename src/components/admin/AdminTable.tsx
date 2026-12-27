@@ -157,9 +157,7 @@ export function AdminResponsiveTable<T>({
                   <AdminTableTd
                     key={c.key}
                     className={`${c.align === "end" ? "text-end" : ""} ${
-                      c.nowrap
-                        ? "whitespace-nowrap tabular-nums"
-                        : "min-w-36 max-w-[22rem] break-words"
+                      c.nowrap ? "whitespace-nowrap tabular-nums" : "max-w-[22rem] break-words"
                     } ${c.primary ? "font-semibold" : ""} ${c.className ?? ""}`}
                   >
                     {c.cell(row)}
