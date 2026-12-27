@@ -11,7 +11,8 @@ import {
 import {
   clearOrphanCleanupApproved,
   grantOrphanStorageTestAccess,
-  syncOrphanCleanupSettingsFromLiveManifest,
+  installTestOrphanManifestGuard,
+  syncOrphanCleanupTestExpectationsFromLiveManifest,
 } from "./orphan-storage-cleanup.harness";
 
 const { supabaseAdmin } = vi.hoisted(() => ({ supabaseAdmin: {} as Record<string, unknown> }));
@@ -35,6 +36,7 @@ beforeAll(async () => {
   db = await createBookingLifecycleDb();
   await seedLifecycleBooking(db);
   await grantOrphanStorageTestAccess(db);
+  await installTestOrphanManifestGuard(db);
 
   const run = async (sql: string, params: unknown[]) => {
     const query = () => queryRows<Record<string, unknown>>(db, sql, params);
@@ -66,6 +68,13 @@ beforeAll(async () => {
         }
         if (fn === "record_orphan_storage_cleanup_result") {
           return { data: null, error: null };
+        }
+        if (fn === "orphan_storage_cleanup_approved_still_in_storage_count") {
+          const countRes = await run(
+            `SELECT public.orphan_storage_cleanup_approved_still_in_storage_count()::text AS n`,
+            [],
+          );
+          return { data: Number(countRes.data[0]?.n ?? 0), error: null };
         }
         return { data: res.data, error: null };
       } catch (error) {
@@ -119,7 +128,7 @@ async function seedOrphanAvatars(count: number) {
       ),
     );
   }
-  await syncOrphanCleanupSettingsFromLiveManifest(db);
+  await syncOrphanCleanupTestExpectationsFromLiveManifest(db);
 }
 
 async function seedTwoOrphans() {
@@ -135,7 +144,7 @@ async function seedTwoOrphans() {
       [`${G1}/one.jpg`, `${G2}/two.jpg`],
     ),
   );
-  await syncOrphanCleanupSettingsFromLiveManifest(db);
+  await syncOrphanCleanupTestExpectationsFromLiveManifest(db);
 }
 
 async function callWorker(
@@ -222,6 +231,98 @@ describe("orphan storage cleanup API route", () => {
     expect(left[0]?.n).toBe("0");
   });
 
+  it("check mismatch records counts and removes nothing", async () => {
+    await seedTwoOrphans();
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.settings SET value = jsonb_set(value, '{expected_total}', '111')
+          WHERE key = 'orphan_storage_cleanup_test'`,
+      ),
+    );
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    const run = await callWorker("check");
+    expect(run.body.status).toBe("count_mismatch");
+    expect(run.body.total_count).toBe(2);
+    expect(removeCalls).toBe(0);
+  });
+
+  it("delete mismatch records counts and removes nothing", async () => {
+    await seedTwoOrphans();
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.settings SET value = jsonb_set(value, '{expected_total}', '111')
+          WHERE key = 'orphan_storage_cleanup_test'`,
+      ),
+    );
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    const run = await callWorker("delete");
+    expect(run.body.status).toBe("count_mismatch");
+    expect(run.body.total_count).toBe(2);
+    expect(removeCalls).toBe(0);
+  });
+
+  it("ignores extra request fields (path, bucket, mode)", async () => {
+    await seedTwoOrphans();
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    const run = await callWorker("check", {
+      path: "avatars/ghost.jpg",
+      bucket: "avatars",
+      mode: "delete",
+    });
+    expect(run.body.status).toBe("check_ok");
+    expect(removeCalls).toBe(0);
+  });
+
+  it("keeps a file that becomes referenced between delete batches", async () => {
+    await seedOrphanAvatars(22);
+    const G_mid = ghostId(21);
+    let removeInvocations = 0;
+
+    Object.assign(supabaseAdmin, {
+      storage: {
+        from: (bucket: string) => ({
+          remove: async (names: string[]) => {
+            removeInvocations += 1;
+            removeCalls += 1;
+            if (removeInvocations === 1) {
+              await db.query(`UPDATE public.profiles SET avatar_url = $1 WHERE id = $2`, [
+                `${G_mid}/file.jpg`,
+                IDS.customer,
+              ]);
+            }
+            if (removeCalls > failAfterRemoves) {
+              return { data: null, error: { message: "storage down" } };
+            }
+            await asServiceRole(db, () =>
+              db.query(
+                `DELETE FROM storage.objects WHERE bucket_id = $1 AND name = ANY($2::text[])`,
+                [bucket, names],
+              ),
+            );
+            return { data: names.map((name) => ({ name })), error: null };
+          },
+        }),
+      },
+    });
+
+    removeCalls = 0;
+    failAfterRemoves = 99;
+    const run = await callWorker("delete");
+    expect(run.body.status).toBe("delete_kept_some");
+    expect(run.body.removed_count).toBe(21);
+
+    const names = await asServiceRole(db, () =>
+      queryRows<{ name: string }>(
+        db,
+        `SELECT name FROM storage.objects WHERE bucket_id = 'avatars' AND name LIKE 'eeeeeeee%'`,
+      ),
+    );
+    expect(names.map((r) => r.name)).toEqual([`${G_mid}/file.jpg`]);
+  });
+
   it("does not delete a new orphan or a stored file referenced between runs", async () => {
     await seedTwoOrphans();
     await asServiceRole(db, () =>
@@ -243,7 +344,7 @@ describe("orphan storage cleanup API route", () => {
     removeCalls = 0;
     failAfterRemoves = 99;
     const run = await callWorker("delete");
-    expect(run.body.status).toBe("delete_complete");
+    expect(run.body.status).toBe("delete_kept_some");
     expect(run.body.removed_count).toBe(1);
 
     const names = await asServiceRole(db, () =>

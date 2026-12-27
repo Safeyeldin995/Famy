@@ -14,6 +14,7 @@ export type OrphanCleanupStatus =
   | "count_mismatch"
   | "digest_mismatch"
   | "delete_complete"
+  | "delete_kept_some"
   | "delete_partial"
   | "server_error";
 
@@ -64,6 +65,7 @@ export async function runOrphanStorageCleanup(opts: {
   checkLiveManifest: () => Promise<OrphanStorageManifest>;
   ensureApproved: () => Promise<OrphanStorageManifest>;
   listDeleteTargets: () => Promise<OrphanStorageFile[]>;
+  countApprovedStillInStorage: () => Promise<number>;
   removeBatch: (bucket: string, names: string[]) => Promise<RemoveBatchResult>;
   recordResult: (summary: OrphanCleanupSummary) => Promise<void>;
   batchSize?: number;
@@ -96,33 +98,41 @@ export async function runOrphanStorageCleanup(opts: {
     }
 
     const manifest = await opts.ensureApproved();
-    let targets = await opts.listDeleteTargets();
     let removed_count = 0;
     let failed = false;
-    const byBucket = groupByBucket(targets);
 
-    for (const [bucket, names] of byBucket) {
-      for (let i = 0; i < names.length; i += batchSize) {
-        const chunk = names.slice(i, i + batchSize);
-        const result = await opts.removeBatch(bucket, chunk);
+    while (!failed) {
+      const live = await opts.listDeleteTargets();
+      if (live.length === 0) break;
+
+      const batch = sortOrphanFiles(live).slice(0, batchSize);
+      const byBucket = groupByBucket(batch);
+      const liveKeys = new Set(live.map((f) => fileKey(f)));
+
+      for (const [bucket, names] of byBucket) {
+        const toRemove = names.filter((name) => liveKeys.has(fileKey({ bucket_id: bucket, name })));
+        if (toRemove.length === 0) continue;
+        const result = await opts.removeBatch(bucket, toRemove);
         if (result.error) {
           failed = true;
           break;
         }
         removed_count += result.removed;
       }
-      if (failed) break;
     }
 
-    targets = await opts.listDeleteTargets();
-    const complete = !failed && targets.length === 0;
+    const remainingTargets = await opts.listDeleteTargets();
+    const keptInStorage = await opts.countApprovedStillInStorage();
+    let status: OrphanCleanupStatus;
+    if (failed || remainingTargets.length > 0) {
+      status = "delete_partial";
+    } else if (keptInStorage > 0) {
+      status = "delete_kept_some";
+    } else {
+      status = "delete_complete";
+    }
 
-    const summary = summaryFromManifest(
-      "delete",
-      complete ? "delete_complete" : "delete_partial",
-      manifest,
-      removed_count,
-    );
+    const summary = summaryFromManifest("delete", status, manifest, removed_count);
     await record(summary);
     return summary;
   } catch (error) {
@@ -133,6 +143,18 @@ export async function runOrphanStorageCleanup(opts: {
     }
     throw error;
   }
+}
+
+function fileKey(f: OrphanStorageFile): string {
+  return `${f.bucket_id}\0${f.name}`;
+}
+
+function sortOrphanFiles(files: OrphanStorageFile[]): OrphanStorageFile[] {
+  return [...files].sort((a, b) => {
+    const bk = a.bucket_id.localeCompare(b.bucket_id, "en", { sensitivity: "variant" });
+    if (bk !== 0) return bk;
+    return a.name.localeCompare(b.name, "en", { sensitivity: "variant" });
+  });
 }
 
 function groupByBucket(files: OrphanStorageFile[]): [string, string[]][] {
