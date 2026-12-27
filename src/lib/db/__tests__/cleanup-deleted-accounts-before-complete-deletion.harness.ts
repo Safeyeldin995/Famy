@@ -11,13 +11,13 @@ export const CLEANUP_EXPECTED = {
   onboardingScrub: 2,
   profilesDob: 1,
   profilesGovernorate: 1,
-  auditInScope: 188,
-  auditScrub: 62,
+  auditInScope: 207,
+  auditScrub: 67,
   auditProviders: 45,
   auditEducation: 2,
   auditCertificates: 3,
   auditWork: 2,
-  auditBookings: 3,
+  auditBookings: 8,
   auditCancellations: 4,
   auditReviews: 3,
 } as const;
@@ -28,6 +28,21 @@ export const CLEANUP_MIGRATION =
 export const DELETED_BEFORE_CUTOFF = "2026-12-20T00:00:00.000Z";
 export const DELETED_AFTER_CUTOFF = "2026-12-25T00:00:00.000Z";
 const PII = "PII-DELETED-CLEANUP";
+
+/** Fixed system copy; must survive scrub (bookings entity keys are notes-only). */
+export const BOOKING_SYSTEM_CANCELLATION_REASON = "انتهت صلاحية الحجز تلقائيا ولم يعد الحجز نشطا";
+export const BOOKING_SYSTEM_AUDIT_REASON = "انتهت صلاحية الحجز";
+
+export const GHOST_BOOKING_SCRUB_IDS = [
+  "00007000-0000-4000-8000-000000000001",
+  "00007000-0000-4000-8000-000000000002",
+  "00007000-0000-4000-8000-000000000003",
+  "00007000-0000-4000-8000-000000000004",
+  "00007000-0000-4000-8000-000000000005",
+] as const;
+
+/** In audit only (no public.bookings row); ties a cancellation row into scope. */
+export const GHOST_BOOKING_CANCELLATION_ONLY = "00007000-0000-4000-8000-000000000099";
 
 export const IDS = {
   active: "00003000-0000-4000-8000-000000000001",
@@ -346,7 +361,8 @@ export async function seedCleanupFixture(db: PGlite, options: SeedOptions = {}) 
     );
   }
 
-  for (let i = 1; i <= CLEANUP_EXPECTED.auditBookings; i++) {
+  const bookingRowsLinkedToTable = 3;
+  for (let i = 1; i <= bookingRowsLinkedToTable; i++) {
     const insertStyle = i === 1;
     pushAudit(
       "bookings",
@@ -355,12 +371,24 @@ export async function seedCleanupFixture(db: PGlite, options: SeedOptions = {}) 
       insertStyle
         ? {
             old: null,
-            new: { notes: `${PII}-booking-${i}`, status: "cancelled" },
+            new: {
+              notes: `${PII}-booking-${i}`,
+              customer_id: targetUserId(3),
+              status: "cancelled",
+            },
             diff: null,
           }
         : {
-            old: { notes: `${PII}-booking-${i}`, status: "confirmed" },
-            new: { notes: `${PII}-booking-${i}`, status: "cancelled" },
+            old: {
+              notes: `${PII}-booking-${i}`,
+              customer_id: targetUserId(3),
+              status: "confirmed",
+            },
+            new: {
+              notes: `${PII}-booking-${i}`,
+              customer_id: targetUserId(3),
+              status: "cancelled",
+            },
             diff: { status: "cancelled" },
           },
       null,
@@ -368,15 +396,72 @@ export async function seedCleanupFixture(db: PGlite, options: SeedOptions = {}) 
     );
   }
 
-  for (let i = 1; i <= CLEANUP_EXPECTED.auditCancellations; i++) {
+  for (let i = 0; i < GHOST_BOOKING_SCRUB_IDS.length; i++) {
+    const ghostId = GHOST_BOOKING_SCRUB_IDS[i]!;
     pushAudit(
-      "booking_cancellations",
-      randomUUID(),
-      targetUserId(4),
+      "bookings",
+      ghostId,
+      null,
       {
         old: null,
         new: {
-          booking_id: bookingIds[i % bookingIds.length],
+          customer_id: targetUserId(6),
+          notes: `${PII}-server-booking-${i + 1}`,
+          status: "expired",
+        },
+        diff: null,
+      },
+      null,
+      "INSERT",
+    );
+  }
+
+  const bookingPreserveRows = 14;
+  for (let i = 0; i < bookingPreserveRows; i++) {
+    pushAudit(
+      "bookings",
+      `00008000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      null,
+      {
+        old: null,
+        new: {
+          customer_id: targetUserId((i % accounts) + 1),
+          cancellation_reason: BOOKING_SYSTEM_CANCELLATION_REASON,
+          status: "cancelled",
+        },
+        diff: null,
+      },
+      BOOKING_SYSTEM_AUDIT_REASON,
+      "INSERT",
+    );
+  }
+
+  pushAudit(
+    "bookings",
+    GHOST_BOOKING_CANCELLATION_ONLY,
+    null,
+    {
+      old: null,
+      new: { customer_id: targetUserId(7), status: "cancelled" },
+      diff: null,
+    },
+    null,
+    "INSERT",
+  );
+
+  for (let i = 1; i <= CLEANUP_EXPECTED.auditCancellations; i++) {
+    const bookingRef =
+      i === CLEANUP_EXPECTED.auditCancellations
+        ? GHOST_BOOKING_CANCELLATION_ONLY
+        : bookingIds[i % bookingIds.length];
+    pushAudit(
+      "booking_cancellations",
+      randomUUID(),
+      i === CLEANUP_EXPECTED.auditCancellations ? null : targetUserId(4),
+      {
+        old: null,
+        new: {
+          booking_id: bookingRef,
           note: `${PII}-cancel-${i}`,
           cancelled_by: "customer",
         },
@@ -440,7 +525,7 @@ export async function seedCleanupFixture(db: PGlite, options: SeedOptions = {}) 
   );
 
   const filler =
-    CLEANUP_EXPECTED.auditInScope - CLEANUP_EXPECTED.auditScrub - 1; /* money audit in scope */
+    CLEANUP_EXPECTED.auditInScope - CLEANUP_EXPECTED.auditScrub - 1 - bookingPreserveRows - 1;
   for (let i = 0; i < filler; i++) {
     const uid = targetUserId((i % accounts) + 1);
     pushAudit(
@@ -486,7 +571,7 @@ const AUDIT_SCRUB_KEYS: Record<string, readonly string[]> = {
   provider_education: ["institution", "field_of_study", "degree", "start_year", "end_year"],
   provider_certificates: ["title", "issuer", "issued_year", "file_path"],
   provider_work_experience: ["place", "role_title", "start_year", "end_year"],
-  bookings: ["notes", "cancellation_reason"],
+  bookings: ["notes"],
   booking_cancellations: ["note"],
   reviews: ["comment"],
 };

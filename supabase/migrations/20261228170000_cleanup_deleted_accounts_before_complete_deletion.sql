@@ -33,7 +33,7 @@ BEGIN
     WHEN 'provider_education' THEN ARRAY['institution', 'field_of_study', 'degree', 'start_year', 'end_year']
     WHEN 'provider_certificates' THEN ARRAY['title', 'issuer', 'issued_year', 'file_path']
     WHEN 'provider_work_experience' THEN ARRAY['place', 'role_title', 'start_year', 'end_year']
-    WHEN 'bookings' THEN ARRAY['notes', 'cancellation_reason']
+    WHEN 'bookings' THEN ARRAY['notes']
     WHEN 'booking_cancellations' THEN ARRAY['note']
     WHEN 'reviews' THEN ARRAY['comment']
     ELSE ARRAY[]::text[]
@@ -78,7 +78,7 @@ AS $$
     WHEN 'provider_work_experience' THEN p_json - ARRAY[
       'place', 'role_title', 'start_year', 'end_year'
     ]::text[]
-    WHEN 'bookings' THEN p_json - ARRAY['notes', 'cancellation_reason']::text[]
+    WHEN 'bookings' THEN p_json - ARRAY['notes']::text[]
     WHEN 'booking_cancellations' THEN p_json - ARRAY['note']::text[]
     WHEN 'reviews' THEN p_json - ARRAY['comment']::text[]
     ELSE p_json
@@ -95,13 +95,13 @@ DECLARE
   c_onboarding_scrub constant int := 2;
   c_profiles_dob constant int := 1;
   c_profiles_governorate constant int := 1;
-  c_audit_total constant int := 188;
-  c_audit_change constant int := 62;
+  c_audit_total constant int := 207;
+  c_audit_change constant int := 67;
   c_audit_providers constant int := 45;
   c_audit_education constant int := 2;
   c_audit_certificates constant int := 3;
   c_audit_work constant int := 2;
-  c_audit_bookings constant int := 3;
+  c_audit_bookings constant int := 8;
   c_audit_cancellations constant int := 4;
   c_audit_reviews constant int := 3;
 
@@ -164,8 +164,17 @@ BEGIN
   target_providers AS (
     SELECT pr.id FROM public.providers pr JOIN target_users u ON u.id = pr.profile_id
   ),
-  target_bookings AS (
+  target_customer_booking_ids AS (
     SELECT b.id FROM public.bookings b JOIN target_users u ON u.id = b.customer_id
+    UNION
+    SELECT al.entity_id
+    FROM public.audit_logs al
+    WHERE al.entity = 'bookings'
+      AND al.entity_id IS NOT NULL
+      AND (
+        NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+      )
   ),
   scoped AS (
     SELECT al.id, al.entity, al.old_values, al.new_values, al.diff, al.reason
@@ -181,11 +190,18 @@ BEGIN
         )::uuid IN (SELECT id FROM target_providers)
       )
       OR (
+        al.entity = 'bookings'
+        AND (
+          NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+          OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        )
+      )
+      OR (
         al.entity = 'booking_cancellations'
         AND COALESCE(
           NULLIF(al.new_values ->> 'booking_id', ''),
           NULLIF(al.old_values ->> 'booking_id', '')
-        )::uuid IN (SELECT id FROM target_bookings)
+        )::uuid IN (SELECT id FROM target_customer_booking_ids)
       )
   )
   SELECT
@@ -200,8 +216,17 @@ BEGIN
   target_providers AS (
     SELECT pr.id FROM public.providers pr JOIN target_users u ON u.id = pr.profile_id
   ),
-  target_bookings AS (
+  target_customer_booking_ids AS (
     SELECT b.id FROM public.bookings b JOIN target_users u ON u.id = b.customer_id
+    UNION
+    SELECT al.entity_id
+    FROM public.audit_logs al
+    WHERE al.entity = 'bookings'
+      AND al.entity_id IS NOT NULL
+      AND (
+        NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+      )
   ),
   scoped AS (
     SELECT al.entity, al.old_values, al.new_values, al.diff, al.reason
@@ -217,11 +242,18 @@ BEGIN
         )::uuid IN (SELECT id FROM target_providers)
       )
       OR (
+        al.entity = 'bookings'
+        AND (
+          NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+          OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        )
+      )
+      OR (
         al.entity = 'booking_cancellations'
         AND COALESCE(
           NULLIF(al.new_values ->> 'booking_id', ''),
           NULLIF(al.old_values ->> 'booking_id', '')
-        )::uuid IN (SELECT id FROM target_bookings)
+        )::uuid IN (SELECT id FROM target_customer_booking_ids)
       )
   )
   SELECT
@@ -357,8 +389,17 @@ BEGIN
   target_providers AS (
     SELECT pr.id FROM public.providers pr JOIN target_users u ON u.id = pr.profile_id
   ),
-  target_bookings AS (
+  target_customer_booking_ids AS (
     SELECT b.id FROM public.bookings b JOIN target_users u ON u.id = b.customer_id
+    UNION
+    SELECT al.entity_id
+    FROM public.audit_logs al
+    WHERE al.entity = 'bookings'
+      AND al.entity_id IS NOT NULL
+      AND (
+        NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+      )
   ),
   scoped AS (
     SELECT al.id, al.entity, al.old_values, al.new_values, al.diff, al.reason
@@ -374,11 +415,18 @@ BEGIN
         )::uuid IN (SELECT id FROM target_providers)
       )
       OR (
+        al.entity = 'bookings'
+        AND (
+          NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+          OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        )
+      )
+      OR (
         al.entity = 'booking_cancellations'
         AND COALESCE(
           NULLIF(al.new_values ->> 'booking_id', ''),
           NULLIF(al.old_values ->> 'booking_id', '')
-        )::uuid IN (SELECT id FROM target_bookings)
+        )::uuid IN (SELECT id FROM target_customer_booking_ids)
       )
   )
   UPDATE public.audit_logs al
@@ -419,14 +467,59 @@ BEGIN
     RAISE EXCEPTION 'cleanup_deleted_accounts: notifications remain';
   END IF;
 
+  SELECT count(*)::int INTO v_provider_references_delete
+  FROM public.provider_references r
+  JOIN public.providers pr ON pr.id = r.provider_id
+  JOIN public.profiles p ON p.id = pr.profile_id
+  WHERE p.deleted_at IS NOT NULL AND p.deleted_at < v_cutoff;
+  IF v_provider_references_delete <> 0 THEN
+    RAISE EXCEPTION 'cleanup_deleted_accounts: provider_references remain';
+  END IF;
+
+  SELECT count(*)::int INTO v_onboarding_scrub
+  FROM public.provider_onboarding_details d
+  JOIN public.providers pr ON pr.id = d.provider_id
+  JOIN public.profiles p ON p.id = pr.profile_id
+  WHERE p.deleted_at IS NOT NULL AND p.deleted_at < v_cutoff
+    AND (
+      d.date_of_birth IS NOT NULL OR d.gender IS NOT NULL OR d.governorate IS NOT NULL
+      OR d.area IS NOT NULL OR d.full_address IS NOT NULL OR d.previous_work IS NOT NULL
+    );
+  IF v_onboarding_scrub <> 0 THEN
+    RAISE EXCEPTION 'cleanup_deleted_accounts: provider_onboarding_details remain';
+  END IF;
+
+  SELECT count(*)::int INTO v_profiles_dob
+  FROM public.profiles
+  WHERE deleted_at IS NOT NULL AND deleted_at < v_cutoff AND date_of_birth IS NOT NULL;
+  IF v_profiles_dob <> 0 THEN
+    RAISE EXCEPTION 'cleanup_deleted_accounts: profiles date_of_birth remain';
+  END IF;
+
+  SELECT count(*)::int INTO v_profiles_governorate
+  FROM public.profiles
+  WHERE deleted_at IS NOT NULL AND deleted_at < v_cutoff AND governorate IS NOT NULL;
+  IF v_profiles_governorate <> 0 THEN
+    RAISE EXCEPTION 'cleanup_deleted_accounts: profiles governorate remain';
+  END IF;
+
   WITH target_users AS (
     SELECT id FROM public.profiles WHERE deleted_at IS NOT NULL AND deleted_at < v_cutoff
   ),
   target_providers AS (
     SELECT pr.id FROM public.providers pr JOIN target_users u ON u.id = pr.profile_id
   ),
-  target_bookings AS (
+  target_customer_booking_ids AS (
     SELECT b.id FROM public.bookings b JOIN target_users u ON u.id = b.customer_id
+    UNION
+    SELECT al.entity_id
+    FROM public.audit_logs al
+    WHERE al.entity = 'bookings'
+      AND al.entity_id IS NOT NULL
+      AND (
+        NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+      )
   ),
   scoped AS (
     SELECT al.entity, al.old_values, al.new_values, al.diff, al.reason
@@ -442,11 +535,18 @@ BEGIN
         )::uuid IN (SELECT id FROM target_providers)
       )
       OR (
+        al.entity = 'bookings'
+        AND (
+          NULLIF(al.new_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+          OR NULLIF(al.old_values ->> 'customer_id', '')::uuid IN (SELECT id FROM target_users)
+        )
+      )
+      OR (
         al.entity = 'booking_cancellations'
         AND COALESCE(
           NULLIF(al.new_values ->> 'booking_id', ''),
           NULLIF(al.old_values ->> 'booking_id', '')
-        )::uuid IN (SELECT id FROM target_bookings)
+        )::uuid IN (SELECT id FROM target_customer_booking_ids)
       )
   )
   SELECT count(*) FILTER (WHERE public._cleanup_audit_row_needs_scrub(entity, old_values, new_values, diff, reason))::int

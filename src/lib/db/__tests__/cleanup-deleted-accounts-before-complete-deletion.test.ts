@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
+  BOOKING_SYSTEM_AUDIT_REASON,
+  BOOKING_SYSTEM_CANCELLATION_REASON,
   CLEANUP_EXPECTED,
   DELETED_BEFORE_CUTOFF,
+  GHOST_BOOKING_CANCELLATION_ONLY,
   IDS,
   auditRowsWithMarker,
   createCleanupTestDb,
@@ -91,16 +94,32 @@ describe("cleanup deleted accounts before complete_account_deletion", () => {
     expect(
       auditsAfter.filter((r) => r.old_values === null && r.diff === null).length,
     ).toBeGreaterThan(0);
+    expect(
+      auditsAfter.filter(
+        (r) =>
+          r.entity === "bookings" &&
+          r.new_values?.cancellation_reason === BOOKING_SYSTEM_CANCELLATION_REASON &&
+          r.reason === BOOKING_SYSTEM_AUDIT_REASON,
+      ),
+    ).toHaveLength(14);
 
     await db.exec(readCleanupMigration());
     expect(await auditRowsWithMarker(db, PII)).toBe(2);
     expect(await fetchAuditLogs(db)).toEqual(auditsAfter);
+    expect(
+      auditsAfter.some(
+        (r) =>
+          r.entity === "booking_cancellations" &&
+          r.actor_id === null &&
+          r.new_values?.booking_id === GHOST_BOOKING_CANCELLATION_ONLY,
+      ),
+    ).toBe(true);
   });
 
   it("rolls back when counts do not match", async () => {
     db = await createCleanupTestDb();
     await seedCleanupFixture(db, { targetAccountCount: 11 });
-    await expect(db.exec(readCleanupMigration())).rejects.toThrow();
+    await expect(db.exec(readCleanupMigration())).rejects.toThrow(/unexpected counts/);
     expect(
       (
         await db.query<{ n: number }>(
@@ -116,7 +135,7 @@ describe("cleanup deleted accounts before complete_account_deletion", () => {
   it("rolls back when one leftover count is off", async () => {
     db = await createCleanupTestDb();
     await seedCleanupFixture(db, { notificationCount: CLEANUP_EXPECTED.notificationsDelete - 1 });
-    await expect(db.exec(readCleanupMigration())).rejects.toThrow();
+    await expect(db.exec(readCleanupMigration())).rejects.toThrow(/unexpected counts/);
     expect(
       (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.notifications`)).rows[0]
         ?.n,
