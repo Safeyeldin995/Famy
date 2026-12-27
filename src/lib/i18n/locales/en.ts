@@ -4375,7 +4375,7 @@ const en = {
     babysitting: "Babysitting",
     maxChildren: "Max children",
     teaching: "Teaching details",
-    capabilityLine: "{{duration}} min · {{price}} EGP · {{status}}",
+    capabilityLine: "{{duration}} min · {{price}} · {{status}}",
     requirements: "Requirements",
     viewEvidence: "View evidence",
     approved: "Service request approved",

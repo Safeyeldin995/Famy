@@ -72,12 +72,7 @@ export function ZoneServiceMatrix() {
   }
   if (queries.some((q) => q.isLoading)) return <p className="text-sm">{t("common.loading")}</p>;
 
-  const zones = (zonesQ.data ?? []) as {
-    id: string;
-    name_ar: string;
-    name_en: string;
-    is_active: boolean;
-  }[];
+  const zones = (zonesQ.data ?? []) as { id: string; name_ar: string; name_en: string; is_active: boolean }[];
   const services = servicesQ.data ?? [];
   const cells = cellsQ.data ?? new Set<string>();
 
@@ -85,9 +80,7 @@ export function ZoneServiceMatrix() {
     <section className="rounded-[18px] bg-surface p-5">
       <h2 className="text-[17px] font-bold">{t("onlineNationwide.adminMatrixTitle")}</h2>
       {zones.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          {t("onlineNationwide.adminMatrixEmpty")}
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">{t("onlineNationwide.adminMatrixEmpty")}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
           <table className="min-w-full border-separate border-spacing-0 text-[13px]">

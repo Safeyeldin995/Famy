@@ -4275,7 +4275,7 @@ const ar: Translation = {
     babysitting: "جليسة أطفال",
     maxChildren: "أقصى عدد أطفال",
     teaching: "تفاصيل الحصص",
-    capabilityLine: "{{duration}} دقيقة، {{price}} ج.م، {{status}}",
+    capabilityLine: "{{duration}} دقيقة، {{price}}، {{status}}",
     requirements: "المتطلبات",
     viewEvidence: "عرض الإثبات",
     approved: "تمت الموافقة على الطلب",

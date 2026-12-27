@@ -36,6 +36,13 @@ function capabilityStatusLabel(t: (key: string) => string, status: unknown) {
   return t(providerServiceStatusI18nKey(raw as ProviderServiceRowStatus));
 }
 
+export function capabilityLinePrice(price: unknown, lang: "ar" | "en"): string {
+  if (price == null || price === "") return "—";
+  const n = Number(price);
+  if (!Number.isFinite(n)) return "—";
+  return formatEGP(n, undefined, lang);
+}
+
 function AdminServiceRequestReview() {
   const { id } = Route.useParams();
   const { t } = useTranslation();
@@ -124,7 +131,7 @@ function AdminServiceRequestReview() {
                 <p>
                   {t("adminServiceRequest.capabilityLine", {
                     duration: cap.session_duration_min,
-                    price: money(Number(cap.session_price ?? 0)),
+                    price: capabilityLinePrice(cap.session_price, lang),
                     status: capabilityStatusLabel(t, cap.status),
                   })}
                 </p>
