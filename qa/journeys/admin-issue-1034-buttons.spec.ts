@@ -13,6 +13,9 @@ import {
   tutorAccepts,
   bookingRow,
 } from "./payments-helpers";
+import { cairoInputToIso } from "../../src/lib/offers/launchOffers";
+
+const bookingCode = (id: string) => `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 
 async function confirmReasonSheet(page: import("@playwright/test").Page, notes: string) {
   await page.getByRole("textbox").fill(notes);
@@ -105,10 +108,11 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
   const admin = await openAs(browser, "admin");
   const { page } = admin;
   await page.goto("/admin/bookings");
-  const shortCode = `#${bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
-  await page.getByRole("searchbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(shortCode);
-  const item = page.getByTestId("admin-row").filter({ hasText: shortCode });
+  const code = bookingCode(bookingId);
+  await page.getByRole("searchbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(code);
+  const item = page.getByTestId("admin-row").filter({ hasText: code });
   await expect(item).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.getByTestId("admin-row")).toHaveCount(1);
   await item.getByRole("button", { name: "التفاصيل", exact: true }).click();
   const panel = item.getByText(ar.admin.bookings.sessionTimes).locator("xpath=ancestor::div[1]");
   await panel.locator('input[type="datetime-local"]').nth(0).fill(startedLocal);
@@ -125,6 +129,10 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
     page.locator("[data-sonner-toast]").getByText(ar.admin.bookings.sessionTimesUpdated),
   ).toBeVisible({ timeout: 30_000 });
 
+  const expectedStartedIso = cairoInputToIso(startedLocal);
+  const expectedEndedIso = cairoInputToIso(endedLocal);
+  expect(expectedStartedIso).toBeTruthy();
+  expect(expectedEndedIso).toBeTruthy();
   await expect
     .poll(async () => {
       const { data } = await db
@@ -132,7 +140,11 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
         .select("session_started_at, session_ended_at")
         .eq("id", bookingId)
         .single();
-      return Boolean(data?.session_started_at && data?.session_ended_at);
+      if (!data?.session_started_at || !data?.session_ended_at) return false;
+      return (
+        new Date(data.session_started_at).getTime() === new Date(expectedStartedIso!).getTime() &&
+        new Date(data.session_ended_at).getTime() === new Date(expectedEndedIso!).getTime()
+      );
     })
     .toBe(true);
   const { data: stored } = await db
@@ -141,8 +153,8 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
     .eq("id", bookingId)
     .single();
   expect(new Date(stored!.arrival_confirmed_at!).getTime()).toBe(new Date(arrival).getTime());
-  expect(stored!.session_started_at).toBeTruthy();
-  expect(stored!.session_ended_at).toBeTruthy();
+  expect(new Date(stored!.session_started_at!).getTime()).toBe(new Date(expectedStartedIso!).getTime());
+  expect(new Date(stored!.session_ended_at!).getTime()).toBe(new Date(expectedEndedIso!).getTime());
   await admin.context.close();
   await undo.run();
 });
@@ -279,6 +291,7 @@ test("online lesson issue resolve and reject", async ({ browser }) => {
   const resolveRow = page.getByTestId("admin-row").filter({
     hasText: "انقطع الصوت أثناء الحصة — اختبار الإغلاق",
   });
+  await expect(resolveRow).toHaveCount(1, { timeout: 30_000 });
   await resolveRow.getByRole("button", { name: ar.admin.onlineLessonIssues.resolve }).click();
   await confirmReasonSheet(page, resolveNotes);
   await expect(resolveRow).toHaveCount(0, { timeout: 30_000 });
@@ -312,6 +325,7 @@ test("online lesson issue resolve and reject", async ({ browser }) => {
   const rejectRow = page.getByTestId("admin-row").filter({
     hasText: "العميل تأخر عن الحصة — اختبار الرفض",
   });
+  await expect(rejectRow).toHaveCount(1, { timeout: 30_000 });
   await rejectRow.getByRole("button", { name: ar.admin.onlineLessonIssues.reject }).click();
   await confirmReasonSheet(page, rejectNotes);
   await expect(rejectRow).toHaveCount(0, { timeout: 30_000 });
@@ -397,6 +411,7 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
   const upholdRow = page.getByTestId("admin-row").filter({
     hasText: "الحصة لم تتحقق — اختبار التأييد المعزول",
   });
+  await expect(upholdRow).toHaveCount(1, { timeout: 30_000 });
   await upholdRow.getByRole("button", { name: ar.admin.onlineLessonIssues.uphold }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("#uphold-amount")).toBeVisible({ timeout: 30_000 });
@@ -476,6 +491,7 @@ test("student link revoke", async ({ browser }) => {
   const admin = await openAs(browser, "admin");
   await admin.page.goto("/admin/student-links");
   const row = admin.page.getByTestId("admin-row").filter({ hasText: customer.fullName });
+  await expect(row).toHaveCount(1, { timeout: 30_000 });
   await row.getByRole("button", { name: ar.admin.studentLinks.revoke }).click();
   await confirmReasonSheet(admin.page, "طلب ولي الأمر إلغاء الربط");
   await expect(
@@ -579,6 +595,7 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   await page.goto("/admin/reports-ugc");
 
   const resolveRow = page.getByTestId("admin-row").filter({ hasText: "بلاغ للحل — اختبار 1034" });
+  await expect(resolveRow).toHaveCount(1, { timeout: 30_000 });
   await resolveRow.getByRole("button", { name: ar.admin.reportsUgc.resolve }).click();
   await confirmReasonSheet(page, resolveNotes);
   await expect
@@ -593,6 +610,7 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
     .toMatchObject({ status: "resolved", admin_notes: resolveNotes });
 
   const dismissRow = page.getByTestId("admin-row").filter({ hasText: "بلاغ للرفض — اختبار 1034" });
+  await expect(dismissRow).toHaveCount(1, { timeout: 30_000 });
   await dismissRow.getByRole("button", { name: ar.admin.reportsUgc.dismiss }).click();
   await confirmReasonSheet(page, dismissNotes);
   await expect
@@ -609,6 +627,7 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   const hideRow = page
     .getByTestId("admin-row")
     .filter({ hasText: "محتوى مسيء في التقييم — اختبار 1034" });
+  await expect(hideRow).toHaveCount(1, { timeout: 30_000 });
   await hideRow.getByRole("button", { name: ar.admin.reportsUgc.hideReview }).click();
   await confirmReasonSheet(page, hideNotes);
   await expect
@@ -684,6 +703,7 @@ test("provider incident close and chat unblock", async ({ browser }) => {
   const incidentRow = page
     .getByText("بلاغ سلوك — اختبار 1034")
     .locator("xpath=ancestor::*[@data-testid='admin-row']");
+  await expect(incidentRow).toHaveCount(1, { timeout: 30_000 });
   await incidentRow.getByRole("button", { name: ar.admin.reportsUgc.dismissIncident }).click();
   await confirmReasonSheet(page, incidentNotes);
   await expect(incidentRow).toHaveCount(0, { timeout: 30_000 });
@@ -705,6 +725,7 @@ test("provider incident close and chat unblock", async ({ browser }) => {
   const blockRowUi = page
     .getByTestId("admin-row")
     .filter({ hasText: customerProfile!.full_name! });
+  await expect(blockRowUi).toHaveCount(1, { timeout: 30_000 });
   const unblockNotes = "رفع الحظر بعد المراجعة";
   await blockRowUi.getByRole("button", { name: ar.admin.reportsUgc.unblock }).click();
   await confirmReasonSheet(page, unblockNotes);
@@ -748,7 +769,7 @@ test("finance: record provider cash received", async ({ browser }) => {
     .getByRole("row")
     .filter({ hasText: account.fullName })
     .filter({ has: page.getByRole("button", { name: ar.admin.finance.recordReceived }) });
-  await expect(row).toBeVisible({ timeout: 90_000 });
+  await expect(row).toHaveCount(1, { timeout: 90_000 });
   await row.getByRole("button", { name: ar.admin.finance.recordReceived }).click();
   await page.getByRole("button", { name: ar.wallet.admin.actionReceive }).click();
   await page.getByRole("dialog").locator('input[inputmode="decimal"]').fill("150");

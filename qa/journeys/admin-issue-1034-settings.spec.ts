@@ -26,14 +26,18 @@ test("cancellation reason: create, edit, deactivate", async ({ browser }) => {
   await expect(page.locator("[data-sonner-toast]").getByText(t.created)).toBeVisible({
     timeout: 30_000,
   });
+  await page.getByPlaceholder(t.searchPlaceholder).fill(code);
   const row = page.getByRole("listitem").filter({ hasText: nameAr });
-  await expect(row).toBeVisible();
+  await expect(row).toHaveCount(1, { timeout: 30_000 });
   await row.getByRole("button", { name: ar.common.edit }).click();
-  await page.getByLabel(t.nameAr).fill(nameArEdited);
-  await page.getByLabel(t.nameEn).fill(nameEnEdited);
-  await page.getByRole("button", { name: ar.common.save }).click();
+  const editRow = page.getByRole("listitem").filter({ hasText: code });
+  await expect(editRow).toHaveCount(1, { timeout: 30_000 });
+  await editRow.getByLabel(t.nameAr).fill(nameArEdited);
+  await editRow.getByLabel(t.nameEn).fill(nameEnEdited);
+  await editRow.getByRole("button", { name: ar.common.save }).click();
+  await page.getByPlaceholder(t.searchPlaceholder).fill(nameArEdited);
   const editedRow = page.getByRole("listitem").filter({ hasText: nameArEdited });
-  await expect(editedRow).toBeVisible();
+  await expect(editedRow).toHaveCount(1, { timeout: 30_000 });
 
   await editedRow.getByRole("button", { name: t.deactivate }).click();
   await page
@@ -88,7 +92,7 @@ test("payment method: set default then restore previous default", async ({ brows
     await page.goto("/admin/payment-methods");
     await page.getByPlaceholder(ar.admin.cancellationReasons.searchPlaceholder).fill(code);
     const row = page.getByRole("row").filter({ hasText: code });
-    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row).toHaveCount(1, { timeout: 30_000 });
     await row.getByRole("button", { name: pm.setDefault }).click();
     const dialog = page.getByRole("dialog", { name: pm.setDefaultConfirmTitle });
     await dialog.getByRole("button", { name: pm.setDefault }).click();
@@ -105,7 +109,7 @@ test("payment method: set default then restore previous default", async ({ brows
 
     await page.getByPlaceholder(ar.admin.cancellationReasons.searchPlaceholder).fill(oldDefault.code);
     const oldRow = page.getByRole("row").filter({ hasText: oldDefault.code });
-    await expect(oldRow).toBeVisible();
+    await expect(oldRow).toHaveCount(1, { timeout: 30_000 });
     await oldRow.getByRole("button", { name: pm.setDefault }).click();
     await page.getByRole("dialog").getByRole("button", { name: pm.setDefault }).click();
     await expect
