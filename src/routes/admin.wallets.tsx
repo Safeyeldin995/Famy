@@ -162,7 +162,6 @@ function AdminWalletsRoute() {
                   nowrap: true,
                   cell: (e) => (
                     <span
-                      dir="ltr"
                       className={`font-bold tabular-nums ${e.direction === "credit" ? "text-success" : ""}`}
                     >
                       {e.direction === "credit" ? "+" : "-"}
