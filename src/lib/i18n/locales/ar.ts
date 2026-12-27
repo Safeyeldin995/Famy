@@ -6552,8 +6552,11 @@ Object.assign(ar, {
     hideService: "ستختفي هذه الخدمة من العملاء، ولن تتأثر الحجوزات الحالية",
     serviceExample: "مثال: جليسة ليلية، 360 دقيقة، تبدأ الساعة 18:00، وحدود السعر بالجنيه",
     priceRange: "السعر: من {{min}} إلى {{max}} ج.م",
+    tablePriceRange: "من {{min}} إلى {{max}} ج.م",
     duration: "المدة: {{count}} دقيقة",
+    tableDurationMinutes: "{{count}} دقيقة",
     packageHours: "من {{start}} إلى {{end}}",
+    tablePackageHours: "من {{start}} إلى {{end}}",
     billingEditable:
       "تطبق الضريبة ورسوم المنصة على الحجوزات الجديدة فقط، ولا تعدل نسبة العمولة من هنا",
     billingConfirm: "تطبق القيم الجديدة على الحجوزات الجديدة فقط، ولا تتغير الحجوزات السابقة",

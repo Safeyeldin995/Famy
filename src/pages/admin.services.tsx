@@ -1232,9 +1232,9 @@ export function AdminServices() {
                 {
                   key: "price",
                   header: t("adminSettingsUi.price"),
-                  className: "min-w-28",
+                  nowrap: true,
                   cell: (s: any) =>
-                    t("adminCatalog.priceRange", {
+                    t("adminCatalog.tablePriceRange", {
                       min: s.minimum_price ?? s.base_price ?? "—",
                       max: s.maximum_price ?? s.base_price ?? "—",
                     }),
@@ -1242,13 +1242,14 @@ export function AdminServices() {
                 {
                   key: "duration",
                   header: t("adminSettingsUi.duration"),
+                  nowrap: true,
                   cell: (s: any) =>
                     s.fixed_start_time
-                      ? t("adminCatalog.packageHours", {
+                      ? t("adminCatalog.tablePackageHours", {
                           start: catalogTime(s.fixed_start_time, lang),
                           end: catalogTime(packageEnd(s.fixed_start_time, s.duration_min), lang),
                         })
-                      : t("adminCatalog.duration", { count: s.duration_min }),
+                      : t("adminCatalog.tableDurationMinutes", { count: s.duration_min }),
                 },
               ]}
               actions={(s: any) => (

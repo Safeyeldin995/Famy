@@ -6705,8 +6705,11 @@ Object.assign(en, {
     serviceExample:
       "Example: overnight babysitting, 360 minutes, starts at 18:00. Price limits are in EGP.",
     priceRange: "Price: {{min}}–{{max}} EGP",
+    tablePriceRange: "{{min}}–{{max}} EGP",
     duration: "Duration: {{count}} minutes",
+    tableDurationMinutes: "{{count}} minutes",
     packageHours: "From {{start}} to {{end}}",
+    tablePackageHours: "{{start}}–{{end}}",
     billingEditable:
       "VAT and the platform fee apply to new bookings only. The commission is not changed here.",
     billingConfirm: "The new values apply to new bookings only. Existing bookings are not changed.",
