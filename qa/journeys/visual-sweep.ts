@@ -8,6 +8,7 @@ import type { Page } from "@playwright/test";
 import en from "../../src/lib/i18n/locales/en";
 import type { captureErrors } from "../tests/helpers";
 import { waitForHydration, expect } from "./fixtures";
+import { readTableCellProblems } from "./table-cell-layout";
 
 type StorageState = {
   cookies: Array<{ name: string; value: string }>;
@@ -48,7 +49,7 @@ export async function layoutProblems(
   page: Page,
   opts: { strict?: boolean; previews?: boolean } = {},
 ): Promise<string[]> {
-  return page.evaluate(({ keyPattern, strict, previews }) => {
+  const layout = await page.evaluate(({ keyPattern, strict, previews }) => {
     const problems: string[] = [];
     const viewport = document.documentElement.clientWidth;
     const short = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
@@ -204,6 +205,8 @@ export async function layoutProblems(
     if (digits) problems.push(`Arabic-Indic digits: «${short(digits[0])}»`);
     return problems;
   }, { keyPattern: KEY_PATTERN, strict: opts.strict === true, previews: opts.previews === true });
+  const table = await readTableCellProblems(page);
+  return [...layout, ...table];
 }
 
 export type Screen = {

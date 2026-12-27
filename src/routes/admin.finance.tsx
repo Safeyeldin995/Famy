@@ -332,6 +332,7 @@ function AdminFinancePage() {
                 key: "provider",
                 primary: true,
                 header: t("admin.finance.colProvider"),
+                className: "min-w-32",
                 cell: (row) => (
                   <Link
                     to="/admin/provider/$id"

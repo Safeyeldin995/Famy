@@ -156,7 +156,7 @@ function AdminReportsPage() {
             {METRIC_KEYS.map((key) => (
               <li key={key} className="min-w-0 rounded-[18px] bg-surface p-4">
                 <p className="text-[13px] font-bold text-muted-foreground">{columnLabels[key]}</p>
-                <p className="mt-1 break-words text-[17px] font-bold tabular-nums" dir="ltr">
+                <p className="mt-1 break-words text-[17px] font-bold tabular-nums">
                   {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
                 </p>
               </li>

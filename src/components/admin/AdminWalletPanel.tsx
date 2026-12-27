@@ -87,7 +87,6 @@ export function AdminWalletPanel({
                     })}
                   </span>
                   <bdi
-                    dir="ltr"
                     className={`shrink-0 whitespace-nowrap text-sm font-extrabold tabular-nums ${e.direction === "credit" ? "text-success" : ""}`}
                   >
                     {e.direction === "credit" ? "+" : "-"}
