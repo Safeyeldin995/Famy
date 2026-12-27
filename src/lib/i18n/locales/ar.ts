@@ -6634,7 +6634,7 @@ Object.assign(ar, {
       provider_settlements: "تسوية مقدم خدمة",
       provider_vacations: "إجازة مقدم خدمة",
       provider_warnings: "إنذار مقدم خدمة",
-      provider_incidents: "حادث مقدم خدمة",
+      provider_incidents: "حالة مقدم خدمة",
       provider_work_experience: "خبرة عمل لمقدم خدمة",
       profiles: "ملف مستخدم",
       reviews: "تقييم",
