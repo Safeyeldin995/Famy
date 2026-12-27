@@ -8,9 +8,10 @@ import { tableCellNarrowProblems } from "./table-cell-layout";
 function amountTableHtml(cellWidthPx: number) {
   return `<!DOCTYPE html>
 <html><body>
-  <table>
+  <table style="table-layout:fixed;width:${cellWidthPx}px;border-collapse:collapse">
+    <colgroup><col style="width:${cellWidthPx}px"></colgroup>
     <tr>
-      <td id="amount" class="text-sm tabular-nums" style="width:${cellWidthPx}px;padding:0;font-size:14px;font-family:Arial,sans-serif">1,165,000</td>
+      <td id="amount" class="text-sm tabular-nums" style="padding:0;font-size:14px;font-family:Arial,sans-serif">1,165,000</td>
     </tr>
   </table>
 </body></html>`;
