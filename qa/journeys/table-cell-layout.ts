@@ -1,12 +1,5 @@
 import type { Page } from "@playwright/test";
 
-/** Chromium often leaves `font` empty on tabular-nums text; canvas needs explicit parts. */
-export function canvasFontFromComputed(style: CSSStyleDeclaration): string {
-  const shorthand = style.font?.trim() ?? "";
-  if (shorthand) return shorthand;
-  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`.trim();
-}
-
 /**
  * Flags table cells whose content width cannot fit their widest word on one line
  * (e.g. zone names stacking one letter per line in a sticky column).
@@ -14,6 +7,13 @@ export function canvasFontFromComputed(style: CSSStyleDeclaration): string {
  * Runs in the browser (visual sweep via page.evaluate, and Playwright proofs).
  */
 export function tableCellNarrowProblems(root: ParentNode = document): string[] {
+  /** Chromium often leaves `font` empty on tabular-nums text; canvas needs explicit parts. */
+  function canvasFontFromComputed(style: CSSStyleDeclaration): string {
+    const shorthand = style.font?.trim() ?? "";
+    if (shorthand) return shorthand;
+    return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`.trim();
+  }
+
   const problems: string[] = [];
   const short = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
   const name = (el: Element) =>

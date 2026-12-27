@@ -3,10 +3,13 @@
  * Proof that tabular-nums amounts use real font metrics when `getComputedStyle().font` is empty.
  */
 import { describe, expect, it } from "vitest";
-import {
-  canvasFontFromComputed,
-  tableCellNarrowProblems,
-} from "../journeys/table-cell-layout";
+import { tableCellNarrowProblems } from "../journeys/table-cell-layout";
+
+function canvasFontFromComputed(style: CSSStyleDeclaration): string {
+  const shorthand = style.font?.trim() ?? "";
+  if (shorthand) return shorthand;
+  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`.trim();
+}
 
 describe("tableCellNarrowProblems font metrics", () => {
   it("reports a 14px tabular-nums amount in a 60px cell when .font is empty", () => {
