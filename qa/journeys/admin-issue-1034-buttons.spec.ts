@@ -127,7 +127,7 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
     .select("arrival_confirmed_at, session_started_at, session_ended_at")
     .eq("id", bookingId)
     .single();
-  expect(stored!.arrival_confirmed_at).toBe(arrival);
+  expect(new Date(stored!.arrival_confirmed_at!).getTime()).toBe(new Date(arrival).getTime());
   expect(stored!.session_started_at).toBeTruthy();
   expect(stored!.session_ended_at).toBeTruthy();
   await admin.context.close();

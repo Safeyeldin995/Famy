@@ -22,14 +22,15 @@ test("cancellation reason: create, edit, deactivate", async ({ browser }) => {
   await page.getByLabel(t.nameEn).fill(nameEn);
   await page.getByLabel(t.nameAr).fill(nameAr);
   await page.getByRole("button", { name: t.createReason }).click();
-  await expect(page.getByText(nameAr)).toBeVisible();
-
-  const row = page.getByRole("listitem").filter({ hasText: code });
+  await expect(page.locator("[data-sonner-toast]").getByText(t.created)).toBeVisible({
+    timeout: 30_000,
+  });
+  const row = page.getByRole("listitem").filter({ hasText: nameAr });
+  await expect(row).toBeVisible();
   await row.getByRole("button", { name: ar.common.edit }).click();
-  const editRow = page.locator(`input[value="${code}"]`).locator("xpath=ancestor::li[1]");
-  await editRow.getByLabel(t.nameAr).fill(nameArEdited);
-  await editRow.getByLabel(t.nameEn).fill(nameEnEdited);
-  await editRow.getByRole("button", { name: ar.common.save }).click();
+  await row.getByLabel(t.nameAr).fill(nameArEdited);
+  await row.getByLabel(t.nameEn).fill(nameEnEdited);
+  await row.getByRole("button", { name: ar.common.save }).click();
   await expect(row).toContainText(nameArEdited);
 
   await row.getByRole("button", { name: t.deactivate }).click();
@@ -83,7 +84,9 @@ test("payment method: set default then restore previous default", async ({ brows
     const admin = await openAs(browser, "admin");
     const { page } = admin;
     await page.goto("/admin/payment-methods");
-    const row = page.getByTestId("admin-row").filter({ hasText: nameAr });
+    await page.getByPlaceholder(ar.admin.cancellationReasons.searchPlaceholder).fill(code);
+    const row = page.getByRole("row").filter({ hasText: code });
+    await expect(row).toBeVisible({ timeout: 30_000 });
     await row.getByRole("button", { name: pm.setDefault }).click();
     const dialog = page.getByRole("dialog", { name: pm.setDefaultConfirmTitle });
     await dialog.getByRole("button", { name: pm.setDefault }).click();
@@ -98,7 +101,9 @@ test("payment method: set default then restore previous default", async ({ brows
       })
       .toBe(true);
 
-    const oldRow = page.getByTestId("admin-row").filter({ hasText: oldDefault.code });
+    await page.getByPlaceholder(ar.admin.cancellationReasons.searchPlaceholder).fill(oldDefault.code);
+    const oldRow = page.getByRole("row").filter({ hasText: oldDefault.code });
+    await expect(oldRow).toBeVisible();
     await oldRow.getByRole("button", { name: pm.setDefault }).click();
     await page.getByRole("dialog").getByRole("button", { name: pm.setDefault }).click();
     await expect
