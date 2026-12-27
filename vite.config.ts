@@ -32,7 +32,6 @@ export default defineConfig({
       functionRules: {
         "/api/account/delete": { maxDuration: 60 },
         "/api/notifications/email-worker": { maxDuration: 60 },
-        "/api/ops/orphan-storage-cleanup": { maxDuration: 60 },
       },
     },
     traceDeps: ["firebase-admin*", "@firebase/app*", "@firebase/auth*"],
