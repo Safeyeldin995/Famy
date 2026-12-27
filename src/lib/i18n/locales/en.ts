@@ -6704,11 +6704,8 @@ Object.assign(en, {
     hideService: "Customers will no longer see this service. Existing bookings are unchanged.",
     serviceExample:
       "Example: overnight babysitting, 360 minutes, starts at 18:00. Price limits are in EGP.",
-    priceRange: "Price: {{min}}–{{max}} EGP",
     tablePriceRange: "{{min}}–{{max}} EGP",
-    duration: "Duration: {{count}} minutes",
     tableDurationMinutes: "{{count}} minutes",
-    packageHours: "From {{start}} to {{end}}",
     tablePackageHours: "{{start}}–{{end}}",
     billingEditable:
       "VAT and the platform fee apply to new bookings only. The commission is not changed here.",

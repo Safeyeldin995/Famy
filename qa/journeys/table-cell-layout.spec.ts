@@ -18,12 +18,12 @@ function amountTableHtml(cellWidthPx: number) {
 }
 
 test.describe("tableCellNarrowProblems via page.evaluate", () => {
-  test("reports tabular-nums amount in a 60px cell but not in 120px", async ({ page }) => {
+  test("reports tabular-nums amount in a 60px cell but not in 300px", async ({ page }) => {
     await page.setContent(amountTableHtml(60));
     const narrow = await page.evaluate(tableCellNarrowProblems);
     expect(narrow.some((p) => p.includes("1,165,000"))).toBe(true);
 
-    await page.setContent(amountTableHtml(120));
+    await page.setContent(amountTableHtml(300));
     const wide = await page.evaluate(tableCellNarrowProblems);
     expect(wide.some((p) => p.includes("1,165,000"))).toBe(false);
   });

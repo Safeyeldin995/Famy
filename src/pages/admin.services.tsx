@@ -1254,9 +1254,6 @@ export function AdminServices() {
               ]}
               actions={(s: any) => (
                 <>
-                  <button onClick={() => setDetailsId(s.id)} className={rowButton}>
-                    {t("admin.services.catalogViews.detailsSummary")}
-                  </button>
                   <button onClick={() => startEdit(s)} className={rowButton}>
                     {t("common.edit")}
                   </button>
@@ -1293,6 +1290,9 @@ export function AdminServices() {
                         : t("admin.cancellationReasons.deactivate")}
                     </button>
                   )}
+                  <button onClick={() => setDetailsId(s.id)} className={rowButton}>
+                    {t("admin.services.catalogViews.detailsSummary")}
+                  </button>
                 </>
               )}
             />
