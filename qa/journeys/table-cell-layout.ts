@@ -64,6 +64,7 @@ export function tableCellNarrowProblems(root: ParentNode = document): string[] {
   for (const cell of Array.from(root.querySelectorAll<HTMLElement>("table th, table td"))) {
     const style = getComputedStyle(cell);
     if (style.display === "none" || style.visibility === "hidden") continue;
+    if (cell.getClientRects().length === 0) continue;
 
     const spans = collectWordSpans(cell);
     if (spans.length === 0) continue;
