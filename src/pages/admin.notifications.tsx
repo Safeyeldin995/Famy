@@ -249,6 +249,7 @@ function LogTab({ search }: { search: Search }) {
               {
                 key: "recipient",
                 header: t("adminNotif.col.recipient"),
+                className: "min-w-36",
                 cell: (row) => (
                   <>
                     <span className="block font-semibold">{row.recipient_name ?? "—"}</span>
