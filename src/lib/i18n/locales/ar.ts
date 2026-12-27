@@ -632,7 +632,7 @@ const ar: Translation = {
     specialNoteLine: "ملاحظة: {{value}}",
     namesAfterConfirm: "تظهر الأسماء والملاحظات الصحية بعد قبول الحجز",
     ageGroups: {
-      newborn: "حديثي الولادة",
+      newborn: "حديثو الولادة",
       infant: "رضيع",
       toddler: "من سنة إلى 3",
       preschool: "من 3 إلى 6",
@@ -6631,7 +6631,9 @@ Object.assign(ar, {
       provider_settlements: "تسوية مقدم خدمة",
       provider_vacations: "إجازة مقدم خدمة",
       provider_warnings: "إنذار مقدم خدمة",
+      provider_incidents: "حادث مقدم خدمة",
       provider_work_experience: "خبرة عمل لمقدم خدمة",
+      profiles: "ملف مستخدم",
       reviews: "تقييم",
       student_parent_links: "ربط ولي أمر بطالب",
       support_tickets: "تذكرة دعم",

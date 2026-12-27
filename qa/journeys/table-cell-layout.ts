@@ -1,5 +1,12 @@
 import type { Page } from "@playwright/test";
 
+/** Chromium often leaves `font` empty on tabular-nums text; canvas needs explicit parts. */
+export function canvasFontFromComputed(style: CSSStyleDeclaration): string {
+  const shorthand = style.font?.trim() ?? "";
+  if (shorthand) return shorthand;
+  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`.trim();
+}
+
 /**
  * Flags table cells whose content width cannot fit their widest word on one line
  * (e.g. zone names stacking one letter per line in a sticky column).
@@ -32,7 +39,7 @@ export function tableCellNarrowProblems(root: ParentNode = document): string[] {
         if (el.matches(".sr-only, [aria-hidden='true'], option")) return;
         if (el.matches("select")) {
           const text = el.selectedOptions[0]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-          const font = getComputedStyle(el).font;
+          const font = canvasFontFromComputed(getComputedStyle(el));
           for (const word of text.split(/\s+/).filter(Boolean)) {
             spans.push({ word, font });
           }
@@ -44,7 +51,7 @@ export function tableCellNarrowProblems(root: ParentNode = document): string[] {
         if (!parent || parent.closest(".sr-only, [aria-hidden='true']")) return;
         const raw = node.textContent ?? "";
         if (!raw.trim()) return;
-        const font = getComputedStyle(parent).font;
+        const font = canvasFontFromComputed(getComputedStyle(parent));
         for (const word of raw.split(/\s+/).filter(Boolean)) {
           spans.push({ word, font });
         }

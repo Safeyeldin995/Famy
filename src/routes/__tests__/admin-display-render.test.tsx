@@ -145,7 +145,7 @@ describe("admin display render (#1035)", () => {
     const { Route } = await import("../admin.service-request.$id");
     const ServiceRequestReview = Route.options.component as ComponentType;
     const { container } = await withArabic(React.createElement(ServiceRequestReview));
-    expect(screen.getByText("حديثي الولادة")).toBeTruthy();
+    expect(screen.getByText("حديثو الولادة")).toBeTruthy();
     expect(screen.queryByText("newborn")).toBeNull();
     expect(screen.getByText(/مفعلة/)).toBeTruthy();
     expect(screen.getByText(/قيد المراجعة/)).toBeTruthy();
