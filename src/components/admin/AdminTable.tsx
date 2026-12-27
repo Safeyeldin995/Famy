@@ -20,7 +20,9 @@ export function AdminTable({
       tabIndex={0}
       className={`focus-ring max-h-[75dvh] overflow-auto overscroll-x-contain rounded-[18px] bg-surface ${className}`}
     >
-      <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
+      <table className="w-full min-w-[640px] border-collapse text-sm [overflow-wrap:break-word]">
+        {children}
+      </table>
     </div>
   );
 }

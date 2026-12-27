@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 /**
- * Flags table cells whose content width cannot fit their longest word on one line
+ * Flags table cells whose content width cannot fit their widest word on one line
  * (e.g. zone names stacking one letter per line in a sticky column).
  *
  * Runs in the browser (visual sweep via page.evaluate, and Playwright proofs).
@@ -11,31 +11,6 @@ export function tableCellNarrowProblems(root: ParentNode = document): string[] {
   const short = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
   const name = (el: Element) =>
     `<${el.tagName.toLowerCase()} class="${(el.getAttribute("class") ?? "").slice(0, 70)}">`;
-
-  const visibleCellText = (cell: HTMLElement): string => {
-    if (cell.matches("select")) {
-      return cell.selectedOptions[0]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    }
-    const parts: string[] = [];
-    const walk = (node: Node) => {
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        const el = node as HTMLElement;
-        if (el.matches(".sr-only, [aria-hidden='true'], option")) return;
-        if (el.matches("select")) {
-          parts.push(el.selectedOptions[0]?.textContent ?? "");
-          return;
-        }
-      }
-      if (node.nodeType === Node.TEXT_NODE) {
-        const t = node.textContent?.replace(/\s+/g, " ").trim();
-        if (t) parts.push(t);
-        return;
-      }
-      node.childNodes.forEach(walk);
-    };
-    walk(cell);
-    return parts.join(" ").replace(/\s+/g, " ").trim();
-  };
 
   const measureWord = (word: string, font: string) => {
     const canvas = document.createElement("canvas");
@@ -47,24 +22,70 @@ export function tableCellNarrowProblems(root: ParentNode = document): string[] {
     return word.length * 8;
   };
 
-  for (const cell of Array.from(root.querySelectorAll<HTMLElement>("table th, table td"))) {
-    const text = visibleCellText(cell);
-    if (!text || cell.clientWidth <= 1) continue;
-    const words = text.split(" ").filter(Boolean);
-    const longest = words.reduce((a, b) => (a.length >= b.length ? a : b), "");
-    if (!longest) continue;
+  type WordSpan = { word: string; font: string };
 
+  const collectWordSpans = (cell: HTMLElement): WordSpan[] => {
+    const spans: WordSpan[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const el = node as HTMLElement;
+        if (el.matches(".sr-only, [aria-hidden='true'], option")) return;
+        if (el.matches("select")) {
+          const text = el.selectedOptions[0]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+          const font = getComputedStyle(el).font;
+          for (const word of text.split(/\s+/).filter(Boolean)) {
+            spans.push({ word, font });
+          }
+          return;
+        }
+      }
+      if (node.nodeType === Node.TEXT_NODE) {
+        const parent = node.parentElement;
+        if (!parent || parent.closest(".sr-only, [aria-hidden='true']")) return;
+        const raw = node.textContent ?? "";
+        if (!raw.trim()) return;
+        const font = getComputedStyle(parent).font;
+        for (const word of raw.split(/\s+/).filter(Boolean)) {
+          spans.push({ word, font });
+        }
+        return;
+      }
+      node.childNodes.forEach(walk);
+    };
+    walk(cell);
+    return spans;
+  };
+
+  const cellLabel = (cell: HTMLElement, spans: WordSpan[]) => {
+    const text = spans.map((s) => s.word).join(" ").replace(/\s+/g, " ").trim();
+    return short(text);
+  };
+
+  for (const cell of Array.from(root.querySelectorAll<HTMLElement>("table th, table td"))) {
     const style = getComputedStyle(cell);
     if (style.display === "none" || style.visibility === "hidden") continue;
 
+    const spans = collectWordSpans(cell);
+    if (spans.length === 0) continue;
+
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const contentWidth = cell.clientWidth - padX;
-    if (contentWidth <= 1) continue;
+    const label = cellLabel(cell, spans);
 
-    const wordWidth = measureWord(longest, style.font);
-    if (wordWidth > contentWidth + 1) {
+    if (contentWidth <= 1) {
       problems.push(
-        `table cell narrower than longest word (${Math.round(wordWidth)}px > ${Math.round(contentWidth)}px): ${name(cell)} «${short(text)}»`,
+        `table cell narrower than widest word (no room: ${Math.round(contentWidth)}px): ${name(cell)} «${label}»`,
+      );
+      continue;
+    }
+
+    let widest = 0;
+    for (const { word, font } of spans) {
+      widest = Math.max(widest, measureWord(word, font));
+    }
+    if (widest > contentWidth + 1) {
+      problems.push(
+        `table cell narrower than widest word (${Math.round(widest)}px > ${Math.round(contentWidth)}px): ${name(cell)} «${label}»`,
       );
     }
   }
