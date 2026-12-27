@@ -222,8 +222,8 @@ export function AdminBookingLifecyclePanel({
                 onError: (error) =>
                   toast.error(adminErrorText(t, error, t("adminOps.actionError"))),
               },
-            )
-          }
+            );
+          }}
           className="focus-ring rounded-lg border border-border px-3 py-2 text-[13px] font-bold disabled:opacity-50"
         >
           {t("admin.bookings.saveSessionTimes")}
