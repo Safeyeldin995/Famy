@@ -417,8 +417,8 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
   await expect(dialog.locator("#uphold-amount")).toBeVisible({ timeout: 30_000 });
   const refundInput = await dialog.locator("#uphold-amount").inputValue();
   expect(Number(refundInput)).toBe(expectedRefund);
-  await dialog.getByRole("textbox").fill("تأييد البلاغ بعد مراجعة السجل");
-  await dialog.getByRole("button", { name: /تأييد البلاغ/ }).click();
+  await dialog.locator("#uphold-notes").fill("تأييد البلاغ بعد مراجعة السجل");
+  await dialog.getByRole("button", { name: /تأكيد: رد/ }).click();
   await expect(upholdRow).toHaveCount(0, { timeout: 30_000 });
 
   await expect
