@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   OrphanManifestMismatchError,
+  parseApprovedStillInStorageCount,
   runOrphanStorageCleanup,
   type OrphanStorageFile,
 } from "../orphanStorageCleanup.server";
@@ -126,6 +127,50 @@ describe("orphanStorageCleanup.server", () => {
     expect(listFn).toHaveBeenCalledTimes(4);
     expect(remove).toHaveBeenCalledTimes(2);
     expect(summary.status).toBe("delete_complete");
+  });
+
+  it("stops with delete_partial when Storage confirms fewer removals than requested", async () => {
+    const remove = vi.fn().mockResolvedValue({ removed: 1 });
+    const summary = await runOrphanStorageCleanup({
+      mode: "delete",
+      batchSize: 10,
+      checkLiveManifest: async () => MANIFEST,
+      ensureApproved: async () => MANIFEST,
+      listDeleteTargets: async () => FILES,
+      countApprovedStillInStorage: noopStillInStorage,
+      removeBatch: remove,
+      recordResult: async () => {},
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(summary.status).toBe("delete_partial");
+    expect(summary.removed_count).toBe(1);
+  });
+
+  it("stops with delete_partial when Storage returns an empty data array", async () => {
+    const listFn = vi.fn().mockResolvedValue(FILES);
+    const remove = vi.fn().mockResolvedValue({ removed: 0 });
+    const summary = await runOrphanStorageCleanup({
+      mode: "delete",
+      batchSize: 10,
+      checkLiveManifest: async () => MANIFEST,
+      ensureApproved: async () => MANIFEST,
+      listDeleteTargets: listFn,
+      countApprovedStillInStorage: noopStillInStorage,
+      removeBatch: remove,
+      recordResult: async () => {},
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(listFn).toHaveBeenCalledTimes(2);
+    expect(summary.status).toBe("delete_partial");
+    expect(summary.removed_count).toBe(0);
+  });
+
+  it("parseApprovedStillInStorageCount rejects null and non-integers", () => {
+    expect(() => parseApprovedStillInStorageCount(null)).toThrow("list_failed");
+    expect(() => parseApprovedStillInStorageCount("1.5")).toThrow("list_failed");
+    expect(() => parseApprovedStillInStorageCount(Number.NaN)).toThrow("list_failed");
+    expect(parseApprovedStillInStorageCount(0)).toBe(0);
+    expect(parseApprovedStillInStorageCount("3")).toBe(3);
   });
 
   it("reports delete_kept_some when approved files remain in storage", async () => {

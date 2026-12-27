@@ -60,6 +60,31 @@ export function statusFromManifestSqlError(message: string): "count_mismatch" | 
   return null;
 }
 
+/** Whole non-negative integer only; otherwise throws `list_failed`. */
+export function parseApprovedStillInStorageCount(raw: unknown): number {
+  if (raw == null) throw new Error("list_failed");
+
+  if (typeof raw === "number") {
+    if (!Number.isInteger(raw) || raw < 0) throw new Error("list_failed");
+    return raw;
+  }
+
+  if (typeof raw === "string") {
+    const t = raw.trim();
+    if (!/^\d+$/.test(t)) throw new Error("list_failed");
+    return Number(t);
+  }
+
+  if (typeof raw === "object") {
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (!row || typeof row !== "object") throw new Error("list_failed");
+    const v = Object.values(row as Record<string, unknown>)[0];
+    return parseApprovedStillInStorageCount(v);
+  }
+
+  throw new Error("list_failed");
+}
+
 export async function runOrphanStorageCleanup(opts: {
   mode: "check" | "delete";
   checkLiveManifest: () => Promise<OrphanStorageManifest>;
@@ -118,7 +143,12 @@ export async function runOrphanStorageCleanup(opts: {
           break;
         }
         removed_count += result.removed;
+        if (result.removed < toRemove.length) {
+          failed = true;
+          break;
+        }
       }
+      if (failed) break;
     }
 
     const remainingTargets = await opts.listDeleteTargets();

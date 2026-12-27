@@ -28,6 +28,15 @@ const OLD_TS = "2026-10-01T00:00:00Z";
 let db: PGlite;
 let removeCalls = 0;
 let failAfterRemoves = 0;
+let defaultSupabaseRpc: (fn: string, args?: Record<string, unknown>) => Promise<{
+  data: unknown;
+  error: { message?: string } | null;
+}>;
+let defaultSupabaseStorage: {
+  from: (bucket: string) => {
+    remove: (names: string[]) => Promise<{ data: unknown; error: { message?: string } | null }>;
+  };
+};
 
 type Handler = (ctx: { request: Request }) => Promise<Response>;
 const post = (Route.options.server as unknown as { handlers: { POST: Handler } }).handlers.POST;
@@ -43,8 +52,7 @@ beforeAll(async () => {
     return { data: await asServiceRole(db, query), error: null };
   };
 
-  Object.assign(supabaseAdmin, {
-    rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+  defaultSupabaseRpc = async (fn: string, args: Record<string, unknown> = {}) => {
       if (fn === "claim_orphan_storage_cleanup_ticket") {
         const names = Object.keys(args).map((name, i) => `${name} => $${i + 1}`);
         const res = await run(`SELECT public.${fn}(${names.join()}) AS mode`, Object.values(args));
@@ -81,24 +89,29 @@ beforeAll(async () => {
         const message = error instanceof Error ? error.message : "rpc_failed";
         return { data: null, error: { message } };
       }
-    },
-    storage: {
-      from: (bucket: string) => ({
-        remove: async (names: string[]) => {
-          removeCalls += 1;
-          if (removeCalls > failAfterRemoves) {
-            return { data: null, error: { message: "storage down" } };
-          }
-          await asServiceRole(db, () =>
-            db.query(
-              `DELETE FROM storage.objects WHERE bucket_id = $1 AND name = ANY($2::text[])`,
-              [bucket, names],
-            ),
-          );
-          return { data: names.map((name) => ({ name })), error: null };
-        },
-      }),
-    },
+  };
+
+  defaultSupabaseStorage = {
+    from: (bucket: string) => ({
+      remove: async (names: string[]) => {
+        removeCalls += 1;
+        if (removeCalls > failAfterRemoves) {
+          return { data: null, error: { message: "storage down" } };
+        }
+        await asServiceRole(db, () =>
+          db.query(
+            `DELETE FROM storage.objects WHERE bucket_id = $1 AND name = ANY($2::text[])`,
+            [bucket, names],
+          ),
+        );
+        return { data: names.map((name) => ({ name })), error: null };
+      },
+    }),
+  };
+
+  Object.assign(supabaseAdmin, {
+    rpc: defaultSupabaseRpc,
+    storage: defaultSupabaseStorage,
   });
 }, 180_000);
 
@@ -145,6 +158,23 @@ async function seedTwoOrphans() {
     ),
   );
   await syncOrphanCleanupTestExpectationsFromLiveManifest(db);
+}
+
+async function deleteResultCount() {
+  const rows = await asServiceRole(db, () =>
+    queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.orphan_storage_cleanup_results WHERE mode = 'delete'`,
+    ),
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+function restoreSupabaseMocks() {
+  Object.assign(supabaseAdmin, {
+    rpc: defaultSupabaseRpc,
+    storage: defaultSupabaseStorage,
+  });
 }
 
 async function callWorker(
@@ -321,6 +351,79 @@ describe("orphan storage cleanup API route", () => {
       ),
     );
     expect(names.map((r) => r.name)).toEqual([`${G_mid}/file.jpg`]);
+  });
+
+  it("delete_partial when Storage returns an empty data array without error", async () => {
+    await seedTwoOrphans();
+    const resultsBefore = await deleteResultCount();
+    Object.assign(supabaseAdmin, {
+      storage: {
+        from: () => ({
+          remove: async () => {
+            removeCalls += 1;
+            return { data: [], error: null };
+          },
+        }),
+      },
+    });
+    removeCalls = 0;
+    const run = await callWorker("delete");
+    expect(run.body.status).toBe("delete_partial");
+    expect(run.body.removed_count).toBe(0);
+    expect(removeCalls).toBe(1);
+    expect(await deleteResultCount()).toBe(resultsBefore + 1);
+    restoreSupabaseMocks();
+  });
+
+  it("delete_partial when Storage confirms only part of a batch", async () => {
+    await seedTwoOrphans();
+    const resultsBefore = await deleteResultCount();
+    Object.assign(supabaseAdmin, {
+      storage: {
+        from: (bucket: string) => ({
+          remove: async (names: string[]) => {
+            removeCalls += 1;
+            const confirmed = names.slice(0, 1);
+            await asServiceRole(db, () =>
+              db.query(
+                `DELETE FROM storage.objects WHERE bucket_id = $1 AND name = ANY($2::text[])`,
+                [bucket, confirmed],
+              ),
+            );
+            return { data: confirmed.map((name) => ({ name })), error: null };
+          },
+        }),
+      },
+    });
+    removeCalls = 0;
+    const run = await callWorker("delete");
+    expect(run.body.status).toBe("delete_partial");
+    expect(run.body.removed_count).toBe(1);
+    expect(removeCalls).toBe(1);
+    expect(await deleteResultCount()).toBe(resultsBefore + 1);
+    restoreSupabaseMocks();
+  });
+
+  it("list_failed when approved still-in-storage count is null or not a whole number", async () => {
+    await seedTwoOrphans();
+    for (const payload of [null, "not-a-number", 1.5]) {
+      Object.assign(supabaseAdmin, {
+        rpc: async (fn: string, args?: Record<string, unknown>) => {
+          if (fn === "orphan_storage_cleanup_approved_still_in_storage_count") {
+            return { data: payload, error: null };
+          }
+          return defaultSupabaseRpc(fn, args ?? {});
+        },
+        storage: defaultSupabaseStorage,
+      });
+      removeCalls = 0;
+      failAfterRemoves = 99;
+      const run = await callWorker("delete");
+      expect(run.status).toBe(500);
+      expect(run.body.error).toBe("list_failed");
+      expect(run.body.status).not.toBe("delete_complete");
+    }
+    restoreSupabaseMocks();
   });
 
   it("does not delete a new orphan or a stored file referenced between runs", async () => {
