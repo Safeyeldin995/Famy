@@ -14,10 +14,8 @@ import {
   bookingRow,
 } from "./payments-helpers";
 
-test.describe.configure({ mode: "serial" });
-
 const undo = cleanupStack();
-test.afterAll(async () => undo.run());
+test.afterEach(async () => undo.run());
 
 async function confirmReasonSheet(page: import("@playwright/test").Page, notes: string) {
   await page.getByRole("textbox").fill(notes);
@@ -345,7 +343,13 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
   expect(termsRes.error).toBeNull();
   const terms = termsRes.data as Record<string, unknown>;
   const expectedRefund = Number(terms.max_refundable);
-  expect(expectedRefund).toBeGreaterThan(0);
+  const priceTotal = Number(booking!.price_total);
+  const priceProviderNet = Number(booking!.price_provider_net);
+  if (expectedRefund !== priceTotal) {
+    throw new Error(
+      `UPHOLD_ECONOMICS: max_refundable=${expectedRefund} price_total=${priceTotal} booking=${bookingId}`,
+    );
+  }
 
   const shareRows = await db
     .from("provider_ledger_entries")
@@ -355,9 +359,12 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
     .eq("direction", "credit");
   const tutorShareCredited =
     shareRows.data?.reduce((s, r) => s + Number(r.amount), 0) ?? 0;
-  const tutorShare =
-    tutorShareCredited > 0 ? tutorShareCredited : Number(booking!.price_provider_net);
-  const expectedDebit = Math.min(expectedRefund, tutorShare);
+  if (tutorShareCredited !== priceProviderNet) {
+    throw new Error(
+      `UPHOLD_ECONOMICS: tutor_share=${tutorShareCredited} price_provider_net=${priceProviderNet} booking=${bookingId}`,
+    );
+  }
+  const expectedDebit = Math.min(expectedRefund, tutorShareCredited);
 
   const upholdIssue = await db
     .from("online_lesson_issue_reports")

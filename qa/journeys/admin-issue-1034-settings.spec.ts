@@ -9,9 +9,10 @@ const pm = ar.admin.paymentMethods;
 
 test("cancellation reason: create, edit, deactivate", async ({ browser }) => {
   test.setTimeout(180_000);
-  const code = `qa_1034_${Date.now()}`;
-  const nameAr = "سبب اختبار 1034";
-  const nameArEdited = "سبب اختبار 1034 معدل";
+  const stamp = Date.now();
+  const code = `qa_1034_${stamp}`;
+  const nameAr = `سبب اختبار 1034 ${stamp}`;
+  const nameArEdited = `سبب اختبار 1034 معدل ${stamp}`;
   const nameEn = "QA 1034 reason";
   const nameEnEdited = "QA 1034 reason edited";
   const admin = await openAs(browser, "admin");
@@ -31,14 +32,15 @@ test("cancellation reason: create, edit, deactivate", async ({ browser }) => {
   await page.getByLabel(t.nameAr).fill(nameArEdited);
   await page.getByLabel(t.nameEn).fill(nameEnEdited);
   await page.getByRole("button", { name: ar.common.save }).click();
-  await expect(row).toContainText(nameArEdited);
+  const editedRow = page.getByRole("listitem").filter({ hasText: nameArEdited });
+  await expect(editedRow).toBeVisible();
 
-  await row.getByRole("button", { name: t.deactivate }).click();
+  await editedRow.getByRole("button", { name: t.deactivate }).click();
   await page
     .getByRole("dialog", { name: t.deactivateConfirmTitle })
     .getByRole("button", { name: t.deactivate })
     .click();
-  await expect(row.getByText(t.inactive)).toBeVisible();
+  await expect(editedRow.getByText(t.inactive)).toBeVisible();
   await expect
     .poll(async () => {
       const { data } = await db
