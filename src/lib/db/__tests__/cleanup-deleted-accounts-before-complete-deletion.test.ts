@@ -2,11 +2,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   CLEANUP_EXPECTED,
-  DELETED_AFTER_CUTOFF,
   DELETED_BEFORE_CUTOFF,
   IDS,
   auditRowsWithMarker,
   createCleanupTestDb,
+  expectedAuditRowAfter,
+  fetchAuditLogs,
   readCleanupMigration,
   seedCleanupFixture,
   snapshotMoneyAudit,
@@ -34,13 +35,14 @@ describe("cleanup deleted accounts before complete_account_deletion", () => {
     expect(n.rows[0]?.n).toBe(1);
   });
 
-  it("cleans leftovers and audit rows, keeps every audit row id, and idempotency on second run", async () => {
+  it("cleans leftovers and audit rows, preserves non-scrubbed columns, and idempotency on second run", async () => {
     db = await createCleanupTestDb();
     await seedCleanupFixture(db);
     const moneyBefore = await snapshotMoneyAudit(db);
-    const auditIdsBefore = (
-      await db.query<{ id: string }>(`SELECT id FROM public.audit_logs ORDER BY id`)
-    ).rows.map((r) => r.id);
+    const auditsBefore = await fetchAuditLogs(db);
+    expect(
+      auditsBefore.some((r) => r.action === "INSERT" && r.old_values === null && r.diff === null),
+    ).toBe(true);
 
     await db.exec(readCleanupMigration());
 
@@ -78,14 +80,21 @@ describe("cleanup deleted accounts before complete_account_deletion", () => {
     expect(await auditRowsWithMarker(db, PII)).toBe(2);
     expect(await snapshotMoneyAudit(db)).toBe(moneyBefore);
 
-    const auditIdsAfter = (
-      await db.query<{ id: string }>(`SELECT id FROM public.audit_logs ORDER BY id`)
-    ).rows.map((r) => r.id);
-    expect(auditIdsAfter).toEqual(auditIdsBefore);
-    expect(auditIdsAfter).toHaveLength(CLEANUP_EXPECTED.auditInScope + 2);
+    const auditsAfter = await fetchAuditLogs(db);
+    expect(auditsAfter).toHaveLength(auditsBefore.length);
+    const afterById = new Map(auditsAfter.map((r) => [r.id, r]));
+    for (const before of auditsBefore) {
+      const after = afterById.get(before.id);
+      expect(after).toBeDefined();
+      expect(after).toEqual(expectedAuditRowAfter(before));
+    }
+    expect(
+      auditsAfter.filter((r) => r.old_values === null && r.diff === null).length,
+    ).toBeGreaterThan(0);
 
     await db.exec(readCleanupMigration());
     expect(await auditRowsWithMarker(db, PII)).toBe(2);
+    expect(await fetchAuditLogs(db)).toEqual(auditsAfter);
   });
 
   it("rolls back when counts do not match", async () => {
@@ -117,7 +126,14 @@ describe("cleanup deleted accounts before complete_account_deletion", () => {
   it("leaves active and post-cutoff deleted accounts and their audits untouched", async () => {
     db = await createCleanupTestDb();
     await seedCleanupFixture(db);
+    const auditsBefore = await fetchAuditLogs(db);
+    const activeAuditBefore = auditsBefore.find((r) => r.entity_id === IDS.active);
+    const lateAuditBefore = auditsBefore.find((r) => r.entity_id === IDS.deletedAfter);
+    expect(activeAuditBefore).toBeDefined();
+    expect(lateAuditBefore).toBeDefined();
+
     await db.exec(readCleanupMigration());
+
     const activeGov = (
       await db.query<{ g: string }>(`SELECT governorate AS g FROM public.profiles WHERE id = $1`, [
         IDS.active,
@@ -138,6 +154,10 @@ describe("cleanup deleted accounts before complete_account_deletion", () => {
         )
       ).rows[0]?.n,
     ).toBe(1);
+
+    const auditsAfter = await fetchAuditLogs(db);
+    expect(auditsAfter.find((r) => r.id === activeAuditBefore!.id)).toEqual(activeAuditBefore);
+    expect(auditsAfter.find((r) => r.id === lateAuditBefore!.id)).toEqual(lateAuditBefore);
   });
 
   it("still refuses direct audit_logs updates after the migration", async () => {

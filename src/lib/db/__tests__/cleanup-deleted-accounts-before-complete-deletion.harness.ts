@@ -218,23 +218,28 @@ export async function seedCleanupFixture(db: PGlite, options: SeedOptions = {}) 
 
   const auditSql: string[] = [];
   const esc = (v: string) => v.replace(/'/g, "''");
+  const jsonbSql = (value: Record<string, unknown> | null) => {
+    if (value === null) return "NULL";
+    return `'${esc(JSON.stringify(value))}'::jsonb`;
+  };
   const pushAudit = (
     entity: string,
     entityId: string,
     actorId: string | null,
     payload: {
-      old?: Record<string, unknown>;
-      new?: Record<string, unknown>;
-      diff?: Record<string, unknown>;
+      old: Record<string, unknown> | null;
+      new: Record<string, unknown> | null;
+      diff: Record<string, unknown> | null;
     },
     reason: string | null = null,
+    action: string = "UPDATE",
   ) => {
     auditSql.push(
       `INSERT INTO public.audit_logs (entity, entity_id, actor_id, action, old_values, new_values, diff, reason) VALUES (
-        '${entity}', '${entityId}', ${actorId ? `'${actorId}'` : "NULL"}, 'UPDATE',
-        '${esc(JSON.stringify(payload.old ?? {}))}'::jsonb,
-        '${esc(JSON.stringify(payload.new ?? {}))}'::jsonb,
-        ${payload.diff ? `'${esc(JSON.stringify(payload.diff))}'::jsonb` : "NULL"},
+        '${entity}', '${entityId}', ${actorId ? `'${actorId}'` : "NULL"}, '${action}',
+        ${jsonbSql(payload.old)},
+        ${jsonbSql(payload.new)},
+        ${jsonbSql(payload.diff)},
         ${reason ? `'${esc(reason)}'` : "NULL"}
       );`,
     );
@@ -242,82 +247,315 @@ export async function seedCleanupFixture(db: PGlite, options: SeedOptions = {}) 
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditProviders; i++) {
     const pid = targetProviderId((i % 8) + 1);
-    pushAudit(
-      "providers",
-      pid,
-      targetUserId((i % accounts) + 1),
-      {
-        old: { bio_ar: `${PII}-prov-${i}`, city: "X" },
-        new: { bio_en: `${PII}-prov-en-${i}`, years_experience: 3 },
-        diff: { bio_en: `${PII}-prov-en-${i}` },
-      },
-      `reason-${PII}-${i}`,
-    );
+    const actor = targetUserId((i % accounts) + 1);
+    if (i <= 10) {
+      pushAudit(
+        "providers",
+        pid,
+        actor,
+        {
+          old: null,
+          new: {
+            bio_ar: `${PII}-prov-${i}`,
+            onboarding_status: "APPROVED",
+          },
+          diff: null,
+        },
+        `reason-${PII}-${i}`,
+        "INSERT",
+      );
+    } else {
+      pushAudit(
+        "providers",
+        pid,
+        actor,
+        {
+          old: {
+            bio_ar: `${PII}-prov-${i}`,
+            city: "X",
+            onboarding_status: "APPROVED",
+          },
+          new: {
+            bio_en: `${PII}-prov-en-${i}`,
+            years_experience: 3,
+            onboarding_status: "APPROVED",
+          },
+          diff: { bio_en: `${PII}-prov-en-${i}` },
+        },
+        `reason-${PII}-${i}`,
+      );
+    }
   }
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditEducation; i++) {
-    pushAudit("provider_education", randomUUID(), null, {
-      new: { provider_id: targetProviderId(i + 1), institution: `${PII}-edu-${i}` },
-    });
+    pushAudit(
+      "provider_education",
+      randomUUID(),
+      null,
+      {
+        old: null,
+        new: {
+          provider_id: targetProviderId(i + 1),
+          institution: `${PII}-edu-${i}`,
+          record_status: "active",
+        },
+        diff: null,
+      },
+      null,
+      "INSERT",
+    );
   }
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditCertificates; i++) {
-    pushAudit("provider_certificates", randomUUID(), null, {
-      new: {
-        provider_id: targetProviderId(i + 2),
-        title: `${PII}-cert-${i}`,
-        file_path: `/x/${i}`,
+    pushAudit(
+      "provider_certificates",
+      randomUUID(),
+      null,
+      {
+        old: null,
+        new: {
+          provider_id: targetProviderId(i + 2),
+          title: `${PII}-cert-${i}`,
+          file_path: `/x/${i}`,
+          verification_status: "pending",
+        },
+        diff: null,
       },
-    });
+      null,
+      "INSERT",
+    );
   }
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditWork; i++) {
-    pushAudit("provider_work_experience", randomUUID(), null, {
-      new: { provider_id: targetProviderId(i + 3), place: `${PII}-work-${i}`, role_title: "Nanny" },
-    });
+    pushAudit(
+      "provider_work_experience",
+      randomUUID(),
+      null,
+      {
+        old: null,
+        new: {
+          provider_id: targetProviderId(i + 3),
+          place: `${PII}-work-${i}`,
+          role_title: "Nanny",
+          sort_order: i,
+        },
+        diff: null,
+      },
+      null,
+      "INSERT",
+    );
   }
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditBookings; i++) {
-    pushAudit("bookings", bookingIds[i % bookingIds.length]!, targetUserId(3), {
-      new: { notes: `${PII}-booking-${i}`, status: "cancelled" },
-    });
+    const insertStyle = i === 1;
+    pushAudit(
+      "bookings",
+      bookingIds[i % bookingIds.length]!,
+      targetUserId(3),
+      insertStyle
+        ? {
+            old: null,
+            new: { notes: `${PII}-booking-${i}`, status: "cancelled" },
+            diff: null,
+          }
+        : {
+            old: { notes: `${PII}-booking-${i}`, status: "confirmed" },
+            new: { notes: `${PII}-booking-${i}`, status: "cancelled" },
+            diff: { status: "cancelled" },
+          },
+      null,
+      insertStyle ? "INSERT" : "UPDATE",
+    );
   }
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditCancellations; i++) {
-    pushAudit("booking_cancellations", randomUUID(), targetUserId(4), {
-      new: { booking_id: bookingIds[i % bookingIds.length], note: `${PII}-cancel-${i}` },
-    });
+    pushAudit(
+      "booking_cancellations",
+      randomUUID(),
+      targetUserId(4),
+      {
+        old: null,
+        new: {
+          booking_id: bookingIds[i % bookingIds.length],
+          note: `${PII}-cancel-${i}`,
+          cancelled_by: "customer",
+        },
+        diff: null,
+      },
+      null,
+      "INSERT",
+    );
   }
 
   for (let i = 1; i <= CLEANUP_EXPECTED.auditReviews; i++) {
-    pushAudit("reviews", randomUUID(), targetUserId(5), {
-      new: { comment: `${PII}-review-${i}` },
-    });
+    pushAudit(
+      "reviews",
+      randomUUID(),
+      targetUserId(5),
+      {
+        old: null,
+        new: { comment: `${PII}-review-${i}`, rating: 5 },
+        diff: null,
+      },
+      null,
+      "INSERT",
+    );
   }
 
-  pushAudit("payments", IDS.moneyPayment, targetUserId(3), {
-    old: { amount: 200, note: "KEEP-MONEY-1" },
-    new: { amount: 250.5, note: "KEEP-MONEY-1" },
-    diff: { amount: 250.5 },
-  });
+  pushAudit(
+    "payments",
+    IDS.moneyPayment,
+    targetUserId(3),
+    {
+      old: { amount: 200, note: "KEEP-MONEY-1" },
+      new: { amount: 250.5, note: "KEEP-MONEY-1" },
+      diff: { amount: 250.5 },
+    },
+    null,
+  );
 
-  pushAudit("profiles", IDS.active, IDS.active, {
-    new: { governorate: `${PII}-ACTIVE-GOV` },
-  });
-  pushAudit("profiles", IDS.deletedAfter, IDS.deletedAfter, {
-    new: { governorate: `${PII}-LATE-GOV` },
-  });
+  pushAudit(
+    "profiles",
+    IDS.active,
+    IDS.active,
+    {
+      old: null,
+      new: { governorate: `${PII}-ACTIVE-GOV`, full_name: "active" },
+      diff: null,
+    },
+    null,
+    "INSERT",
+  );
+  pushAudit(
+    "profiles",
+    IDS.deletedAfter,
+    IDS.deletedAfter,
+    {
+      old: null,
+      new: { governorate: `${PII}-LATE-GOV`, full_name: "late" },
+      diff: null,
+    },
+    null,
+    "INSERT",
+  );
 
   const filler =
     CLEANUP_EXPECTED.auditInScope - CLEANUP_EXPECTED.auditScrub - 1; /* money audit in scope */
   for (let i = 0; i < filler; i++) {
     const uid = targetUserId((i % accounts) + 1);
-    pushAudit("profiles", uid, uid, {
-      new: { full_name: "Deleted user", avatar_url: `avatar-${i}` },
-    });
+    pushAudit(
+      "profiles",
+      uid,
+      uid,
+      {
+        old: null,
+        new: { full_name: "Deleted user", avatar_url: `avatar-${i}` },
+        diff: null,
+      },
+      null,
+      "INSERT",
+    );
   }
 
   await db.exec(auditSql.join("\n"));
+}
+
+export type AuditLogRow = {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  entity: string;
+  entity_id: string | null;
+  booking_id: string | null;
+  reason: string | null;
+  created_at: string;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  diff: Record<string, unknown> | null;
+};
+
+const AUDIT_SCRUB_KEYS: Record<string, readonly string[]> = {
+  providers: [
+    "bio_ar",
+    "bio_en",
+    "city",
+    "governorate",
+    "years_experience",
+    "review_reason_public",
+  ],
+  provider_education: ["institution", "field_of_study", "degree", "start_year", "end_year"],
+  provider_certificates: ["title", "issuer", "issued_year", "file_path"],
+  provider_work_experience: ["place", "role_title", "start_year", "end_year"],
+  bookings: ["notes", "cancellation_reason"],
+  booking_cancellations: ["note"],
+  reviews: ["comment"],
+};
+
+function jsonKeyHasValue(json: Record<string, unknown> | null, key: string): boolean {
+  if (json === null || !(key in json)) return false;
+  const v = json[key];
+  if (typeof v === "string") return v.trim() !== "";
+  if (v === null || v === undefined) return false;
+  return true;
+}
+
+export function auditRowNeedsScrub(row: AuditLogRow): boolean {
+  const keys = AUDIT_SCRUB_KEYS[row.entity];
+  if (!keys) return false;
+  if (row.entity === "providers" && row.reason !== null && row.reason.trim() !== "") {
+    return true;
+  }
+  return keys.some(
+    (k) =>
+      jsonKeyHasValue(row.old_values, k) ||
+      jsonKeyHasValue(row.new_values, k) ||
+      jsonKeyHasValue(row.diff, k),
+  );
+}
+
+export function scrubAuditJsonb(
+  entity: string,
+  json: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (json === null) return null;
+  const keys = AUDIT_SCRUB_KEYS[entity];
+  if (!keys) return json;
+  const out = { ...json };
+  for (const key of keys) delete out[key];
+  return out;
+}
+
+export function expectedAuditRowAfter(row: AuditLogRow): AuditLogRow {
+  if (!auditRowNeedsScrub(row)) return row;
+  return {
+    ...row,
+    old_values: scrubAuditJsonb(row.entity, row.old_values),
+    new_values: scrubAuditJsonb(row.entity, row.new_values),
+    diff: scrubAuditJsonb(row.entity, row.diff),
+    reason: row.entity === "providers" ? null : row.reason,
+  };
+}
+
+export async function fetchAuditLogs(db: PGlite): Promise<AuditLogRow[]> {
+  const rows = await db.query<{
+    id: string;
+    actor_id: string | null;
+    action: string;
+    entity: string;
+    entity_id: string | null;
+    booking_id: string | null;
+    reason: string | null;
+    created_at: string;
+    old_values: Record<string, unknown> | null;
+    new_values: Record<string, unknown> | null;
+    diff: Record<string, unknown> | null;
+  }>(
+    `SELECT id, actor_id, action, entity, entity_id, booking_id, reason, created_at,
+            old_values, new_values, diff
+       FROM public.audit_logs
+      ORDER BY id`,
+  );
+  return rows.rows;
 }
 
 export async function auditRowsWithMarker(db: PGlite, marker: string): Promise<number> {

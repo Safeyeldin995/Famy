@@ -66,21 +66,21 @@ LANGUAGE sql
 IMMUTABLE
 AS $$
   SELECT CASE p_entity
-    WHEN 'providers' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY[
+    WHEN 'providers' THEN p_json - ARRAY[
       'bio_ar', 'bio_en', 'city', 'governorate', 'years_experience', 'review_reason_public'
     ]::text[]
-    WHEN 'provider_education' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY[
+    WHEN 'provider_education' THEN p_json - ARRAY[
       'institution', 'field_of_study', 'degree', 'start_year', 'end_year'
     ]::text[]
-    WHEN 'provider_certificates' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY[
+    WHEN 'provider_certificates' THEN p_json - ARRAY[
       'title', 'issuer', 'issued_year', 'file_path'
     ]::text[]
-    WHEN 'provider_work_experience' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY[
+    WHEN 'provider_work_experience' THEN p_json - ARRAY[
       'place', 'role_title', 'start_year', 'end_year'
     ]::text[]
-    WHEN 'bookings' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY['notes', 'cancellation_reason']::text[]
-    WHEN 'booking_cancellations' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY['note']::text[]
-    WHEN 'reviews' THEN COALESCE(p_json, '{}'::jsonb) - ARRAY['comment']::text[]
+    WHEN 'bookings' THEN p_json - ARRAY['notes', 'cancellation_reason']::text[]
+    WHEN 'booking_cancellations' THEN p_json - ARRAY['note']::text[]
+    WHEN 'reviews' THEN p_json - ARRAY['comment']::text[]
     ELSE p_json
   END;
 $$;
