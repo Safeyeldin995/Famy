@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import ar from "@/lib/i18n/locales/ar";
+import en from "@/lib/i18n/locales/en";
 import {
   cairoWallTime,
   packageRuleStart,
@@ -31,6 +33,25 @@ describe("fixed package display and quotes", () => {
       values: { hours: 2, hoursLabel: "ساعتين", start: "10:00", end: "12:00" },
     });
   });
+  it("labels 12-hour overnight elder care through the next morning", () => {
+    const elderOvernight = {
+      pricing_model: "fixed",
+      duration_min: 720,
+      fixed_start_time: "18:00:00",
+    };
+    expect(packageLabel(elderOvernight)).toEqual({
+      key: "packages.timedNextDay",
+      values: { hours: 12, hoursLabel: "12 ساعة", start: "18:00", end: "06:00" },
+    });
+    expect(servicePriceUnit(elderOvernight).key).toBe("packages.timedNextDayUnit");
+  });
+  it("keeps 6-hour night and 8-hour day packages on same-day labels", () => {
+    expect(packageLabel(night).key).toBe("packages.overnight");
+    expect(
+      packageLabel({ pricing_model: "fixed", duration_min: 480, fixed_start_time: "08:00" }).values
+        .end,
+    ).toBe("16:00");
+  });
   it.each([
     ["2026-01-15", "16:00:00.000Z"],
     ["2026-07-15", "15:00:00.000Z"],
@@ -56,6 +77,31 @@ describe("fixed package display and quotes", () => {
     ).toBe(slots);
   });
 });
+
+it.each(["ar", "en"])(
+  "never shows a wall-clock hour above 24 in rendered package labels (%s)",
+  (language) => {
+    const packs = (language === "ar" ? ar : en).packages;
+    const samples = [
+      packageLabel({ pricing_model: "fixed", duration_min: 720, fixed_start_time: "18:00" }),
+      packageLabel(night),
+      packageLabel({ pricing_model: "fixed", duration_min: 480, fixed_start_time: "08:00" }),
+      packageLabel(day),
+    ];
+    const render = (template: string, values: Record<string, unknown>) =>
+      template.replace(/\{\{(\w+)\}\}/g, (_, key: string) =>
+        values[key] == null ? "" : String(values[key]),
+      );
+    for (const sample of samples) {
+      const bodyKey = sample.key.replace("packages.", "") as keyof typeof packs;
+      const unitKey = `${bodyKey}Unit` as keyof typeof packs;
+      const text =
+        render(String(packs[bodyKey]), sample.values ?? {}) +
+        render(String(packs[unitKey]), sample.values ?? {});
+      expect(text).not.toMatch(/(2[5-9]|[3-9]\d):[0-5]\d/);
+    }
+  },
+);
 
 it("aligns overnight to 18:00 even when availability begins earlier", () => {
   expect(packageRuleStart("09:00:00", "18:00:00")).toBe("18:00:00");

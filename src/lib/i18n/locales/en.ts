@@ -1257,10 +1257,12 @@ const en = {
     overnight: "Night · 6 PM–midnight (Cairo)",
     continuous: "{{hours}} continuous hours",
     timed: "{{hours}} hours · {{start}}–{{end}} (Cairo)",
+    timedNextDay: "{{hours}} hours · {{start}} to {{end}} the next day (Cairo)",
     fullDayUnit: "EGP / day (8 hours)",
     overnightUnit: "EGP / night (6 PM–midnight)",
     continuousUnit: "EGP / package ({{hours}} hours)",
     timedUnit: "EGP / package ({{start}}–{{end}} Cairo)",
+    timedNextDayUnit: "EGP / package ({{start}} to {{end}} the next day, Cairo)",
     fixedPrice: "Fixed package price",
     fixedStart: "Fixed start time (Cairo, optional)",
     endOfDay: "End of day (24:00)",
@@ -6302,6 +6304,8 @@ const en = {
     addPackage: "Add package hours",
     editServices: "Edit services",
     chooseDays: "Choose your working days first",
+    overnightElderNote:
+      "This adds 6 pm to 6 am the next day. You may also get bookings for your other services in these hours.",
   },
   providerComplete: {
     title: "Your application is complete ✓",

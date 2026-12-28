@@ -1,6 +1,10 @@
 import type { TFunction } from "i18next";
 import { bookingHoursDurationParams } from "../i18n/arabicHours";
-import { isFixedPackage, packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
+import {
+  isFixedPackage,
+  packageDisplayEnd,
+  type PackageService,
+} from "@/lib/pricing/servicePackages";
 import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
 
 function clockLabel(value: string, t: TFunction): string {
@@ -20,7 +24,7 @@ export function applyServiceSubtitle(
   if (service.fixed_start_time) {
     return t("providerApply.subtitles.timed", {
       start: clockLabel(service.fixed_start_time, t),
-      end: clockLabel(packageEndTime(service), t),
+      end: clockLabel(packageDisplayEnd(service), t),
     });
   }
   return t(

@@ -217,6 +217,12 @@ export default function ProSetupItemScreen() {
             end_time: string;
           }[]
         }
+        services={selected.map((s) => ({
+          slug: s.slug,
+          pricing_model: s.pricing_model,
+          duration_min: s.duration_min,
+          fixed_start_time: s.fixed_start_time,
+        }))}
         needsBabysitting={needsBabysitting}
         needsElderCare={needsElderCare}
         ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}

@@ -1247,10 +1247,12 @@ const ar: Translation = {
     overnight: "ليلة، من 6 مساء إلى 12 منتصف الليل بتوقيت القاهرة",
     continuous: "{{hoursLabel}} متواصلة",
     timed: "{{hoursLabel}}، {{start}}–{{end}} بتوقيت القاهرة",
+    timedNextDay: "{{hoursLabel}}، من {{start}} حتى {{end}} من اليوم التالي بتوقيت القاهرة",
     fullDayUnit: "ج.م / يوم (8 ساعات)",
     overnightUnit: "ج.م / ليلة (6 مساء – 12 منتصف الليل)",
     continuousUnit: "ج.م / باقة ({{hoursLabel}})",
     timedUnit: "ج.م / باقة ({{start}}–{{end}} بتوقيت القاهرة)",
+    timedNextDayUnit: "ج.م / باقة (من {{start}} حتى {{end}} من اليوم التالي بتوقيت القاهرة)",
     fixedPrice: "سعر ثابت للباقة",
     fixedStart: "وقت بداية ثابت (بتوقيت القاهرة، اختياري)",
     endOfDay: "نهاية اليوم (24:00)",
@@ -4418,8 +4420,7 @@ const ar: Translation = {
       notesRequired: "ملاحظات الحل مطلوبة",
       notesPlaceholder: "ما الإجراء الذي تم؟",
       hideReviewNotes: "سبب إخفاء التقييم",
-      hideReviewReportOpen:
-        "تم إخفاء التقييم، لكن البلاغ ما زال مفتوحا، ويمكنك إغلاقه من القائمة",
+      hideReviewReportOpen: "تم إخفاء التقييم، لكن البلاغ ما زال مفتوحا، ويمكنك إغلاقه من القائمة",
       reporter: "المبلغ",
       booking: "الحجز",
       detail: "التفاصيل",
@@ -6163,6 +6164,8 @@ const ar: Translation = {
     addPackage: "أضف مواعيد الباقة",
     editServices: "تعديل الخدمات",
     chooseDays: "اختر أيام العمل أولا",
+    overnightElderNote:
+      "ستضاف ساعات من 6 مساء حتى 6 صباح اليوم التالي، ويمكن أن تصلك فيها حجوزات لخدماتك الأخرى أيضا",
   },
   providerComplete: {
     title: "طلبك مكتمل ✓",

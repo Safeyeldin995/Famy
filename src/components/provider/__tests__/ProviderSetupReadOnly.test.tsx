@@ -16,11 +16,40 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/lib/db/settings-queries", () => ({
   useElderCareAllowCompanions: () => ({ data: true }),
 }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, ...props }: { children: React.ReactNode }) => <a {...props}>{children}</a>,
+}));
+import { defaultWorkingHours } from "@/lib/provider/setupHelpers";
 afterEach(cleanup);
 
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 const snapshot = { provider: { max_children_per_booking: 2 }, age_group_capabilities: [] } as never;
+
+it("enables overnight elder hours fix and clears the warning when pressed", () => {
+  wrap(
+    <ProviderSetupForm
+      item="hours"
+      snapshot={{}}
+      rules={defaultWorkingHours()}
+      services={[
+        {
+          slug: "elderly-overnight-assistance",
+          pricing_model: "fixed",
+          fixed_start_time: "18:00",
+          duration_min: 720,
+        },
+      ]}
+      onSave={vi.fn()}
+      onBack={vi.fn()}
+    />,
+  );
+  expect(screen.getByText("providerHoursFix.packageConflict")).toBeTruthy();
+  const button = screen.getByRole("button", { name: "providerHoursFix.addNight" });
+  expect((button as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(button);
+  expect(screen.queryByText("providerHoursFix.packageConflict")).toBeNull();
+});
 
 it("shows the review banner and disables editing and Save while under review", () => {
   const onSave = vi.fn();

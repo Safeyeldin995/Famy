@@ -4,14 +4,23 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
+  addPackageWorkingHours,
   extraChildPriceMax,
   hasSharedWorkingHours,
+  isOvernightElderPackage,
   mergeExperiencePayload,
   mergeReferencesPayload,
   setupDateOfBirth,
+  workingHoursState,
   type SetupSnapshot,
   type WorkingRule,
 } from "@shared/provider/setupHelpers";
+import {
+  packageCrossesMidnight,
+  packageDisplayEnd,
+  type PackageService,
+} from "@shared/pricing/servicePackages";
+import { timeChoiceLabel } from "@shared/provider/scheduleDate";
 import { ELDER_PROVIDER_SKILLS, elderSkillsForCareType } from "@shared/booking/elderCareDetails";
 import {
   careTypeFromSnapshot,
@@ -77,6 +86,7 @@ export function SetupItemForm({
   snapshot,
   references,
   rules,
+  services = [],
   needsBabysitting,
   needsElderCare,
   ageGroups,
@@ -89,6 +99,7 @@ export function SetupItemForm({
   snapshot: SetupSnapshot;
   references: OnboardingReference[];
   rules: { weekday: number; start_time: string; end_time: string }[];
+  services?: PackageService[];
   needsBabysitting: boolean;
   needsElderCare: boolean;
   ageGroups: { code: string; name_ar: string; name_en: string }[];
@@ -541,6 +552,49 @@ export function SetupItemForm({
           />
         </>
       )}
+      {item === "hours" &&
+        workingHoursState(editorRules, services).missingPackages.map((service, index) => (
+          <View
+            key={index}
+            accessibilityRole="alert"
+            style={{
+              backgroundColor: colors.warningTint,
+              borderRadius: radius.card,
+              padding: space.md,
+              gap: space.sm,
+            }}
+          >
+            <Text size="sm">
+              {service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360
+                ? t("providerHoursFix.nightConflict")
+                : t("providerHoursFix.packageConflict", {
+                    start: timeChoiceLabel(service.fixed_start_time!, i18n.language),
+                    end: timeChoiceLabel(packageDisplayEnd(service), i18n.language),
+                  })}
+            </Text>
+            {isOvernightElderPackage(service) ? (
+              <Text size="sm">{t("providerHoursFix.overnightElderNote")}</Text>
+            ) : null}
+            <Button
+              variant="secondary"
+              label={t(
+                service.fixed_start_time?.slice(0, 5) === "18:00"
+                  ? "providerHoursFix.addNight"
+                  : "providerHoursFix.addPackage",
+              )}
+              disabled={
+                readOnly ||
+                !editorRules.length ||
+                (packageCrossesMidnight(service) && !isOvernightElderPackage(service))
+              }
+              onPress={() => {
+                setEditorRules(addPackageWorkingHours(editorRules, service));
+                setSameHours(false);
+              }}
+            />
+            {!editorRules.length ? <Text size="sm">{t("providerHoursFix.chooseDays")}</Text> : null}
+          </View>
+        ))}
       {item === "hours" && (
         <WeeklyHoursEditor
           value={editorRules}

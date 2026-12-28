@@ -1,6 +1,17 @@
 import type { OnboardingReference } from "./onboardingReferences";
 import { ACCOUNT_MIN_AGE_YEARS } from "../account/accountAge";
-import { isFixedPackage, packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
+import {
+  isFixedPackage,
+  packageDisplayEnd,
+  packageEndTime,
+  type PackageService,
+} from "@/lib/pricing/servicePackages";
+
+export const ELDERLY_OVERNIGHT_SLUG = "elderly-overnight-assistance";
+
+export function isOvernightElderPackage(service: PackageService): boolean {
+  return service.slug === ELDERLY_OVERNIGHT_SLUG;
+}
 
 export type SetupSnapshot = {
   profile?: { full_name?: string; avatar_url?: string | null };
@@ -116,11 +127,46 @@ export function workingHoursMissing(rules: readonly unknown[] | null | undefined
   return !rules || rules.length === 0;
 }
 
+function overnightElderPackageCovered(rules: WorkingRule[], service: PackageService): boolean {
+  const start = service.fixed_start_time!.slice(0, 5);
+  const morningEnd = packageDisplayEnd(service);
+  const weekdays = [...new Set(rules.map((row) => row.weekday))];
+  return weekdays.some((day) => {
+    const night = rules.some(
+      (row) =>
+        row.weekday === day &&
+        row.start_time.slice(0, 5) <= start &&
+        row.end_time.slice(0, 5) >= "24:00",
+    );
+    const morning = rules.some(
+      (row) =>
+        row.weekday === (day + 1) % 7 &&
+        row.start_time.slice(0, 5) <= "00:00" &&
+        row.end_time.slice(0, 5) >= morningEnd,
+    );
+    return night && morning;
+  });
+}
+
+function sameDayPackageCovered(rules: WorkingRule[], service: PackageService): boolean {
+  return rules.some(
+    (row) =>
+      row.start_time.slice(0, 5) <= service.fixed_start_time!.slice(0, 5) &&
+      row.end_time.slice(0, 5) >= packageEndTime(service),
+  );
+}
+
 export function workingHoursState(rules: WorkingRule[], services: PackageService[]) {
   const fixed = services.filter((s) => isFixedPackage(s) && s.fixed_start_time);
-  const missingPackages = fixed.filter(s => !rules.some(r =>
-    r.start_time.slice(0, 5) <= s.fixed_start_time!.slice(0, 5) && r.end_time.slice(0, 5) >= packageEndTime(s)));
-  const needsNight = missingPackages.some(s => s.fixed_start_time!.slice(0, 5) === "18:00");
+  const missingPackages = fixed.filter((service) =>
+    isOvernightElderPackage(service)
+      ? !overnightElderPackageCovered(rules, service)
+      : !sameDayPackageCovered(rules, service),
+  );
+  const needsNight = missingPackages.some(
+    (service) =>
+      service.fixed_start_time!.slice(0, 5) === "18:00" && (service.duration_min ?? 0) === 360,
+  );
   const defaults = defaultWorkingHours();
   const isDefault =
     rules.length === defaults.length &&
@@ -132,7 +178,12 @@ export function workingHoursState(rules: WorkingRule[], services: PackageService
           r.end_time.slice(0, 5) === d.end_time,
       ),
     );
-  return { done: rules.length > 0 && !missingPackages.length, needsNight, missingPackages, isDefault };
+  return {
+    done: rules.length > 0 && !missingPackages.length,
+    needsNight,
+    missingPackages,
+    isDefault,
+  };
 }
 export function setupDateOfBirth(year: string, month: string, day: string, today = new Date()) {
   if (!year || !month || !day) return null;
@@ -172,23 +223,63 @@ export function setSharedWorkingHours(
   }));
 }
 
+function mergePackageInterval(
+  rules: WorkingRule[],
+  weekday: number,
+  start_time: string,
+  end_time: string,
+): WorkingRule[] {
+  const other = rules.filter((row) => row.weekday !== weekday);
+  const intervals = [
+    ...rules.filter((row) => row.weekday === weekday),
+    { weekday, start_time, end_time },
+  ]
+    .map((row) => ({
+      ...row,
+      start_time: row.start_time.slice(0, 5),
+      end_time: row.end_time.slice(0, 5),
+    }))
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const merged: WorkingRule[] = [];
+  for (const row of intervals) {
+    const previous = merged[merged.length - 1];
+    if (previous && row.start_time <= previous.end_time) {
+      previous.end_time = previous.end_time > row.end_time ? previous.end_time : row.end_time;
+    } else merged.push({ ...row });
+  }
+  return [...other, ...merged];
+}
+
 /** Merge overlaps only; preserve the gap between daytime work and an evening package. */
-export function addPackageWorkingHours(rules: WorkingRule[], service: PackageService): WorkingRule[] {
+export function addPackageWorkingHours(
+  rules: WorkingRule[],
+  service: PackageService,
+): WorkingRule[] {
   if (!service.fixed_start_time) return rules;
-  const start_time = service.fixed_start_time.slice(0, 5), end_time = packageEndTime(service);
+  if (isOvernightElderPackage(service)) {
+    if (overnightElderPackageCovered(rules, service)) return rules;
+    const start_time = service.fixed_start_time.slice(0, 5);
+    const morningEnd = packageDisplayEnd(service);
+    const weekdays = [...new Set(rules.map((row) => row.weekday))];
+    return weekdays.reduce(
+      (acc, weekday) =>
+        mergePackageInterval(
+          mergePackageInterval(acc, weekday, start_time, "24:00"),
+          (weekday + 1) % 7,
+          "00:00",
+          morningEnd,
+        ),
+      rules,
+    );
+  }
+  const start_time = service.fixed_start_time.slice(0, 5);
+  const end_time = packageEndTime(service);
   if (end_time > "24:00") return rules;
-  return [...new Set(rules.map(row => row.weekday))].flatMap(weekday => {
-    const intervals = [...rules.filter(row => row.weekday === weekday), { weekday, start_time, end_time }]
-      .map(row => ({ ...row, start_time: row.start_time.slice(0, 5), end_time: row.end_time.slice(0, 5) }))
-      .sort((a, b) => a.start_time.localeCompare(b.start_time));
-    const merged: WorkingRule[] = [];
-    for (const row of intervals) {
-      const previous = merged[merged.length - 1];
-      if (previous && row.start_time <= previous.end_time) previous.end_time = previous.end_time > row.end_time ? previous.end_time : row.end_time;
-      else merged.push({ ...row });
-    }
-    return merged;
-  });
+  return [...new Set(rules.map((row) => row.weekday))].flatMap((weekday) =>
+    mergePackageInterval(rules, weekday, start_time, end_time).filter(
+      (row) => row.weekday === weekday,
+    ),
+  );
 }
 
 /** Highest extra price per extra child per hour the server accepts. */

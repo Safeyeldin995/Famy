@@ -113,6 +113,67 @@ it("copies shared hours only to selected days and preserves midnight", () => {
 });
 
 import { addPackageWorkingHours } from "../setupHelpers";
+const overnightElderService = {
+  slug: "elderly-overnight-assistance",
+  pricing_model: "fixed",
+  fixed_start_time: "18:00",
+  duration_min: 720,
+} as const;
+
+describe("overnight elder package hours", () => {
+  it("treats default weekday hours as uncovered", () => {
+    expect(workingHoursState(defaultWorkingHours(), [overnightElderService]).done).toBe(false);
+  });
+  it("is covered when Sunday evening and Monday morning match the package", () => {
+    const rules = [
+      { weekday: 0, start_time: "18:00", end_time: "24:00" },
+      { weekday: 1, start_time: "00:00", end_time: "06:00" },
+    ];
+    expect(workingHoursState(rules, [overnightElderService]).done).toBe(true);
+  });
+  it("is not covered when the morning is on the wrong weekday", () => {
+    const rules = [
+      { weekday: 0, start_time: "18:00", end_time: "24:00" },
+      { weekday: 2, start_time: "00:00", end_time: "06:00" },
+    ];
+    expect(workingHoursState(rules, [overnightElderService]).done).toBe(false);
+  });
+  it("covers Saturday night through Sunday morning", () => {
+    const rules = [
+      { weekday: 6, start_time: "18:00", end_time: "24:00" },
+      { weekday: 0, start_time: "00:00", end_time: "06:00" },
+    ];
+    expect(workingHoursState(rules, [overnightElderService]).done).toBe(true);
+  });
+  it("covers full-day rules on two consecutive nights", () => {
+    const rules = [
+      { weekday: 0, start_time: "00:00", end_time: "24:00" },
+      { weekday: 1, start_time: "00:00", end_time: "24:00" },
+    ];
+    expect(workingHoursState(rules, [overnightElderService]).done).toBe(true);
+  });
+  it("is not covered on a single calendar day", () => {
+    expect(
+      workingHoursState([{ weekday: 0, start_time: "00:00", end_time: "24:00" }], [
+        overnightElderService,
+      ]).done,
+    ).toBe(false);
+  });
+  it("adds five nights and weekday mornings from default hours without dropping daytime rows", () => {
+    const rules = defaultWorkingHours();
+    const updated = addPackageWorkingHours(rules, overnightElderService);
+    for (const row of rules) expect(updated).toContainEqual(row);
+    expect(updated.filter((row) => row.start_time === "18:00" && row.end_time === "24:00")).toHaveLength(
+      5,
+    );
+    expect(updated.filter((row) => row.start_time === "00:00" && row.end_time === "06:00")).toHaveLength(
+      5,
+    );
+    expect(updated.some((row) => row.weekday === 5 && row.start_time === "18:00")).toBe(false);
+    expect(addPackageWorkingHours(updated, overnightElderService)).toEqual(updated);
+  });
+});
+
 it("adds night coverage to every working day without changing daytime intervals", () => {
   const service = { pricing_model: "fixed", fixed_start_time: "18:00", duration_min: 360 };
   const rules = defaultWorkingHours();

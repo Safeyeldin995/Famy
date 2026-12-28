@@ -4,7 +4,30 @@ export type PackageService = {
   pricing_model?: string | null;
   duration_min?: number | null;
   fixed_start_time?: string | null;
+  slug?: string | null;
 };
+
+function packageEndMinutes(service: PackageService): number {
+  const [hours, minutes] = (service.fixed_start_time ?? "00:00").split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0) + (service.duration_min ?? 0);
+}
+
+/** True when a fixed package ends after midnight Cairo (exclusive of exactly 24:00). */
+export function packageCrossesMidnight(service: PackageService): boolean {
+  if (!service.fixed_start_time) return false;
+  return packageEndMinutes(service) > 1440;
+}
+
+/** End clock time for labels and provider copy; next-calendar-day time when the package crosses midnight. */
+export function packageDisplayEnd(service: PackageService): string {
+  if (!service.fixed_start_time) return packageEndTime(service);
+  const end = packageEndMinutes(service);
+  if (end > 1440) {
+    const next = end - 1440;
+    return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+  }
+  return packageEndTime(service);
+}
 
 export function isFixedPackage(service: PackageService | null | undefined) {
   return service?.pricing_model === "fixed";
@@ -32,9 +55,13 @@ export function packageLabel(service: PackageService, _language?: string) {
   const start = service.fixed_start_time?.slice(0, 5);
   if (start === "18:00" && hours === 6) return { key: "packages.overnight", values: {} };
   if (!start && hours === 8) return { key: "packages.fullDay", values: {} };
+  const end = start ? packageDisplayEnd(service) : undefined;
+  if (start && packageCrossesMidnight(service)) {
+    return { key: "packages.timedNextDay", values: { hours, hoursLabel, start, end } };
+  }
   return {
     key: start ? "packages.timed" : "packages.continuous",
-    values: { hours, hoursLabel, start, end: packageEndTime(service) },
+    values: { hours, hoursLabel, start, end },
   };
 }
 
@@ -45,8 +72,7 @@ export function servicePriceUnit(service: PackageService) {
 }
 
 export function packageEndTime(service: PackageService) {
-  const [hours, minutes] = (service.fixed_start_time ?? "00:00").split(":").map(Number);
-  const end = hours * 60 + minutes + (service.duration_min ?? 0);
+  const end = packageEndMinutes(service);
   return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
 }
 
