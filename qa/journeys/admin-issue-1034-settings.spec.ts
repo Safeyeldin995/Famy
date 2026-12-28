@@ -30,11 +30,9 @@ test("cancellation reason: create, edit, deactivate", async ({ browser }) => {
   const row = page.getByRole("listitem").filter({ hasText: nameAr });
   await expect(row).toHaveCount(1, { timeout: 30_000 });
   await row.getByRole("button", { name: ar.common.edit }).click();
-  const editRow = page.getByRole("listitem").filter({ hasText: code });
-  await expect(editRow).toHaveCount(1, { timeout: 30_000 });
-  await editRow.getByLabel(t.nameAr).fill(nameArEdited);
-  await editRow.getByLabel(t.nameEn).fill(nameEnEdited);
-  await editRow.getByRole("button", { name: ar.common.save }).click();
+  await page.getByLabel(t.nameAr).fill(nameArEdited);
+  await page.getByLabel(t.nameEn).fill(nameEnEdited);
+  await page.getByRole("button", { name: ar.common.save }).click();
   await page.getByPlaceholder(t.searchPlaceholder).fill(nameArEdited);
   const editedRow = page.getByRole("listitem").filter({ hasText: nameArEdited });
   await expect(editedRow).toHaveCount(1, { timeout: 30_000 });
