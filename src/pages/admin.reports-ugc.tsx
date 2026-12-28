@@ -6,8 +6,13 @@ import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { operationDate } from "@/components/admin/operations";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  resolveAdminReportsUgcTab,
+  type AdminReportsUgcTab,
+} from "@/pages/admin.reports-ugc.search";
 import {
   OpsList,
   OpsSkeleton,
@@ -129,12 +134,19 @@ async function fetchOpenUgcReports(): Promise<UgcEnriched[]> {
   );
 }
 
+const routeApi = getRouteApi("/admin/reports-ugc");
+
 export function AdminReportsUgc() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"reports" | "incidents" | "blocks">("reports");
+  const navigate = useNavigate();
+  const search = routeApi.useSearch();
+  const tab = resolveAdminReportsUgcTab(search.tab);
+  const setTab = (next: AdminReportsUgcTab) =>
+    void navigate({ to: "/admin/reports-ugc", search: { tab: next } });
   const [sheet, setSheet] = useState<{
-    kind: "resolve" | "dismiss" | "hide_review" | "unblock" | "resolve_incident" | "dismiss_incident";
+    kind:
+      "resolve" | "dismiss" | "hide_review" | "unblock" | "resolve_incident" | "dismiss_incident";
     reportId: string;
     reviewId?: string;
     blockId?: string;
@@ -201,6 +213,7 @@ export function AdminReportsUgc() {
     onSuccess: () => {
       toast.success(t("adminOps.actionSuccess"));
       void qc.invalidateQueries({ queryKey: ["admin-provider-incidents"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       setSheet(null);
     },
     onError: () => toast.error(t("adminOps.actionError")),
@@ -360,7 +373,9 @@ export function AdminReportsUgc() {
             {
               key: "by",
               header: t("admin.reportsUgc.blockedBy"),
-              cell: (row) => <span className="font-bold">{row.blocked_by_name || row.blocked_by}</span>,
+              cell: (row) => (
+                <span className="font-bold">{row.blocked_by_name || row.blocked_by}</span>
+              ),
             },
             {
               key: "when",
@@ -500,18 +515,18 @@ export function AdminReportsUgc() {
               ? t("admin.reportsUgc.hideReview")
               : sheet.kind === "unblock"
                 ? t("admin.reportsUgc.unblock")
-              : sheet.kind === "dismiss_incident"
-                ? t("admin.reportsUgc.dismissIncident")
-              : sheet.kind === "resolve" || sheet.kind === "resolve_incident"
-                ? t("admin.reportsUgc.resolve")
-                : t("admin.reportsUgc.dismiss")
+                : sheet.kind === "dismiss_incident"
+                  ? t("admin.reportsUgc.dismissIncident")
+                  : sheet.kind === "resolve" || sheet.kind === "resolve_incident"
+                    ? t("admin.reportsUgc.resolve")
+                    : t("admin.reportsUgc.dismiss")
           }
           description={
             sheet.kind === "hide_review"
               ? t("admin.reportsUgc.hideReviewNotes")
               : sheet.kind === "unblock"
                 ? t("admin.reportsUgc.unblockNotes")
-              : t("admin.reportsUgc.notesPlaceholder")
+                : t("admin.reportsUgc.notesPlaceholder")
           }
           busy={busy}
           maxLength={2000}

@@ -7,6 +7,8 @@ import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { useAdminWorkQueueCounts } from "@/lib/db/admin-queries";
 import { usePendingCertificateQueue } from "@/lib/db/admin-provider-queues";
+import { useAdminStudentParentFlagCount } from "@/lib/db/student-parent-link-queries";
+import type { AdminWorkQueueExtra } from "@/components/admin/AdminWorkQueue";
 import {
   type AdminOpsProblems,
   useAdminOpsProblems,
@@ -39,6 +41,28 @@ function AdminHome() {
   // The certificates card opens «شهادات للمراجعة», which leaves out applications in
   // review (counted in the application cards): it shows that list's length.
   const certificates = usePendingCertificateQueue();
+  const parentFlags = useAdminStudentParentFlagCount();
+  const parentReady = !parentFlags.isLoading && !parentFlags.isError;
+  const certsReady = !certificates.isLoading && !certificates.isError;
+  const supplementaryCountsLoading = certificates.isLoading || parentFlags.isLoading;
+  const allCountsLoaded =
+    Boolean(queue.data) && !queue.isLoading && !queue.isError && parentReady && certsReady;
+  const workQueueCounts = queue.data
+    ? {
+        ...queue.data,
+        pending_certificates: certsReady ? (certificates.data?.length ?? 0) : 0,
+      }
+    : null;
+  const parentExtra: AdminWorkQueueExtra[] = parentReady
+    ? [
+        {
+          key: "student-parent-flags",
+          label: t("adminHome.extra.studentParentFlags"),
+          count: parentFlags.data ?? 0,
+          route: "/admin/student-links",
+        },
+      ]
+    : [];
   const today = useAdminOpsToday();
   const problems = useAdminOpsProblems();
   const egp = (n: number) => formatEGP(n, undefined, i18n.language);
@@ -142,16 +166,34 @@ function AdminHome() {
         errorMessage={t("adminHome.loadError")}
         skeletonCount={6}
       >
-        {() =>
-          queue.data ? (
-            <AdminWorkQueue
-              counts={{
-                ...queue.data,
-                pending_certificates: certificates.data?.length ?? 0,
-              }}
-            />
-          ) : null
-        }
+        {() => (
+          <div className="space-y-3">
+            {parentFlags.isError ? (
+              <AdminQueryError
+                compact
+                message={t("adminHome.loadError")}
+                error={parentFlags.error}
+                onRetry={() => void parentFlags.refetch()}
+              />
+            ) : null}
+            {certificates.isError ? (
+              <AdminQueryError
+                compact
+                message={t("adminHome.loadError")}
+                error={certificates.error}
+                onRetry={() => void certificates.refetch()}
+              />
+            ) : null}
+            {workQueueCounts ? (
+              <AdminWorkQueue
+                counts={workQueueCounts}
+                extra={parentExtra}
+                allCountsLoaded={allCountsLoaded}
+                supplementaryCountsLoading={supplementaryCountsLoading}
+              />
+            ) : null}
+          </div>
+        )}
       </AdminQueryState>
 
       <section aria-label={t("adminHome.problems")} className="space-y-3">

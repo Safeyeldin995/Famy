@@ -37,6 +37,11 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
   },
   { key: "online_lesson_issue_reports", route: "/admin/online-lesson-issues" },
   { key: "ugc_reports", route: "/admin/reports-ugc" },
+  {
+    key: "provider_incidents",
+    route: "/admin/reports-ugc",
+    search: { tab: "incidents" },
+  },
   { key: "new_applications", route: "/admin/providers", search: { queue: "new_applications" } },
   {
     key: "resubmitted_applications",
@@ -77,9 +82,15 @@ export type AdminWorkQueueExtra = { key: string; label: string; count: number; r
 export function AdminWorkQueue({
   counts,
   extra = [],
+  allCountsLoaded = true,
+  supplementaryCountsLoading = false,
 }: {
   counts: Record<AdminWorkQueueKey, number>;
   extra?: AdminWorkQueueExtra[];
+  /** True when every home count (including supplementary queries) has settled. */
+  allCountsLoaded?: boolean;
+  /** True while certificate or parent-flag counts are still loading. */
+  supplementaryCountsLoading?: boolean;
 }) {
   const { t } = useTranslation();
   const open = WORK_QUEUE_ITEMS.filter((item) => (counts[item.key] ?? 0) > 0);
@@ -90,9 +101,13 @@ export function AdminWorkQueue({
     <section aria-label={t("adminHome.needsYou")} className="space-y-3">
       <h2 className="text-base font-extrabold">{t("adminHome.needsYou")}</h2>
       {open.length === 0 && openExtra.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm font-bold">
-          {t("adminHome.allClear")}
-        </p>
+        allCountsLoaded ? (
+          <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm font-bold">
+            {t("adminHome.allClear")}
+          </p>
+        ) : supplementaryCountsLoading ? (
+          <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+        ) : null
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {open.map((item) => (
@@ -123,7 +138,7 @@ export function AdminWorkQueue({
           ))}
         </div>
       )}
-      {open.length > 0 && done.length > 0 ? (
+      {open.length > 0 && done.length > 0 && allCountsLoaded ? (
         <p className="text-xs text-muted-foreground">
           {t("adminHome.restClear", { count: done.length })}
         </p>

@@ -26,6 +26,10 @@ const reports = [
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: i18n.t.bind(i18n), i18n }),
 }));
+vi.mock("@tanstack/react-router", () => ({
+  getRouteApi: () => ({ useSearch: () => ({}) }),
+  useNavigate: () => vi.fn(),
+}));
 vi.mock("sonner", () => ({
   toast: { success: toastSuccess, error: toastError },
 }));

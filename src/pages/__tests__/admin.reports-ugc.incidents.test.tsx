@@ -4,12 +4,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createInstance } from "i18next";
 import en from "@/lib/i18n/locales/en";
 
-const { rpc, incidents, statusFilter } = vi.hoisted(() => ({
+const { rpc, incidents, statusFilter, tabState, rerenderUgc } = vi.hoisted(() => ({
   rpc: vi.fn(async (name: string) => ({
     data: name === "admin_list_chat_blocks" ? [] : "id",
     error: null,
   })),
   statusFilter: vi.fn(),
+  tabState: { current: undefined as string | undefined },
+  rerenderUgc: { fn: () => {} },
   incidents: [
     {
       id: "case-1",
@@ -26,6 +28,15 @@ const { rpc, incidents, statusFilter } = vi.hoisted(() => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: i18n.t.bind(i18n), i18n }),
+}));
+vi.mock("@tanstack/react-router", () => ({
+  getRouteApi: () => ({ useSearch: () => ({ tab: tabState.current }) }),
+  useNavigate: () => (opts: { search?: { tab?: string } }) => {
+    if (opts.search?.tab) {
+      tabState.current = opts.search.tab;
+      rerenderUgc.fn();
+    }
+  },
 }));
 vi.mock("@/components/admin/AdminNavigation", () => ({
   AdminLink: ({ children }: { children: React.ReactNode }) => <a href="#x">{children}</a>,
@@ -50,12 +61,22 @@ const { AdminReportsUgc } = await import("../admin.reports-ugc");
 
 afterEach(cleanup);
 
-it("lists open provider cases and closes one with a note", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+function mountUgc() {
+  const client = new QueryClient();
+  const tree = (
+    <QueryClientProvider client={client}>
       <AdminReportsUgc />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(tree);
+  rerenderUgc.fn = () => view.rerender(tree);
+  return { view, client };
+}
+
+it("lists open provider cases and closes one with a note", async () => {
+  tabState.current = undefined;
+  const { client } = mountUgc();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
   fireEvent.click(await screen.findByRole("button", { name: /Provider cases/ }));
   expect((await screen.findAllByText("Case details")).length).toBeGreaterThan(0);
   expect(statusFilter).toHaveBeenCalledWith("status", ["open", "investigating"]);
@@ -71,5 +92,8 @@ it("lists open provider cases and closes one with a note", async () => {
       p_status: "dismissed",
       p_admin_notes: "Checked with both sides",
     }),
+  );
+  await waitFor(() =>
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["admin", "work-queue"] }),
   );
 });

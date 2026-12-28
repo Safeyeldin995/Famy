@@ -7631,6 +7631,9 @@ Object.assign(ar, {
     needsYou: "مطلوب منك",
     allClear: "لا يوجد ما ينتظرك الآن",
     restClear: "باقي البنود سليمة ({{count}})",
+    extra: {
+      studentParentFlags: "روابط أولياء أمور تحتاج مراجعة",
+    },
     queue: {
       online_session_reviews: "حصص أونلاين تحتاج مراجعة",
       payments_pending_review: "مدفوعات تحتاج قرارا",
@@ -7639,6 +7642,7 @@ Object.assign(ar, {
       bookings_lifecycle_attention: "حصص انتهى موعدها ولم تغلق",
       online_lesson_issue_reports: "مشكلات حصص أونلاين",
       ugc_reports: "بلاغات في المحادثات",
+      provider_incidents: "حالات مقدمي خدمة مفتوحة",
       new_applications: "طلبات انضمام جديدة",
       resubmitted_applications: "طلبات عدلت وأعيد إرسالها",
       applications_over_sla: "طلبات انضمام متأخرة",
