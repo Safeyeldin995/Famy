@@ -342,7 +342,7 @@ test("online lesson issue resolve and reject", async ({ browser }) => {
 
 test("online lesson issue uphold matches booking refund and tutor debit", async ({ browser }) => {
   test.setTimeout(360_000);
-  const bookingId = await completedOnlineLesson(browser, `1034-uphold-${Date.now()}`);
+  const bookingId = await completedOnlineLesson(browser, "uphold");
   const bookingSnap = await db
     .from("bookings")
     .select("customer_id, price_total, price_provider_net")
