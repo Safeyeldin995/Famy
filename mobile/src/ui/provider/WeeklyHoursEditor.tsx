@@ -5,7 +5,9 @@ import { Check } from "lucide-react-native";
 import { scheduleTimeChoices, timeChoiceLabel } from "@shared/provider/scheduleDate";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import {
+  changeWorkingTime,
   hasSharedWorkingHours,
+  restorePerDayHours,
   setSharedWorkingHours,
   type WorkingRule,
 } from "@shared/provider/setupHelpers";
@@ -36,7 +38,9 @@ export function WeeklyHoursEditor({
     flexDirection: i18n.language.startsWith("ar") ? ("row-reverse" as const) : ("row" as const),
   };
   const sortedRows = [...value].sort(
-    (a, b) => chipOrder.indexOf(a.weekday) - chipOrder.indexOf(b.weekday),
+    (a, b) =>
+      chipOrder.indexOf(a.weekday) - chipOrder.indexOf(b.weekday) ||
+      a.start_time.localeCompare(b.start_time),
   );
   const rows = sameHours ? sortedRows.slice(0, 1) : sortedRows;
   // Per-day hours before «نفس المواعيد كل يوم» was ticked, so unticking in the same
@@ -58,14 +62,7 @@ export function WeeklyHoursEditor({
       onSameHoursChange(false);
       const saved = perDayBeforeShared.current;
       perDayBeforeShared.current = null;
-      if (saved) {
-        onChange(
-          value.map((row) => {
-            const before = saved.find((item) => item.weekday === row.weekday);
-            return before ? { ...row, start_time: before.start_time, end_time: before.end_time } : row;
-          }),
-        );
-      }
+      if (saved) onChange(restorePerDayHours(value, saved));
       return;
     }
     // Days that already share one time need no question.
@@ -92,11 +89,7 @@ export function WeeklyHoursEditor({
   };
 
   const selectTime = (row: WorkingRule, key: "start_time" | "end_time", next: string) => {
-    onChange(
-      value.map((item) =>
-        sameHours || item.weekday === row.weekday ? { ...item, [key]: next } : item,
-      ),
-    );
+    onChange(changeWorkingTime(value, row, key, next, sameHours));
   };
 
   return (
@@ -185,8 +178,8 @@ export function WeeklyHoursEditor({
           );
         })}
       </View>
-      {rows.map((row) => (
-        <View key={row.weekday} style={{ gap: space.sm }}>
+      {rows.map((row, index) => (
+        <View key={`${row.weekday}-${index}`} style={{ gap: space.sm }}>
           {!sameHours && (
             <Text weight="bold" tone="muted" size="sm">
               {t(`pro.schedule.days.${dayKeys[row.weekday]}`)}

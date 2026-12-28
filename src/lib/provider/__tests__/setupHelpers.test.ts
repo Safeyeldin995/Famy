@@ -10,6 +10,9 @@ import {
   setupDateOfBirth,
   workingHoursMissing,
   workingHoursState,
+  changeWorkingTime,
+  editableWorkingRules,
+  restorePerDayHours,
 } from "../setupHelpers";
 import { nextInteger } from "@/components/famio/NumberStepper";
 it("merges bio edits without clearing other experience fields", () => {
@@ -112,13 +115,66 @@ it("copies shared hours only to selected days and preserves midnight", () => {
   expect(rules[0].start_time).toBe("09:00");
 });
 
-import { addPackageWorkingHours } from "../setupHelpers";
+import { addPackageWorkingHours, type WorkingRule } from "../setupHelpers";
 const overnightElderService = {
   slug: "elderly-overnight-assistance",
   pricing_model: "fixed",
   fixed_start_time: "18:00",
   duration_min: 720,
 } as const;
+
+function hasOverlappingIntervals(rules: WorkingRule[]): boolean {
+  for (let i = 0; i < rules.length; i += 1) {
+    for (let j = i + 1; j < rules.length; j += 1) {
+      if (rules[i].weekday !== rules[j].weekday) continue;
+      if (
+        rules[i].start_time < rules[j].end_time &&
+        rules[j].start_time < rules[i].end_time
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+describe("multi-row working hours helpers", () => {
+  it("editableWorkingRules keeps every row on a day in start order", () => {
+    expect(
+      editableWorkingRules([
+        { weekday: 1, start_time: "18:00:00", end_time: "24:00:00" },
+        { weekday: 1, start_time: "00:00:00", end_time: "06:00:00" },
+        { weekday: 1, start_time: "09:00:00", end_time: "17:00:00" },
+      ]).map((row) => row.start_time),
+    ).toEqual(["00:00", "09:00", "18:00"]);
+  });
+
+  it("changeWorkingTime edits one row unless sameHours is on", () => {
+    const rules = addPackageWorkingHours(defaultWorkingHours(), overnightElderService);
+    expect(hasOverlappingIntervals(rules)).toBe(false);
+    const mondayDay = rules.find((row) => row.weekday === 1 && row.start_time === "09:00")!;
+    const updated = changeWorkingTime(rules, mondayDay, "start_time", "10:00", false);
+    expect(updated.find((row) => row.weekday === 1 && row.start_time === "10:00")?.end_time).toBe(
+      "17:00",
+    );
+    expect(updated.filter((row) => row.weekday === 1 && row.start_time === "09:00")).toHaveLength(0);
+    expect(hasOverlappingIntervals(updated)).toBe(false);
+    const mondayMorning = updated.find((row) => row.weekday === 1 && row.start_time === "10:00")!;
+    const shared = changeWorkingTime(updated, mondayMorning, "start_time", "11:00", true);
+    expect(new Set(shared.map((row) => row.start_time))).toEqual(new Set(["11:00"]));
+  });
+
+  it("restorePerDayHours brings back every interval a day had", () => {
+    const saved = addPackageWorkingHours(defaultWorkingHours(), overnightElderService);
+    const monday = saved.filter((row) => row.weekday === 1);
+    const collapsed = [...new Set(saved.map((row) => row.weekday))].map((weekday) => ({
+      weekday,
+      start_time: "10:00",
+      end_time: "18:00",
+    }));
+    expect(restorePerDayHours(collapsed, saved).filter((row) => row.weekday === 1)).toEqual(monday);
+  });
+});
 
 describe("overnight elder package hours", () => {
   it("treats default weekday hours as uncovered", () => {

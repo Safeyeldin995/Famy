@@ -127,6 +127,36 @@ export function workingHoursMissing(rules: readonly unknown[] | null | undefined
   return !rules || rules.length === 0;
 }
 
+/** Every saved row, with HH:MM times, ordered by day and then by start time. */
+export function editableWorkingRules(rows: readonly WorkingRule[]): WorkingRule[] {
+  return rows
+    .map((row) => ({
+      weekday: row.weekday,
+      start_time: String(row.start_time).slice(0, 5),
+      end_time: String(row.end_time).slice(0, 5),
+    }))
+    .sort((a, b) => a.weekday - b.weekday || a.start_time.localeCompare(b.start_time));
+}
+
+/** Changes one row only, or every row when the days share the same hours. */
+export function changeWorkingTime(
+  rules: WorkingRule[],
+  row: WorkingRule,
+  key: "start_time" | "end_time",
+  time: string,
+  sameHours: boolean,
+): WorkingRule[] {
+  return rules.map((item) => (sameHours || item === row ? { ...item, [key]: time } : item));
+}
+
+/** Puts back all the rows a day had before the shared hours were switched on. */
+export function restorePerDayHours(rules: WorkingRule[], saved: WorkingRule[]): WorkingRule[] {
+  return rules.flatMap((row) => {
+    const before = saved.filter((item) => item.weekday === row.weekday);
+    return before.length ? before.map((item) => ({ ...item })) : [row];
+  });
+}
+
 function overnightElderPackageCovered(rules: WorkingRule[], service: PackageService): boolean {
   const start = service.fixed_start_time!.slice(0, 5);
   const morningEnd = packageDisplayEnd(service);
@@ -163,10 +193,7 @@ export function workingHoursState(rules: WorkingRule[], services: PackageService
       ? !overnightElderPackageCovered(rules, service)
       : !sameDayPackageCovered(rules, service),
   );
-  const needsNight = missingPackages.some(
-    (service) =>
-      service.fixed_start_time!.slice(0, 5) === "18:00" && (service.duration_min ?? 0) === 360,
-  );
+  const needsNight = missingPackages.some((s) => s.fixed_start_time!.slice(0, 5) === "18:00");
   const defaults = defaultWorkingHours();
   const isDefault =
     rules.length === defaults.length &&

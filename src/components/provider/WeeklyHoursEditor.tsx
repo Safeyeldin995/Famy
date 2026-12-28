@@ -3,7 +3,11 @@ import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { CheckChip } from "@/components/famio/CheckChip";
-import { setSharedWorkingHours, type WorkingRule } from "@/lib/provider/setupHelpers";
+import {
+  changeWorkingTime,
+  setSharedWorkingHours,
+  type WorkingRule,
+} from "@/lib/provider/setupHelpers";
 
 const chipOrder = [6, 0, 1, 2, 3, 4, 5];
 const dayKeys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -20,7 +24,9 @@ export function WeeklyHoursEditor({
 }) {
   const { t, i18n } = useTranslation();
   const sortedRows = [...value].sort(
-    (a, b) => chipOrder.indexOf(a.weekday) - chipOrder.indexOf(b.weekday),
+    (a, b) =>
+      chipOrder.indexOf(a.weekday) - chipOrder.indexOf(b.weekday) ||
+      a.start_time.localeCompare(b.start_time),
   );
   return (
     <div className="space-y-4">
@@ -90,13 +96,7 @@ export function WeeklyHoursEditor({
                     value: time,
                     label: timeChoiceLabel(time, i18n.language),
                   }))}
-                  onChange={(time) =>
-                    onChange(
-                      value.map((item) =>
-                        sameHours || item === row ? { ...item, [key]: time } : item,
-                      ),
-                    )
-                  }
+                  onChange={(time) => onChange(changeWorkingTime(value, row, key, time, sameHours))}
                 />
               );
             })}

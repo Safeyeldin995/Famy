@@ -87,15 +87,22 @@ async function seedApprovedOvernightNurse() {
 }
 
 async function replaceAvailability(rules: { weekday: number; start_time: string; end_time: string }[]) {
-  await db.exec(`DELETE FROM public.availability_rules WHERE provider_id = '${IDS.provider}'`);
-  for (const row of rules) {
+  await asUser(db, IDS.providerUser, async () => {
     await queryRows(
       db,
-      `INSERT INTO public.availability_rules (provider_id, weekday, start_time, end_time)
-       VALUES ($1, $2, $3::time, $4::time)`,
-      [IDS.provider, row.weekday, row.start_time, row.end_time],
+      `SELECT public.replace_provider_availability($1::uuid, $2::jsonb)`,
+      [
+        IDS.provider,
+        JSON.stringify(
+          rules.map((row) => ({
+            weekday: row.weekday,
+            start_time: row.start_time,
+            end_time: row.end_time,
+          })),
+        ),
+      ],
     );
-  }
+  });
 }
 
 async function guestFindsOvernightElder(serviceId: string): Promise<boolean> {

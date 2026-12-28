@@ -53,6 +53,10 @@ describe("#806 provider booking dates and times", () => {
     expect(bookingScreen).not.toContain('t("pro.booking.time")');
   });
 
+  it("loads every saved interval into the schedule editor", () => {
+    expect(scheduleScreen).toContain("editableWorkingRules");
+  });
+
   it("schedule chips use real plurals", () => {
     const t = (key: string) =>
       (

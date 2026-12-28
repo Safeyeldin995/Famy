@@ -131,6 +131,26 @@ describe("provider weekly availability save error", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("saves every row on a day when several intervals are loaded", () => {
+    availabilityData.splice(
+      0,
+      availabilityData.length,
+      { weekday: 1, start_time: "00:00:00", end_time: "06:00:00" },
+      { weekday: 1, start_time: "09:00:00", end_time: "17:00:00" },
+      { weekday: 1, start_time: "18:00:00", end_time: "24:00:00" },
+    );
+    render(<AvailabilityPage />);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveSchedule") }));
+    expect(saveState.mutate).toHaveBeenCalledWith({
+      providerId: "prov-1",
+      rules: [
+        { weekday: 1, start_time: "00:00", end_time: "06:00" },
+        { weekday: 1, start_time: "09:00", end_time: "17:00" },
+        { weekday: 1, start_time: "18:00", end_time: "24:00" },
+      ],
+    });
+  });
+
   it("exposes active vacation mode with a 44px toggle", () => {
     provider.vacation_mode = true;
     const { container } = render(<AvailabilityPage />);
