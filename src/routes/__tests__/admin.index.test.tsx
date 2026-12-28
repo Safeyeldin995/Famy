@@ -112,7 +112,7 @@ const adminHome = (en as unknown as { adminHome: Record<string, unknown> }).admi
   loadError: string;
   restClear: string;
   extra: { studentParentFlags: string };
-  queue: { provider_incidents: string };
+  queue: { provider_incidents: string; pending_certificates: string };
 };
 const commonLoading = (en as unknown as { common: { loading: string } }).common.loading;
 
@@ -169,6 +169,20 @@ describe("admin home work queue (#1038)", () => {
   it("does not show all clear while the certificates query is still loading", () => {
     h.certState.isLoading = true;
     renderHome();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("does not show all clear while the parent count is still loading", () => {
+    h.parentState.isLoading = true;
+    renderHome();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("does not show the certificates card from server counts when the certificates query failed", () => {
+    h.queue.pending_certificates = 1;
+    h.certState.isError = true;
+    renderHome();
+    expect(screen.queryByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) })).toBeNull();
     expect(screen.queryByText(adminHome.allClear)).toBeNull();
   });
 

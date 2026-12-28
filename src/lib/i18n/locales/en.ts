@@ -7809,7 +7809,7 @@ Object.assign(en, {
     allClear: "Nothing is waiting for you right now",
     restClear: "Everything else is clear ({{count}})",
     extra: {
-      studentParentFlags: "Parents who reported a wrong link",
+      studentParentFlags: "Parent links to review",
     },
     queue: {
       online_session_reviews: "Online lessons to review",

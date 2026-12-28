@@ -239,5 +239,6 @@ export function useAdminStudentParentFlagCount(opts: { enabled?: boolean } = {})
       if (error) throw error;
       return Number(data ?? 0);
     },
+    refetchInterval: 60_000,
   });
 }

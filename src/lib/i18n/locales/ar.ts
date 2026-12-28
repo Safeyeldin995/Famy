@@ -7632,7 +7632,7 @@ Object.assign(ar, {
     allClear: "لا يوجد ما ينتظرك الآن",
     restClear: "باقي البنود سليمة ({{count}})",
     extra: {
-      studentParentFlags: "أولياء أمور أبلغوا أن الربط غير صحيح",
+      studentParentFlags: "روابط أولياء أمور تحتاج مراجعة",
     },
     queue: {
       online_session_reviews: "حصص أونلاين تحتاج مراجعة",

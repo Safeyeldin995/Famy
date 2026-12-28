@@ -70,12 +70,13 @@ function mountUgc() {
   );
   const view = render(tree);
   rerenderUgc.fn = () => view.rerender(tree);
-  return view;
+  return { view, client };
 }
 
 it("lists open provider cases and closes one with a note", async () => {
   tabState.current = undefined;
-  mountUgc();
+  const { client } = mountUgc();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
   fireEvent.click(await screen.findByRole("button", { name: /Provider cases/ }));
   expect((await screen.findAllByText("Case details")).length).toBeGreaterThan(0);
   expect(statusFilter).toHaveBeenCalledWith("status", ["open", "investigating"]);
@@ -91,5 +92,8 @@ it("lists open provider cases and closes one with a note", async () => {
       p_status: "dismissed",
       p_admin_notes: "Checked with both sides",
     }),
+  );
+  await waitFor(() =>
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["admin", "work-queue"] }),
   );
 });

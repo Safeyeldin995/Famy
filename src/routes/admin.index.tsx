@@ -50,7 +50,7 @@ function AdminHome() {
   const workQueueCounts = queue.data
     ? {
         ...queue.data,
-        ...(certsReady ? { pending_certificates: certificates.data?.length ?? 0 } : {}),
+        pending_certificates: certsReady ? (certificates.data?.length ?? 0) : 0,
       }
     : null;
   const parentExtra: AdminWorkQueueExtra[] = parentReady

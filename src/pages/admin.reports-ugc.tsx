@@ -213,6 +213,7 @@ export function AdminReportsUgc() {
     onSuccess: () => {
       toast.success(t("adminOps.actionSuccess"));
       void qc.invalidateQueries({ queryKey: ["admin-provider-incidents"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       setSheet(null);
     },
     onError: () => toast.error(t("adminOps.actionError")),
