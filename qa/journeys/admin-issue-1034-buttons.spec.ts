@@ -549,7 +549,7 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   expect(dismissReport.error).toBeNull();
   undo.add(() => db.from("ugc_reports").delete().eq("id", dismissReport.data!.id));
 
-  const hideLessonBookingId = await completedOnlineLesson(browser, `1034-ugc-hide-${Date.now()}`);
+  const hideLessonBookingId = await completedOnlineLesson(browser, "hide");
   const lesson = await db
     .from("bookings")
     .select("customer_id, provider_id")
