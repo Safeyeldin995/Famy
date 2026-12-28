@@ -163,12 +163,12 @@ describe("overnight elder package hours", () => {
     const rules = defaultWorkingHours();
     const updated = addPackageWorkingHours(rules, overnightElderService);
     for (const row of rules) expect(updated).toContainEqual(row);
-    expect(updated.filter((row) => row.start_time === "18:00" && row.end_time === "24:00")).toHaveLength(
-      5,
-    );
-    expect(updated.filter((row) => row.start_time === "00:00" && row.end_time === "06:00")).toHaveLength(
-      5,
-    );
+    const nights = updated.filter((row) => row.start_time === "18:00" && row.end_time === "24:00");
+    expect(nights).toHaveLength(5);
+    expect(nights.map((row) => row.weekday).sort()).toEqual([0, 1, 2, 3, 4]);
+    const mornings = updated.filter((row) => row.start_time === "00:00" && row.end_time === "06:00");
+    expect(mornings).toHaveLength(5);
+    expect(mornings.map((row) => row.weekday).sort()).toEqual([1, 2, 3, 4, 5]);
     expect(updated.some((row) => row.weekday === 5 && row.start_time === "18:00")).toBe(false);
     expect(addPackageWorkingHours(updated, overnightElderService)).toEqual(updated);
   });

@@ -23,7 +23,8 @@ async function joinBadge(page: Page) {
     .locator("aside")
     .getByRole("link", { name: /^طلبات الانضمام/ })
     .locator("[data-admin-badge]");
-  return (await badge.count()) ? Number((await badge.innerText()).replace(/\D/g, "")) : 0;
+  const [text] = await badge.allInnerTexts();
+  return text ? Number(text.replace(/\D/g, "")) : 0;
 }
 
 async function tabCount(page: Page, label: string) {

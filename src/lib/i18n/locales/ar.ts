@@ -4420,7 +4420,8 @@ const ar: Translation = {
       notesRequired: "ملاحظات الحل مطلوبة",
       notesPlaceholder: "ما الإجراء الذي تم؟",
       hideReviewNotes: "سبب إخفاء التقييم",
-      hideReviewReportOpen: "تم إخفاء التقييم، لكن البلاغ ما زال مفتوحا، ويمكنك إغلاقه من القائمة",
+      hideReviewReportOpen:
+        "تم إخفاء التقييم، لكن البلاغ ما زال مفتوحا، ويمكنك إغلاقه من القائمة",
       reporter: "المبلغ",
       booking: "الحجز",
       detail: "التفاصيل",

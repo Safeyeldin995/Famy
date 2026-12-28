@@ -30,6 +30,7 @@ import { readDemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { Page, QueryState } from "@/ui/Page";
 import { combineQueries } from "@/ui/combineQueries";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import type { PackageService } from "@shared/pricing/servicePackages";
 import { supabase } from "@/lib/supabase";
 
 const SETUP_ITEMS = [
@@ -50,15 +51,6 @@ const CREDENTIAL_ITEMS = ["education", "experience", "certificates"] as const;
 type CredentialItem = (typeof CREDENTIAL_ITEMS)[number];
 const isCredentialItem = (item: string): item is CredentialItem =>
   (CREDENTIAL_ITEMS as readonly string[]).includes(item);
-
-type SelectedSetupService = {
-  id: string;
-  slug?: string | null;
-  pricing_model?: string | null;
-  duration_min?: number | null;
-  fixed_start_time?: string | null;
-  category?: { slug?: string };
-};
 
 export default function ProSetupItemScreen() {
   const params = useLocalSearchParams<{
@@ -109,7 +101,7 @@ export default function ProSetupItemScreen() {
     if (edits.experience) {
       const current = await snapshot.refetch();
       if (current.error || !current.data) throw current.error ?? new Error("snapshot");
-      const serviceList = (services.data ?? []) as SelectedSetupService[];
+      const serviceList = (services.data ?? []) as { id: string; category?: { slug?: string } }[];
       const selected = serviceList.filter((s) =>
         (selections.data?.services ?? []).some(
           (row: { service_id: string }) => row.service_id === s.id,
@@ -174,7 +166,10 @@ export default function ProSetupItemScreen() {
 
   let body = null;
   if (ready) {
-    const serviceList = (services.data ?? []) as SelectedSetupService[];
+    const serviceList = (services.data ?? []) as (PackageService & {
+      id: string;
+      category?: { slug?: string };
+    })[];
     const selected = serviceList.filter((s) =>
       (selections.data?.services ?? []).some(
         (row: { service_id: string }) => row.service_id === s.id,
