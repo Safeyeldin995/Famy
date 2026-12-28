@@ -13,9 +13,10 @@ import {
   tutorAccepts,
   bookingRow,
 } from "./payments-helpers";
-import { cairoInputToIso } from "../../src/lib/offers/launchOffers";
-
 const bookingCode = (id: string) => `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+
+const CAIRO_JUNE_10_SESSION_START_MS = new Date("2026-06-10T07:00:00.000Z").getTime();
+const CAIRO_JUNE_10_SESSION_END_MS = new Date("2026-06-10T08:00:00.000Z").getTime();
 
 async function confirmReasonSheet(page: import("@playwright/test").Page, notes: string) {
   await page.getByRole("textbox").fill(notes);
@@ -129,10 +130,6 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
     page.locator("[data-sonner-toast]").getByText(ar.admin.bookings.sessionTimesUpdated),
   ).toBeVisible({ timeout: 30_000 });
 
-  const expectedStartedIso = cairoInputToIso(startedLocal);
-  const expectedEndedIso = cairoInputToIso(endedLocal);
-  expect(expectedStartedIso).toBeTruthy();
-  expect(expectedEndedIso).toBeTruthy();
   await expect
     .poll(async () => {
       const { data } = await db
@@ -142,8 +139,8 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
         .single();
       if (!data?.session_started_at || !data?.session_ended_at) return false;
       return (
-        new Date(data.session_started_at).getTime() === new Date(expectedStartedIso!).getTime() &&
-        new Date(data.session_ended_at).getTime() === new Date(expectedEndedIso!).getTime()
+        new Date(data.session_started_at).getTime() === CAIRO_JUNE_10_SESSION_START_MS &&
+        new Date(data.session_ended_at).getTime() === CAIRO_JUNE_10_SESSION_END_MS
       );
     })
     .toBe(true);
@@ -153,8 +150,8 @@ test("partial session times save keeps arrival unchanged", async ({ browser }) =
     .eq("id", bookingId)
     .single();
   expect(new Date(stored!.arrival_confirmed_at!).getTime()).toBe(new Date(arrival).getTime());
-  expect(new Date(stored!.session_started_at!).getTime()).toBe(new Date(expectedStartedIso!).getTime());
-  expect(new Date(stored!.session_ended_at!).getTime()).toBe(new Date(expectedEndedIso!).getTime());
+  expect(new Date(stored!.session_started_at!).getTime()).toBe(CAIRO_JUNE_10_SESSION_START_MS);
+  expect(new Date(stored!.session_ended_at!).getTime()).toBe(CAIRO_JUNE_10_SESSION_END_MS);
   await admin.context.close();
   await undo.run();
 });
@@ -374,6 +371,7 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
     .eq("booking_id", bookingId)
     .eq("kind", "online_provider_share")
     .eq("direction", "credit");
+  expect(shareRows.error).toBeNull();
   const tutorShareCredited =
     shareRows.data?.reduce((s, r) => s + Number(r.amount), 0) ?? 0;
   if (tutorShareCredited !== priceProviderNet) {
@@ -480,7 +478,7 @@ test("student link revoke", async ({ browser }) => {
       student_id: customer.userId,
       requested_parent_phone: "+201111111111",
       parent_email: "parent-1034@famy-local-ci.test",
-      status: "flagged_not_my_child",
+      status: "linked",
       decided_at: new Date().toISOString(),
     })
     .select("id")
@@ -552,17 +550,17 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
   expect(dismissReport.error).toBeNull();
   undo.add(() => db.from("ugc_reports").delete().eq("id", dismissReport.data!.id));
 
-  const lessonBookingId = seed.bookings.held_review.bookingId;
+  const hideLessonBookingId = await completedOnlineLesson(browser, `1034-ugc-hide-${Date.now()}`);
   const lesson = await db
     .from("bookings")
     .select("customer_id, provider_id")
-    .eq("id", lessonBookingId)
+    .eq("id", hideLessonBookingId)
     .single();
-  await db.from("reviews").delete().eq("booking_id", lessonBookingId);
+  expect(lesson.error).toBeNull();
   const reviewRow = await db
     .from("reviews")
     .insert({
-      booking_id: lessonBookingId,
+      booking_id: hideLessonBookingId,
       customer_id: lesson.data!.customer_id,
       provider_id: lesson.data!.provider_id,
       rating: 2,
@@ -579,8 +577,8 @@ test("ugc report resolve, dismiss, and hide review closes report", async ({ brow
     .insert({
       subject_type: "review",
       review_id: reviewRow.data!.id,
-      booking_id: lessonBookingId,
-      reported_by: seed.users.customer,
+      booking_id: hideLessonBookingId,
+      reported_by: lesson.data!.customer_id,
       reporter_role: "customer",
       reason: "inappropriate",
       detail: "محتوى مسيء في التقييم — اختبار 1034",
@@ -774,15 +772,19 @@ test("finance: record provider cash received", async ({ browser }) => {
     .filter({ has: page.getByRole("button", { name: ar.admin.finance.recordReceived }) });
   await expect(row).toHaveCount(1, { timeout: 90_000 });
   await row.getByRole("button", { name: ar.admin.finance.recordReceived }).click();
-  await page.getByRole("button", { name: ar.wallet.admin.actionReceive }).click();
-  await page.getByRole("dialog").locator('input[inputmode="decimal"]').fill("150");
-  await page
+  const accountSheet = page.getByRole("dialog").filter({ hasText: account.fullName });
+  await expect(accountSheet).toBeVisible({ timeout: 30_000 });
+  await accountSheet.getByRole("button", { name: ar.wallet.admin.actionReceive }).click();
+  await accountSheet.locator('input[inputmode="decimal"]').fill("150");
+  await accountSheet.getByPlaceholder(ar.wallet.admin.referencePlaceholder).fill("تحويل بنكي 1034");
+  await accountSheet.getByRole("button", { name: ar.wallet.admin.review }).click();
+  const confirmSheet = page
     .getByRole("dialog")
-    .getByPlaceholder(ar.wallet.admin.referencePlaceholder)
-    .fill("تحويل بنكي 1034");
-  await page.getByRole("button", { name: ar.wallet.admin.review }).click();
-  await page.getByRole("button", { name: ar.wallet.admin.confirmReceiveButton }).click();
-  await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 30_000 });
+    .filter({ has: page.getByRole("button", { name: ar.wallet.admin.confirmReceiveButton }) });
+  await confirmSheet.getByRole("button", { name: ar.wallet.admin.confirmReceiveButton }).click();
+  await expect(
+    page.locator("[data-sonner-toast]").getByText(ar.wallet.admin.saved),
+  ).toBeVisible({ timeout: 30_000 });
 
   await expect
     .poll(async () => {
