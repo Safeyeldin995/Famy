@@ -76,11 +76,12 @@ async function completedOnlineLesson(browser: Browser, accountSuffix: string) {
 }
 
 async function sumProviderDebitsForBooking(bookingId: string) {
-  const { data } = await db
+  const { data, error } = await db
     .from("provider_ledger_entries")
     .select("amount")
     .eq("booking_id", bookingId)
     .eq("direction", "debit");
+  if (error) throw new Error(error.message);
   return Number(data?.reduce((s, r) => s + Number(r.amount), 0) ?? 0);
 }
 
@@ -370,9 +371,11 @@ test("online lesson issue uphold matches booking refund and tutor debit", async 
     .eq("booking_id", bookingId)
     .eq("kind", "online_provider_share")
     .eq("direction", "credit");
-  expect(shareRows.error).toBeNull();
   const tutorShareCredited =
     shareRows.data?.reduce((s, r) => s + Number(r.amount), 0) ?? 0;
+  expect(shareRows.error).toBeNull();
+  expect(tutorShareCredited).toBeGreaterThan(0);
+  expect(expectedRefund).toBeGreaterThan(0);
   if (tutorShareCredited !== priceProviderNet) {
     throw new Error(
       `UPHOLD_ECONOMICS: tutor_share=${tutorShareCredited} price_provider_net=${priceProviderNet} booking=${bookingId}`,
