@@ -51,6 +51,15 @@ type CredentialItem = (typeof CREDENTIAL_ITEMS)[number];
 const isCredentialItem = (item: string): item is CredentialItem =>
   (CREDENTIAL_ITEMS as readonly string[]).includes(item);
 
+type SelectedSetupService = {
+  id: string;
+  slug?: string | null;
+  pricing_model?: string | null;
+  duration_min?: number | null;
+  fixed_start_time?: string | null;
+  category?: { slug?: string };
+};
+
 export default function ProSetupItemScreen() {
   const params = useLocalSearchParams<{
     item: string;
@@ -100,7 +109,7 @@ export default function ProSetupItemScreen() {
     if (edits.experience) {
       const current = await snapshot.refetch();
       if (current.error || !current.data) throw current.error ?? new Error("snapshot");
-      const serviceList = (services.data ?? []) as { id: string; category?: { slug?: string } }[];
+      const serviceList = (services.data ?? []) as SelectedSetupService[];
       const selected = serviceList.filter((s) =>
         (selections.data?.services ?? []).some(
           (row: { service_id: string }) => row.service_id === s.id,
@@ -165,7 +174,7 @@ export default function ProSetupItemScreen() {
 
   let body = null;
   if (ready) {
-    const serviceList = (services.data ?? []) as { id: string; category?: { slug?: string } }[];
+    const serviceList = (services.data ?? []) as SelectedSetupService[];
     const selected = serviceList.filter((s) =>
       (selections.data?.services ?? []).some(
         (row: { service_id: string }) => row.service_id === s.id,
