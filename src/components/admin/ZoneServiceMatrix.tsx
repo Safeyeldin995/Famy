@@ -83,14 +83,14 @@ export function ZoneServiceMatrix() {
         <p className="mt-3 text-sm text-muted-foreground">{t("onlineNationwide.adminMatrixEmpty")}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="min-w-full border-separate border-spacing-0 text-[13px]">
+          <table className="min-w-full border-separate border-spacing-0 text-[13px] [overflow-wrap:break-word]">
             <thead>
               <tr>
-                <th className="sticky start-0 bg-surface px-2 py-2 text-start font-bold">
+                <th className="sticky start-0 min-w-36 bg-surface px-2 py-2 text-start font-bold">
                   {t("admin.layout.nav.zones")}
                 </th>
                 {services.map((s) => (
-                  <th key={s.id} scope="col" className="min-w-24 px-2 py-2 text-center font-bold">
+                  <th key={s.id} scope="col" className="min-w-32 px-2 py-2 text-center font-bold">
                     {name(s)}
                   </th>
                 ))}
@@ -101,7 +101,7 @@ export function ZoneServiceMatrix() {
                 <tr key={z.id} className={z.is_active ? "" : "opacity-60"}>
                   <th
                     scope="row"
-                    className="sticky start-0 border-t border-border bg-surface px-2 py-2 text-start font-bold"
+                    className="sticky start-0 min-w-36 border-t border-border bg-surface px-2 py-2 text-start font-bold"
                   >
                     {name(z)}
                   </th>

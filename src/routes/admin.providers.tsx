@@ -121,6 +121,7 @@ function ProviderManagement() {
       key: "name",
       header: t("adminReview.columnProvider"),
       primary: true,
+      className: "min-w-36",
       cell: (p) => (
         <div className="min-w-0">
           <Link

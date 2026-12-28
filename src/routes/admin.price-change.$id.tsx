@@ -1,11 +1,19 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { OpsCard, opsDanger, opsPrimary } from "@/components/admin/ops/OpsKit";
 import { QueryError } from "@/components/famio/QueryError";
-import { adminPriceChangeKindLabelAr, type AdminPriceChangeKind } from "@/lib/admin/priceChangeQueue";
+import {
+  adminPriceChangeKindLabelAr,
+  type AdminPriceChangeKind,
+} from "@/lib/admin/priceChangeQueue";
 import { useReviewProviderPriceChange } from "@/lib/db/admin-price-change-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { currentLang } from "@/lib/i18n";
+import { formatEGP } from "@/lib/format/egp";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -26,6 +34,8 @@ function AdminPriceChangeReview() {
   const review = useReviewProviderPriceChange(id, kind);
   const [reason, setReason] = useState("");
   const nav = useNavigate();
+  const money = (n: number | null | undefined) =>
+    n == null ? "—" : formatEGP(Number(n), undefined, lang);
 
   const q = useQuery({
     queryKey: ["admin", "price-change", id],
@@ -42,17 +52,26 @@ function AdminPriceChangeReview() {
     },
   });
 
-  if (q.isLoading) return <p className="text-sm">{t("common.loading")}</p>;
-  if (q.isError) return <QueryError onRetry={() => q.refetch()} />;
+  if (q.isLoading) return <p className="px-4 py-5 text-sm sm:px-7">{t("common.loading")}</p>;
+  if (q.isError)
+    return (
+      <InputErrorWrapper>
+        <QueryError onRetry={() => q.refetch()} />
+      </InputErrorWrapper>
+    );
 
   const pending =
     kind === "online" ? q.data?.pending_online_price_override : q.data?.pending_price_override;
   if (!pending) {
-    return <p className="text-sm text-muted-foreground">{t("adminPriceChange.notPending")}</p>;
+    return (
+      <AdminPage>
+        <AdminBackLink to="/admin/price-change-requests" label={t("adminPriceChange.listTitle")} />
+        <p className="text-sm text-muted-foreground">{t("adminPriceChange.notPending")}</p>
+      </AdminPage>
+    );
   }
 
-  const live =
-    kind === "online" ? q.data?.online_price_override : q.data?.price_override;
+  const live = kind === "online" ? q.data?.online_price_override : q.data?.price_override;
   const kindLabel =
     lang === "ar"
       ? adminPriceChangeKindLabelAr(kind)
@@ -71,64 +90,35 @@ function AdminPriceChangeReview() {
     lang === "ar" ? (service?.name_ar ?? service?.name_en) : (service?.name_en ?? service?.name_ar);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-16">
-      <div>
-        <h1 className="text-xl font-extrabold">{t("adminPriceChange.reviewTitle")}</h1>
-        <p className="text-sm font-semibold text-muted-foreground">{kindLabel}</p>
-        <p className="text-sm text-muted-foreground">{serviceName}</p>
-        <p className="text-sm">{profile?.full_name}</p>
-      </div>
+    <AdminPage>
+      <AdminBackLink to="/admin/price-change-requests" label={t("adminPriceChange.listTitle")} />
+      <AdminPageHeader title={t("adminPriceChange.reviewTitle")} />
+      <p className="text-sm font-semibold text-muted-foreground">{kindLabel}</p>
+      <p className="text-sm text-muted-foreground">{serviceName}</p>
+      <p className="text-sm text-muted-foreground">{profile?.full_name}</p>
 
-      <section className="rounded-2xl border border-border p-4 text-sm">
-        <h2 className="mb-2 font-bold">{t("adminPriceChange.comparison")}</h2>
-        <p>
-          {currentLabel}:{" "}
-          <span className="font-bold tabular-nums">{live ?? "—"}</span> EGP
+      <OpsCard title={t("adminPriceChange.comparison")}>
+        <p className="text-sm">
+          {currentLabel}: <span className="font-bold tabular-nums">{money(live)}</span>
         </p>
-        <p>
+        <p className="text-sm">
           {requestedLabel}:{" "}
-          <span className="font-bold tabular-nums text-brand-text">{pending}</span> EGP
+          <span className="font-bold tabular-nums text-brand-text">{money(pending)}</span>
         </p>
-      </section>
+      </OpsCard>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={review.isPending}
-          className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
-          onClick={() =>
-            review.mutate(
-              { decision: "approved" },
-              {
-                onSuccess: () => {
-                  toast.success(t("adminPriceChange.approved"));
-                  void nav({ to: "/admin/price-change-requests" });
-                },
-                onError: () => toast.error(t("common.somethingWentWrong")),
-              },
-            )
-          }
-        >
-          {t("adminReview.approve")}
-        </button>
-        <div className="min-w-0 flex-1 space-y-2">
-          <textarea
-            rows={2}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={t("adminPriceChange.rejectPlaceholder")}
-            className="w-full rounded-xl border border-border p-3 text-sm"
-          />
+      <OpsCard>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
           <button
             type="button"
-            disabled={!reason.trim() || review.isPending}
-            className="min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text disabled:opacity-50"
+            disabled={review.isPending}
+            className={`${opsPrimary} w-full sm:w-auto`}
             onClick={() =>
               review.mutate(
-                { decision: "rejected", reason: reason.trim() },
+                { decision: "approved" },
                 {
                   onSuccess: () => {
-                    toast.success(t("adminPriceChange.rejected"));
+                    toast.success(t("adminPriceChange.approved"));
                     void nav({ to: "/admin/price-change-requests" });
                   },
                   onError: () => toast.error(t("common.somethingWentWrong")),
@@ -136,10 +126,42 @@ function AdminPriceChangeReview() {
               )
             }
           >
-            {t("adminReview.reject")}
+            {t("adminReview.approve")}
           </button>
+          <div className="min-w-0 flex-1 space-y-2">
+            <textarea
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t("adminPriceChange.rejectPlaceholder")}
+              className="w-full rounded-xl border border-border p-3 text-sm"
+            />
+            <button
+              type="button"
+              disabled={!reason.trim() || review.isPending}
+              className={`${opsDanger} w-full sm:w-auto`}
+              onClick={() =>
+                review.mutate(
+                  { decision: "rejected", reason: reason.trim() },
+                  {
+                    onSuccess: () => {
+                      toast.success(t("adminPriceChange.rejected"));
+                      void nav({ to: "/admin/price-change-requests" });
+                    },
+                    onError: () => toast.error(t("common.somethingWentWrong")),
+                  },
+                )
+              }
+            >
+              {t("adminReview.reject")}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      </OpsCard>
+    </AdminPage>
   );
+}
+
+function InputErrorWrapper({ children }: { children: ReactNode }) {
+  return <div className="px-4 py-5 sm:px-7">{children}</div>;
 }

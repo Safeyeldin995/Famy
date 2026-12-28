@@ -1232,8 +1232,9 @@ export function AdminServices() {
                 {
                   key: "price",
                   header: t("adminSettingsUi.price"),
+                  nowrap: true,
                   cell: (s: any) =>
-                    t("adminCatalog.priceRange", {
+                    t("adminCatalog.tablePriceRange", {
                       min: s.minimum_price ?? s.base_price ?? "—",
                       max: s.maximum_price ?? s.base_price ?? "—",
                     }),
@@ -1241,20 +1242,18 @@ export function AdminServices() {
                 {
                   key: "duration",
                   header: t("adminSettingsUi.duration"),
+                  nowrap: true,
                   cell: (s: any) =>
                     s.fixed_start_time
-                      ? t("adminCatalog.packageHours", {
+                      ? t("adminCatalog.tablePackageHours", {
                           start: catalogTime(s.fixed_start_time, lang),
                           end: catalogTime(packageEnd(s.fixed_start_time, s.duration_min), lang),
                         })
-                      : t("adminCatalog.duration", { count: s.duration_min }),
+                      : t("adminCatalog.tableDurationMinutes", { count: s.duration_min }),
                 },
               ]}
               actions={(s: any) => (
                 <>
-                  <button onClick={() => setDetailsId(s.id)} className={rowButton}>
-                    {t("admin.services.catalogViews.detailsSummary")}
-                  </button>
                   <button onClick={() => startEdit(s)} className={rowButton}>
                     {t("common.edit")}
                   </button>
@@ -1291,6 +1290,9 @@ export function AdminServices() {
                         : t("admin.cancellationReasons.deactivate")}
                     </button>
                   )}
+                  <button onClick={() => setDetailsId(s.id)} className={rowButton}>
+                    {t("admin.services.catalogViews.detailsSummary")}
+                  </button>
                 </>
               )}
             />

@@ -1,12 +1,21 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { OpsCard, opsDanger, opsPrimary } from "@/components/admin/ops/OpsKit";
 import { QueryError } from "@/components/famio/QueryError";
 import {
   useAdminProviderServiceRequest,
   useReviewProviderServiceRequest,
 } from "@/lib/db/admin-service-request-queries";
 import { useAdminEvidenceSignedUrl } from "@/lib/db/admin-queries";
+import { formatEGP } from "@/lib/format/egp";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import {
+  providerServiceStatusI18nKey,
+  type ProviderServiceRowStatus,
+} from "@/lib/provider/providerServiceGroups";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { currentLang } from "@/lib/i18n";
@@ -14,6 +23,25 @@ import { currentLang } from "@/lib/i18n";
 export const Route = createFileRoute("/admin/service-request/$id")({
   component: AdminServiceRequestReview,
 });
+
+function ageGroupLabel(t: (key: string) => string, code: string) {
+  const key = `babysittingBooking.ageGroups.${code}`;
+  const label = t(key);
+  return label === key ? code : label;
+}
+
+function capabilityStatusLabel(t: (key: string) => string, status: unknown) {
+  const raw = String(status ?? "");
+  if (!raw) return "—";
+  return t(providerServiceStatusI18nKey(raw as ProviderServiceRowStatus));
+}
+
+export function capabilityLinePrice(price: unknown, lang: "ar" | "en"): string {
+  if (price == null || price === "") return "—";
+  const n = Number(price);
+  if (!Number.isFinite(n)) return "—";
+  return formatEGP(n, undefined, lang);
+}
 
 function AdminServiceRequestReview() {
   const { id } = Route.useParams();
@@ -24,12 +52,22 @@ function AdminServiceRequestReview() {
   const signUrl = useAdminEvidenceSignedUrl();
   const [reason, setReason] = useState("");
   const nav = useNavigate();
+  const money = (n: number) => formatEGP(n, undefined, lang);
 
-  if (q.isLoading) return <p className="text-sm">{t("common.loading")}</p>;
-  if (q.isError) return <QueryError onRetry={() => q.refetch()} />;
+  if (q.isLoading) return <p className="px-4 py-5 text-sm sm:px-7">{t("common.loading")}</p>;
+  if (q.isError)
+    return (
+      <InputErrorWrapper>
+        <QueryError onRetry={() => q.refetch()} />
+      </InputErrorWrapper>
+    );
 
   const payload = q.data ?? {};
-  const ps = payload.provider_service as { id: string; status: string; price_override?: number | null };
+  const ps = payload.provider_service as {
+    id: string;
+    status: string;
+    price_override?: number | null;
+  };
   const provider = payload.provider as {
     profile?: { full_name?: string; phone?: string };
     max_children_per_booking?: number | null;
@@ -46,7 +84,7 @@ function AdminServiceRequestReview() {
   const ageGroups = (payload.age_group_capabilities as Array<Record<string, unknown>>) ?? [];
 
   const serviceName =
-    lang === "ar" ? service.name_ar ?? service.name_en : service.name_en ?? service.name_ar;
+    lang === "ar" ? (service.name_ar ?? service.name_en) : (service.name_en ?? service.name_ar);
 
   const openEvidence = async (path: string) => {
     try {
@@ -58,68 +96,65 @@ function AdminServiceRequestReview() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-16">
-      <div>
-        <h1 className="text-xl font-extrabold">{t("adminServiceRequest.reviewTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{serviceName}</p>
-        <p className="text-sm">{provider.profile?.full_name}</p>
-      </div>
+    <AdminPage>
+      <AdminBackLink to="/admin/service-requests" label={t("adminServiceRequest.listTitle")} />
+      <AdminPageHeader title={t("adminServiceRequest.reviewTitle")} />
+      <p className="text-sm font-semibold text-muted-foreground">{serviceName}</p>
+      <p className="text-sm text-muted-foreground">{provider.profile?.full_name}</p>
 
       {!isTutoringCategorySlug(service.category_slug) && ps.price_override != null && (
-        <section className="rounded-2xl border border-border p-4">
-          <h2 className="text-sm font-bold">{t("adminServiceRequest.price")}</h2>
-          <p className="text-sm">{ps.price_override}</p>
-        </section>
+        <OpsCard title={t("adminServiceRequest.price")}>
+          <p className="text-sm font-bold tabular-nums">{money(ps.price_override)}</p>
+        </OpsCard>
       )}
 
       {service.category_slug === "babysitting" && (
-        <section className="rounded-2xl border border-border p-4 text-sm">
-          <h2 className="font-bold">{t("adminServiceRequest.babysitting")}</h2>
-          <p>
+        <OpsCard title={t("adminServiceRequest.babysitting")}>
+          <p className="text-sm">
             {t("adminServiceRequest.maxChildren")}: {provider.max_children_per_booking ?? "—"}
           </p>
-          <ul className="mt-2 list-disc ps-5">
+          <ul className="mt-2 list-disc ps-5 text-sm">
             {ageGroups.map((row) => (
               <li key={String(row.id ?? row.age_group_code)}>
-                {String(row.age_group_code)}
+                {ageGroupLabel(t, String(row.age_group_code ?? ""))}
               </li>
             ))}
           </ul>
-        </section>
+        </OpsCard>
       )}
 
       {caps.length > 0 && (
-        <section className="rounded-2xl border border-border p-4">
-          <h2 className="mb-2 text-sm font-bold">{t("adminServiceRequest.teaching")}</h2>
+        <OpsCard title={t("adminServiceRequest.teaching")}>
           <ul className="space-y-2 text-sm">
             {caps.map((cap) => (
-              <li key={String(cap.id)} className="rounded-xl border border-border/60 p-2">
+              <li key={String(cap.id)} className="rounded-xl border border-border/60 p-3">
                 <p>
                   {t("adminServiceRequest.capabilityLine", {
                     duration: cap.session_duration_min,
-                    price: cap.session_price,
-                    status: cap.status,
+                    price: capabilityLinePrice(cap.session_price, lang),
+                    status: capabilityStatusLabel(t, cap.status),
                   })}
                 </p>
               </li>
             ))}
           </ul>
-        </section>
+        </OpsCard>
       )}
 
       {reqs.length > 0 && (
-        <section className="rounded-2xl border border-border p-4">
-          <h2 className="mb-2 text-sm font-bold">{t("adminServiceRequest.requirements")}</h2>
+        <OpsCard title={t("adminServiceRequest.requirements")}>
           <ul className="space-y-2 text-sm">
             {reqs.map((row, idx) => {
               const requirement = row.requirement as { name_en?: string; name_ar?: string };
-              const fulfillment = row.fulfillment as { evidence_storage_path?: string | null } | null;
+              const fulfillment = row.fulfillment as {
+                evidence_storage_path?: string | null;
+              } | null;
               const label =
                 lang === "ar"
-                  ? requirement?.name_ar ?? requirement?.name_en
-                  : requirement?.name_en ?? requirement?.name_ar;
+                  ? (requirement?.name_ar ?? requirement?.name_en)
+                  : (requirement?.name_en ?? requirement?.name_ar);
               return (
-                <li key={idx} className="rounded-xl border border-border/60 p-2">
+                <li key={idx} className="rounded-xl border border-border/60 p-3">
                   <p className="font-semibold">{label}</p>
                   {fulfillment?.evidence_storage_path && (
                     <button
@@ -134,60 +169,66 @@ function AdminServiceRequestReview() {
               );
             })}
           </ul>
-        </section>
+        </OpsCard>
       )}
 
       {ps.status === "pending" && (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={review.isPending}
-            className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
-            onClick={() =>
-              review.mutate(
-                { status: "approved" },
-                {
-                  onSuccess: () => {
-                    toast.success(t("adminServiceRequest.approved"));
-                    void nav({ to: "/admin/service-requests" });
-                  },
-                  onError: () => toast.error(t("admin.provider.approveServiceError")),
-                },
-              )
-            }
-          >
-            {t("adminReview.approve")}
-          </button>
-          <div className="min-w-0 flex-1 space-y-2">
-            <textarea
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t("adminReview.rejectServicePlaceholder")}
-              className="w-full rounded-xl border border-border p-3 text-sm"
-            />
+        <OpsCard>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
             <button
               type="button"
-              disabled={!reason.trim() || review.isPending}
-              className="min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text disabled:opacity-50"
+              disabled={review.isPending}
+              className={`${opsPrimary} w-full sm:w-auto`}
               onClick={() =>
                 review.mutate(
-                  { status: "rejected", reason: reason.trim() },
+                  { status: "approved" },
                   {
                     onSuccess: () => {
-                      toast.success(t("adminServiceRequest.rejected"));
+                      toast.success(t("adminServiceRequest.approved"));
                       void nav({ to: "/admin/service-requests" });
                     },
-                    onError: () => toast.error(t("admin.provider.rejectServiceError")),
+                    onError: () => toast.error(t("admin.provider.approveServiceError")),
                   },
                 )
               }
             >
-              {t("adminReview.reject")}
+              {t("adminReview.approve")}
             </button>
+            <div className="min-w-0 flex-1 space-y-2">
+              <textarea
+                rows={2}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t("adminReview.rejectServicePlaceholder")}
+                className="w-full rounded-xl border border-border p-3 text-sm"
+              />
+              <button
+                type="button"
+                disabled={!reason.trim() || review.isPending}
+                className={`${opsDanger} w-full sm:w-auto`}
+                onClick={() =>
+                  review.mutate(
+                    { status: "rejected", reason: reason.trim() },
+                    {
+                      onSuccess: () => {
+                        toast.success(t("adminServiceRequest.rejected"));
+                        void nav({ to: "/admin/service-requests" });
+                      },
+                      onError: () => toast.error(t("admin.provider.rejectServiceError")),
+                    },
+                  )
+                }
+              >
+                {t("adminReview.reject")}
+              </button>
+            </div>
           </div>
-        </div>
+        </OpsCard>
       )}
-    </div>
+    </AdminPage>
   );
+}
+
+function InputErrorWrapper({ children }: { children: ReactNode }) {
+  return <div className="px-4 py-5 sm:px-7">{children}</div>;
 }
