@@ -110,9 +110,11 @@ await i18n.init({ lng: "en", resources: { en: { translation: en } } });
 const adminHome = (en as unknown as { adminHome: Record<string, unknown> }).adminHome as {
   allClear: string;
   loadError: string;
+  restClear: string;
   extra: { studentParentFlags: string };
   queue: { provider_incidents: string };
 };
+const commonLoading = (en as unknown as { common: { loading: string } }).common.loading;
 
 const { Route } = await import("../admin.index");
 const AdminHome = Route.options.component as ComponentType;
@@ -182,5 +184,23 @@ describe("admin home work queue (#1038)", () => {
     renderHome();
     expect(screen.queryByText(adminHome.allClear)).toBeNull();
     expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+  });
+
+  it("does not show loading under a certificates error when nothing else is open", () => {
+    h.certState.isError = true;
+    renderHome();
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+    expect(screen.queryByText(commonLoading)).toBeNull();
+  });
+
+  it("does not show rest clear when a supplementary count failed but a card is open", () => {
+    h.queue.provider_incidents = 1;
+    h.parentState.isError = true;
+    renderHome();
+    expect(
+      screen.getByRole("link", { name: new RegExp(adminHome.queue.provider_incidents) }),
+    ).toBeTruthy();
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+    expect(screen.queryByText(/Everything else is clear/)).toBeNull();
   });
 });

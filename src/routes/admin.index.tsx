@@ -44,6 +44,7 @@ function AdminHome() {
   const parentFlags = useAdminStudentParentFlagCount();
   const parentReady = !parentFlags.isLoading && !parentFlags.isError;
   const certsReady = !certificates.isLoading && !certificates.isError;
+  const supplementaryCountsLoading = certificates.isLoading || parentFlags.isLoading;
   const allCountsLoaded =
     Boolean(queue.data) && !queue.isLoading && !queue.isError && parentReady && certsReady;
   const workQueueCounts = queue.data
@@ -188,6 +189,7 @@ function AdminHome() {
                 counts={workQueueCounts}
                 extra={parentExtra}
                 allCountsLoaded={allCountsLoaded}
+                supplementaryCountsLoading={supplementaryCountsLoading}
               />
             ) : null}
           </div>

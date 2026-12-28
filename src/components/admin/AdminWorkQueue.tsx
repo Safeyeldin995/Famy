@@ -83,11 +83,14 @@ export function AdminWorkQueue({
   counts,
   extra = [],
   allCountsLoaded = true,
+  supplementaryCountsLoading = false,
 }: {
   counts: Record<AdminWorkQueueKey, number>;
   extra?: AdminWorkQueueExtra[];
-  /** False while supplementary home counts are still loading or failed. */
+  /** True when every home count (including supplementary queries) has settled. */
   allCountsLoaded?: boolean;
+  /** True while certificate or parent-flag counts are still loading. */
+  supplementaryCountsLoading?: boolean;
 }) {
   const { t } = useTranslation();
   const open = WORK_QUEUE_ITEMS.filter((item) => (counts[item.key] ?? 0) > 0);
@@ -102,9 +105,9 @@ export function AdminWorkQueue({
           <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm font-bold">
             {t("adminHome.allClear")}
           </p>
-        ) : (
+        ) : supplementaryCountsLoading ? (
           <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
-        )
+        ) : null
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {open.map((item) => (
@@ -135,7 +138,7 @@ export function AdminWorkQueue({
           ))}
         </div>
       )}
-      {open.length > 0 && done.length > 0 ? (
+      {open.length > 0 && done.length > 0 && allCountsLoaded ? (
         <p className="text-xs text-muted-foreground">
           {t("adminHome.restClear", { count: done.length })}
         </p>
