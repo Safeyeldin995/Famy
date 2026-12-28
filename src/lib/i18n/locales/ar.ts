@@ -4418,6 +4418,8 @@ const ar: Translation = {
       notesRequired: "ملاحظات الحل مطلوبة",
       notesPlaceholder: "ما الإجراء الذي تم؟",
       hideReviewNotes: "سبب إخفاء التقييم",
+      hideReviewReportOpen:
+        "تم إخفاء التقييم، لكن البلاغ ما زال مفتوحا، ويمكنك إغلاقه من القائمة",
       reporter: "المبلغ",
       booking: "الحجز",
       detail: "التفاصيل",
@@ -5217,6 +5219,9 @@ const ar: Translation = {
       confirmStatusBody: "ستتغير الحالة من «{{from}}» إلى «{{to}}» وتسجل مع السبب في سجل الإجراءات",
       applyStatus: "تطبيق الحالة",
       statusUpdated: "تم تحديث حالة الحجز",
+      customerNotes: "ملاحظات العميل",
+      sessionTimesReasonLabel: "سبب تحديث أوقات الحصة",
+      sessionTimesReasonPlaceholder: "مطلوب لتسجيل الإجراء",
       sessionTimes: "أوقات الحصة المسجلة",
       sessionStarted: "بداية الحصة",
       sessionEnded: "نهاية الحصة",

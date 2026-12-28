@@ -223,15 +223,36 @@ export function AdminReportsUgc() {
   });
 
   const hideReview = useMutation({
-    mutationFn: async ({ reviewId, notes }: { reviewId: string; notes: string }) => {
-      const { error } = await supabase.rpc("admin_hide_ugc_review", {
+    mutationFn: async ({
+      reviewId,
+      reportId,
+      notes,
+    }: {
+      reviewId: string;
+      reportId: string;
+      notes: string;
+    }) => {
+      const { error: hideError } = await supabase.rpc("admin_hide_ugc_review", {
         p_review_id: reviewId,
         p_admin_notes: notes,
       });
-      if (error) throw error;
+      if (hideError) throw hideError;
+      const { error: resolveError } = await supabase.rpc("admin_resolve_ugc_report", {
+        p_report_id: reportId,
+        p_status: "resolved",
+        p_admin_notes: notes,
+      });
+      if (resolveError) {
+        return { reportStillOpen: true as const };
+      }
+      return { reportStillOpen: false as const };
     },
-    onSuccess: () => {
-      toast.success(t("adminOps.actionSuccess"));
+    onSuccess: (result) => {
+      if (result.reportStillOpen) {
+        toast.error(t("admin.reportsUgc.hideReviewReportOpen"));
+      } else {
+        toast.success(t("adminOps.actionSuccess"));
+      }
       void qc.invalidateQueries({ queryKey: ["admin-ugc-reports"] });
       void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       setSheet(null);
@@ -501,7 +522,11 @@ export function AdminReportsUgc() {
               return;
             }
             if (sheet.kind === "hide_review" && sheet.reviewId) {
-              hideReview.mutate({ reviewId: sheet.reviewId, notes });
+              hideReview.mutate({
+                reviewId: sheet.reviewId,
+                reportId: sheet.reportId,
+                notes,
+              });
               return;
             }
             if (sheet.kind === "resolve_incident" || sheet.kind === "dismiss_incident") {

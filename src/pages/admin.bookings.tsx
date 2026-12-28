@@ -25,7 +25,8 @@ import {
 } from "@/lib/db/admin-queries";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
-import { AdminElderCareDetails } from "@/components/admin/AdminElderCareDetails";
+import { AdminBookingNotesSection } from "@/components/admin/AdminBookingNotesSection";
+import type { BookingElderEmbed } from "@/lib/booking/elderBookingEmbed";
 import { AdminElderVisitReport } from "@/components/admin/AdminElderVisitReport";
 import { homeCategoryDbSlug, visibleHomeDoors, type HomeCategoryId } from "@/lib/catalog/homeCategories";
 import { currentLang } from "@/lib/i18n";
@@ -272,13 +273,15 @@ function BookingDetail({ b }: { b: any }) {
         <AdminCancellationDetails cancellation={b.cancellation} />
       )}
       {b.family_member && <FamilyMemberSnapshot member={b.family_member} />}
-      <AdminElderCareDetails
-        details={(b as { elder_care_details?: unknown }).elder_care_details}
-        caregiverGenderPreference={
-          (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
-        }
-        elder={(b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder}
-        bookingNotes={b.notes}
+      <AdminBookingNotesSection
+        booking={{
+          notes: b.notes,
+          service: b.service,
+          elder_care_details: (b as { elder_care_details?: unknown }).elder_care_details,
+          caregiver_gender_preference: (b as { caregiver_gender_preference?: string | null })
+            .caregiver_gender_preference,
+          elder: (b as { elder?: BookingElderEmbed | null }).elder,
+        }}
       />
       {b.service?.category?.slug === "elderly-care" ? (
         <AdminElderVisitReport bookingId={b.id} />

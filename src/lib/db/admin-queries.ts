@@ -544,9 +544,9 @@ export function useAdminSetBookingSessionTimes() {
       const { error } = await supabase.rpc("admin_set_booking_session_times", {
         p_booking_id: input.bookingId,
         p_reason: input.reason,
-        p_session_started_at: input.sessionStartedAt ?? undefined,
-        p_session_ended_at: input.sessionEndedAt ?? undefined,
-        p_arrival_confirmed_at: input.arrivalConfirmedAt ?? undefined,
+        p_session_started_at: input.sessionStartedAt ?? null,
+        p_session_ended_at: input.sessionEndedAt ?? null,
+        p_arrival_confirmed_at: input.arrivalConfirmedAt ?? null,
       });
       if (error) throw error;
     },

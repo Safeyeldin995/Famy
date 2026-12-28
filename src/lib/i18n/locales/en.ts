@@ -4520,6 +4520,8 @@ const en = {
       notesRequired: "Resolution notes are required",
       notesPlaceholder: "What action did you take?",
       hideReviewNotes: "Reason for hiding this review",
+      hideReviewReportOpen:
+        "The review is hidden, but this report is still open — you can close it from the list.",
       reporter: "Reporter",
       booking: "Booking",
       detail: "Details",
@@ -5340,6 +5342,9 @@ const en = {
         'The status will change from "{{from}}" to "{{to}}" and be recorded with the reason in the audit log.',
       applyStatus: "Apply status",
       statusUpdated: "Booking status updated.",
+      customerNotes: "Customer notes",
+      sessionTimesReasonLabel: "Reason for updating session times",
+      sessionTimesReasonPlaceholder: "Required for the audit log",
       sessionTimes: "Recorded session times",
       sessionStarted: "Session started",
       sessionEnded: "Session ended",

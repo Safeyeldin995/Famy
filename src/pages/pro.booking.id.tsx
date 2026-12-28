@@ -388,7 +388,10 @@ export function ProBookingDetail({ id }: { id: string }) {
               href={`tel:${phone}`}
             />
           )}
-          {b.notes && (
+          {proBookingShowsStandaloneCustomerNotes(
+            b.notes,
+            (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+          ) && (
             <Row
               icon={<UserIcon className="h-4 w-4" />}
               label={t("pro.booking.customerNotes")}
@@ -784,6 +787,14 @@ export function ProBookingDetail({ id }: { id: string }) {
 export function ProBookingDetailRoute() {
   const { id } = routeApi.useParams();
   return <ProBookingDetail id={id} />;
+}
+
+/** Elder-care bookings show notes only inside {@link ElderCareDetailsCard}. */
+export function proBookingShowsStandaloneCustomerNotes(
+  notes: string | null | undefined,
+  categorySlug: string | undefined,
+): boolean {
+  return Boolean(notes?.trim()) && categorySlug !== "elderly-care";
 }
 
 function Row({
