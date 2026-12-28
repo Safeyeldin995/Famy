@@ -7808,6 +7808,9 @@ Object.assign(en, {
     needsYou: "Needs you",
     allClear: "Nothing is waiting for you right now",
     restClear: "Everything else is clear ({{count}})",
+    extra: {
+      studentParentFlags: "Parents who reported a wrong link",
+    },
     queue: {
       online_session_reviews: "Online lessons to review",
       payments_pending_review: "Payments needing a decision",
@@ -7816,6 +7819,7 @@ Object.assign(en, {
       bookings_lifecycle_attention: "Lessons past their time and not closed",
       online_lesson_issue_reports: "Online lesson problems",
       ugc_reports: "Chat reports",
+      provider_incidents: "Open provider cases",
       new_applications: "New provider applications",
       resubmitted_applications: "Applications resubmitted after changes",
       applications_over_sla: "Applications waiting too long",

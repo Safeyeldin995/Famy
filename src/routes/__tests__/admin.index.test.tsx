@@ -1,0 +1,186 @@
+// @vitest-environment jsdom
+import React, { type ComponentType } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createInstance } from "i18next";
+import { I18nextProvider } from "react-i18next";
+import en from "@/lib/i18n/locales/en";
+import {
+  ADMIN_WORK_QUEUE_KEYS,
+  type AdminWorkQueueKey,
+} from "@/lib/db/admin-work-queue";
+
+const h = vi.hoisted(() => ({
+  queue: {} as Record<AdminWorkQueueKey, number>,
+  parentCount: 0,
+  certRows: [] as unknown[],
+  queueState: { isLoading: false, isError: false, error: null as unknown },
+  parentState: { isLoading: false, isError: false },
+  certState: { isLoading: false, isError: false },
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+}));
+vi.mock("@/components/admin/AdminNavigation", () => ({
+  AdminLink: ({
+    children,
+    to,
+    search,
+  }: {
+    children: React.ReactNode;
+    to: string;
+    search?: Record<string, string>;
+  }) => (
+    <a
+      href={
+        search
+          ? `${to}?${new URLSearchParams(search).toString()}`
+          : to
+      }
+    >
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/lib/db/admin-queries", () => ({
+  useAdminWorkQueueCounts: () => ({
+    data: h.queueState.isError ? undefined : h.queue,
+    isLoading: h.queueState.isLoading,
+    isError: h.queueState.isError,
+    error: h.queueState.error,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/lib/db/student-parent-link-queries", () => ({
+  useAdminStudentParentFlagCount: () => ({
+    data: h.parentState.isError ? undefined : h.parentCount,
+    isLoading: h.parentState.isLoading,
+    isError: h.parentState.isError,
+    error: new Error("parent flags failed"),
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/lib/db/admin-provider-queues", () => ({
+  usePendingCertificateQueue: () => ({
+    data: h.certState.isError ? undefined : h.certRows,
+    isLoading: h.certState.isLoading,
+    isError: h.certState.isError,
+    error: new Error("certificates failed"),
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/lib/db/admin-wallet-ops-queries", () => ({
+  useAdminOpsToday: () => ({
+    data: {
+      lessons_today: 0,
+      requests_today: 0,
+      completed_today: 0,
+      cancelled_today: 0,
+      paid_today: 0,
+      commission_today: 0,
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useAdminOpsProblems: () => ({
+    data: {
+      paymob_flags: 0,
+      attendance_failed: 0,
+      stuck_active: 0,
+      stuck_pending: 0,
+      push_failures: 0,
+      app_errors: 0,
+      guarantee_review: 0,
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/components/admin/AdminFinanceHomeStrip", () => ({
+  AdminFinanceHomeStrip: () => null,
+}));
+
+const i18n = createInstance();
+await i18n.init({ lng: "en", resources: { en: { translation: en } } });
+const adminHome = (en as unknown as { adminHome: Record<string, unknown> }).adminHome as {
+  allClear: string;
+  loadError: string;
+  extra: { studentParentFlags: string };
+  queue: { provider_incidents: string };
+};
+
+const { Route } = await import("../admin.index");
+const AdminHome = Route.options.component as ComponentType;
+
+function resetQueue() {
+  for (const key of ADMIN_WORK_QUEUE_KEYS) h.queue[key] = 0;
+}
+resetQueue();
+
+function renderHome() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nextProvider i18n={i18n}>
+        <AdminHome />
+      </I18nextProvider>
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  h.parentCount = 0;
+  h.certRows = [];
+  h.queueState = { isLoading: false, isError: false, error: null };
+  h.parentState = { isLoading: false, isError: false };
+  h.certState = { isLoading: false, isError: false };
+  resetQueue();
+});
+
+describe("admin home work queue (#1038)", () => {
+  it("shows a parent wrong-link report with the student-links route", () => {
+    h.parentCount = 2;
+    renderHome();
+    const link = screen.getByRole("link", {
+      name: new RegExp(adminHome.extra.studentParentFlags),
+    });
+    expect(link.getAttribute("href")).toBe("/admin/student-links");
+    expect(link.textContent).toContain("2");
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("shows an open provider case with the incidents tab route", () => {
+    h.queue.provider_incidents = 1;
+    renderHome();
+    const link = screen.getByRole("link", {
+      name: new RegExp(adminHome.queue.provider_incidents),
+    });
+    expect(link.getAttribute("href")).toBe("/admin/reports-ugc?tab=incidents");
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("does not show all clear while the certificates query is still loading", () => {
+    h.certState.isLoading = true;
+    renderHome();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("does not show all clear when the certificates query fails", () => {
+    h.certState.isError = true;
+    renderHome();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+  });
+
+  it("does not show all clear when the parent flag query fails", () => {
+    h.parentState.isError = true;
+    renderHome();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+  });
+});

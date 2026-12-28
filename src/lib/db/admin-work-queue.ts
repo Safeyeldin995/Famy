@@ -24,6 +24,9 @@ export const ADMIN_WORK_QUEUE_KEYS = [
 ] as const;
 
 export type AdminWorkQueueKey = (typeof ADMIN_WORK_QUEUE_KEYS)[number];
+
+/** Server counts with no «مطلوب منك» card on the admin home (no list screen). */
+export const ADMIN_WORK_QUEUE_ITEMS_EXCLUDED_KEYS = ["pending_settlements"] as const;
 export type AdminWorkQueueCount = { queue: AdminWorkQueueKey; item_count: number };
 
 export function isProviderWorkQueueKey(value: unknown): value is AdminWorkQueueKey {

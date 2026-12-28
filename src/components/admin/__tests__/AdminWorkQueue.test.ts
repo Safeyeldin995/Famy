@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { WORK_QUEUE_ITEMS } from "../AdminWorkQueue";
-import { ADMIN_WORK_QUEUE_KEYS, normalizeAdminWorkQueueCounts } from "@/lib/db/admin-work-queue";
+import {
+  ADMIN_WORK_QUEUE_ITEMS_EXCLUDED_KEYS,
+  ADMIN_WORK_QUEUE_KEYS,
+  normalizeAdminWorkQueueCounts,
+} from "@/lib/db/admin-work-queue";
 
 describe("admin work queue counts", () => {
   const rows = ADMIN_WORK_QUEUE_KEYS.map((key, index) => ({ queue: key, item_count: index }));
@@ -46,5 +50,22 @@ describe("admin work queue labels (#786)", () => {
   it("the online lesson reviews card opens the review box, not the whole list", () => {
     const item = WORK_QUEUE_ITEMS.find((i) => i.key === "online_session_reviews");
     expect(item?.hash).toBe("online-session-reviews");
+  });
+});
+
+describe("admin home work queue coverage (#1038)", () => {
+  it("every server queue key has a home card except settlements with no list page", () => {
+    const cardKeys = new Set(WORK_QUEUE_ITEMS.map((item) => item.key));
+    for (const key of ADMIN_WORK_QUEUE_KEYS) {
+      if ((ADMIN_WORK_QUEUE_ITEMS_EXCLUDED_KEYS as readonly string[]).includes(key)) continue;
+      expect(cardKeys.has(key), key).toBe(true);
+    }
+    expect([...ADMIN_WORK_QUEUE_ITEMS_EXCLUDED_KEYS]).toEqual(["pending_settlements"]);
+  });
+
+  it("the provider incidents card opens the cases tab on reports-ugc", () => {
+    const item = WORK_QUEUE_ITEMS.find((i) => i.key === "provider_incidents");
+    expect(item?.route).toBe("/admin/reports-ugc");
+    expect(item?.search).toEqual({ tab: "incidents" });
   });
 });
