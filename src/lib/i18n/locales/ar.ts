@@ -2511,6 +2511,8 @@ const ar: Translation = {
   scheduleUi: {
     dateRange: "{{start}} حتى {{end}}",
     copyDayToAll: "انسخ هذا اليوم إلى كل الأيام",
+    copyDayHoursToAll: "انسخ مواعيد {{day}} إلى كل الأيام",
+    copyDayConfirm: "ستصبح مواعيد كل الأيام مثل {{day}}، وستحذف المواعيد المختلفة. هل توافق؟",
     hours: "مواعيد عملك",
     midnight: "12 منتصف الليل",
     vacation: "إجازة",
@@ -2528,6 +2530,7 @@ const ar: Translation = {
     quarterHour: "ربع ساعة",
     halfHour: "نصف ساعة",
     sameHoursConfirm: "ستكون كل الأيام من {{start}} إلى {{end}}، هل توافق؟",
+    sameHoursRemoveExtraPeriods: "وستحذف الفترات الأخرى",
     yes: "نعم",
     no: "لا",
     unsaved: "هناك تغييرات في مواعيدك لم تحفظ",

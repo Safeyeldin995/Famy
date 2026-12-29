@@ -1,10 +1,24 @@
+import { useRef, useState } from "react";
 import { scheduleTimeChoices, timeChoiceLabel } from "@/lib/provider/scheduleDate";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { CheckChip } from "@/components/famio/CheckChip";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   changeWorkingTime,
+  hasMultiplePeriodsOnAnyDay,
+  hasSharedWorkingHours,
+  restorePerDayHours,
   setSharedWorkingHours,
   type WorkingRule,
 } from "@/lib/provider/setupHelpers";
@@ -28,6 +42,42 @@ export function WeeklyHoursEditor({
       chipOrder.indexOf(a.weekday) - chipOrder.indexOf(b.weekday) ||
       a.start_time.localeCompare(b.start_time),
   );
+  const firstRow = sortedRows[0];
+  const perDayBeforeShared = useRef<WorkingRule[] | null>(null);
+  const [confirmShared, setConfirmShared] = useState(false);
+
+  const sharedConfirmBody = () => {
+    const base = t("scheduleUi.sameHoursConfirm", {
+      start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
+      end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
+    });
+    if (!hasMultiplePeriodsOnAnyDay(value)) return base;
+    return `${base} ${t("scheduleUi.sameHoursRemoveExtraPeriods")}`;
+  };
+
+  const applyShared = () => {
+    perDayBeforeShared.current = value.map((row) => ({ ...row }));
+    onSameHoursChange(true);
+    onChange(
+      setSharedWorkingHours(value, firstRow?.start_time ?? "09:00", firstRow?.end_time ?? "17:00"),
+    );
+  };
+
+  const toggleSameHours = (checked: boolean) => {
+    if (!checked) {
+      onSameHoursChange(false);
+      const saved = perDayBeforeShared.current;
+      perDayBeforeShared.current = null;
+      if (saved) onChange(restorePerDayHours(value, saved));
+      return;
+    }
+    if (value.length > 1 && !hasSharedWorkingHours(value)) {
+      setConfirmShared(true);
+      return;
+    }
+    applyShared();
+  };
+
   return (
     <div className="space-y-4">
       <label className="apply-agree min-h-11">
@@ -35,17 +85,7 @@ export function WeeklyHoursEditor({
           className="sr-only peer"
           type="checkbox"
           checked={sameHours}
-          onChange={(event) => {
-            onSameHoursChange(event.target.checked);
-            if (event.target.checked)
-              onChange(
-                setSharedWorkingHours(
-                  value,
-                  value[0]?.start_time ?? "09:00",
-                  value[0]?.end_time ?? "17:00",
-                ),
-              );
-          }}
+          onChange={(event) => toggleSameHours(event.target.checked)}
         />
         <span
           aria-hidden="true"
@@ -68,8 +108,8 @@ export function WeeklyHoursEditor({
                       ...value,
                       {
                         weekday,
-                        start_time: sameHours ? (value[0]?.start_time ?? "09:00") : "09:00",
-                        end_time: sameHours ? (value[0]?.end_time ?? "17:00") : "17:00",
+                        start_time: sameHours ? (firstRow?.start_time ?? "09:00") : "09:00",
+                        end_time: sameHours ? (firstRow?.end_time ?? "17:00") : "17:00",
                       },
                     ],
               )
@@ -103,6 +143,25 @@ export function WeeklyHoursEditor({
           </div>
         </div>
       ))}
+      <AlertDialog open={confirmShared} onOpenChange={(open) => !open && setConfirmShared(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("providerSetup.sameHours")}</AlertDialogTitle>
+            <AlertDialogDescription>{sharedConfirmBody()}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("scheduleUi.no")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmShared(false);
+                applyShared();
+              }}
+            >
+              {t("scheduleUi.yes")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

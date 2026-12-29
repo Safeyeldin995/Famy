@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  copyDayToAll,
   defaultWorkingHours,
   hasSharedWorkingHours,
   setSharedWorkingHours,
@@ -289,5 +290,28 @@ describe("workingHoursMissing", () => {
     expect(workingHoursMissing(null)).toBe(true);
     expect(workingHoursMissing(undefined)).toBe(true);
     expect(workingHoursMissing(defaultWorkingHours())).toBe(false);
+  });
+});
+
+describe("copyDayToAll", () => {
+  it("copies every period of the source day onto each other day that has hours", () => {
+    const rules: WorkingRule[] = [
+      { weekday: 1, start_time: "00:00", end_time: "06:00" },
+      { weekday: 1, start_time: "09:00", end_time: "17:00" },
+      { weekday: 1, start_time: "18:00", end_time: "24:00" },
+      { weekday: 3, start_time: "09:00", end_time: "17:00" },
+      { weekday: 6, start_time: "18:00", end_time: "24:00" },
+    ];
+    const copied = copyDayToAll(rules, 1);
+    const weekdays = [...new Set(copied.map((row) => row.weekday))].sort();
+    expect(weekdays).toEqual([1, 3, 6]);
+    for (const weekday of weekdays) {
+      expect(
+        copied
+          .filter((row) => row.weekday === weekday)
+          .map((row) => `${row.start_time}-${row.end_time}`),
+      ).toEqual(["00:00-06:00", "09:00-17:00", "18:00-24:00"]);
+    }
+    expect(hasOverlappingIntervals(copied)).toBe(false);
   });
 });
