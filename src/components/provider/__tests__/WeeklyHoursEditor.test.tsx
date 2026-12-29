@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import i18n from "@/lib/i18n";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
+import type { WorkingRule } from "@/lib/provider/setupHelpers";
 import { WeeklyHoursEditor } from "../WeeklyHoursEditor";
 
 afterEach(() => cleanup());
@@ -31,6 +33,26 @@ const multiPeriodMonday = [
   { weekday: 3, start_time: "09:00", end_time: "17:00" },
 ];
 
+function multiPeriodConfirmText() {
+  return i18n.t("scheduleUi.sameHoursConfirmMulti", {
+    start: timeChoiceLabel("00:00", i18n.language),
+    end: timeChoiceLabel("06:00", i18n.language),
+  });
+}
+
+function WeeklyHoursEditorHarness({ initial }: { initial: WorkingRule[] }) {
+  const [value, setValue] = useState(initial);
+  const [sameHours, setSameHours] = useState(false);
+  return (
+    <WeeklyHoursEditor
+      value={value}
+      onChange={setValue}
+      sameHours={sameHours}
+      onSameHoursChange={setSameHours}
+    />
+  );
+}
+
 it("asks before same-hours when days differ and keeps rows on No", () => {
   const onChange = vi.fn();
   const onSameHoursChange = vi.fn();
@@ -43,11 +65,7 @@ it("asks before same-hours when days differ and keeps rows on No", () => {
     />,
   );
   fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
-  const confirmText = `${i18n.t("scheduleUi.sameHoursConfirm", {
-    start: timeChoiceLabel("00:00", i18n.language),
-    end: timeChoiceLabel("06:00", i18n.language),
-  })} ${i18n.t("scheduleUi.sameHoursRemoveExtraPeriods")}`;
-  expect(screen.getByText(confirmText)).toBeTruthy();
+  expect(screen.getByText(multiPeriodConfirmText())).toBeTruthy();
   expect(onChange).not.toHaveBeenCalled();
   expect(onSameHoursChange).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: i18n.t("scheduleUi.no") }));
@@ -74,6 +92,22 @@ it("collapses to one period per day when same-hours is confirmed", () => {
     { weekday: 1, start_time: "00:00", end_time: "06:00" },
     { weekday: 3, start_time: "00:00", end_time: "06:00" },
   ]);
+});
+
+it("restores every original row after confirm then untick", () => {
+  render(<WeeklyHoursEditorHarness initial={multiPeriodMonday} />);
+  fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("scheduleUi.yes") }));
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+  expect(screen.getAllByLabelText(i18n.t("pro.schedule.start"))).toHaveLength(1);
+  fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+  expect(screen.getAllByLabelText(i18n.t("pro.schedule.start"))).toHaveLength(3);
+  expect(
+    screen
+      .getAllByLabelText(i18n.t("pro.schedule.start"))
+      .map((node) => (node as HTMLSelectElement).value),
+  ).toEqual(["00:00", "09:00", "09:00"]);
 });
 
 it("does not ask when every enabled day already shares one interval", () => {

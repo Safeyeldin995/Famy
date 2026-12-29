@@ -46,14 +46,16 @@ export function WeeklyHoursEditor({
   const perDayBeforeShared = useRef<WorkingRule[] | null>(null);
   const [confirmShared, setConfirmShared] = useState(false);
 
-  const sharedConfirmBody = () => {
-    const base = t("scheduleUi.sameHoursConfirm", {
-      start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
-      end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
-    });
-    if (!hasMultiplePeriodsOnAnyDay(value)) return base;
-    return `${base} ${t("scheduleUi.sameHoursRemoveExtraPeriods")}`;
-  };
+  const sharedConfirmBody = () =>
+    t(
+      hasMultiplePeriodsOnAnyDay(value)
+        ? "scheduleUi.sameHoursConfirmMulti"
+        : "scheduleUi.sameHoursConfirm",
+      {
+        start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
+        end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
+      },
+    );
 
   const applyShared = () => {
     perDayBeforeShared.current = value.map((row) => ({ ...row }));

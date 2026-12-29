@@ -56,14 +56,16 @@ export function WeeklyHoursEditor({
   const copySourceDayLabel =
     copySourceWeekday == null ? "" : t(`pro.schedule.days.${dayKeys[copySourceWeekday]}`);
 
-  const sharedConfirmBody = () => {
-    const base = t("scheduleUi.sameHoursConfirm", {
-      start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
-      end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
-    });
-    if (!hasMultiplePeriodsOnAnyDay(value)) return base;
-    return `${base} ${t("scheduleUi.sameHoursRemoveExtraPeriods")}`;
-  };
+  const sharedConfirmBody = () =>
+    t(
+      hasMultiplePeriodsOnAnyDay(value)
+        ? "scheduleUi.sameHoursConfirmMulti"
+        : "scheduleUi.sameHoursConfirm",
+      {
+        start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
+        end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
+      },
+    );
 
   const applyCopyDay = () => {
     if (copySourceWeekday == null) return;
@@ -191,13 +193,7 @@ export function WeeklyHoursEditor({
                 minWidth: 44,
                 paddingHorizontal: space.sm,
                 borderRadius: radius.pill,
-                ...(on
-                  ? selectionControl.selected
-                  : {
-                      backgroundColor: colors.surface2,
-                      borderWidth: 2,
-                      borderColor: "transparent",
-                    }),
+                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
                 alignItems: "center",
                 justifyContent: "center",
               }}

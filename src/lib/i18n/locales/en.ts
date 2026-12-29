@@ -2549,7 +2549,6 @@ const en = {
   },
   scheduleUi: {
     dateRange: "{{start}} to {{end}}",
-    copyDayToAll: "Copy this day to all days",
     copyDayHoursToAll: "Copy {{day}} hours to all days",
     copyDayConfirm:
       "Every day will have the same hours as {{day}}, and different hours will be removed. OK?",
@@ -2570,7 +2569,8 @@ const en = {
     quarterHour: "15 min",
     halfHour: "30 min",
     sameHoursConfirm: "Every day will be {{start}} to {{end}}. OK?",
-    sameHoursRemoveExtraPeriods: "The other periods will be removed.",
+    sameHoursConfirmMulti:
+      "Every day will be {{start}} to {{end}}, and the other periods will be removed. OK?",
     yes: "Yes",
     no: "No",
     unsaved: "Your hours have changes that aren't saved yet",
