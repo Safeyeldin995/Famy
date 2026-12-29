@@ -10,6 +10,7 @@ import en from "@/lib/i18n/locales/en";
 const state = vi.hoisted(() => ({
   authLoading: false,
   isAuthenticated: false,
+  blocking: false,
   guestZoneId: null as string | null,
   setGuestZone: vi.fn(),
   address: null as { area: string } | null,
@@ -35,8 +36,8 @@ vi.mock("@/lib/provider/onboarding-queries", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@/lib/auth/providerOnlyCustomerRedirect", () => ({
-  useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
+vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
+  useProviderOnlyCustomerRedirect: () => ({ blocking: state.blocking }),
 }));
 vi.mock("@/components/home/GuestZonePicker", () => ({
   GuestZonePicker: () => <div data-testid="guest-zone-picker" />,
@@ -105,6 +106,16 @@ describe("customer home guest area (issue 1050)", () => {
     state.zones = [{ id: "z1", name_en: "Maadi", name_ar: "المعادي" }];
   });
 
+  it("renders nothing while customer guard blocks, then shows doors", () => {
+    state.blocking = true;
+    const blocked = render(<Home />);
+    expect(blocked.container.firstChild).toBeNull();
+    blocked.unmount();
+    state.blocking = false;
+    render(<Home />);
+    expect(screen.getByTestId("guest-zone-picker")).toBeTruthy();
+  });
+
   it("shows the picked guest area in the header and the zone picker card", () => {
     state.guestZoneId = "z1";
     render(<Home />);
@@ -121,6 +132,7 @@ describe("customer home guest area (issue 1050)", () => {
     cleanup();
     render(<Home />);
     expect(screen.getAllByText("اختر منطقتك").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("guest-zone-picker")).toBeTruthy();
   });
 
   it("scrolls to the picker when the header chip is pressed", () => {

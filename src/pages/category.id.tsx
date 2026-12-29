@@ -193,6 +193,9 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const showServicePicker = shouldShowCategoryServicePicker(
     (servicesQ.data ?? []) as ({ id: string } & PackageService)[],
   );
+  const showServiceSummaryCard =
+    !(isGuest && !guestZoneId) &&
+    (sorted.length > 0 || servicesQ.isLoading || readFailed(servicesQ) || showServicePicker);
 
   // An old link or notification to a switched-off service (school tutoring at launch).
   if (
@@ -245,7 +248,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
 
       <div className="px-5">
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
-        {isGuest && !guestZoneId ? null : (
+        {showServiceSummaryCard ? (
           <div className={`mt-4 p-4 ${v5Card}`}>
             <div className="flex items-center justify-between gap-3">
               {/* No «متاح 0 مقدم خدمة»: the empty state below says it plainly. */}
@@ -286,7 +289,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
               </div>
             ) : null}
           </div>
-        )}
+        ) : null}
 
         {isTutoring ? (
           <div className="mt-3 space-y-2">

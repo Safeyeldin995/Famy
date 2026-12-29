@@ -91,6 +91,10 @@ import {
 } from "./customer/StudentMatchControls";
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
 import { elderCareProviderPassesDiscoverySafety } from "@shared/booking/elderCareDiscoverySafety";
+import {
+  discoverySearchCategoryMatches,
+  mergeDiscoverySearchProviders,
+} from "@shared/catalog/discoverySearchMerge";
 
 /** The "add your address" hint names who this door shows (issue 798). */
 function addressHintKey(category: string | null | undefined) {
@@ -297,25 +301,28 @@ export function Discovery({
   const subjectServices = useTeachingSubjectServices();
   const saveProfile = useSaveStudentEducationProfile();
   const requestDemand = useRequestTutorAvailability();
-  const all = uniqueProviders(
-    filter === "tutoring"
-      ? [...(b.data ?? []), ...(a.data ?? [])]
-      : filter === "elderly-care"
-        ? [...(bElderly.data ?? [])]
-        : [...(a.data ?? []), ...(b.data ?? []), ...(bElderly.data ?? [])],
-  );
   const searchElderIds = useMemo(
-    () =>
-      !category
-        ? all
-            .filter((p) =>
-              p.services.some((entry) => entry.service.category?.slug === "elderly-care"),
-            )
-            .map((p) => p.id)
-        : [],
-    [category, all],
+    () => (!category ? (bElderly.data ?? []).map((p) => p.id) : []),
+    [category, bElderly.data],
   );
-  const searchEcTerms = useElderCareTerms(searchElderIds, !category);
+  const searchEcTerms = useElderCareTerms(searchElderIds, !category && searchElderIds.length > 0);
+  const all = useMemo(
+    () =>
+      mergeDiscoverySearchProviders({
+        filter,
+        babysitting: a.data ?? [],
+        teaching: b.data ?? [],
+        elderCare: bElderly.data ?? [],
+        elderTerms: searchEcTerms.data,
+        needsNursing: null,
+        unique: uniqueProviders,
+      }),
+    [filter, a.data, b.data, bElderly.data, searchEcTerms.data],
+  );
+  const searchSources = useMemo(
+    () => [...(a.data ?? []), ...(b.data ?? []), ...(bElderly.data ?? [])],
+    [a.data, b.data, bElderly.data],
+  );
   const caps = useApprovedTeachingCapabilitiesForProviders(
     isTutoringCategorySlug(category) || !category ? all.map((p) => p.id) : [],
   );
@@ -327,17 +334,7 @@ export function Discovery({
       const categoryMatches =
         filter === "all" ||
         (filter === "top" && Number(p.ratings.rating_avg) >= 4.85) ||
-        [...(a.data ?? []), ...(b.data ?? [])].some((r) => {
-          const slug = r.services[0]?.service?.category?.slug;
-          return (
-            r.id === p.id &&
-            (filter === "tutoring"
-              ? isTutoringCategorySlug(slug)
-              : filter === "elderly-care"
-                ? slug === "elderly-care"
-                : slug === filter)
-          );
-        });
+        discoverySearchCategoryMatches(filter, p, searchSources);
       return (
         categoryMatches &&
         (!term.trim() ||
@@ -529,24 +526,15 @@ export function Discovery({
       : t("search.title");
   const searchResults = useMemo(() => {
     let list = items;
-    if (!category) {
-      list = list.filter((p) => {
-        const isElder = p.services.some((entry) => entry.service.category?.slug === "elderly-care");
-        if (!isElder) return true;
-        const terms = searchEcTerms.data?.find((row) => row.provider_id === p.id);
-        return elderCareProviderPassesDiscoverySafety(
-          terms?.care_type ? { care_type: terms.care_type, licensed: !!terms.licensed } : null,
-          null,
-          { verified: p.is_verified },
-        );
-      });
-    }
     if (verifiedOnly) list = list.filter((p) => p.is_verified);
     if (searchSort === "price") {
       list = [...list].sort((a, b) => Number(a.hourly_rate ?? 0) - Number(b.hourly_rate ?? 0));
     }
     return list;
-  }, [items, searchSort, verifiedOnly, category, searchEcTerms.data]);
+  }, [items, searchSort, verifiedOnly]);
+  const searchElderTermsPending = !category && searchElderIds.length > 0 && searchEcTerms.isLoading;
+  const searchElderTermsFailed =
+    !category && searchElderIds.length > 0 && readFailed(searchEcTerms);
 
   if (!category)
     return (
@@ -568,9 +556,10 @@ export function Discovery({
         setVerifiedOnly={setVerifiedOnly}
         capabilities={visibleCaps}
         providers={{
-          isLoading: a.isLoading || b.isLoading || bElderly.isLoading,
-          isError: readFailed(a) || b.isError || readFailed(bElderly),
-          refetch: () => Promise.all([a.refetch(), b.refetch(), bElderly.refetch()]),
+          isLoading: a.isLoading || b.isLoading || bElderly.isLoading || searchElderTermsPending,
+          isError: readFailed(a) || b.isError || readFailed(bElderly) || searchElderTermsFailed,
+          refetch: () =>
+            Promise.all([a.refetch(), b.refetch(), bElderly.refetch(), searchEcTerms.refetch()]),
         }}
       />
     );

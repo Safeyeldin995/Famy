@@ -239,6 +239,11 @@ export default function Home() {
   const recent = recentProviders(bookings.data ?? []);
   const returning = activeIds.length > 0 || recent.length > 0;
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
+  // Design (app v5, tile 4): the four main services as square tiles in this order,
+  // then every other service (school lessons, music) as a wide strip.
+  const TILE_ORDER: HomeDoorId[] = ["babysitting", "quran", "elderly-care", "languages"];
+  const gridDoors = TILE_ORDER.filter((id) => doors.includes(id));
+  const stripDoors = doors.filter((id) => !gridDoors.includes(id));
   const Chevron = rowChevronIcon(i18n.language);
 
   const renderDoor = (id: HomeDoorId, variant: "tile" | "strip") => {
@@ -372,16 +377,20 @@ export default function Home() {
         </SafeAreaView>
       </BrandGradientBand>
 
-      {/* Service doors follow HOME_CATEGORY_IDS; an odd count ends with one wide tile. */}
+      {/* Doors overlap the bottom of the pink header (app v5, tile 4): a 2-column grid,
+          then Music as a wide strip. They come first so a new booking never needs scrolling. */}
       <View style={styles.doorsSection}>
         <QueryState query={categories} empty={!doors.length} emptyKey="home.doors.empty">
           <View style={styles.doors}>
-            {doors.map((id, index) =>
+            {gridDoors.map((id) =>
               renderDoor(
                 id,
-                doors.length % 2 === 1 && index === doors.length - 1 ? "strip" : "tile",
+                gridDoors.length % 2 === 1 && id === gridDoors[gridDoors.length - 1]
+                  ? "strip"
+                  : "tile",
               ),
             )}
+            {stripDoors.map((id) => renderDoor(id, "strip"))}
           </View>
         </QueryState>
       </View>

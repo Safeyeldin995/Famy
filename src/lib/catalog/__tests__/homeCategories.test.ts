@@ -42,11 +42,11 @@ describe("home doors", () => {
     const { visibleHomeDoors } = await import("../homeCategories");
     expect(
       visibleHomeDoors(["babysitting", "music", "tutoring", "quran", "languages", "elderly-care"]),
-    ).toEqual(["tutoring", "quran", "music", "languages", "elderly-care", "babysitting"]);
+    ).toEqual(["babysitting", "quran", "elderly-care", "languages", "music", "tutoring"]);
     expect(visibleHomeDoors(["babysitting", "tutoring", "elderly-care"])).toEqual([
-      "tutoring",
-      "elderly-care",
       "babysitting",
+      "elderly-care",
+      "tutoring",
     ]);
     expect(visibleHomeDoors(["cleaning"])).toEqual([]);
   });
@@ -66,8 +66,8 @@ describe("home doors", () => {
     );
     const off = ["babysitting", "quran", "music"];
     const on = ["babysitting", "quran", "music", "tutoring"];
-    expect(visibleHomeDoors(off)).toEqual(["quran", "music", "babysitting"]);
-    expect(visibleHomeDoors(on)).toEqual(["tutoring", "quran", "music", "babysitting"]);
+    expect(visibleHomeDoors(off)).toEqual(["babysitting", "quran", "music"]);
+    expect(visibleHomeDoors(on)).toEqual(["babysitting", "quran", "music", "tutoring"]);
     expect(isHomeCategoryUnavailable("tutoring", off)).toBe(true);
     expect(isHomeCategoryUnavailable("tutoring", on)).toBe(false);
     expect(isHomeCategoryUnavailable("quran", off)).toBe(false);
@@ -82,17 +82,17 @@ describe("home doors", () => {
   it("landing doors never promise school tutoring before the live list loads", async () => {
     const { landingDoorKeys } = await import("../homeCategories");
     expect(landingDoorKeys(undefined)).toEqual([
-      "quran",
-      "music",
-      "languages",
-      "elderly-care",
       "babysitting",
+      "quran",
+      "elderly-care",
+      "languages",
+      "music",
     ]);
     expect(landingDoorKeys(["babysitting", "quran", "music", "languages", "elderly-care"])).toEqual(
-      ["quran", "music", "languages", "elderly-care", "babysitting"],
+      ["babysitting", "quran", "elderly-care", "languages", "music"],
     );
     expect(
       landingDoorKeys(["babysitting", "quran", "music", "tutoring", "languages", "elderly-care"]),
-    ).toEqual(["tutoring", "quran", "music", "languages", "elderly-care", "babysitting"]);
+    ).toEqual(["babysitting", "quran", "elderly-care", "languages", "music", "tutoring"]);
   });
 });

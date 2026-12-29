@@ -1,9 +1,8 @@
 import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Bell, ChevronDown, MapPin } from "lucide-react";
-import { CategoryIllustration } from "@/components/home/CategoryIllustration";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { AppShell } from "@/components/famio/ui";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
@@ -29,12 +28,7 @@ import {
   useMyBookings,
 } from "@/lib/db/queries";
 import { v5Card } from "@/lib/web/v5Classes";
-import {
-  homeCategoryLessonSlug,
-  visibleHomeDoors,
-  type HomeDoorId,
-} from "@/lib/catalog/homeCategories";
-import { LessonIllustration } from "@/components/lessons/LessonIllustration";
+import { visibleHomeDoors, type HomeDoorId } from "@/lib/catalog/homeCategories";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 import { useAuth } from "@/lib/auth/useAuth";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
@@ -57,16 +51,15 @@ function Home() {
   const unread = useUnreadNotificationCount();
   const bookings = useMyBookings();
   const promos = useFeaturedPromoCodes();
-  if (blocking) return null;
+  const ar = currentLang() === "ar";
+  let guestAreaLabel: string | null = null;
+  if (isGuest && guestZoneId) {
+    const zone = (zonesQ.data ?? []).find((z) => z.id === guestZoneId);
+    if (zone) guestAreaLabel = ar ? zone.name_ar || zone.name_en : zone.name_en || zone.name_ar;
+  }
+  const guestPickerZoneId = guestAreaLabel ? guestZoneId : null;
   const firstName = profile.data?.full_name?.split(" ")[0] || t("greetings.there");
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
-  const ar = currentLang() === "ar";
-  const guestAreaLabel = useMemo(() => {
-    if (!isGuest || !guestZoneId) return null;
-    const zone = (zonesQ.data ?? []).find((z) => z.id === guestZoneId);
-    if (!zone) return null;
-    return ar ? zone.name_ar || zone.name_en : zone.name_en || zone.name_ar;
-  }, [isGuest, guestZoneId, zonesQ.data, ar]);
   const headerArea = isGuest
     ? guestAreaLabel || t("customerHome.chooseArea")
     : address.data?.area
@@ -76,6 +69,9 @@ function Home() {
     guestPickerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     guestPickerRef.current?.querySelector<HTMLElement>("#guest-zone")?.focus();
   };
+
+  if (blocking) return null;
+
   return (
     <AppShell bg="bg-white">
       <header className="relative overflow-hidden rounded-b-[2rem] bg-gradient-to-b from-brand/[0.12] via-brand/[0.05] to-white px-5 pb-6">
@@ -141,7 +137,6 @@ function Home() {
                 const door = DOOR_COPY[id];
                 const spanRow = doors.length % 2 === 1 && index === doors.length - 1;
                 const Icon = LANDING_SERVICE_ICONS[id];
-                const lesson = homeCategoryLessonSlug(id);
                 const accent = LANDING_SERVICE_ACCENTS[id];
                 return (
                   <Link
@@ -153,18 +148,12 @@ function Home() {
                     className={`focus-ring tap-scale relative flex min-h-40 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-4 ${spanRow ? "col-span-2" : ""}`}
                   >
                     <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-2xl bg-white shadow-sm">
-                      {lesson ? (
-                        <LessonIllustration serviceSlug={lesson} className="h-11 w-11" />
-                      ) : id === "elderly-care" ? (
-                        <CategoryIllustration slug="elderly-care" className="h-11 w-11" />
-                      ) : (
-                        <Icon
-                          className="h-6 w-6"
-                          strokeWidth={ICON_STROKE_BOLD}
-                          style={{ color: accent }}
-                          aria-hidden="true"
-                        />
-                      )}
+                      <Icon
+                        className="h-6 w-6"
+                        strokeWidth={ICON_STROKE_BOLD}
+                        style={{ color: accent }}
+                        aria-hidden="true"
+                      />
                     </span>
                     <span>
                       <span className="block text-pro-18 font-extrabold text-[var(--site-ink)]">
@@ -201,7 +190,7 @@ function Home() {
         {auth.loading ? null : isGuest ? (
           <div ref={guestPickerRef}>
             <GuestZonePicker
-              zoneId={guestZoneId}
+              zoneId={guestPickerZoneId}
               onChange={setGuestZoneId}
               title={t("customerHome.chooseArea")}
             />

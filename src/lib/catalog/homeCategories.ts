@@ -14,14 +14,14 @@ export type HomeCategoryId =
   | "languages"
   | "elderly-care";
 
-/** Door order: school tutoring first when on; رعاية كبار السن before جليسة أطفال. */
+/** Door order on web home and landing (matches approved marketing layout; app grid uses TILE_ORDER). */
 export const HOME_CATEGORY_IDS: readonly HomeCategoryId[] = [
-  "tutoring",
-  "quran",
-  "music",
-  "languages",
-  "elderly-care",
   "babysitting",
+  "quran",
+  "elderly-care",
+  "languages",
+  "music",
+  "tutoring",
 ];
 
 type LessonGroupId = "quran" | "music" | "languages";

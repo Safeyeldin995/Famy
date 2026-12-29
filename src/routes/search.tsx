@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { PhoneFrame, Chip, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
 import { ProviderCard } from "@/components/famio/ProviderCard";
-import { customerProviders } from "@/components/famio/customerProviders";
+import { buildCustomerSearchResults } from "@/lib/catalog/customerSearchResults";
 import { QueryError } from "@/components/famio/QueryError";
 
 import { useAddresses, useMarketplaceServices, useProviders } from "@/lib/db/queries";
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/search")({
 
 type Filter = "all" | "babysitting" | "tutoring" | "elderly-care" | "top";
 
-function SearchPage() {
+export function SearchPage() {
   const { t } = useTranslation();
   const lang = currentLang();
   const [q, setQ] = useState("");
@@ -127,29 +127,17 @@ function SearchPage() {
     refetch: () => Promise.all([babysittersQ.refetch(), teachersQ.refetch(), elderCareQ.refetch()]),
   };
 
-  const results = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const list = customerProviders(
-      filter === "tutoring"
-        ? [...(teachersQ.data ?? []), ...(babysittersQ.data ?? [])]
-        : filter === "elderly-care"
-          ? [...(elderCareQ.data ?? [])]
-          : [...(babysittersQ.data ?? []), ...(teachersQ.data ?? []), ...(elderCareQ.data ?? [])],
-    );
-    return list.filter((p) => {
-      if (filter === "babysitting" && !p.categorySlugs.includes("babysitting")) return false;
-      if (filter === "tutoring" && !p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)))
-        return false;
-      if (filter === "elderly-care" && !p.categorySlugs.includes("elderly-care")) return false;
-      if (filter === "top" && p.rating < 4.85) return false;
-      if (!term) return true;
-      return (
-        p.name.toLowerCase().includes(term) ||
-        (p.bio ?? "").toLowerCase().includes(term) ||
-        p.areas.some((a) => a.toLowerCase().includes(term))
-      );
-    });
-  }, [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data]);
+  const results = useMemo(
+    () =>
+      buildCustomerSearchResults({
+        filter,
+        term: q,
+        babysitters: babysittersQ.data ?? [],
+        teachers: teachersQ.data ?? [],
+        elderCare: elderCareQ.data ?? [],
+      }),
+    [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data],
+  );
   const capabilityRows = useApprovedTeachingCapabilitiesForProviders(results.map((p) => p.id));
 
   const recoveryActions = (
