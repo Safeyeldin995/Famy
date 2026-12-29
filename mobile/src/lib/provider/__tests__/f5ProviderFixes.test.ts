@@ -127,6 +127,7 @@ describe("#756 / #759 schedule", () => {
   });
 
   it("names the first shown day on copy and confirms when other days differ", () => {
+    expect(hoursEditor).toContain("providerProfileV3.days.d");
     expect(hoursEditor).toContain("scheduleUi.copyDayHoursToAll");
     expect(hoursEditor).toContain("copySourceWeekday");
     expect(hoursEditor).toContain("scheduleUi.copyDayConfirm");

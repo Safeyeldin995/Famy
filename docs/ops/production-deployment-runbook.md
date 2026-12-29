@@ -229,13 +229,18 @@ damage.
 
 There are still no down-migrations and no rollback tooling in `qa/` or
 `tools/`. Before each risky migration, check the **current plan** in the
-Supabase dashboard. The **Pro** plan includes daily backups retained for
-**7 days**; when Production is upgraded to Pro or higher, PITR/backups
-become an additional rollback option (dashboard/support action, not a
-script in this repo).
+Supabase dashboard. The **Pro** plan includes daily backups kept for **7
+days**. **PITR** is a separate paid add-on, not part of Pro.
+
+A compensating migration can repair the structure, but it cannot bring back
+deleted data. Until backups are on, export the affected tables to a private
+place before any migration that deletes or rewrites data. Never attach that
+export to a GitHub Actions run: this repository is public.
 
 Until backups are available on the active plan, treat **compensating
-migrations** as the only rollback path for schema changes.
+migrations** as the only rollback path for schema changes. When Pro backups
+or PITR are enabled, restores remain a dashboard/support action, not a
+script in this repo.
 
 ## Monitoring / alerting minimum
 

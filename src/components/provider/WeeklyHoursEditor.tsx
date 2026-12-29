@@ -152,8 +152,9 @@ export function WeeklyHoursEditor({
             <AlertDialogDescription>{sharedConfirmBody()}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("scheduleUi.no")}</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-11">{t("scheduleUi.no")}</AlertDialogCancel>
             <AlertDialogAction
+              className="min-h-11"
               onClick={() => {
                 setConfirmShared(false);
                 applyShared();

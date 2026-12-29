@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  allEnabledDaysMatchWeekday,
   copyDayToAll,
   defaultWorkingHours,
   hasSharedWorkingHours,
@@ -290,6 +291,27 @@ describe("workingHoursMissing", () => {
     expect(workingHoursMissing(null)).toBe(true);
     expect(workingHoursMissing(undefined)).toBe(true);
     expect(workingHoursMissing(defaultWorkingHours())).toBe(false);
+  });
+});
+
+describe("allEnabledDaysMatchWeekday", () => {
+  it("is true when every enabled day has the same periods in a different order", () => {
+    const rules = [
+      { weekday: 1, start_time: "18:00", end_time: "24:00" },
+      { weekday: 1, start_time: "00:00", end_time: "06:00" },
+      { weekday: 3, start_time: "00:00", end_time: "06:00" },
+      { weekday: 3, start_time: "18:00", end_time: "24:00" },
+    ];
+    expect(allEnabledDaysMatchWeekday(rules, 1)).toBe(true);
+  });
+
+  it("is false when one enabled day is missing a period", () => {
+    const rules = [
+      { weekday: 1, start_time: "00:00", end_time: "06:00" },
+      { weekday: 1, start_time: "09:00", end_time: "17:00" },
+      { weekday: 3, start_time: "09:00", end_time: "17:00" },
+    ];
+    expect(allEnabledDaysMatchWeekday(rules, 1)).toBe(false);
   });
 });
 

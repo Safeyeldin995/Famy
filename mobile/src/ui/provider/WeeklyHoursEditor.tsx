@@ -54,7 +54,7 @@ export function WeeklyHoursEditor({
   const firstRow = sortedRows[0];
   const copySourceWeekday = firstRow?.weekday;
   const copySourceDayLabel =
-    copySourceWeekday == null ? "" : t(`pro.schedule.days.${dayKeys[copySourceWeekday]}`);
+    copySourceWeekday == null ? "" : t(`providerProfileV3.days.d${copySourceWeekday}`);
 
   const sharedConfirmBody = () =>
     t(
@@ -193,7 +193,13 @@ export function WeeklyHoursEditor({
                 minWidth: 44,
                 paddingHorizontal: space.sm,
                 borderRadius: radius.pill,
-                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
+                ...(on
+                  ? selectionControl.selected
+                  : {
+                      backgroundColor: colors.surface2,
+                      borderWidth: 2,
+                      borderColor: "transparent",
+                    }),
                 alignItems: "center",
                 justifyContent: "center",
               }}

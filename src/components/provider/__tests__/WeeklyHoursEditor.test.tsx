@@ -74,6 +74,26 @@ it("asks before same-hours when days differ and keeps rows on No", () => {
   expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
 });
 
+it("closes the dialog on Escape without changing hours or ticking the box", () => {
+  const onChange = vi.fn();
+  const onSameHoursChange = vi.fn();
+  render(
+    <WeeklyHoursEditor
+      value={multiPeriodMonday}
+      onChange={onChange}
+      sameHours={false}
+      onSameHoursChange={onSameHoursChange}
+    />,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
+  const dialog = screen.getByRole("alertdialog");
+  fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onSameHoursChange).not.toHaveBeenCalled();
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+});
+
 it("collapses to one period per day when same-hours is confirmed", () => {
   const onChange = vi.fn();
   const onSameHoursChange = vi.fn();
