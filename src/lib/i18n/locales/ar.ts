@@ -2512,7 +2512,7 @@ const ar: Translation = {
     dateRange: "{{start}} حتى {{end}}",
     copyDayToAll: "انسخ هذا اليوم إلى كل الأيام",
     copyDayHoursToAll: "انسخ مواعيد {{day}} إلى كل الأيام",
-    copyDayConfirm: "ستصبح مواعيد كل الأيام مثل {{day}}، وستحذف المواعيد المختلفة. هل توافق؟",
+    copyDayConfirm: "ستصبح مواعيد كل الأيام مثل {{day}}، وستحذف المواعيد المختلفة، هل توافق؟",
     hours: "مواعيد عملك",
     midnight: "12 منتصف الليل",
     vacation: "إجازة",
