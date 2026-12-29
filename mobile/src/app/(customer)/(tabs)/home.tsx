@@ -261,9 +261,7 @@ export default function Home() {
       >
         <View style={styles.bubble} pointerEvents="none" />
         <View style={styles.tileIcon}>
-          {Icon ? (
-            <Icon size={28} color={serviceAccentForCategory(id)} strokeWidth={2.1} />
-          ) : null}
+          {Icon ? <Icon size={28} color={serviceAccentForCategory(id)} strokeWidth={2.1} /> : null}
         </View>
         <View style={strip ? styles.stripText : styles.tileText}>
           <Text size="h2" weight="bold" numberOfLines={2}>
