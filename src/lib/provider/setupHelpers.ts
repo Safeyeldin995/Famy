@@ -250,6 +250,53 @@ export function setSharedWorkingHours(
   }));
 }
 
+function normalizePeriodKey(row: Pick<WorkingRule, "start_time" | "end_time">) {
+  return `${row.start_time.slice(0, 5)}-${row.end_time.slice(0, 5)}`;
+}
+
+function periodsForWeekday(rules: WorkingRule[], weekday: number) {
+  return rules
+    .filter((row) => row.weekday === weekday)
+    .map((row) => normalizePeriodKey(row))
+    .sort();
+}
+
+/** True when every day that has hours matches the source day's full set of periods. */
+export function allEnabledDaysMatchWeekday(rules: WorkingRule[], weekday: number) {
+  const source = periodsForWeekday(rules, weekday);
+  if (!source.length) return true;
+  for (const day of new Set(rules.map((row) => row.weekday))) {
+    if (day === weekday) continue;
+    if (periodsForWeekday(rules, day).join() !== source.join()) return false;
+  }
+  return true;
+}
+
+export function hasMultiplePeriodsOnAnyDay(rules: WorkingRule[]) {
+  const counts = new Map<number, number>();
+  for (const row of rules) counts.set(row.weekday, (counts.get(row.weekday) ?? 0) + 1);
+  return [...counts.values()].some((count) => count > 1);
+}
+
+/** Copy every period of `weekday` onto each other day that already has hours. */
+export function copyDayToAll(rules: WorkingRule[], weekday: number): WorkingRule[] {
+  const sourcePeriods = rules
+    .filter((row) => row.weekday === weekday)
+    .map((row) => ({
+      start_time: row.start_time.slice(0, 5),
+      end_time: row.end_time.slice(0, 5),
+    }))
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  if (!sourcePeriods.length) return [...rules];
+  const daysWithHours = new Set(rules.map((row) => row.weekday));
+  const next: WorkingRule[] = rules.filter((row) => row.weekday === weekday);
+  for (const day of daysWithHours) {
+    if (day === weekday) continue;
+    for (const period of sourcePeriods) next.push({ weekday: day, ...period });
+  }
+  return next;
+}
+
 function mergePackageInterval(
   rules: WorkingRule[],
   weekday: number,

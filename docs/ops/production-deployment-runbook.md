@@ -220,29 +220,27 @@ history repair, credentials access, or cleanup.
 
 ## Rollback plan
 
-**Resolved 2026-08-24 (Safeyeldin confirmed): PITR/backups are enabled on
-the Production Supabase project.** A real rollback mechanism does exist.
-There are still no down-migrations and no rollback tooling anywhere in
-`qa/` or `tools/`, so "rollback" means using Supabase's own PITR restore
-(a dashboard/support action, not anything in this codebase), not
-reverting via a script here.
+**Checked 2026-12-29:** the Production Supabase organization is on the
+**Free** plan. That plan has **no automatic backups and no point-in-time
+recovery (PITR)**. A bad Production migration cannot be undone by restoring
+from a Supabase backup from this codebase or the dashboard — only by
+writing and reviewing a **compensating forward migration** that reverses the
+damage.
 
-**Still open, smaller item:** the exact PITR retention window (how far
-back restores can go) hasn't been confirmed yet — needed to state
-precisely what "how far can we roll back" means in practice. Until that's
-confirmed, treat the safe assumption as "restore is possible, but don't
-rely on a specific window without checking the Supabase dashboard's
-current backup settings at deploy time."
+There are still no down-migrations and no rollback tooling in `qa/` or
+`tools/`. Before each risky migration, check the **current plan** in the
+Supabase dashboard. The **Pro** plan includes daily backups kept for **7
+days**. **PITR** is a separate paid add-on, not part of Pro.
 
-Two mechanisms exist in total, in order of preference:
+A compensating migration can repair the structure, but it cannot bring back
+deleted data. Until backups are on, export the affected tables to a private
+place before any migration that deletes or rewrites data. Never attach that
+export to a GitHub Actions run: this repository is public.
 
-1. **Point-in-time recovery (PITR)** — confirmed enabled. This is the
-   primary rollback path for a bad Production migration going forward.
-2. **A hand-written compensating migration** — for cases where a full PITR
-   restore is undesirable (e.g. it would also revert unrelated legitimate
-   writes that happened after the bad migration), accept that "rollback"
-   means writing and reviewing a _new_ forward migration that undoes the
-   damage, not reverting to a prior schema snapshot.
+Until backups are available on the active plan, treat **compensating
+migrations** as the only rollback path for schema changes. When Pro backups
+or PITR are enabled, restores remain a dashboard/support action, not a
+script in this repo.
 
 ## Monitoring / alerting minimum
 

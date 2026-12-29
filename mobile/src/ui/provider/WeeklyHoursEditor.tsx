@@ -5,7 +5,10 @@ import { Check } from "lucide-react-native";
 import { scheduleTimeChoices, timeChoiceLabel } from "@shared/provider/scheduleDate";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import {
+  allEnabledDaysMatchWeekday,
   changeWorkingTime,
+  copyDayToAll,
+  hasMultiplePeriodsOnAnyDay,
   hasSharedWorkingHours,
   restorePerDayHours,
   setSharedWorkingHours,
@@ -47,7 +50,36 @@ export function WeeklyHoursEditor({
   // visit brings them back.
   const perDayBeforeShared = useRef<WorkingRule[] | null>(null);
   const [confirmShared, setConfirmShared] = useState(false);
+  const [confirmCopyDay, setConfirmCopyDay] = useState(false);
   const firstRow = sortedRows[0];
+  const copySourceWeekday = firstRow?.weekday;
+  const copySourceDayLabel =
+    copySourceWeekday == null ? "" : t(`providerProfileV3.days.d${copySourceWeekday}`);
+
+  const sharedConfirmBody = () =>
+    t(
+      hasMultiplePeriodsOnAnyDay(value)
+        ? "scheduleUi.sameHoursConfirmMulti"
+        : "scheduleUi.sameHoursConfirm",
+      {
+        start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
+        end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
+      },
+    );
+
+  const applyCopyDay = () => {
+    if (copySourceWeekday == null) return;
+    onChange(copyDayToAll(value, copySourceWeekday));
+  };
+
+  const pressCopyDay = () => {
+    if (copySourceWeekday == null) return;
+    if (!allEnabledDaysMatchWeekday(value, copySourceWeekday)) {
+      setConfirmCopyDay(true);
+      return;
+    }
+    applyCopyDay();
+  };
 
   const applyShared = () => {
     perDayBeforeShared.current = value.map((row) => ({ ...row }));
@@ -82,8 +114,8 @@ export function WeeklyHoursEditor({
       ...value,
       {
         weekday,
-        start_time: sameHours ? (value[0]?.start_time ?? "09:00") : "09:00",
-        end_time: sameHours ? (value[0]?.end_time ?? "17:00") : "17:00",
+        start_time: sameHours ? (firstRow?.start_time ?? "09:00") : "09:00",
+        end_time: sameHours ? (firstRow?.end_time ?? "17:00") : "17:00",
       },
     ]);
   };
@@ -121,17 +153,13 @@ export function WeeklyHoursEditor({
         </View>
         <Text weight="bold">{t("providerSetup.sameHours")}</Text>
       </Pressable>
-      {!sameHours && value[0] ? (
+      {!sameHours && firstRow ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("scheduleUi.copyDayToAll")}
+          accessibilityLabel={t("scheduleUi.copyDayHoursToAll", { day: copySourceDayLabel })}
           accessibilityState={{ disabled }}
           disabled={disabled}
-          onPress={() =>
-            onChange(
-              setSharedWorkingHours(value, value[0].start_time, value[0].end_time),
-            )
-          }
+          onPress={pressCopyDay}
           style={{
             minHeight: 44,
             alignSelf: "flex-start",
@@ -142,7 +170,7 @@ export function WeeklyHoursEditor({
           }}
         >
           <Text weight="bold" tone="brand" size="sm">
-            {t("scheduleUi.copyDayToAll")}
+            {t("scheduleUi.copyDayHoursToAll", { day: copySourceDayLabel })}
           </Text>
         </Pressable>
       ) : null}
@@ -165,7 +193,13 @@ export function WeeklyHoursEditor({
                 minWidth: 44,
                 paddingHorizontal: space.sm,
                 borderRadius: radius.pill,
-                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
+                ...(on
+                  ? selectionControl.selected
+                  : {
+                      backgroundColor: colors.surface2,
+                      borderWidth: 2,
+                      borderColor: "transparent",
+                    }),
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -204,16 +238,24 @@ export function WeeklyHoursEditor({
       ))}
       <ConfirmSheet
         visible={confirmShared}
-        title={t("scheduleUi.sameHoursConfirm", {
-          start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
-          end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
-        })}
+        title={sharedConfirmBody()}
         confirmLabel={t("scheduleUi.yes")}
         cancelLabel={t("scheduleUi.no")}
         onCancel={() => setConfirmShared(false)}
         onConfirm={() => {
           setConfirmShared(false);
           applyShared();
+        }}
+      />
+      <ConfirmSheet
+        visible={confirmCopyDay}
+        title={t("scheduleUi.copyDayConfirm", { day: copySourceDayLabel })}
+        confirmLabel={t("scheduleUi.yes")}
+        cancelLabel={t("scheduleUi.no")}
+        onCancel={() => setConfirmCopyDay(false)}
+        onConfirm={() => {
+          setConfirmCopyDay(false);
+          applyCopyDay();
         }}
       />
     </View>
