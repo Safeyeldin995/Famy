@@ -1,4 +1,4 @@
-import { elderCareProviderPassesDiscoverySafety } from "@/lib/booking/elderCareDiscoverySafety";
+import { elderCareProviderPassesDiscoverySafety } from "../booking/elderCareDiscoverySafety";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 
 export type DiscoverySearchProvider = {
@@ -10,7 +10,7 @@ export type DiscoverySearchProvider = {
 export type ElderCareTermsLookup = {
   provider_id: string;
   care_type: "nurse" | "companion" | null;
-  licensed: boolean | null;
+  licensed?: boolean | null;
 };
 
 function elderTermsFor(

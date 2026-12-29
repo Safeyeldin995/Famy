@@ -77,6 +77,14 @@ export function servicesForHomeCategory<T extends { slug?: string | null }>(
  */
 export type HomeDoorId = HomeCategoryId;
 
+/** Four main app-home tiles (design app v5); other live doors render as strip rows. */
+export const HOME_TILE_ORDER: readonly HomeDoorId[] = [
+  "babysitting",
+  "quran",
+  "elderly-care",
+  "languages",
+];
+
 export const HOME_DOOR_IDS: readonly HomeDoorId[] = HOME_CATEGORY_IDS;
 
 /** A door shows only when its DB category is live. */

@@ -33,7 +33,13 @@ vi.mock("@/lib/auth/useAuth", () => ({
   }),
 }));
 vi.mock("@/lib/catalog/guestZone", () => ({
-  useGuestZoneId: () => [calls.guestZoneId, vi.fn()] as const,
+  useGuestZoneId: () =>
+    [
+      calls.guestZoneId,
+      (id: string | null) => {
+        calls.guestZoneId = id;
+      },
+    ] as const,
 }));
 vi.mock("@/lib/db/queries", () => ({
   useCategories: () =>
@@ -90,10 +96,28 @@ describe("category page browsing", () => {
 
   it("auto-picks the only service and hides an empty summary card", async () => {
     render(<CategoryPageContent categoryId="quran" />);
-    expect(screen.queryByText(ar.search2.service)).toBeNull();
-    expect(screen.queryByText(/متاح .* مقدم خدمة/)).toBeNull();
+    expect(screen.queryByTestId("category-service-summary-card")).toBeNull();
     await vi.waitFor(() =>
       expect(calls.providers.some((c) => c.serviceId === "svc-quran")).toBe(true),
+    );
+  });
+
+  it("re-runs default service pick when the guest area changes", async () => {
+    const { rerender } = render(<CategoryPageContent categoryId="quran" />);
+    await vi.waitFor(() =>
+      expect(calls.providers.some((c) => c.guestZoneId === "z1" && c.serviceId === "svc-quran")).toBe(
+        true,
+      ),
+    );
+    const before = calls.providers.length;
+    calls.guestZoneId = "z2";
+    rerender(<CategoryPageContent categoryId="quran" />);
+    await vi.waitFor(() =>
+      expect(
+        calls.providers.some(
+          (c, i) => i >= before && c.guestZoneId === "z2" && c.categorySlug === "quran",
+        ),
+      ).toBe(true),
     );
   });
 

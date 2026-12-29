@@ -41,7 +41,7 @@ export const Route = createFileRoute("/search")({
 
 type Filter = "all" | "babysitting" | "tutoring" | "elderly-care" | "top";
 
-export function SearchPage() {
+function SearchPage() {
   const { t } = useTranslation();
   const lang = currentLang();
   const [q, setQ] = useState("");

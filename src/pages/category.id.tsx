@@ -249,7 +249,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       <div className="px-5">
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
         {showServiceSummaryCard ? (
-          <div className={`mt-4 p-4 ${v5Card}`}>
+          <div className={`mt-4 p-4 ${v5Card}`} data-testid="category-service-summary-card">
             <div className="flex items-center justify-between gap-3">
               {/* No «متاح 0 مقدم خدمة»: the empty state below says it plainly. */}
               {sorted.length > 0 ? (

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HOME_CATEGORY_IDS, landingDoorKeys, visibleHomeDoors } from "../homeCategories";
+import {
+  HOME_CATEGORY_IDS,
+  HOME_TILE_ORDER,
+  landingDoorKeys,
+  visibleHomeDoors,
+} from "../homeCategories";
 
 const live = [
   "babysitting",
@@ -23,11 +28,10 @@ describe("home door order (issue 1050)", () => {
     expect(landingDoorKeys([...live])).toEqual(visibleHomeDoors(live));
   });
 
-  it("documents the approved app grid order separately from marketing order", () => {
+  it("uses HOME_TILE_ORDER for the app grid and lists the rest as strip doors", () => {
     const web = visibleHomeDoors(live);
-    const TILE_ORDER = ["babysitting", "quran", "elderly-care", "languages"] as const;
-    const grid = TILE_ORDER.filter((id) => (web as readonly string[]).includes(id));
-    const strip = web.filter((id) => !(grid as readonly string[]).includes(id));
+    const grid = HOME_TILE_ORDER.filter((id) => web.includes(id));
+    const strip = web.filter((id) => !grid.includes(id));
     expect(grid).toEqual(["babysitting", "quran", "elderly-care", "languages"]);
     expect(strip).toEqual(["music", "tutoring"]);
     expect([...grid, ...strip].sort().join()).toBe([...web].sort().join());

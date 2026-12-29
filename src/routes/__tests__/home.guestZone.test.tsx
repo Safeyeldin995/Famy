@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -144,13 +142,14 @@ describe("customer home guest area (issue 1050)", () => {
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
-  it("signed-in customers use the saved address link instead of the guest picker", () => {
-    const src = readFileSync(resolve("src/routes/home.tsx"), "utf8");
-    expect(src).toContain("useGuestZoneId");
-    expect(src).toMatch(/isGuest \?/);
-    expect(src).toContain("guestPickerRef");
-    expect(src).toContain("GuestZonePicker");
-    expect(src).toMatch(/to=\{\s*"\/addresses"\s*\}/);
+  it("signed-in customers see the saved address link, not the guest picker, even with a stored visitor zone", () => {
+    state.isAuthenticated = true;
+    state.guestZoneId = "z1";
+    state.address = { area: "Maadi" };
+    render(<Home />);
+    const link = screen.getByRole("link", { name: /المعادي/ });
+    expect(link.getAttribute("href")).toBe("/addresses");
+    expect(screen.queryByTestId("guest-zone-picker")).toBeNull();
   });
 
   it("hides guest header state while auth is loading", () => {

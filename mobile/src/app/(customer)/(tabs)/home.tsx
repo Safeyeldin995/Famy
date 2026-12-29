@@ -41,7 +41,7 @@ import {
   useFeaturedPromoCodes,
 } from "@/lib/queries";
 import { Text } from "@/ui/Text";
-import { visibleHomeDoors, type HomeDoorId } from "@shared/catalog/homeCategories";
+import { HOME_TILE_ORDER, visibleHomeDoors, type HomeDoorId } from "@shared/catalog/homeCategories";
 import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { rowChevronIcon } from "@/ui/rtlNavigation";
 import { colors, radius, serviceColors, serviceAccentForCategory, shadow, space } from "@/ui/theme";
@@ -236,8 +236,7 @@ export default function Home() {
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
   // Design (app v5, tile 4): the four main services as square tiles in this order,
   // then every other service (school lessons, music) as a wide strip.
-  const TILE_ORDER: HomeDoorId[] = ["babysitting", "quran", "elderly-care", "languages"];
-  const gridDoors = TILE_ORDER.filter((id) => doors.includes(id));
+  const gridDoors = HOME_TILE_ORDER.filter((id) => doors.includes(id));
   const stripDoors = doors.filter((id) => !gridDoors.includes(id));
   const Chevron = rowChevronIcon(i18n.language);
 

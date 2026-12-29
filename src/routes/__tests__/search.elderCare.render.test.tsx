@@ -5,7 +5,27 @@ import { createInstance } from "i18next";
 import ar from "@/lib/i18n/locales/ar";
 import en from "@/lib/i18n/locales/en";
 
-const elderProvider = {
+const elderSvc = {
+  id: "svc-elder",
+  slug: "elderly-companionship",
+  name_en: "Visit",
+  name_ar: "زيارة",
+  pricing_model: "hourly",
+};
+
+const dualRow = (slug: string) => ({
+  id: "dual",
+  profile: { full_name: "مزدوج" },
+  is_top_pro: false,
+  is_verified: true,
+  hourly_rate: 250,
+  bio_ar: "",
+  bio_en: "",
+  ratings: { rating_avg: 4.9, rating_count: 3 },
+  services: [{ status: "approved", service: { id: slug === "elderly-care" ? "svc-elder" : "svc-bab", category: { slug } } }],
+});
+
+const elderOnly = {
   id: "elder-1",
   profile: { full_name: "رعاية كبار" },
   is_top_pro: false,
@@ -14,12 +34,14 @@ const elderProvider = {
   bio_ar: "",
   bio_en: "",
   ratings: { rating_avg: 4.9, rating_count: 3 },
-  services: [{ status: "approved", service: { category: { slug: "elderly-care" } } }],
+  services: [
+    { status: "approved", service: { id: "svc-elder", category: { slug: "elderly-care" } } },
+  ],
 };
 
 const state = vi.hoisted(() => ({
   elderError: false,
-  elderLoading: false,
+  providerCalls: [] as Record<string, unknown>[],
 }));
 
 const query = <T,>(data: T, extra?: { isError?: boolean; isLoading?: boolean }) => ({
@@ -40,15 +62,22 @@ vi.mock("@/lib/catalog/guestZone", () => ({
   useGuestZoneId: () => [null, vi.fn()] as const,
 }));
 vi.mock("@/lib/db/queries", () => ({
-  useMarketplaceServices: () => query([]),
+  useMarketplaceServices: () => query([elderSvc]),
   useAddresses: () =>
     query([{ id: "addr-1", area: "المعادي", city: "Cairo", is_default: true }]),
   useProviders: (opts: Record<string, unknown>) => {
+    state.providerCalls.push(opts);
     if (opts.categorySlug === "elderly-care") {
-      return query(state.elderError ? [] : [elderProvider], {
-        isError: state.elderError,
-        isLoading: state.elderLoading,
-      });
+      const rows = state.elderError ? [] : [elderOnly, dualRow("elderly-care")];
+      if (opts.serviceId === "svc-elder") {
+        return query(rows.filter((r) => r.services[0].service.id === "svc-elder"), {
+          isError: state.elderError,
+        });
+      }
+      return query(rows, { isError: state.elderError });
+    }
+    if (opts.categorySlug === "babysitting") {
+      return query([dualRow("babysitting")]);
     }
     return query([]);
   },
@@ -68,25 +97,72 @@ vi.mock("@tanstack/react-router", () => ({
   useSearch: () => ({}),
 }));
 vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
+vi.mock("@/components/famio/CustomerFilterPicker", () => ({
+  CustomerFilterPicker: ({
+    label,
+    value,
+    onChange,
+    options,
+  }: {
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+    options: { value: string; label: string }[];
+  }) => (
+    <label>
+      {label}
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map((opt) => (
+          <option key={opt.value || "all"} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  ),
+}));
 vi.mock("@/components/lessons/LessonServiceTileRow", () => ({ LessonServiceTileRow: () => null }));
 vi.mock("@/components/famio/ProviderCard", () => ({
-  ProviderCard: ({ p }: { p: { name: string } }) => <div>{p.name}</div>,
+  ProviderCard: ({ p }: { p: { name: string } }) => <div data-testid="provider-card">{p.name}</div>,
 }));
 
-import { SearchPage } from "../search";
+import { Route } from "../search";
+
+const SearchPage = (Route as unknown as { component: React.ComponentType }).component;
 
 describe("search page elder care", () => {
   beforeEach(() => {
     state.elderError = false;
-    state.elderLoading = false;
+    state.providerCalls = [];
   });
   afterEach(() => cleanup());
 
-  it("lists an elder provider for الكل and the elder chip", async () => {
+  it("lists elder providers for الكل and the elder chip, once when listed in two categories", async () => {
     render(<SearchPage />);
-    expect(await screen.findByText("رعاية كبار")).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId("provider-card")).toHaveLength(2));
+    expect(screen.getAllByText("مزدوج")).toHaveLength(1);
     fireEvent.click(screen.getByText(ar.home.doors.elderCareTitle));
-    await waitFor(() => expect(screen.getByText("رعاية كبار")).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByTestId("provider-card")).toHaveLength(2));
+    expect(screen.getAllByText("مزدوج")).toHaveLength(1);
+  });
+
+  it("passes the chosen elder service into provider search queries", async () => {
+    render(<SearchPage />);
+    fireEvent.change(screen.getByLabelText(ar.search2.service), {
+      target: { value: "svc-elder" },
+    });
+    await waitFor(() =>
+      expect(
+        state.providerCalls.some(
+          (c) => c.categorySlug === "elderly-care" && c.serviceId === "svc-elder",
+        ),
+      ).toBe(true),
+    );
+    expect(screen.getAllByTestId("provider-card").length).toBeGreaterThan(0);
   });
 
   it("shows QueryError when the elder query fails", async () => {

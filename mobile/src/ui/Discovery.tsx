@@ -559,7 +559,12 @@ export function Discovery({
           isLoading: a.isLoading || b.isLoading || bElderly.isLoading || searchElderTermsPending,
           isError: readFailed(a) || b.isError || readFailed(bElderly) || searchElderTermsFailed,
           refetch: () =>
-            Promise.all([a.refetch(), b.refetch(), bElderly.refetch(), searchEcTerms.refetch()]),
+            Promise.all([
+              a.refetch(),
+              b.refetch(),
+              bElderly.refetch(),
+              ...(searchElderIds.length > 0 ? [searchEcTerms.refetch()] : []),
+            ]),
         }}
       />
     );
