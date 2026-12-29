@@ -30,6 +30,7 @@ import { readDemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { Page, QueryState } from "@/ui/Page";
 import { combineQueries } from "@/ui/combineQueries";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import type { PackageService } from "@shared/pricing/servicePackages";
 import { supabase } from "@/lib/supabase";
 
 const SETUP_ITEMS = [
@@ -165,7 +166,10 @@ export default function ProSetupItemScreen() {
 
   let body = null;
   if (ready) {
-    const serviceList = (services.data ?? []) as { id: string; category?: { slug?: string } }[];
+    const serviceList = (services.data ?? []) as (PackageService & {
+      id: string;
+      category?: { slug?: string };
+    })[];
     const selected = serviceList.filter((s) =>
       (selections.data?.services ?? []).some(
         (row: { service_id: string }) => row.service_id === s.id,
@@ -217,6 +221,12 @@ export default function ProSetupItemScreen() {
             end_time: string;
           }[]
         }
+        services={selected.map((s) => ({
+          slug: s.slug,
+          pricing_model: s.pricing_model,
+          duration_min: s.duration_min,
+          fixed_start_time: s.fixed_start_time,
+        }))}
         needsBabysitting={needsBabysitting}
         needsElderCare={needsElderCare}
         ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}

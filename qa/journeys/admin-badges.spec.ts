@@ -26,7 +26,8 @@ async function badge(page: Page, item: string) {
   const link = sidebar(page).getByRole("link", { name: new RegExp(`^${item}( \\d+\\+?)?$`) });
   await expect(link).toBeVisible();
   const pill = link.locator("[data-admin-badge]");
-  return (await pill.count()) ? Number(await pill.innerText()) : 0;
+  const [text] = await pill.allInnerTexts();
+  return text ? Number(text) : 0;
 }
 
 type List = { url: string; rows?: string };
@@ -90,7 +91,8 @@ async function tabBadge(page: Page, label: string) {
     .getByRole("link", { name: new RegExp(`^${label}`) });
   await expect(tab).toBeVisible();
   const pill = tab.locator("[data-admin-badge]");
-  return (await pill.count()) ? Number(await pill.innerText()) : 0;
+  const [text] = await pill.allInnerTexts();
+  return text ? Number(text) : 0;
 }
 
 /** One tab under «مقدمو الخدمة»: its own count equals its own list. */

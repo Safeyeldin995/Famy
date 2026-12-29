@@ -1,8 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { proPath } from "@/lib/provider/proPath";
-import { packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
+import {
+  packageCrossesMidnight,
+  packageDisplayEnd,
+  type PackageService,
+} from "@/lib/pricing/servicePackages";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
-import { workingHoursState, addPackageWorkingHours } from "@/lib/provider/setupHelpers";
+import {
+  workingHoursState,
+  addPackageWorkingHours,
+  isOvernightElderPackage,
+} from "@/lib/provider/setupHelpers";
 import { WeeklyHoursEditor } from "./WeeklyHoursEditor";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -621,14 +629,20 @@ export function ProviderSetupForm({
                   ? t("providerHoursFix.nightConflict")
                   : t("providerHoursFix.packageConflict", {
                       start: timeChoiceLabel(service.fixed_start_time!, i18n.language),
-                      end: timeChoiceLabel(packageEndTime(service), i18n.language),
+                      end: timeChoiceLabel(packageDisplayEnd(service), i18n.language),
                     })}
               </p>
+              {isOvernightElderPackage(service) ? (
+                <p className="mt-2">{t("providerHoursFix.overnightElderNote")}</p>
+              ) : null}
               <div className="mt-2 flex flex-wrap gap-3">
                 <button
                   type="button"
                   className="min-h-11 font-bold"
-                  disabled={!hours.length || packageEndTime(service) > "24:00"}
+                  disabled={
+                    !hours.length ||
+                    (packageCrossesMidnight(service) && !isOvernightElderPackage(service))
+                  }
                   onClick={() => {
                     setHours(addPackageWorkingHours(hours, service));
                     setSameHours(false);

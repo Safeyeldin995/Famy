@@ -3,7 +3,11 @@ import { scheduleDateLabel } from "@/lib/provider/scheduleDate";
 import { WeeklyHoursEditor } from "@/components/provider/WeeklyHoursEditor";
 import { ScheduleDateSheet } from "@/components/provider/ScheduleDateSheet";
 import { NumberStepper } from "@/components/famio/NumberStepper";
-import { hasSharedWorkingHours, type WorkingRule } from "@/lib/provider/setupHelpers";
+import {
+  editableWorkingRules,
+  hasSharedWorkingHours,
+  type WorkingRule,
+} from "@/lib/provider/setupHelpers";
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,8 +50,7 @@ export function AvailabilityPage() {
 
   useEffect(() => {
     if (availQ.data) {
-      // Preserve the existing one-row-per-day editor contract.
-      const loaded = Array.from({ length: 7 }, (_, weekday) => availQ.data.find(row => row.weekday === weekday)).filter(row => row != null).map(row => ({ weekday: row.weekday, start_time: row.start_time.slice(0, 5), end_time: row.end_time.slice(0, 5) }));
+      const loaded = editableWorkingRules(availQ.data);
       setRows(loaded);
       setSameHours(hasSharedWorkingHours(availQ.data));
     }

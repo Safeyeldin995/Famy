@@ -59,7 +59,8 @@ async function complaintsBadge(page: Page) {
     .getByRole("link", { name: /^الشكاوى/ })
     .first()
     .locator("[data-admin-badge]");
-  return (await badge.count()) ? Number((await badge.innerText()).replace(/,/g, "")) : 0;
+  const [text] = await badge.allInnerTexts();
+  return text ? Number(text.replace(/,/g, "")) : 0;
 }
 
 /** Resolve one open report from its tab, with the confirm sheet checked. */

@@ -1,6 +1,6 @@
 import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
-import { packageEndTime } from "@/lib/pricing/servicePackages";
+import { packageDisplayEnd } from "@/lib/pricing/servicePackages";
 import { missingTeachingServices } from "@/lib/provider/teachingSetupStatus";
 import { useState } from "react";
 import { StickyCta } from "@/components/famio/StickyCta";
@@ -195,7 +195,7 @@ function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCod
   return (
     <PendingHomeView
       changes={changesRequested ? { reason: reviewReason, reasonCode: [reviewCode, ...rejectedReviewSections({ services: selections.data!.services, teaching: subjects.data, roundStart: roundStart.data })], completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
-      hoursWarning={hours.missingPackages.map(service => service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageEndTime(service), i18n.language) })).join(" · ")}
+      hoursWarning={hours.missingPackages.map(service => service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageDisplayEnd(service), i18n.language) })).join(" · ")}
       hoursHint={hours.needsNight ? "providerSetup.nightHint" : hours.isDefault ? "providerSetup.defaultHoursHint" : "providerSetup.hoursHint"}
       hoursMissing={workingHoursMissing(availability.data)}
       fullName={data.profile?.full_name ?? ""}

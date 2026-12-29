@@ -5,7 +5,11 @@ import { usePreventRemove } from "expo-router";
 import { scheduleRuleLabel } from "@/lib/provider/scheduleRuleLabel";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { Trash2 } from "lucide-react-native";
-import { hasSharedWorkingHours, type WorkingRule } from "@shared/provider/setupHelpers";
+import {
+  editableWorkingRules,
+  hasSharedWorkingHours,
+  type WorkingRule,
+} from "@shared/provider/setupHelpers";
 import {
   useMyProvider,
   useProviderAvailability,
@@ -120,7 +124,7 @@ export default function ProviderSchedule() {
   const rowsKey = (list: WorkingRule[]) =>
     JSON.stringify(
       [...list]
-        .sort((a, b) => a.weekday - b.weekday)
+        .sort((a, b) => a.weekday - b.weekday || a.start_time.localeCompare(b.start_time))
         .map((r) => [r.weekday, r.start_time, r.end_time]),
     );
   // Working hours save with «حفظ الجدول»; everything below saves on tap. Leaving
@@ -139,15 +143,7 @@ export default function ProviderSchedule() {
 
   useEffect(() => {
     if (!availQ.data) return;
-    const loaded = Array.from({ length: 7 }, (_, weekday) =>
-      availQ.data.find((row) => row.weekday === weekday),
-    )
-      .filter(Boolean)
-      .map((row) => ({
-        weekday: row!.weekday,
-        start_time: String(row!.start_time).slice(0, 5),
-        end_time: String(row!.end_time).slice(0, 5),
-      }));
+    const loaded = editableWorkingRules(availQ.data);
     setRows(loaded);
     setLoadedRows(loaded);
     setSameHours(hasSharedWorkingHours(availQ.data as WorkingRule[]));
