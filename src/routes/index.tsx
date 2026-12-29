@@ -22,15 +22,6 @@ import { hasStoreLinks, useStoreLinksSettings } from "@/lib/db/settings-queries"
 import { StoreBadges } from "@/components/site/StoreBadges";
 import { landingDoorKeys, type HomeDoorId } from "@/lib/catalog/homeCategories";
 
-const LANDING_ORDER: HomeDoorId[] = [
-  "babysitting",
-  "quran",
-  "elderly-care",
-  "languages",
-  "music",
-  "tutoring",
-];
-
 const DOOR_TITLE_KEY: Record<HomeDoorId, string> = {
   babysitting: "home.doors.babysitterTitle",
   quran: "home.doors.quranTitle",
@@ -72,8 +63,7 @@ function Landing() {
   const faqsRaw = t("helpC.faqs", { returnObjects: true });
   const faqs = Array.isArray(faqsRaw) ? (faqsRaw as { q: string; a: string }[]) : [];
   const categoriesQ = useCategories();
-  const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
-  const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key));
+  const doors = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
   // Store badges only once a store link is published (admin → store_links); until then «قريبا».
   const storeLinksQ = useStoreLinksSettings();
   const appAvailable = hasStoreLinks(storeLinksQ.data);

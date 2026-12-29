@@ -23,10 +23,13 @@ import { useTranslation } from "react-i18next";
 import {
   Baby,
   Bell,
+  BookOpen,
   ChevronDown,
   GraduationCap,
   HeartHandshake,
+  Languages,
   MapPin,
+  Music,
   ShieldCheck,
 } from "lucide-react-native";
 import {
@@ -84,18 +87,21 @@ const DOORS: Record<
     shortKey: "home.doors.tutorShort",
   },
   quran: {
+    icon: BookOpen,
     surface: serviceColors.quran,
     titleKey: "home.doors.quranTitle",
     bodyKey: "home.doors.quranBody",
     shortKey: "home.doors.quranShort",
   },
   music: {
+    icon: Music,
     surface: serviceColors.music,
     titleKey: "home.doors.musicTitle",
     bodyKey: "home.doors.musicBody",
     shortKey: "home.doors.musicShort",
   },
   languages: {
+    icon: Languages,
     surface: serviceColors.languages,
     titleKey: "home.doors.languagesTitle",
     bodyKey: "home.doors.languagesBody",
@@ -233,11 +239,6 @@ export default function Home() {
   const recent = recentProviders(bookings.data ?? []);
   const returning = activeIds.length > 0 || recent.length > 0;
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
-  // Design (app v5, tile 4): the four main services as square tiles in this order,
-  // then every other service (school lessons, music) as a wide strip.
-  const TILE_ORDER: HomeDoorId[] = ["babysitting", "quran", "elderly-care", "languages"];
-  const gridDoors = TILE_ORDER.filter((id) => doors.includes(id));
-  const stripDoors = doors.filter((id) => !gridDoors.includes(id));
   const Chevron = rowChevronIcon(i18n.language);
 
   const renderDoor = (id: HomeDoorId, variant: "tile" | "strip") => {
@@ -337,12 +338,7 @@ export default function Home() {
               accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
               <MapPin size={18} color={colors.brandText} strokeWidth={2.4} />
-              <Text
-                size="label"
-                weight="bold"
-                numberOfLines={1}
-                style={{ flexShrink: 1 }}
-              >
+              <Text size="label" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {homeArea || t("customerHome.chooseArea")}
               </Text>
               <ChevronDown size={14} color={colors.muted} />
@@ -376,20 +372,16 @@ export default function Home() {
         </SafeAreaView>
       </BrandGradientBand>
 
-      {/* Doors overlap the bottom of the pink header (app v5, tile 4): a 2-column grid,
-          then Music as a wide strip. They come first so a new booking never needs scrolling. */}
+      {/* Service doors follow HOME_CATEGORY_IDS; an odd count ends with one wide tile. */}
       <View style={styles.doorsSection}>
         <QueryState query={categories} empty={!doors.length} emptyKey="home.doors.empty">
           <View style={styles.doors}>
-            {gridDoors.map((id) =>
+            {doors.map((id, index) =>
               renderDoor(
                 id,
-                gridDoors.length % 2 === 1 && id === gridDoors[gridDoors.length - 1]
-                  ? "strip"
-                  : "tile",
+                doors.length % 2 === 1 && index === doors.length - 1 ? "strip" : "tile",
               ),
             )}
-            {stripDoors.map((id) => renderDoor(id, "strip"))}
           </View>
         </QueryState>
       </View>

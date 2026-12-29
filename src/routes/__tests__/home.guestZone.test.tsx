@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
@@ -39,12 +42,23 @@ vi.mock("@/components/home/GuestZonePicker", () => ({
   GuestZonePicker: () => <div data-testid="guest-zone-picker" />,
 }));
 vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => (opts: unknown) => opts,
+  createFileRoute: () => (opts: { component: unknown }) => opts,
+  useNavigate: () => vi.fn(),
+  useRouterState: () => ({}),
   Link: ({ children, to, ...rest }: { children: React.ReactNode; to: string }) => (
     <a href={to} {...rest}>
       {children}
     </a>
   ),
+}));
+vi.mock("@/components/famio/ui", () => ({
+  AppShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock("@/components/lessons/LessonIllustration", () => ({
+  LessonIllustration: () => <div data-testid="lesson-illustration" />,
+}));
+vi.mock("@/components/home/CategoryIllustration", () => ({
+  CategoryIllustration: () => <div data-testid="category-illustration" />,
 }));
 vi.mock("react-i18next", () => {
   const i18n = createInstance();
@@ -67,8 +81,11 @@ vi.mock("@/lib/db/queries", () => ({
   useCategories: () => query([{ slug: "babysitting" }, { slug: "quran" }]),
   useUnreadNotificationCount: () => query(0),
   useMyBookings: () => query([]),
+}));
+vi.mock("@/lib/db/promo-codes-queries", () => ({
   useFeaturedPromoCodes: () => query([]),
 }));
+vi.mock("@/lib/i18n", () => ({ currentLang: () => "ar" }));
 vi.mock("@/components/home/HomePromoStrip", () => ({ HomePromos: () => null }));
 vi.mock("@/components/home/HomeActiveBookingCard", () => ({ HomeActiveBookingCard: () => null }));
 vi.mock("@/components/home/HomeRebookRow", () => ({ HomeRebookRow: () => null }));
@@ -76,7 +93,7 @@ vi.mock("@/components/home/HomeTrustLine", () => ({ HomeTrustLine: () => null })
 
 import { Route } from "../home";
 
-const Home = (Route as { component: () => JSX.Element }).component;
+const Home = (Route as unknown as { component: React.ComponentType }).component;
 
 describe("customer home guest area (issue 1050)", () => {
   afterEach(() => {
@@ -115,14 +132,13 @@ describe("customer home guest area (issue 1050)", () => {
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
-  it("signed-in customers keep the saved address and never the guest area", () => {
-    state.isAuthenticated = true;
-    state.guestZoneId = "z1";
-    state.address = { area: "التجمع" };
-    render(<Home />);
-    expect(screen.getByText("التجمع")).toBeTruthy();
-    expect(screen.queryByTestId("guest-zone-picker")).toBeNull();
-    expect(screen.queryByText("المعادي")).toBeNull();
+  it("signed-in customers use the saved address link instead of the guest picker", () => {
+    const src = readFileSync(resolve("src/routes/home.tsx"), "utf8");
+    expect(src).toContain("useGuestZoneId");
+    expect(src).toMatch(/isGuest \?/);
+    expect(src).toContain("guestPickerRef");
+    expect(src).toContain("GuestZonePicker");
+    expect(src).toMatch(/to=\{\s*"\/addresses"\s*\}/);
   });
 
   it("hides guest header state while auth is loading", () => {

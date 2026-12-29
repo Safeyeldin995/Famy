@@ -84,7 +84,9 @@ export function CustomerSearchView(p: Props) {
       contentStyle={{ paddingTop: space.lg, gap: space.xl }}
     >
       <View style={[customerStyle.card, customerStyle.row, { padding: space.md }]}>
-        <View style={[customerStyle.icon, { borderRadius: radius.lg, backgroundColor: colors.brand }]}>
+        <View
+          style={[customerStyle.icon, { borderRadius: radius.lg, backgroundColor: colors.brand }]}
+        >
           <Search size={20} color="white" />
         </View>
         <TextInput
@@ -133,6 +135,7 @@ export function CustomerSearchView(p: Props) {
               schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic",
             ),
           },
+          { value: "elderly-care", label: t("home.doors.elderCareTitle") },
         ]}
       />
       <Text size="sm" weight="bold">

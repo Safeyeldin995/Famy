@@ -5,7 +5,7 @@ describe("category service picker visibility", () => {
   it("hides one hourly service; keeps one fixed package", () => {
     expect(
       shouldShowCategoryServicePicker([
-        { id: "s1", slug: "quran-lessons", is_fixed_package: false },
+        { id: "s1", slug: "quran-lessons", pricing_model: "hourly" },
       ]),
     ).toBe(false);
     expect(
@@ -13,8 +13,8 @@ describe("category service picker visibility", () => {
         {
           id: "s2",
           slug: "elderly-overnight-assistance",
-          is_fixed_package: true,
-          fixed_hours: 12,
+          pricing_model: "fixed",
+          duration_min: 720,
         },
       ]),
     ).toBe(true);
@@ -23,8 +23,8 @@ describe("category service picker visibility", () => {
   it("shows the list for several services", () => {
     expect(
       shouldShowCategoryServicePicker([
-        { id: "a", slug: "hourly-babysitting", is_fixed_package: false },
-        { id: "b", slug: "full-day-babysitting", is_fixed_package: true, fixed_hours: 10 },
+        { id: "a", slug: "hourly-babysitting", pricing_model: "hourly" },
+        { id: "b", slug: "full-day-babysitting", pricing_model: "fixed", duration_min: 600 },
       ]),
     ).toBe(true);
   });
