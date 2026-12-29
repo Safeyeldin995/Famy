@@ -41,12 +41,7 @@ import {
   useFeaturedPromoCodes,
 } from "@/lib/queries";
 import { Text } from "@/ui/Text";
-import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
-import {
-  homeCategoryLessonSlug,
-  visibleHomeDoors,
-  type HomeDoorId,
-} from "@shared/catalog/homeCategories";
+import { visibleHomeDoors, type HomeDoorId } from "@shared/catalog/homeCategories";
 import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { rowChevronIcon } from "@/ui/rtlNavigation";
 import { colors, radius, serviceColors, serviceAccentForCategory, shadow, space } from "@/ui/theme";
@@ -249,7 +244,6 @@ export default function Home() {
   const renderDoor = (id: HomeDoorId, variant: "tile" | "strip") => {
     const door = DOORS[id];
     const Icon = door.icon;
-    const lesson = homeCategoryLessonSlug(id);
     const strip = variant === "strip";
     return (
       <Pressable
@@ -267,9 +261,7 @@ export default function Home() {
       >
         <View style={styles.bubble} pointerEvents="none" />
         <View style={styles.tileIcon}>
-          {lesson ? (
-            <LessonIllustration serviceSlug={lesson} width={32} height={32} />
-          ) : Icon ? (
+          {Icon ? (
             <Icon size={28} color={serviceAccentForCategory(id)} strokeWidth={2.1} />
           ) : null}
         </View>
