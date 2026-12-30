@@ -115,7 +115,11 @@ describe("category page browsing", () => {
     await vi.waitFor(() =>
       expect(
         calls.providers.some(
-          (c, i) => i >= before && c.guestZoneId === "z2" && c.categorySlug === "quran",
+          (c, i) =>
+            i >= before &&
+            c.guestZoneId === "z2" &&
+            c.categorySlug === "quran" &&
+            c.serviceId === "svc-quran",
         ),
       ).toBe(true),
     );
