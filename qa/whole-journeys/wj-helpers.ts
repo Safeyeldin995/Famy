@@ -372,8 +372,9 @@ export function customerHomeDoor(journeyDoor: string, newSignupOk: boolean): str
   return newSignupOk ? journeyDoor : "school-tutoring";
 }
 
-async function applyCommonPersonal(page: Page, fullName: string, steps: JourneySteps) {
-  await ensureProviderApplyStep1(page, steps);
+async function applyCommonPersonal(page: Page, fullName: string, _steps: JourneySteps) {
+  await page.goto("/pro/apply");
+  await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 45_000 });
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
   await page.getByRole("button", { name: "المحافظة" }).click();

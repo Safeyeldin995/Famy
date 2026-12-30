@@ -42,21 +42,11 @@ export async function adminOpenProviderReview(
   steps: JourneySteps,
 ) {
   await adminOpenJoinApplications(page);
-  const listSearch = page.getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…");
-  if (await listSearch.isVisible().catch(() => false)) {
-    await listSearch.fill(providerName);
-  } else {
-    recordKnownFault(
-      steps,
-      1075,
-      "admin join list search not visible at 390 px; opening مراجعة الطلب from list rows",
-      await steps.snap(page, "fault-admin-no-list-search"),
-    );
-  }
-  const review = page
-    .getByRole("main")
-    .getByRole("link", { name: "مراجعة الطلب" })
-    .filter({ hasText: providerName });
+  const main = page.getByRole("main");
+  const listSearch = main.getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…");
+  await pwExpect(listSearch).toBeVisible({ timeout: 30_000 });
+  await listSearch.fill(providerName);
+  const review = main.getByRole("link", { name: "مراجعة الطلب" }).filter({ hasText: providerName });
   await pwExpect(review.first()).toBeVisible({ timeout: 45_000 });
   await review.first().click();
   await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({

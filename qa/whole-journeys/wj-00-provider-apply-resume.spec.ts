@@ -7,20 +7,19 @@ import { signUpProviderViaPhone } from "../journeys/fixtures";
 
 test("wj-00 provider resumes apply from /pro after leaving step 1", async ({ browser }) => {
   const steps = new JourneySteps("wj-00-apply-resume");
-  const { context } = await signUpProviderViaPhone(browser);
+  const { context, page } = await signUpProviderViaPhone(browser);
   const partialName = "مقدمة نصف تجربة";
-  const signupPage = context.pages()[0] ?? (await context.newPage());
   try {
-    const step1 = signupPage.getByText("الخطوة 1 من 3");
-    const apply = signupPage
+    const step1 = page.getByText("الخطوة 1 من 3");
+    const apply = page
       .getByRole("link", { name: "أكمل الطلب" })
-      .or(signupPage.getByRole("button", { name: "أكمل الطلب" }));
+      .or(page.getByRole("button", { name: "أكمل الطلب" }));
     await expect(step1.or(apply).first()).toBeVisible({ timeout: 45_000 });
     if (await apply.first().isVisible()) {
       await apply.first().click();
       await expect(step1).toBeVisible({ timeout: 30_000 });
     }
-    await signupPage.getByLabel("الاسم كما في البطاقة").fill(partialName);
+    await page.getByLabel("الاسم كما في البطاقة").fill(partialName);
     const revisit = await context.newPage();
     await revisit.goto("/pro");
     await steps.snap(revisit, "pro-after-partial-step1-new-visit");
