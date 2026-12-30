@@ -163,20 +163,7 @@ DECLARE
   v_code text;
 BEGIN
   v_codes := public.provider_customer_visibility_blocker_codes(p_provider_id);
-  IF COALESCE(array_length(v_codes, 1), 0) = 0
-     AND EXISTS (
-       SELECT 1
-       FROM public.provider_customer_visibility_discovery_ids() d
-       WHERE d.provider_id = p_provider_id
-     ) THEN
-    RETURN NULL;
-  END IF;
   IF v_codes IS NULL OR array_length(v_codes, 1) IS NULL THEN
-    IF NOT EXISTS (
-      SELECT 1 FROM public.provider_customer_visibility_discovery_ids() d WHERE d.provider_id = p_provider_id
-    ) THEN
-      RETURN 'أكمل الخطوات المتبقية ليستطيع العملاء حجزك';
-    END IF;
     RETURN NULL;
   END IF;
   FOREACH v_code IN ARRAY v_codes LOOP
@@ -689,11 +676,21 @@ BEGIN
           'profile', pg.profile,
           'ratings', pg.ratings,
           'trust', pg.trust,
-          'customer_visibility_reason_ar', public.provider_customer_visibility_reason_ar(pg.id),
+          'customer_visibility_reason_ar', COALESCE(
+            public.provider_customer_visibility_reason_ar(pg.id),
+            CASE
+              WHEN pg.onboarding_status = 'APPROVED'
+                AND pg.is_verified IS TRUE
+                AND disc.provider_id IS NULL
+                AND COALESCE(array_length(public.provider_customer_visibility_blocker_codes(pg.id), 1), 0) = 0
+                THEN 'أكمل الخطوات المتبقية ليستطيع العملاء حجزك'
+              ELSE NULL
+            END
+          ),
           'customer_bookable', CASE
             WHEN pg.onboarding_status = 'APPROVED' AND pg.is_verified IS TRUE THEN
               COALESCE(array_length(public.provider_customer_visibility_blocker_codes(pg.id), 1), 0) = 0
-              AND EXISTS (SELECT 1 FROM discovery d WHERE d.provider_id = pg.id)
+              AND disc.provider_id IS NOT NULL
             ELSE NULL
           END
         )
@@ -704,6 +701,7 @@ BEGIN
           pg.id DESC
       )
       FROM page pg
+      LEFT JOIN discovery disc ON disc.provider_id = pg.id
     ), '[]'::jsonb)
   INTO v_total, v_items;
 

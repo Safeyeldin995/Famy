@@ -2,7 +2,7 @@
  * At 390×844 the apply wizard must expose inline «حفظ» for teaching (not hidden under «التالي»).
  * Creates a fresh tutor in this test, saves a subject, and shows it in the saved list.
  */
-import { test, expect, snap, signUpProviderViaPhone } from "./fixtures";
+import { test, expect, snap, signUpProviderViaPhone, jpegFile } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -20,12 +20,12 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
     .or(page.getByRole("button", { name: "القاهرة" }))
     .first()
     .click();
+  await page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo.jpg"));
   await page.getByRole("button", { name: "التالي" }).click();
 
   await expect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("radio", { name: /محفظ|معلم|دروس/ }).first().click();
-  const online = page.getByRole("radio", { name: /أونلاين|اونلاين|عن بُعد/ });
-  if (await online.count()) await online.first().click();
+  await page.getByRole("radio", { name: "مدرس خصوصي" }).click();
+  await page.getByRole("button", { name: "أونلاين فقط" }).click();
   const quran = page
     .locator("#apply-services")
     .getByRole("checkbox", { name: /تحفيظ|قرآن/ })
