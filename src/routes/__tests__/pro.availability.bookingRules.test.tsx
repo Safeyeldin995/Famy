@@ -190,8 +190,15 @@ describe("provider booking rules on pro.availability", () => {
     expect(screen.queryByRole("button", { name: i18n.t("pro.schedule.saveRules") })).toBeNull();
   });
 
-  it("refetches my-provider after save error and shows the server value", async () => {
-    const { rerender, invalidateSpy } = renderAvailabilityPage();
+  it("keeps notice editable after timeout stored 5 while the provider reverts to 4 before refetch", async () => {
+    providerQuery.data = {
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 4,
+      max_advance_days: 30,
+    };
+    const { rerender } = renderAvailabilityPage();
     await openAdvanced();
     fireEvent.click(
       screen.getByRole("button", {
@@ -202,13 +209,14 @@ describe("provider booking rules on pro.availability", () => {
       options?.onError?.(new Error("timeout"));
     });
     fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveRules") }));
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["my-provider"] });
-
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: i18n.t("providerSetup.decrease", { unit: i18n.t("scheduleUi.hoursUnit") }),
+      }),
+    );
     providerQuery.data = {
       ...(providerQuery.data as object),
-      buffer_minutes: 15,
-      min_notice_hours: 2,
-      max_advance_days: 30,
+      min_notice_hours: 5,
     };
     rerender(
       <QueryClientProvider client={new QueryClient()}>
@@ -216,9 +224,60 @@ describe("provider booking rules on pro.availability", () => {
       </QueryClientProvider>,
     );
     await openAdvanced();
-    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
     const saveRules = screen.getByRole("button", { name: i18n.t("pro.schedule.saveRules") });
-    expect(saveRules.hasAttribute("disabled")).toBe(true);
+    expect(saveRules.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(saveRules);
+    expect(updateProvState.mutate).toHaveBeenLastCalledWith(
+      { min_notice_hours: 4 },
+      expect.any(Object),
+    );
+  });
+
+  it("includes a stale notice fix when only buffer changes after refetch", async () => {
+    providerQuery.data = {
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 4,
+      max_advance_days: 30,
+    };
+    const { rerender } = renderAvailabilityPage();
+    await openAdvanced();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: i18n.t("providerSetup.increase", { unit: i18n.t("scheduleUi.hoursUnit") }),
+      }),
+    );
+    updateProvState.mutate.mockImplementationOnce((_patch, options) => {
+      options?.onError?.(new Error("timeout"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveRules") }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: i18n.t("providerSetup.decrease", { unit: i18n.t("scheduleUi.hoursUnit") }),
+      }),
+    );
+    providerQuery.data = {
+      ...(providerQuery.data as object),
+      min_notice_hours: 5,
+    };
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AvailabilityPage />
+      </QueryClientProvider>,
+    );
+    await openAdvanced();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: i18n.t("providerSetup.increase", { unit: i18n.t("scheduleUi.minutes") }),
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveRules") }));
+    expect(updateProvState.mutate).toHaveBeenLastCalledWith(
+      { buffer_minutes: 20, min_notice_hours: 4 },
+      expect.any(Object),
+    );
   });
 
   it("shows saved message or error after saving rules", async () => {

@@ -105,7 +105,12 @@ export function useUpdateProvider() {
         .eq("profile_id", user.id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-provider"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["my-provider"] });
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: ["my-provider"] });
+    },
   });
 }
 

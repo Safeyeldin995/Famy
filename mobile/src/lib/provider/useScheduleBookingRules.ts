@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
 import { readFailed } from "@shared/query/readPolicy";
 import {
+  mergeProviderBookingRulesFromServer,
   providerBookingRulesNumericPatch,
   readProviderBookingRules,
+  type BookingRuleKey,
   type ProviderBookingRules,
 } from "@shared/provider/providerBookingRules";
 import type { MyProviderMobile } from "@shared/provider/myProviderSelect";
@@ -26,7 +28,7 @@ export function useScheduleBookingRules(
   const provider = providerQ.data;
   const [rules, setRules] = useState<ProviderBookingRules | null>(null);
   const [rulesBaseline, setRulesBaseline] = useState<ProviderBookingRules | null>(null);
-  const rulesTouchedRef = useRef(false);
+  const rulesTouchedRef = useRef(new Set<BookingRuleKey>());
   const loadedRules = readProviderBookingRules(provider);
   const rulesReady = loadedRules !== null && rulesBaseline !== null;
   const rulesBusy =
@@ -35,11 +37,12 @@ export function useScheduleBookingRules(
     readFailed(providerQ) || (!providerQ.isLoading && !!provider && !loadedRules);
 
   useEffect(() => {
-    if (!provider || rulesTouchedRef.current) return;
+    if (!provider) return;
     const loaded = readProviderBookingRules(provider);
     if (!loaded) return;
-    setRules(loaded);
+    const touched = rulesTouchedRef.current;
     setRulesBaseline(loaded);
+    setRules((current) => mergeProviderBookingRulesFromServer(loaded, current, touched));
   }, [
     provider?.id,
     provider?.buffer_minutes,
@@ -53,15 +56,17 @@ export function useScheduleBookingRules(
     const next = { ...rules, ...patch };
     const savePatch = providerBookingRulesNumericPatch(rulesBaseline, next);
     if (!savePatch) return;
-    rulesTouchedRef.current = true;
+    for (const key of Object.keys(savePatch) as BookingRuleKey[]) {
+      rulesTouchedRef.current.add(key);
+    }
     setRules(next);
     updateProv.mutate(savePatch, {
       onSuccess: () => {
-        rulesTouchedRef.current = false;
+        rulesTouchedRef.current.clear();
         setRulesBaseline(next);
       },
       onError: () => {
-        rulesTouchedRef.current = false;
+        rulesTouchedRef.current.clear();
         setRules(previous);
         onSaveFailed();
       },

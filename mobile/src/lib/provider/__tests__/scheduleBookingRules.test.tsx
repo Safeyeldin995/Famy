@@ -9,8 +9,6 @@ import { useScheduleBookingRules } from "@/lib/provider/useScheduleBookingRules"
 
 const updateMutate = vi.fn();
 const onSaveFailed = vi.fn();
-const invalidateQueries = vi.fn();
-
 let client: QueryClient;
 
 type ProviderRow = {
@@ -46,10 +44,7 @@ function TestHarness({
   const value = useScheduleBookingRules(
     providerQ,
     { mutate: updateMutate, isPending: false },
-    () => {
-      onSaveFailed();
-      void invalidateQueries({ queryKey: ["my-provider"] });
-    },
+    onSaveFailed,
   );
   const latestRef = { current: value as ReturnType<typeof useScheduleBookingRules> | null };
   latestRef.current = value;
@@ -76,7 +71,6 @@ let api: {
 beforeEach(() => {
   updateMutate.mockReset();
   onSaveFailed.mockReset();
-  invalidateQueries.mockReset();
   api = null;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.body.appendChild(document.createElement("div"));
@@ -145,7 +139,6 @@ describe("useScheduleBookingRules", () => {
     });
     api?.latest()?.persistRules({ min_notice_hours: 2 });
     expect(onSaveFailed).toHaveBeenCalled();
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["my-provider"] });
     expect(api?.latest()?.rules?.min_notice_hours).toBe(1);
 
     await act(async () => {
@@ -184,6 +177,53 @@ describe("useScheduleBookingRules", () => {
     expect(api?.latest()?.rules?.buffer_minutes).toBe(30);
     api?.latest()?.persistRules({ buffer_minutes: 30 });
     expect(updateMutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows server notice 5 after timeout while the provider still taps 4", async () => {
+    updateMutate.mockImplementation((_patch, options) => {
+      options?.onError?.(new Error("timeout"));
+    });
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 4,
+      max_advance_days: 30,
+    });
+    api?.latest()?.persistRules({ min_notice_hours: 5 });
+    await act(async () => {
+      api?.setProviderRow({
+        id: "prov-1",
+        vacation_mode: false,
+        buffer_minutes: 15,
+        min_notice_hours: 5,
+        max_advance_days: 30,
+      });
+    });
+    expect(api?.latest()?.rules?.min_notice_hours).toBe(5);
+    api?.latest()?.persistRules({ min_notice_hours: 4 });
+    expect(updateMutate).toHaveBeenLastCalledWith({ min_notice_hours: 4 }, expect.any(Object));
+  });
+
+  it("sends notice with buffer when baseline is 5 and the provider still shows 4", async () => {
+    updateMutate.mockImplementation(() => {});
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 5,
+      max_advance_days: 30,
+    });
+    await act(async () => {
+      api?.latest()?.persistRules({ min_notice_hours: 4 });
+    });
+    await act(async () => {
+      api?.latest()?.persistRules({ buffer_minutes: 30 });
+    });
+    expect(updateMutate).toHaveBeenLastCalledWith(
+      { buffer_minutes: 30, min_notice_hours: 4 },
+      expect.any(Object),
+    );
   });
 
   it("surfaces provider load failure for retry", async () => {

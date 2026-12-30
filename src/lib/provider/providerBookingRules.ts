@@ -18,9 +18,9 @@ export const EMPTY_PROVIDER_BOOKING_RULES_FORM: ProviderBookingRulesForm = {
   max_advance_days: "",
 };
 
-type BookingRuleKey = keyof ProviderBookingRules;
+export type BookingRuleKey = keyof ProviderBookingRules;
 
-const BOOKING_RULE_KEYS: readonly BookingRuleKey[] = [
+export const BOOKING_RULE_KEYS: readonly BookingRuleKey[] = [
   "buffer_minutes",
   "min_notice_hours",
   "max_advance_days",
@@ -75,6 +75,42 @@ export function providerBookingRulesPatch(
     changed = true;
   }
   return changed ? patch : null;
+}
+
+export function mergeProviderBookingRulesFromServer(
+  loaded: ProviderBookingRules,
+  current: ProviderBookingRules | null,
+  touched: ReadonlySet<BookingRuleKey>,
+): ProviderBookingRules {
+  if (!current) return loaded;
+  return {
+    buffer_minutes: touched.has("buffer_minutes")
+      ? current.buffer_minutes
+      : loaded.buffer_minutes,
+    min_notice_hours: touched.has("min_notice_hours")
+      ? current.min_notice_hours
+      : loaded.min_notice_hours,
+    max_advance_days: touched.has("max_advance_days")
+      ? current.max_advance_days
+      : loaded.max_advance_days,
+  };
+}
+
+export function mergeProviderBookingRulesFormFromServer(
+  loaded: ProviderBookingRulesForm,
+  current: ProviderBookingRulesForm | null,
+  touched: ReadonlySet<BookingRuleKey>,
+): ProviderBookingRulesForm {
+  if (!current) return loaded;
+  return {
+    buffer_minutes: touched.has("buffer_minutes") ? current.buffer_minutes : loaded.buffer_minutes,
+    min_notice_hours: touched.has("min_notice_hours")
+      ? current.min_notice_hours
+      : loaded.min_notice_hours,
+    max_advance_days: touched.has("max_advance_days")
+      ? current.max_advance_days
+      : loaded.max_advance_days,
+  };
 }
 
 export function providerBookingRulesNumericPatch(

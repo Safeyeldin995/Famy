@@ -122,6 +122,7 @@ export default defineConfig({
       "src/lib/__tests__/resolveOnlineLessonLink.test.ts",
       "src/lib/provider/__tests__/gates.test.ts",
       "src/lib/provider/__tests__/myProviderQuery.test.ts",
+      "src/lib/provider/__tests__/useUpdateProvider.test.tsx",
       "src/lib/provider/__tests__/scheduleBookingRules.test.tsx",
       "src/lib/provider/__tests__/scheduleRulesScreen.test.tsx",
       "src/lib/provider/__tests__/f5ProviderFixes.test.ts",

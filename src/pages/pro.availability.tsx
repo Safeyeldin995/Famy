@@ -10,12 +10,13 @@ import {
 } from "@/lib/provider/setupHelpers";
 import {
   EMPTY_PROVIDER_BOOKING_RULES_FORM,
+  mergeProviderBookingRulesFormFromServer,
   providerBookingRulesPatch,
   readProviderBookingRulesForm,
+  type BookingRuleKey,
   type ProviderBookingRulesForm,
 } from "@/lib/provider/providerBookingRules";
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { PageHeader } from "@/components/famio/PageHeader";
@@ -43,7 +44,6 @@ const RULE_FIELDS = [
 
 export function AvailabilityPage() {
   const { t, i18n } = useTranslation();
-  const qc = useQueryClient();
   const p = useMyProvider();
   const provider = p.data;
   const availQ = useProviderAvailability(provider?.id);
@@ -61,7 +61,7 @@ export function AvailabilityPage() {
   const [dateSheet, setDateSheet] = useState<"vacation" | "holiday" | null>(null);
   const [rules, setRules] = useState<ProviderBookingRulesForm>(EMPTY_PROVIDER_BOOKING_RULES_FORM);
   const [rulesBaseline, setRulesBaseline] = useState<ProviderBookingRulesForm | null>(null);
-  const rulesTouchedRef = useRef(false);
+  const rulesTouchedRef = useRef(new Set<BookingRuleKey>());
   const [rulesSaveError, setRulesSaveError] = useState(false);
   const [rulesSaved, setRulesSaved] = useState(false);
 
@@ -77,11 +77,12 @@ export function AvailabilityPage() {
   }, [availQ.data]);
 
   useEffect(() => {
-    if (!provider || rulesTouchedRef.current) return;
+    if (!provider) return;
     const loaded = readProviderBookingRulesForm(provider);
     if (!loaded) return;
-    setRules(loaded);
+    const touched = rulesTouchedRef.current;
     setRulesBaseline(loaded);
+    setRules((current) => mergeProviderBookingRulesFormFromServer(loaded, current, touched));
   }, [
     provider?.id,
     provider?.buffer_minutes,
@@ -133,17 +134,16 @@ export function AvailabilityPage() {
     setRulesSaveError(false);
     updateProv.mutate(patch, {
       onSuccess: () => {
-        rulesTouchedRef.current = false;
+        rulesTouchedRef.current.clear();
         const nextBaseline = { ...rules };
         setRulesBaseline(nextBaseline);
         setRulesSaved(true);
         setRulesSaveError(false);
       },
       onError: () => {
-        rulesTouchedRef.current = false;
+        rulesTouchedRef.current.clear();
         setRulesSaveError(true);
         setRulesSaved(false);
-        void qc.invalidateQueries({ queryKey: ["my-provider"] });
       },
     });
   };
@@ -168,7 +168,7 @@ export function AvailabilityPage() {
               unitLabel={t(`scheduleUi.${unit}`)}
               disabled={!rulesReady || updateProv.isPending}
               onChange={(value) => {
-                rulesTouchedRef.current = true;
+                rulesTouchedRef.current.add(key);
                 setRulesSaved(false);
                 setRulesSaveError(false);
                 setRules((current) => ({ ...current, [key]: String(value) }));
