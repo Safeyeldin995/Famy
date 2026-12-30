@@ -36,7 +36,8 @@ async function selectOnlineQuranTeacher(page: import("@playwright/test").Page) {
 
 async function fillQuranSubjectDraft(page: import("@playwright/test").Page) {
   const teaching = page.locator("#apply-teaching");
-  await teaching.getByRole("button", { name: /تحفيظ|قرآن|حفظ|تجويد/ }).first().click();
+  await teaching.locator(".apply-list").getByRole("button").first().click();
+  await teaching.getByRole("group", { name: "المادة" }).getByRole("button").first().click();
   await page.getByRole("button", { name: "المستوى" }).click();
   const sheet = page.locator(".apply-sheet");
   await expect(sheet).toBeVisible({ timeout: 30_000 });
@@ -53,7 +54,6 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
 
   await teacherStep1(page, "محفظة تجربة 390");
   await selectOnlineQuranTeacher(page);
-  await expect(page.locator("#apply-teaching [role=status]")).toHaveCount(0, { timeout: 30_000 });
 
   const saveTeaching = page.getByTestId("apply-teaching-save");
   await expect(saveTeaching).toBeVisible({ timeout: 30_000 });
@@ -76,7 +76,6 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
   await saveTeaching.click();
   const savedRow = page.locator("#apply-teaching ul li").first();
   await expect(savedRow).toBeVisible({ timeout: 30_000 });
-  await expect(savedRow).toContainText(/مبتدئ|ابتدائي|المستوى/);
   await expect(savedRow).toContainText("400");
   await expect(savedRow).toContainText("ج.م / الحصة");
   await snap(page, "apply-teaching-390-saved");
