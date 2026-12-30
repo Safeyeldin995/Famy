@@ -21,6 +21,11 @@ import { Text } from "../Text";
 import { colors, radius, selectionControl, space } from "../theme";
 import { QueryState } from "../Page";
 import type { SlotNoticePolicy } from "@shared/booking/pending-expiry";
+import {
+  bookableBookingSlots,
+  displayBookingWhenSlots,
+  type RefusedBookingSlot,
+} from "@shared/booking/bookingRefusedSlot";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
   providerId: string;
@@ -49,6 +54,8 @@ type Props = {
   rescheduleBookingId?: string | null;
   /** Notice rule for the slots; new bookings use the default ("create"). */
   noticePolicy?: SlotNoticePolicy;
+  refusedSlots?: readonly RefusedBookingSlot[];
+  slotsDataUpdatedAt?: number;
 };
 function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
@@ -118,9 +125,18 @@ export function CustomerBookingWhen(props: Props) {
     noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
-  const display = candidates.isSuccess
-    ? filterFixedStartSlots(candidates.data ?? [], props.service)
-    : props.slots;
+  const slotsAge = props.slotsDataUpdatedAt ?? 0;
+  const refused = props.refusedSlots ?? [];
+  const bookable = bookableBookingSlots(props.slots, refused, slotsAge);
+  const display = displayBookingWhenSlots(
+    candidates.isSuccess
+      ? filterFixedStartSlots(candidates.data ?? [], props.service)
+      : props.slots,
+    refused,
+    slotsAge,
+    props.date,
+    props.cairoTime,
+  );
   return (
     <View style={{ gap: space.md }}>
       <Text size="sm" weight="bold">
@@ -169,10 +185,10 @@ export function CustomerBookingWhen(props: Props) {
       <QueryState
         query={{ isLoading: props.loading, isError: props.error, refetch: props.onRetry }}
       >
-        {!props.slots.length && <Text tone="muted">{t("customerRound2.noSlots")}</Text>}
+        {!bookable.length && <Text tone="muted">{t("customerRound2.noSlots")}</Text>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {display.map((slot) => {
-            const available = props.slots.find((s) => +s.start === +slot.start);
+            const available = bookable.find((s) => +s.start === +slot.start);
             const selected = props.selected != null && +props.selected.start === +slot.start;
             return (
               <Pressable

@@ -15,6 +15,7 @@ export type DateFieldProps = {
 export function DateField({ label, value, onChange, maximumDate, displayValue }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const { i18n } = useTranslation();
+  const pickerLocale = i18n.language.startsWith("ar") ? "ar_EG@numbers=latn" : "en-GB";
   return (
     <View>
       <Text weight="bold">{label}</Text>
@@ -28,7 +29,7 @@ export function DateField({ label, value, onChange, maximumDate, displayValue }:
           value={value ? new Date(value + "T12:00:00") : new Date()}
           maximumDate={maximumDate}
           mode="date"
-          locale={i18n.language}
+          locale={pickerLocale}
           onChange={(event, date) => {
             setOpen(false);
             if (event.type === "set" && date)

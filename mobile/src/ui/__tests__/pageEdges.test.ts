@@ -38,9 +38,20 @@ const everyPage = flags.flatMap((tab) =>
   ),
 );
 
-it("leaves every Android page as it was", () => {
+it("leaves the bottom room once on Android when a tab or footer is present", () => {
   phone.OS = "android";
-  for (const p of everyPage) expect(pageEdges(p)).toEqual(before(p));
+  for (const p of everyPage) {
+    const covered = p.tab || p.footer;
+    const top: string[] = p.header ? (p.headerBleed ? [] : ["top"]) : [];
+    const expected = !p.header
+      ? p.tab || p.footer
+        ? ["top"]
+        : ["bottom"]
+      : covered
+        ? top
+        : [...top, "bottom"];
+    expect(pageEdges(p)).toEqual(expected);
+  }
 });
 
 it("leaves iPhone pages with nothing at the bottom, or no header, as they were", () => {

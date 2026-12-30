@@ -93,6 +93,11 @@ import {
   isSlotStaleBookingError,
 } from "@shared/booking/errors";
 import {
+  bookableBookingSlots,
+  rememberRefusedBookingSlot,
+  type RefusedBookingSlot,
+} from "@shared/booking/bookingRefusedSlot";
+import {
   canContinueForWhom,
   familyMemberSelectableForBabysitting,
 } from "@shared/booking/babysittingRecipient";
@@ -316,6 +321,7 @@ function BookForm({
     return d;
   });
   const [slot, setSlot] = useState<Slot | null>(null);
+  const [refusedSlots, setRefusedSlots] = useState<RefusedBookingSlot[]>([]);
   const [addressId, setAddressId] = useState(rebookInitial?.addressId ?? "");
   const [recipient, setRecipient] = useState(rebookInitial?.forWhom ?? initialForWhom ?? "myself");
   useOnlineRecipientCheck(isOnlineBooking, members, setRecipient);
@@ -388,7 +394,9 @@ function BookForm({
     const parts = savedAddressMobileUiParts(addr);
     const area = addr?.area;
     return joinUiParts(
-      area ? parts.map((part) => (part === area ? localizedPlaceLabel(part, lang, t) : part)) : parts,
+      area
+        ? parts.map((part) => (part === area ? localizedPlaceLabel(part, lang, t) : part))
+        : parts,
       lang,
     );
   }, [pinned, reviewAddressId, lang, t]);
@@ -466,8 +474,13 @@ function BookForm({
     fixedStartTime: fixed ? service?.service.fixed_start_time : null,
   });
   const available = useMemo(
-    () => filterFixedStartSlots(slots.data ?? [], service?.service),
-    [slots.data, service?.service],
+    () =>
+      bookableBookingSlots(
+        filterFixedStartSlots(slots.data ?? [], service?.service),
+        refusedSlots,
+        slots.dataUpdatedAt ?? 0,
+      ),
+    [slots.data, slots.dataUpdatedAt, service?.service, refusedSlots],
   );
   const requirements = useRequirementsForService(service?.service.id);
   const required = (requirements.data ?? []).filter((r) => r.required_during_booking);
@@ -499,7 +512,10 @@ function BookForm({
     const all = members.data ?? [];
     const eligible = eligibleElderRecipients(all);
     // A child carried over from another service or an old booking is not listed, so not kept.
-    if (recipient && (eligible.some((m) => m.id === recipient) || !all.some((m) => m.id === recipient)))
+    if (
+      recipient &&
+      (eligible.some((m) => m.id === recipient) || !all.some((m) => m.id === recipient))
+    )
       return;
     setRecipient(eligible.length === 1 ? eligible[0].id : "");
   }, [elderCare, recipient, members.data]);
@@ -857,6 +873,7 @@ function BookForm({
       });
       if (clashError) throw clashError;
       if (clashes?.length) {
+        setRefusedSlots((rows) => rememberRefusedBookingSlot(rows, currentSlot));
         setSlot(null);
         setStep(1);
         setError(t("bookFlow.slotTaken"));
@@ -1017,7 +1034,8 @@ function BookForm({
       setPhoneNeedsVerify(
         e instanceof BookingError && (e.code === "PHONE_UNVERIFIED" || e.code === "PHONE_REQUIRED"),
       );
-      if (e instanceof BookingError && isSlotStaleBookingError(e.code)) {
+      if (e instanceof BookingError && isSlotStaleBookingError(e.code) && currentSlot) {
+        setRefusedSlots((rows) => rememberRefusedBookingSlot(rows, currentSlot));
         setSlot(null);
         setStep(1);
         await slots.refetch();
@@ -1569,6 +1587,8 @@ function BookForm({
                 setSlot(null);
               }}
               onTimeChange={setSlot}
+              refusedSlots={refusedSlots}
+              slotsDataUpdatedAt={slots.dataUpdatedAt}
             />
           </View>
           {isOnlineBooking ? (

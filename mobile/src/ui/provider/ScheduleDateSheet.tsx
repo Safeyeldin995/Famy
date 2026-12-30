@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { Modal, Pressable, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X } from "lucide-react-native";
+import { Modal, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
-import { colors, fonts, radius, space } from "@/ui/theme";
+import { KeyboardSheetFrame } from "@/ui/KeyboardSheetFrame";
+import { colors, fonts, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
 import {
   resolveScheduleRange,
@@ -39,7 +37,6 @@ export function ScheduleDateSheet({
   onSave: (start: string, end: string, reason: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const [start, setStart] = useState<Parts>(() => scheduleToday(new Date()));
   const [chosenEnd, setEnd] = useState<Parts | null>(null);
   const end = chosenEnd ?? start;
@@ -89,69 +86,12 @@ export function ScheduleDateSheet({
   };
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <SheetKeyboardView
-        style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(15,13,16,.42)" }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("providerApply.close")}
-          onPress={onClose}
-          style={{ flex: 1 }}
-        />
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderTopStartRadius: radius.sheet,
-            borderTopEndRadius: radius.sheet,
-            padding: space.xl,
-            paddingBottom: Math.max(insets.bottom, space.xl),
-            gap: space.lg,
-          }}
-        >
-          <View
-            style={{
-              width: 40,
-              height: 4,
-              borderRadius: 2,
-              backgroundColor: colors.border,
-              alignSelf: "center",
-            }}
-          />
-          <View
-            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
-          >
-            <Text weight="heavy" size="lg">
-              {t(range ? "scheduleUi.vacations" : "scheduleUi.holidays")}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("providerApply.close")}
-              onPress={onClose}
-              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-            >
-              <X size={20} color={colors.foreground} />
-            </Pressable>
-          </View>
-          {dateField("start")}
-          {range ? dateField("end") : null}
-          <Text weight="bold">{t("scheduleUi.reason")}</Text>
-          <TextInput
-            {...bodyTextInputProps()}
-            accessibilityLabel={t("scheduleUi.reason")}
-            value={reason}
-            onChangeText={setReason}
-            style={{
-              minHeight: 52,
-              borderRadius: 14,
-              borderWidth: 1,
-              borderColor: colors.border,
-              paddingHorizontal: space.lg,
-              fontFamily: (i18n.language === "en" ? fonts.en : fonts.ar).regular,
-              color: colors.foreground,
-            }}
-          />
-          {validation ? <Text tone="danger">{validation}</Text> : null}
-          {error ? <Text tone="danger">{t("providerApply.saveError")}</Text> : null}
+      <KeyboardSheetFrame
+        title={t(range ? "scheduleUi.vacations" : "scheduleUi.holidays")}
+        closeLabel={t("providerApply.close")}
+        onClose={onClose}
+        backdropColor="rgba(15,13,16,.42)"
+        footer={
           <Button
             label={t(busy ? "pro.common.saving" : "pro.schedule.add")}
             disabled={busy}
@@ -163,8 +103,29 @@ export function ScheduleDateSheet({
               onSave(result.start, result.end, reason.trim());
             }}
           />
-        </View>
-      </SheetKeyboardView>
+        }
+      >
+        {dateField("start")}
+        {range ? dateField("end") : null}
+        <Text weight="bold">{t("scheduleUi.reason")}</Text>
+        <TextInput
+          {...bodyTextInputProps()}
+          accessibilityLabel={t("scheduleUi.reason")}
+          value={reason}
+          onChangeText={setReason}
+          style={{
+            minHeight: 52,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingHorizontal: space.lg,
+            fontFamily: (i18n.language === "en" ? fonts.en : fonts.ar).regular,
+            color: colors.foreground,
+          }}
+        />
+        {validation ? <Text tone="danger">{validation}</Text> : null}
+        {error ? <Text tone="danger">{t("providerApply.saveError")}</Text> : null}
+      </KeyboardSheetFrame>
     </Modal>
   );
 }

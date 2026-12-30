@@ -125,8 +125,7 @@ describe("auth callback screen (implicit flow)", () => {
 
   it("stores the fragment tokens with setSession and opens the customer home", async () => {
     markPending();
-    state.initialUrl =
-      `${CB}#access_token=eyJ.a.b&expires_in=3600&refresh_token=r-1&token_type=bearer`;
+    state.initialUrl = `${CB}#access_token=eyJ.a.b&expires_in=3600&refresh_token=r-1&token_type=bearer`;
     const { el, unmount } = await renderScreen();
     expect(setSession).toHaveBeenCalledWith({ access_token: "eyJ.a.b", refresh_token: "r-1" });
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
@@ -273,9 +272,8 @@ describe("auth callback screen (implicit flow)", () => {
   it("when login.tsx is already moving on for this sign-in, the screen does not navigate", async () => {
     const url = `${CB}#access_token=eyJ.a.b&refresh_token=r-1`;
     markPending();
-    const { claimPostOAuthNavigation, completeOAuthSessionFromUrl } = await import(
-      "@/lib/auth/oauthCallbackSession"
-    );
+    const { claimPostOAuthNavigation, completeOAuthSessionFromUrl } =
+      await import("@/lib/auth/oauthCallbackSession");
     await completeOAuthSessionFromUrl(url);
     expect(claimPostOAuthNavigation("eyJ.a.b")).toBe(true);
     state.initialUrl = url;

@@ -66,6 +66,7 @@ import {
   requestCountdownLabel,
 } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
+import { providerBookingDockHasContent } from "@/lib/provider/providerBookingDock";
 
 export default function ProBookingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -249,7 +250,8 @@ export default function ProBookingDetail() {
     </View>
   ) : null;
 
-  const dock = b ? (
+  const dockShows = b && providerBookingDockHasContent({ status, isOnline });
+  const dock = dockShows ? (
     <>
       {status === "pending" ? (
         <View style={{ flexDirection: "row", gap: space.sm }}>

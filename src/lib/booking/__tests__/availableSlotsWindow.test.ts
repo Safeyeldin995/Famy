@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { isOffline } from "../../query/readPolicy";
 import { slotLookupCalendar } from "../../../components/famio/customerDates";
 import { cairoPickerToday } from "../bookingDayWindow";
 import {
@@ -60,6 +61,15 @@ function dayOffset(offset: number) {
   return d;
 }
 
+vi.mock("../../query/readPolicy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../query/readPolicy")>();
+  return { ...actual, isOffline: vi.fn(() => false) };
+});
+
+afterEach(() => {
+  vi.mocked(isOffline).mockReturnValue(false);
+});
+
 describe("bookingPageDaysContaining", () => {
   it("includes day 20 on the second page when maxAdvanceDays is omitted", () => {
     const day20 = dayOffset(20);
@@ -97,6 +107,25 @@ describe("loadAvailableSlotsWindow", () => {
   });
 });
 
+describe("querySlotsForDay offline", () => {
+  it("fails at once and does not read a stale window from cache", async () => {
+    vi.mocked(isOffline).mockReturnValue(true);
+    const cache = {
+      fetches: 0,
+      async fetchQuery() {
+        this.fetches += 1;
+        throw new Error("should not fetch");
+      },
+      async invalidateQueries() {},
+    };
+    const deps = depsFor(makeSupabase());
+    await expect(
+      querySlotsForDay(cache, deps, "p1", dayOffset(2), 120, { cairoTime: true }),
+    ).rejects.toThrow("Failed to fetch");
+    expect(cache.fetches).toBe(0);
+  });
+});
+
 describe("querySlotsForDay without maxAdvanceDays", () => {
   const openProvider = {
     vacation_mode: false,
@@ -114,7 +143,7 @@ describe("querySlotsForDay without maxAdvanceDays", () => {
     const atTime = slotClock(busyOnDay, true);
     const busyStart = atTime(9, 0);
     const busyEnd = atTime(18, 0);
-  return {
+    return {
       from: (table: string) => {
         const chain = {
           select: () => chain,
@@ -248,7 +277,12 @@ describe("overnight on last day of a block", () => {
     next.setDate(next.getDate() + 1);
     const nextStr = slotLookupCalendar(next, true).dateStr;
     const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      provider: {
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 60,
+        buffer_minutes: 0,
+      },
       rules: [
         {
           weekday: slotLookupCalendar(lastOfFirstPage, true).weekday,
@@ -279,7 +313,12 @@ describe("vacation boundary for overnight", () => {
     next.setDate(next.getDate() + 1);
     const nextStr = slotLookupCalendar(next, true).dateStr;
     const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 30, buffer_minutes: 0 },
+      provider: {
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 30,
+        buffer_minutes: 0,
+      },
       rules: [
         { weekday: slotLookupCalendar(day, true).weekday, start_time: "18:00", end_time: "24:00" },
         { weekday: slotLookupCalendar(next, true).weekday, start_time: "00:00", end_time: "06:00" },
@@ -327,7 +366,12 @@ describe("slotsForDayFromWindow parity", () => {
     const occupiedStart = atTime(9, 0);
     const occupiedEnd = atTime(18, 0);
     const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      provider: {
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 60,
+        buffer_minutes: 0,
+      },
       rules: [
         {
           weekday: slotLookupCalendar(day20, true).weekday,

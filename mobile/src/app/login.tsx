@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
-import * as AppleAuthentication from "expo-apple-authentication";
 import { useTranslation } from "react-i18next";
 import { isValidEgyptMobile, normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import { interpretSignupSendForLoginPhoneContinue } from "@shared/auth/loginPhoneContinue";
@@ -27,6 +26,7 @@ import {
 import { OAuthCallbackError } from "@/lib/auth/oauthCallbackUrl";
 import { claimPostOAuthNavigation } from "@/lib/auth/oauthCallbackSession";
 import { mobileEmailAuthEnabled } from "@/lib/auth/emailAuthEnabled";
+import { pickAppleSignIn } from "@/lib/auth/pickAppleSignIn";
 import {
   mobileAppleSignInReadyFromExtra,
   showMobileOAuthProvider,
@@ -52,7 +52,8 @@ import { ErrorBanner } from "@/ui/ErrorBanner";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { reloadApp } from "@/lib/reloadApp";
 import { Languages } from "lucide-react-native";
-import { AppleMark, EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
+import { EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
+import { OAuthAppleSignInButton } from "@/ui/auth/OAuthAppleSignInButton";
 import { colors, radius, space } from "@/ui/theme";
 
 type Role = "customer" | "provider";
@@ -479,35 +480,23 @@ export default function Login() {
                 </Text>
               </Pressable>
             ) : null}
-            {appleNativeOAuth ? (
-              <AppleAuthentication.AppleAuthenticationButton
-                testID="auth-apple"
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={radius.pill}
-                style={styles.appleBtn}
-                onPress={() => runOAuth("apple", signInWithAppleNative)}
-              />
-            ) : appleBrowserOAuth ? (
-              <Pressable
-                testID="auth-apple"
-                accessibilityRole="button"
+            {appleNativeOAuth || appleBrowserOAuth ? (
+              <OAuthAppleSignInButton
                 disabled={loading || oauthLoading !== null}
-                onPress={() => runOAuth("apple", () => signInWithMobileOAuthBrowser("apple"))}
-                style={({ pressed }) => [
-                  styles.oauthBtn,
-                  styles.oauthApple,
-                  pressed && styles.oauthPressed,
-                  (loading || oauthLoading !== null) && styles.oauthDisabled,
-                ]}
-              >
-                <AppleMark color={colors.paymentMarkForeground} />
-                <Text weight="heavy" style={{ color: colors.paymentMarkForeground }}>
-                  {oauthLoading === "apple"
-                    ? t("oauth.redirectingApple")
-                    : t("oauth.continueWithApple")}
-                </Text>
-              </Pressable>
+                loading={oauthLoading === "apple"}
+                onPress={() =>
+                  runOAuth(
+                    "apple",
+                    pickAppleSignIn(!!appleNativeOAuth, signInWithAppleNative, () =>
+                      signInWithMobileOAuthBrowser("apple"),
+                    ),
+                  )
+                }
+                oauthBtnStyle={styles.oauthBtn}
+                oauthAppleStyle={styles.oauthApple}
+                oauthPressedStyle={styles.oauthPressed}
+                oauthDisabledStyle={styles.oauthDisabled}
+              />
             ) : null}
             {emailAuthOn ? (
               <Pressable
@@ -630,7 +619,6 @@ const styles = StyleSheet.create({
   oauthApple: { backgroundColor: colors.oauthAppleBackground },
   oauthPressed: { opacity: 0.92 },
   oauthDisabled: { opacity: 0.6 },
-  appleBtn: { width: "100%", height: 54 },
   footerLinks: {
     marginTop: "auto",
     flexDirection: "row",
