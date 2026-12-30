@@ -62,12 +62,12 @@ describe("provider price query selects", () => {
     expectProviderPriceServiceSelect(readRepo("mobile/src/lib/provider/profileQueries.ts"));
   });
 
-  it("admin service-request RPC returns pricing fields on service", () => {
-    const src = readRepo(
-      "supabase/migrations/20261230120000_admin_provider_service_request_price_fields.sql",
+  it("admin service-request review loads pricing fields after the RPC", () => {
+    const block = sliceFn(
+      readRepo("src/lib/db/admin-service-request-queries.ts"),
+      "useAdminProviderServiceRequest",
     );
-    for (const field of PROVIDER_PRICE_SERVICE_FIELD_NAMES) {
-      expect(src).toContain(`'${field}', v_service.${field}`);
-    }
+    expect(block).toContain('.from("services")');
+    expect(block).toContain(".select(PROVIDER_PRICE_SERVICE_EMBED)");
   });
 });

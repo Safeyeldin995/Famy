@@ -897,6 +897,8 @@ const en = {
       timed: "{{start}} to {{end}} · fixed price",
       morning: "{{time}} AM",
       evening: "{{time}} PM",
+      nightMorning: "{{hour}} AM",
+      nightEvening: "{{hour}} PM",
       midnight: "midnight",
     },
     close: "Close",

@@ -893,6 +893,8 @@ const ar: Translation = {
       timed: "من {{start}} إلى {{end}}، بسعر ثابت",
       morning: "{{time}} ص",
       evening: "{{time}} م",
+      nightMorning: "{{hour}} صباحا",
+      nightEvening: "{{hour}} مساء",
       midnight: "12 منتصف الليل",
     },
     close: "إغلاق",

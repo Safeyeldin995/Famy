@@ -1,6 +1,6 @@
-import type { TFunction } from "i18next";
+import type { TranslateFn } from "../i18n/translateFn";
 import { formatMoneyNumber } from "../format/egp";
-import { packageClockLabel } from "../provider/applyServiceSubtitle";
+import { packageClockLabel, packageNightClockLabel } from "../provider/applyServiceSubtitle";
 import { isTutoringServiceSlug } from "../tutoring/teachingCapabilities";
 import {
   type PackageService,
@@ -50,16 +50,18 @@ export function providerPriceUnit(service: ProviderPriceService | null | undefin
 }
 
 export function formatProviderPriceUnit(
-  t: TFunction,
+  t: TranslateFn,
   service: ProviderPriceService | null | undefined,
 ): string {
   const spec = providerPriceUnit(service);
   if (service?.fixed_start_time && isFixedPackage(service)) {
-    const start = packageClockLabel(service.fixed_start_time.slice(0, 5), t);
-    const end = packageClockLabel(packageDisplayEnd(service), t);
     if (isEveningToMorningPackage(service)) {
+      const start = packageNightClockLabel(service.fixed_start_time.slice(0, 5), t);
+      const end = packageNightClockLabel(packageDisplayEnd(service), t);
       return t("packages.nightUnit", { start, end });
     }
+    const start = packageClockLabel(service.fixed_start_time.slice(0, 5), t);
+    const end = packageClockLabel(packageDisplayEnd(service), t);
     if (packageCrossesMidnight(service)) {
       return t(spec.key, { ...spec.values, start, end });
     }
@@ -71,7 +73,7 @@ export function formatProviderPriceUnit(
 }
 
 export function formatProviderPriceWithAmount(
-  t: TFunction,
+  t: TranslateFn,
   amount: number,
   service: ProviderPriceService | null | undefined,
   language = "en",

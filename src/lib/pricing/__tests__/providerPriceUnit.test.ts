@@ -78,8 +78,8 @@ describe("providerPriceUnit", () => {
     await i18n.init({ lng: "ar", resources: { ar: { translation: ar }, en: { translation: en } } });
     const arText = formatProviderPriceUnit(i18n.t.bind(i18n), service);
     expect(arText).toContain("ليلة");
-    expect(arText).toContain("6 م");
-    expect(arText).toContain("6 ص");
+    expect(arText).toContain("6 مساء");
+    expect(arText).toContain("6 صباحا");
     expect(arText).not.toContain("18:00");
     await i18n.changeLanguage("en");
     const enText = formatProviderPriceUnit(i18n.t.bind(i18n), service);

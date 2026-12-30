@@ -421,19 +421,21 @@ test.describe("every screen", () => {
 
   test("provider apply overnight elder price stepper fits 390px in ar", async ({ browser }) => {
     test.setTimeout(120_000);
+    const overnightService = await serviceBySlug("elderly-overnight-assistance");
     const failures: string[] = [];
     const { context, page, errors } = await openSite(browser, sessions.applicant, "ar", 390);
     await page.goto("/pro/apply?step=2");
     await waitForHydration(page);
-    const elderType = page.getByRole("button", { name: /رعاية كبار السن/ }).first();
-    if (await elderType.isVisible()) await elderType.click();
-    const overnight = page
-      .locator("#apply-services")
-      .getByRole("checkbox", { name: /ليلي|overnight/i })
-      .first();
-    await overnight.click();
+    await page.getByRole("radio", { name: /رعاية كبار السن|كبار السن/ }).first().click();
+    await page.locator("#apply-zones").getByRole("button").first().click();
+    const nurseRole = page.getByRole("radio", { name: /ممرض|تمريض/ });
+    if (await nurseRole.count()) await nurseRole.first().click();
+    const services = page.locator("#apply-services");
+    await expect(services).toBeVisible({ timeout: 30_000 });
+    await services.getByRole("checkbox", { name: overnightService.name_ar }).click();
     const card = page.locator(".apply-service-card.on");
     await expect(card.getByText(/ليلة/)).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText(/مساء/)).toBeVisible();
     const cardWidth = await card.evaluate((node) => node.scrollWidth);
     const viewport = await page.evaluate(() => document.documentElement.clientWidth);
     if (cardWidth > viewport) {
