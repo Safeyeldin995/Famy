@@ -61,6 +61,25 @@ function knownFaultsText(steps: JourneySteps): string | null {
     .join("\n");
 }
 
+/** Playwright and Supabase often throw plain objects; keep a readable message in CI. */
+export function journeyErrorFromUnknown(bodyError: unknown): Error {
+  if (bodyError instanceof Error) return bodyError;
+  if (bodyError && typeof bodyError === "object") {
+    const record = bodyError as Record<string, unknown>;
+    if (typeof record.message === "string" && record.message.length > 0) {
+      const err = new Error(record.message);
+      if (typeof record.stack === "string") err.stack = record.stack;
+      return err;
+    }
+    try {
+      return new Error(JSON.stringify(bodyError));
+    } catch {
+      /* fall through */
+    }
+  }
+  return new Error(String(bodyError));
+}
+
 /**
  * Always closes contexts. If the journey body threw, rethrow that error with known faults appended.
  * If the body succeeded but faults were recorded, throw KnownFaults.
@@ -79,7 +98,7 @@ export async function finishWholeJourney(
     // contexts closed even when assertions below throw
   }
   if (bodyError) {
-    const err = bodyError instanceof Error ? bodyError : new Error(String(bodyError));
+    const err = journeyErrorFromUnknown(bodyError);
     if (faults) err.message = `${err.message}\n\nKnown product faults:\n${faults}`;
     throw err;
   }

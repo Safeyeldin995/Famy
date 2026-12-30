@@ -51,8 +51,13 @@ export async function adminOpenProviderReview(
   // At 390px the desktop table is hidden; pending providers are phone cards (`li`).
   const row = main.locator('li[data-testid="admin-row"]').filter({ hasText: providerName });
   await pwExpect(row.first()).toBeVisible({ timeout: 45_000 });
-  await row.first().getByRole("link", { name: "مراجعة الطلب" }).click();
-  await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
+  const review = row.first().getByRole("link", { name: "مراجعة الطلب" });
+  if ((await review.count()) > 0) {
+    await review.click();
+  } else {
+    await row.first().getByRole("link", { name: providerName }).click();
+  }
+  await pwExpect(page.getByRole("heading", { level: 1, name: providerName })).toBeVisible({
     timeout: 30_000,
   });
   await steps.snap(page, "admin-review");

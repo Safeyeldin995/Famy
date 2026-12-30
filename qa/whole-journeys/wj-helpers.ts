@@ -17,6 +17,7 @@ import {
   JPEG,
   loadedBookingDays,
   openAs,
+  authenticatedClient,
   type ProviderAccount,
 } from "../journeys/fixtures";
 import {
@@ -85,11 +86,20 @@ const VISIBLE_HOME = /ملفك ظاهر للعملاء/;
 const HIDDEN_HOME = /ملفك لم يظهر للعملاء بعد/;
 const AWAITING_PAYMENT_HOME = /(?:في انتظار الدفع|بانتظار الدفع)/;
 
+function throwDbError(error: { message?: string; code?: string } | null): never {
+  if (!error) throw new Error("database request failed");
+  throw new Error(
+    error.message ? `[${error.code ?? "db"}] ${error.message}` : JSON.stringify(error),
+  );
+}
+
+/** RPC requires admin or owning provider JWT — not the service-role `db` client. */
 async function marketplaceEligibleCount(providerId: string) {
-  const { data, error } = await db.rpc("provider_marketplace_eligibility", {
+  const admin = authenticatedClient("admin");
+  const { data, error } = await admin.rpc("provider_marketplace_eligibility", {
     p_provider_id: providerId,
   });
-  if (error) throw error;
+  if (error) throwDbError(error);
   return (data ?? []).filter((row: { is_eligible?: boolean }) => row.is_eligible).length;
 }
 
