@@ -88,9 +88,18 @@ export function AdminBookingLifecyclePanel({
       setArrivalConfirmed(fields.arrival);
       return;
     }
-    if (!dirtyRef.current.started) setSessionStarted(fields.started);
-    if (!dirtyRef.current.ended) setSessionEnded(fields.ended);
-    if (!dirtyRef.current.arrival) setArrivalConfirmed(fields.arrival);
+    if (!dirtyRef.current.started) {
+      baselineRef.current = { ...baselineRef.current, started: fields.started };
+      setSessionStarted(fields.started);
+    }
+    if (!dirtyRef.current.ended) {
+      baselineRef.current = { ...baselineRef.current, ended: fields.ended };
+      setSessionEnded(fields.ended);
+    }
+    if (!dirtyRef.current.arrival) {
+      baselineRef.current = { ...baselineRef.current, arrival: fields.arrival };
+      setArrivalConfirmed(fields.arrival);
+    }
   }, [booking]);
 
   const baseline = baselineRef.current;

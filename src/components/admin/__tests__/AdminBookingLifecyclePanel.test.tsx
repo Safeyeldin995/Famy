@@ -126,6 +126,63 @@ describe("AdminBookingLifecyclePanel session times", () => {
     );
   });
 
+  it("blocks save when refreshed end time is cleared after the provider recorded it", () => {
+    const { rerender } = renderPanel();
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Panel
+          booking={{
+            ...baseBooking,
+            session_ended_at: "2026-01-01T11:05:00+02:00",
+          }}
+        />
+      </I18nextProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(adminBookings.sessionEnded), { target: { value: "" } });
+    fireEvent.change(screen.getByPlaceholderText(adminBookings.sessionTimesReasonPlaceholder), {
+      target: { value: "remove end" },
+    });
+    expect(screen.getByText(adminBookings.sessionTimeRequired)).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: adminBookings.saveSessionTimes }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("allows save when start is set back to the pre-refresh value after a refresh moved it", () => {
+    const { rerender } = renderPanel();
+    const openedStart = (screen.getByLabelText(adminBookings.sessionStarted) as HTMLInputElement)
+      .value;
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Panel
+          booking={{
+            ...baseBooking,
+            session_started_at: "2026-01-01T10:30:00+02:00",
+          }}
+        />
+      </I18nextProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(adminBookings.sessionStarted), {
+      target: { value: openedStart },
+    });
+    fireEvent.change(screen.getByPlaceholderText(adminBookings.sessionTimesReasonPlaceholder), {
+      target: { value: "revert start" },
+    });
+    expect(
+      (screen.getByRole("button", { name: adminBookings.saveSessionTimes }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: adminBookings.saveSessionTimes }));
+    expect(mutations.setTimesMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionStartedAt: expect.stringMatching(/2026/),
+        sessionEndedAt: null,
+      }),
+      expect.anything(),
+    );
+  });
+
   it("does not send a refreshed start time when only end is edited", () => {
     const { rerender } = renderPanel();
     rerender(
