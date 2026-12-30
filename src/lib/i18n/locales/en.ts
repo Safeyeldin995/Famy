@@ -3603,6 +3603,7 @@ const en = {
       saving: "Saving…",
       saved: "Saved",
       saveFailed: "Could not save. Try again",
+      loadFailed: "Could not load your data",
       seeAll: "See all",
     },
     support: {
