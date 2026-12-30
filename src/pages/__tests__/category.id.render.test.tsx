@@ -9,6 +9,8 @@ import { consumeNeedsNursing, writeNeedsNursing } from "@/lib/booking/elderCareD
 const calls = vi.hoisted(() => ({
   providers: [] as Record<string, unknown>[],
   categoryId: "quran",
+  onlineSessions: true,
+  onlineSwitchKnown: true,
   services: [{ id: "svc-quran", slug: "quran-lessons", name_en: "Quran", name_ar: "قرآن" }] as {
     id: string;
     slug: string;
@@ -67,7 +69,14 @@ vi.mock("@/lib/db/queries", () => ({
   useDefaultAddress: () => query({ area: "زايد" }),
 }));
 vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
-  useOnlineSessionsAvailable: () => query({ onlineSessions: false }),
+  useOnlineSessionsAvailable: () => ({
+    data: calls.onlineSwitchKnown ? { onlineSessions: calls.onlineSessions } : undefined,
+    isLoading: !calls.onlineSwitchKnown,
+    isSuccess: calls.onlineSwitchKnown,
+    isFetching: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
 }));
 vi.mock("@/lib/db/family-members-queries", () => ({ useActiveFamilyMembers: () => query([]) }));
 vi.mock("@/lib/db/student-education-queries", () => ({
@@ -99,6 +108,8 @@ describe("category page browsing", () => {
   beforeEach(() => {
     sessionStorage.clear();
     calls.providers = [];
+    calls.onlineSessions = true;
+    calls.onlineSwitchKnown = true;
     calls.categoryId = "quran";
     calls.services = [
       { id: "svc-quran", slug: "quran-lessons", name_en: "Quran", name_ar: "قرآن" },
@@ -107,6 +118,22 @@ describe("category page browsing", () => {
     calls.guestZoneId = "z1";
   });
   afterEach(() => cleanup());
+
+  it("honours ?mode=online after online sessions finish loading", async () => {
+    calls.onlineSessions = true;
+    calls.onlineSwitchKnown = false;
+    calls.isGuest = false;
+    const { rerender } = render(<CategoryPageContent categoryId="quran" initialMode="online" />);
+    expect(screen.queryByTestId("category-delivery-mode")).toBeNull();
+    calls.onlineSwitchKnown = true;
+    rerender(<CategoryPageContent categoryId="quran" initialMode="online" />);
+    await vi.waitFor(() => {
+      const online = screen
+        .getByTestId("category-delivery-mode")
+        .querySelector('button[aria-pressed="true"]');
+      expect(online?.textContent).toContain("أونلاين");
+    });
+  });
 
   it("auto-picks the only service and hides an empty summary card", async () => {
     render(<CategoryPageContent categoryId="quran" />);

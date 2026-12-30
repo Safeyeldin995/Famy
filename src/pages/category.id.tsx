@@ -163,10 +163,11 @@ export function CategoryPageContent({
     void navigate({ search: (prev) => ({ ...prev, mode }), replace: true });
   };
   useEffect(() => {
+    if (!onlineSwitchKnown) return;
     if (!onlineChoosable && initialMode === "online") {
       void navigate({ search: (prev) => ({ ...prev, mode: undefined }), replace: true });
     }
-  }, [onlineChoosable, initialMode, navigate]);
+  }, [onlineChoosable, onlineSwitchKnown, initialMode, navigate]);
 
   const provsQ = useProviders({
     categorySlug: id,
@@ -211,9 +212,7 @@ export function CategoryPageContent({
     writeNeedsNursing(value);
   };
   const sorted = useMemo(() => {
-    let base = isElderCategory
-      ? filterProvidersByNursingNeed(list, careTypes, needsNursing)
-      : list;
+    let base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
     if (deliveryMode === "online" && isTutoring && capsQ.data?.length) {
       const onlineProviderIds = new Set(
         onlineTeachingCapabilities(capsQ.data ?? []).map((c) => c.providerId),

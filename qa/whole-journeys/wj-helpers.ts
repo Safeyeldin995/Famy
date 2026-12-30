@@ -203,12 +203,7 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
 }
 
 async function applyCommonPersonal(page: Page, fullName: string) {
-  await page.goto("/pro");
-  const apply = page
-    .getByRole("link", { name: "أكمل الطلب" })
-    .or(page.getByRole("button", { name: "أكمل الطلب" }))
-    .first();
-  await apply.click();
+  await page.goto("/pro/apply");
   await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
@@ -285,16 +280,23 @@ export async function providerSignUpApplyBabysitting(
   };
 }
 
-async function accountFromUserId(
-  _browser: Browser,
-  userId: string,
-  fullName: string,
-): Promise<ProviderAccount> {
+async function accountFromUserId(userId: string, fullName: string): Promise<ProviderAccount> {
   const { createClient } = await import("@supabase/supabase-js");
   const { LOCAL_CI_PASSWORD } = await import("../local-ci/fixtures.mjs");
-  const { data: users } = await db.auth.admin.listUsers({ perPage: 200 });
-  const email =
-    users.users.find((u) => u.id === userId)?.email ?? `journey-${userId}@famy-local-ci.test`;
+  const { authEmailForPhone } = await import("../../src/lib/auth/authEmail");
+  const { data: authUser, error: authErr } = await db.auth.admin.getUserById(userId);
+  if (authErr) throw authErr;
+  let email = authUser.user?.email?.trim() || null;
+  if (!email) {
+    const { data: profile, error: profileErr } = await db
+      .from("profiles")
+      .select("phone")
+      .eq("id", userId)
+      .single();
+    if (profileErr || !profile?.phone)
+      throw profileErr ?? new Error(`provider ${userId} has no phone`);
+    email = authEmailForPhone(String(profile.phone));
+  }
   const client = createClient(
     process.env.LOCAL_SUPABASE_URL!,
     process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!,
