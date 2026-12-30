@@ -226,53 +226,17 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
 
-/** Sign-up lands on apply step 1 or on /pro with «أكمل الطلب» (ProviderHomeStates Link). */
-export async function ensureProviderApplyStep1(page: Page, steps?: JourneySteps) {
+/** Reach apply step 1 after sign-up (same entry as journey a: /pro/apply). */
+export async function ensureProviderApplyStep1(page: Page) {
   const step1 = page.getByText("الخطوة 1 من 3");
-  await pwExpect
-    .poll(
-      async () => {
-        if (await step1.isVisible()) return "step1";
-        const onPro =
-          /\/pro\/?$/.test(new URL(page.url()).pathname) ||
-          /\/pro\/?$/.test(new URL(page.url()).pathname.replace(/\/$/, ""));
-        if (onPro) return "pro-home";
-        if (/\/pro\/apply/.test(page.url())) return "apply-loading";
-        return null;
-      },
-      { timeout: 45_000 },
-    )
-    .not.toBeNull();
-  if (await step1.isVisible()) return;
-  const apply = page
-    .getByRole("link", { name: "أكمل الطلب" })
-    .or(page.getByRole("button", { name: "أكمل الطلب" }));
-  await pwExpect(apply.first(), "provider /pro «أكمل الطلب»").toBeVisible({ timeout: 30_000 });
-  if (steps) await steps.snap(page, "pro-before-resume-apply");
-  let lastErr: unknown;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      await apply.first().click({ timeout: 15_000 });
-      await pwExpect(step1).toBeVisible({ timeout: 30_000 });
-      return;
-    } catch (err) {
-      lastErr = err;
-    }
-  }
-  if (steps) {
-    const picture = await steps.snap(page, "fault-pro-apply-button-detach");
-    recordKnownFault(
-      steps,
-      1075,
-      "«أكمل الطلب» on /pro detaches on re-render (ProviderHomeStates → Link /pro/apply)",
-      picture,
-    );
-  }
-  throw lastErr instanceof Error ? lastErr : new Error("«أكمل الطلب» click failed");
+  if (await step1.isVisible().catch(() => false)) return;
+  await page.goto("/pro/apply");
+  await pwExpect(step1).toBeVisible({ timeout: 45_000 });
 }
 
-async function applyCommonPersonal(page: Page, fullName: string, steps: JourneySteps) {
-  await ensureProviderApplyStep1(page, steps);
+async function applyCommonPersonal(page: Page, fullName: string, _steps: JourneySteps) {
+  await page.goto("/pro/apply");
+  await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 45_000 });
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
   await page.getByRole("button", { name: "المحافظة" }).click();

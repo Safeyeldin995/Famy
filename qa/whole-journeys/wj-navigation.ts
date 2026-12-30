@@ -22,19 +22,28 @@ export function assertAllowedPath(page: Page, path: string) {
 }
 
 /** Admin lands on /admin once, then reaches the provider review screen by tapping. */
+async function adminOpenJoinApplications(page: Page) {
+  await page.goto("/admin");
+  await pwExpect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
+  const join = page.getByRole("link", { name: "طلبات الانضمام" }).first();
+  if (!(await join.isVisible().catch(() => false))) {
+    const menu = page.getByRole("button", { name: "فتح القائمة" });
+    await pwExpect(menu).toBeVisible({ timeout: 15_000 });
+    await menu.click();
+    await pwExpect(join).toBeVisible({ timeout: 15_000 });
+  }
+  await join.click();
+  await pwExpect(page).toHaveURL(/\/admin\/providers/, { timeout: 30_000 });
+}
+
 export async function adminOpenProviderReview(
   page: Page,
   providerName: string,
   steps: JourneySteps,
 ) {
-  await page.goto("/admin");
-  await pwExpect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
-  const join = page.getByRole("link", { name: "طلبات الانضمام" }).first();
-  if (await join.isVisible().catch(() => false)) await join.click();
-  const search = page
-    .getByPlaceholder(/ابحث|بحث/)
-    .or(page.getByLabel(/ابحث|بحث/))
-    .first();
+  await adminOpenJoinApplications(page);
+  const search = page.getByPlaceholder("ابحث برقم الهاتف أو الاسم أو رقم الحجز");
+  await pwExpect(search).toBeVisible({ timeout: 30_000 });
   await search.fill(providerName);
   const review = page.getByRole("link", { name: "مراجعة الطلب" }).filter({ hasText: providerName });
   await pwExpect(review.first()).toBeVisible({ timeout: 45_000 });
