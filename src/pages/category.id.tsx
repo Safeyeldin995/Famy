@@ -12,6 +12,7 @@ import { ProviderCard } from "@/components/famio/ProviderCard";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import {
   CAREGIVER_GENDER_PREFERENCE,
+  elderCareGenderEmptyOffer,
   filterProvidersByNursingNeed,
   writeNeedsNursing,
   type CaregiverGenderPreference,
@@ -202,6 +203,14 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const showServicePicker = shouldShowCategoryServicePicker(
     (servicesQ.data ?? []) as ({ id: string } & PackageService)[],
   );
+  const elderGenderEmpty = elderCareGenderEmptyOffer({
+    genderPreference: caregiverGenderPreference,
+    searchCount: (provsQ.data ?? []).length,
+    listCount: list.length,
+    sortedCount: sorted.length,
+    searchSettled: provsQ.isSuccess,
+    needsNursing,
+  });
   const showServiceSummaryCard =
     !(isGuest && !guestZoneId) &&
     (sorted.length > 0 || servicesQ.isLoading || readFailed(servicesQ) || showServicePicker);
@@ -417,30 +426,21 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           <EmptyState
             icon="search"
             title={
-              isElderCategory &&
-              caregiverGenderPreference !== "any" &&
-              provsQ.isSuccess &&
-              !(provsQ.data ?? []).length
+              isElderCategory && elderGenderEmpty
                 ? t("elderCareBooking.noProvidersGenderTitle")
                 : strictMatching && studentEducation.studentFirstName
                   ? t("studentEducation.noMatchTitle", { name: studentEducation.studentFirstName })
                   : t("customerRound2.noProviders")
             }
             body={
-              isElderCategory &&
-              caregiverGenderPreference !== "any" &&
-              provsQ.isSuccess &&
-              !(provsQ.data ?? []).length
+              isElderCategory && elderGenderEmpty
                 ? t("elderCareBooking.noProvidersGenderBody")
                 : strictMatching
                   ? t("studentEducation.noMatchBody")
                   : t("customerRound2.noProvidersBody")
             }
             action={
-              isElderCategory &&
-              caregiverGenderPreference !== "any" &&
-              provsQ.isSuccess &&
-              !(provsQ.data ?? []).length ? (
+              isElderCategory && elderGenderEmpty ? (
                 <button
                   type="button"
                   className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"

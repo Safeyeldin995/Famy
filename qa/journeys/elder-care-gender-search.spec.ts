@@ -1,49 +1,155 @@
 /**
- * Issue 1071: caregiver gender is chosen on search, not at booking.
- * Needs emulator-seed (qa/local-ci/emulator-seed.mjs) for the licensed nurse fixture.
+ * Issue 1071: gender filter on search; no gender question at booking.
+ * Needs emulator-seed for the licensed female nurse fixture.
  */
-import { test, expect, db, seed, serviceBySlug } from "./fixtures";
+import type { Page } from "@playwright/test";
+import {
+  test,
+  expect,
+  db,
+  seed,
+  loadedBookingDays,
+  newProviderAccount,
+  providerIdFor,
+  serviceBySlug,
+  customerZoneNameAr,
+  uploadDocument,
+  JPEG,
+} from "./fixtures";
 import { openAsCustomer } from "./payments-helpers";
-import { newInHomeCustomer } from "./inhome-helpers";
+import { approveWithWorkingHours, newInHomeCustomer } from "./inhome-helpers";
+
+const VISIT = "elderly-companionship";
+const FEMALE_NURSE = "سناء الممرضة";
+const MALE_NURSE = "ممرض ذكر تجربة";
 
 const emulator = (seed as { emulator?: { providers: { nurse: string } } }).emulator;
 
-test("r3. elder-care search sends gender preference; booking has no gender question", async ({
+async function linkElderVisitToZones() {
+  const visit = await serviceBySlug(VISIT);
+  const { data: zones } = await db.from("zones").select("id").eq("is_active", true);
+  const link = await db.from("zone_services").upsert(
+    (zones ?? []).map((z) => ({ zone_id: z.id, service_id: visit.id })),
+    { onConflict: "zone_id,service_id", ignoreDuplicates: true },
+  );
+  if (link.error) throw link.error;
+}
+
+async function onboardMaleNurse() {
+  const visit = await serviceBySlug(VISIT);
+  const account = await newProviderAccount("male-nurse");
+  const c = account.client;
+  const rpc = async (fn: string, args: Record<string, unknown> = {}) => {
+    const { error } = await c.rpc(fn, args);
+    if (error) throw new Error(`${fn}: ${error.message}`);
+  };
+  const section = (p_section: string, p_payload: Record<string, unknown>) =>
+    rpc("provider_save_onboarding_section", { p_section, p_payload });
+  await rpc("provider_start_onboarding");
+  const providerId = await providerIdFor(account.userId);
+  await db.from("profiles").update({ full_name: MALE_NURSE }).eq("id", account.userId);
+  await section("personal", {
+    legal_name: MALE_NURSE,
+    date_of_birth: "1988-03-01",
+    gender: "male",
+  });
+  await rpc("set_my_governorate", { p_governorate: "cairo" });
+  await rpc("provider_update_offering_mode", { p_offering_mode: "in_person" });
+  const { data: zone, error: zoneError } = await db
+    .from("zones")
+    .select("id")
+    .eq("name_ar", (await customerZoneNameAr())!)
+    .single();
+  if (zoneError) throw zoneError;
+  await section("coverage", { zone_ids: [zone.id] });
+  await rpc("provider_set_elder_care_terms", { p_care_type: "nurse", p_skills: ["bp"] });
+  await section("services", { service_ids: [visit.id] });
+  await c.from("provider_services").update({ price_override: 280 }).eq("provider_id", providerId);
+  for (const type of [
+    "id_card_front",
+    "id_card_back",
+    "profile_photo",
+    "nursing_syndicate_card",
+    "nursing_qualification",
+  ]) {
+    await uploadDocument(c, type);
+  }
+  const avatar = `${account.userId}/avatar.jpg`;
+  const photo = await c.storage.from("avatars").upload(avatar, JPEG, { contentType: "image/jpeg" });
+  if (photo.error) throw photo.error;
+  await db.from("profiles").update({ avatar_url: avatar }).eq("id", account.userId);
+  await section("review", { confirmed: true });
+  await rpc("provider_submit_onboarding");
+  return { account, providerId };
+}
+
+const chip = (page: Page, name: string) =>
+  page.locator("#elder-care-details").getByRole("button", { name, exact: true });
+
+async function finishMaleNurseBooking(page: Page) {
+  await expect(page.locator("#elder-care-details").getByText(/جنس مقدم الرعاية/)).toHaveCount(0);
+  await chip(page, "لا").click();
+  await chip(page, "قياس ضغط الدم").click();
+  await chip(page, "يوجد أحد من العائلة").click();
+  await page.getByRole("button", { name: "راجع وأكد" }).click();
+  await page.getByRole("button", { name: /الدفع نقدا عند الزيارة/ }).click();
+  await page.getByRole("button", { name: /^(تأكيد الحجز|ادفع)/ }).click();
+  await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
+}
+
+test("r3. search filters by gender; male nurse books without a gender question", async ({
   browser,
 }) => {
   test.skip(!emulator?.providers?.nurse, "run node qa/local-ci/emulator-seed.mjs first");
-  test.setTimeout(180_000);
-  const nurseId = emulator!.providers.nurse;
-  const service = await serviceBySlug("elderly-companionship");
-  const customer = await newInHomeCustomer("rgender");
+  test.setTimeout(360_000);
+  await linkElderVisitToZones();
+  const { account: maleAccount, providerId: maleProviderId } = await onboardMaleNurse();
+  await approveWithWorkingHours(browser, maleAccount, maleProviderId);
+
+  const customer = await newInHomeCustomer("rgender2");
+  const elder = await db.from("family_members").insert({
+    customer_id: customer.userId,
+    full_name: "والد التجربة",
+    relationship: "father",
+    date_of_birth: "1950-01-01",
+    is_active: true,
+  });
+  if (elder.error) throw elder.error;
+
   const { page, context } = await openAsCustomer(browser, customer);
   await page.goto("/category/elderly-care");
   await expect(page.getByTestId("elder-caregiver-gender")).toBeVisible({ timeout: 30_000 });
 
-  const searchResp = page.waitForResponse(
-    (r) =>
-      r.url().includes("search_marketplace_providers") &&
-      r.request().method() === "POST" &&
-      (r.request().postData() ?? "").includes(service.id),
-  );
-  await page.getByTestId("elder-caregiver-gender").getByRole("button", { name: "أنثى" }).click();
-  const body = (await (await searchResp).request().postData()) ?? "";
-  expect(body).toMatch(/p_caregiver_gender_preference/);
-  expect(body).toMatch(/female/);
+  const genderGroup = page.getByTestId("elder-caregiver-gender");
+  await genderGroup.getByRole("button", { name: "أنثى" }).click();
+  await expect(page.getByText(FEMALE_NURSE)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(MALE_NURSE)).toHaveCount(0);
 
-  await page.goto(`/book/${nurseId}`);
+  await genderGroup.getByRole("button", { name: "ذكر" }).click();
+  await expect(page.getByText(MALE_NURSE)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(FEMALE_NURSE)).toHaveCount(0);
+
+  await page.goto(`/book/${maleProviderId}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "اختر الموعد" }).click();
+  const days = await loadedBookingDays(page);
+  let open = 2;
+  while (await days.nth(open).isDisabled()) open += 1;
+  await days.nth(open).click();
   await page.locator(".booking-times button:enabled").first().click();
   await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
-  await expect(page.locator("#elder-care-details").getByText(/جنس مقدم الرعاية/)).toHaveCount(0);
+  await page.getByRole("button", { name: new RegExp("والد التجربة") }).click();
+  await finishMaleNurseBooking(page);
 
-  const { data: nurse } = await db
-    .from("provider_onboarding_details")
-    .select("gender")
-    .eq("provider_id", nurseId)
-    .maybeSingle();
-  expect(nurse?.gender).toBe("female");
+  const id = page.url().match(/booking\/([0-9a-f-]{36})/)![1];
+  const { data: booking, error } = await db
+    .from("bookings")
+    .select("caregiver_gender_preference, elder_care_details")
+    .eq("id", id)
+    .single();
+  if (error) throw error;
+  expect(booking?.caregiver_gender_preference).toBe("any");
+  expect(booking?.elder_care_details).toMatchObject({ tasks: ["bp"] });
 
   await context.close();
 });

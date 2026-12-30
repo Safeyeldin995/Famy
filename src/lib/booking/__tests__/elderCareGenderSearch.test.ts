@@ -3,6 +3,7 @@ import {
   buildElderCareDetails,
   elderAutoTask,
   elderCareAnswersReady,
+  elderCareGenderEmptyOffer,
   elderTasksForService,
   EMPTY_ELDER_CARE_ANSWERS,
   settleElderCareAnswers,
@@ -23,7 +24,7 @@ describe("elder care gender search and booking", () => {
     ).toBe("any");
   });
 
-  it("still books a legacy draft that saved male or female on the old form", () => {
+  it("still opens a legacy draft but always stores any on the booking", () => {
     const draft = {
       ...EMPTY_ELDER_CARE_ANSWERS,
       needsNursing: false,
@@ -34,7 +35,35 @@ describe("elder care gender search and booking", () => {
     expect(elderCareAnswersReady(draft, "elderly-companionship", "nurse")).toBe(true);
     expect(
       buildElderCareDetails(draft, "elderly-companionship", "nurse").caregiver_gender_preference,
-    ).toBe("female");
+    ).toBe("any");
+  });
+
+  it("replaces stale tasks when switching to a single-task service", () => {
+    for (const slug of ["elderly-doctor-escort", "elderly-overnight-assistance"] as const) {
+      for (const type of ["nurse", "companion"] as const) {
+        const fromVisit = settleElderCareAnswers(
+          { ...EMPTY_ELDER_CARE_ANSWERS, needsNursing: false, tasks: ["bp"] },
+          "elderly-companionship",
+          type,
+        );
+        const settled = settleElderCareAnswers(fromVisit, slug, type);
+        expect(settled.tasks).toEqual([elderAutoTask(slug)]);
+        expect(buildElderCareDetails(settled, slug, type).tasks).toEqual([elderAutoTask(slug)]);
+      }
+    }
+  });
+
+  it("offers gender reset when nursing filters out gender-matched providers", () => {
+    expect(
+      elderCareGenderEmptyOffer({
+        genderPreference: "female",
+        searchCount: 2,
+        listCount: 2,
+        sortedCount: 0,
+        searchSettled: true,
+        needsNursing: true,
+      }),
+    ).toBe(true);
   });
 
   it("auto-picks the only task for doctor escort and overnight care", () => {

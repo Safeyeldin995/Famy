@@ -49,6 +49,11 @@ name: Elder care booking shows the emergency note without caregiver gender at bo
 - assertVisible: ".*هل الحالة تحتاج رعاية تمريضية.*"
 - assertVisible: ".*فامي لا تقدم خدمات طوارئ.*"
 - assertVisible: ".*123.*"
+- scrollUntilVisible:
+    element:
+      text: ".*من سيكون موجودا مع كبير السن.*"
+    direction: DOWN
+    timeout: 20000
 - assertNotVisible: ".*(جنس مقدم الرعاية|جنس الممرضة).*"
 - takeScreenshot: elder-care-step
 - takeScreenshot: elder-care-before-confirm

@@ -439,7 +439,7 @@ export function useProviders(
     addressId?: string;
     serviceMode?: "in_person" | "online";
     limit?: number;
-    /** Elder-care search: male, female, or any (default). Ignored for guest search. */
+    /** Elder-care search: any (default), female, or male. Ignored for guest search. */
     caregiverGenderPreference?: "male" | "female" | "any";
     /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
     guestZoneId?: string | null;

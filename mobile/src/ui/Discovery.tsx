@@ -40,6 +40,7 @@ import { normalizeAvatarStyle } from "@shared/avatar/avatarStyle";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
   CAREGIVER_GENDER_PREFERENCE,
+  elderCareGenderEmptyOffer,
   type CaregiverGenderPreference,
 } from "@shared/booking/elderCareDetails";
 import {
@@ -542,6 +543,16 @@ export function Discovery({
   const searchElderTermsPending = !category && searchElderIds.length > 0 && searchEcTerms.isLoading;
   const searchElderTermsFailed =
     !category && searchElderIds.length > 0 && readFailed(searchEcTerms);
+  const elderGenderEmpty =
+    elderCareDoor &&
+    elderCareGenderEmptyOffer({
+      genderPreference: caregiverGenderPreference,
+      searchCount: (a.data ?? []).length,
+      listCount: items.length,
+      sortedCount: ranked.length,
+      searchSettled: a.isSuccess,
+      needsNursing,
+    });
 
   if (!category)
     return (
@@ -908,26 +919,17 @@ export function Discovery({
             <CustomerEmpty
               Icon={Search}
               title={
-                elderCareDoor &&
-                caregiverGenderPreference !== "any" &&
-                a.isSuccess &&
-                !(a.data ?? []).length
+                elderGenderEmpty
                   ? t("elderCareBooking.noProvidersGenderTitle")
                   : t("customerRound2.noProviders")
               }
               body={
-                elderCareDoor &&
-                caregiverGenderPreference !== "any" &&
-                a.isSuccess &&
-                !(a.data ?? []).length
+                elderGenderEmpty
                   ? t("elderCareBooking.noProvidersGenderBody")
                   : t("customerRound2.noProvidersBody")
               }
             >
-              {elderCareDoor &&
-              caregiverGenderPreference !== "any" &&
-              a.isSuccess &&
-              !(a.data ?? []).length ? (
+              {elderGenderEmpty ? (
                 <Button
                   label={t("elderCareBooking.caregiverGender.any")}
                   onPress={() => setCaregiverGenderPreference("any")}
