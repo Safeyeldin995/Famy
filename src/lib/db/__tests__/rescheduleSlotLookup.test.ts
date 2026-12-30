@@ -191,7 +191,15 @@ describe("reschedule slot lookup", () => {
       noticePolicy: rescheduleNoticePolicy("pending"),
     });
     const pending = await state.queryFn();
-    expect(pending.map((s) => cairoHourMinute(s.start))).toEqual(["14:00", "16:00"]);
+    expect(pending.map((s) => cairoHourMinute(s.start))).toEqual([
+      "13:00",
+      "13:30",
+      "14:00",
+      "14:30",
+      "15:00",
+      "15:30",
+      "16:00",
+    ]);
     expect(state.calls.some((c) => c.name === "from:settings")).toBe(true);
   });
 
