@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { usePreventRemove } from "expo-router";
@@ -33,11 +33,7 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, selectionControl, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
-import {
-  providerBookingRulesNumericPatch,
-  readProviderBookingRules,
-  type ProviderBookingRules,
-} from "@shared/provider/providerBookingRules";
+import { useScheduleBookingRules } from "@/lib/provider/useScheduleBookingRules";
 
 const NOTICE_HOURS = [0, 1, 2, 3, 4, 6, 12, 24] as const;
 const BUFFER_MINUTES = [0, 15, 30, 60] as const;
@@ -50,7 +46,7 @@ function RuleChipRow({
   onSelect,
 }: {
   values: readonly number[];
-  selected: number;
+  selected: number | null;
   unitKey: "hoursUnit" | "minutes";
   disabled?: boolean;
   onSelect: (value: number) => void;
@@ -64,7 +60,7 @@ function RuleChipRow({
       contentContainerStyle={{ flexDirection: "row", gap: space.sm, paddingVertical: space.xs }}
     >
       {values.map((value) => {
-        const active = selected === value;
+        const active = selected != null && selected === value;
         const label = scheduleRuleLabel(value, unitKey, i18n.language, t);
         return (
           <Pressable
@@ -114,9 +110,6 @@ export default function ProviderSchedule() {
   const deleteException = useDeleteException();
   const deleteBusy = deleteVacation.isPending || deleteException.isPending;
   const [dateSheet, setDateSheet] = useState<"vacation" | "holiday" | null>(null);
-  const [rules, setRules] = useState<ProviderBookingRules | null>(null);
-  const [rulesBaseline, setRulesBaseline] = useState<ProviderBookingRules | null>(null);
-  const rulesTouchedRef = useRef(false);
   const [rows, setRows] = useState<WorkingRule[]>([]);
   const [loadedRows, setLoadedRows] = useState<WorkingRule[]>([]);
   const [sameHours, setSameHours] = useState(true);
@@ -152,21 +145,8 @@ export default function ProviderSchedule() {
     setSameHours(hasSharedWorkingHours(availQ.data as WorkingRule[]));
   }, [availQ.data]);
 
-  const loadedRules = readProviderBookingRules(provider);
-  const rulesReady = loadedRules !== null && rulesBaseline !== null;
-
-  useEffect(() => {
-    if (!provider || rulesTouchedRef.current) return;
-    const loaded = readProviderBookingRules(provider);
-    if (!loaded) return;
-    setRules(loaded);
-    setRulesBaseline(loaded);
-  }, [
-    provider?.id,
-    provider?.buffer_minutes,
-    provider?.min_notice_hours,
-    provider?.max_advance_days,
-  ]);
+  const { rules, rulesBusy, persistRules, showRulesError, refetchProvider } =
+    useScheduleBookingRules(p, updateProv, () => toast.show(t("pro.common.saveFailed"), "error"));
 
   const handleSave = (onDone?: () => void) => {
     if (!provider?.id || availQ.isPending || availQ.isError || save.isPending) return;
@@ -194,27 +174,6 @@ export default function ProviderSchedule() {
 
   const hoursSavedAt = save.isSuccess && save.submittedAt ? save.submittedAt : 0;
   const vacation = !!provider?.vacation_mode;
-  const rulesBusy =
-    updateProv.isPending || !provider?.id || !rulesReady || !rules || !rulesBaseline;
-  const persistRules = (patch: Partial<ProviderBookingRules>) => {
-    if (!rules || !rulesBaseline || !provider?.id || updateProv.isPending) return;
-    const previous = rules;
-    const next = { ...rules, ...patch };
-    const savePatch = providerBookingRulesNumericPatch(rulesBaseline, next);
-    if (!savePatch) return;
-    rulesTouchedRef.current = true;
-    setRules(next);
-    updateProv.mutate(savePatch, {
-      onSuccess: () => {
-        rulesTouchedRef.current = false;
-        setRulesBaseline(next);
-      },
-      onError: () => {
-        setRules(previous);
-        toast.show(t("pro.common.saveFailed"), "error");
-      },
-    });
-  };
   const dateLabel = (value: string, weekday = false) => {
     const [year, month, day] = value.split("-").map(Number);
     return new Intl.DateTimeFormat(i18n.language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-GB", {
@@ -292,32 +251,43 @@ export default function ProviderSchedule() {
         </Text>
       ) : null}
       <View style={[proCard.card, { gap: space.lg }]}>
-        <View style={{ gap: space.sm }}>
-          <Text weight="heavy">{t("pro.schedule.minNoticeQuestion")}</Text>
-          <Text size="xs" tone="muted">
-            {t("pro.schedule.minNoticeHelper")}
-          </Text>
-          <RuleChipRow
-            values={NOTICE_HOURS}
-            selected={rules?.min_notice_hours ?? NOTICE_HOURS[0]}
-            unitKey="hoursUnit"
-            disabled={rulesBusy}
-            onSelect={(min_notice_hours) => persistRules({ min_notice_hours })}
-          />
-        </View>
-        <View style={{ gap: space.sm }}>
-          <Text weight="heavy">{t("pro.schedule.bufferQuestion")}</Text>
-          <Text size="xs" tone="muted">
-            {t("pro.schedule.bufferHelper")}
-          </Text>
-          <RuleChipRow
-            values={BUFFER_MINUTES}
-            selected={rules?.buffer_minutes ?? BUFFER_MINUTES[0]}
-            unitKey="minutes"
-            disabled={rulesBusy}
-            onSelect={(buffer_minutes) => persistRules({ buffer_minutes })}
-          />
-        </View>
+        {showRulesError ? (
+          <View style={{ gap: space.sm }}>
+            <Text tone="muted" size="sm">
+              {t("pro.common.saveFailed")}
+            </Text>
+            <Button label={t("common.retry")} onPress={() => void refetchProvider()} />
+          </View>
+        ) : (
+          <>
+            <View style={{ gap: space.sm }}>
+              <Text weight="heavy">{t("pro.schedule.minNoticeQuestion")}</Text>
+              <Text size="xs" tone="muted">
+                {t("pro.schedule.minNoticeHelper")}
+              </Text>
+              <RuleChipRow
+                values={NOTICE_HOURS}
+                selected={rules?.min_notice_hours ?? null}
+                unitKey="hoursUnit"
+                disabled={rulesBusy}
+                onSelect={(min_notice_hours) => persistRules({ min_notice_hours })}
+              />
+            </View>
+            <View style={{ gap: space.sm }}>
+              <Text weight="heavy">{t("pro.schedule.bufferQuestion")}</Text>
+              <Text size="xs" tone="muted">
+                {t("pro.schedule.bufferHelper")}
+              </Text>
+              <RuleChipRow
+                values={BUFFER_MINUTES}
+                selected={rules?.buffer_minutes ?? null}
+                unitKey="minutes"
+                disabled={rulesBusy}
+                onSelect={(buffer_minutes) => persistRules({ buffer_minutes })}
+              />
+            </View>
+          </>
+        )}
       </View>
       <View style={[proCard.card, { marginTop: space.lg }]}>
         <Pressable

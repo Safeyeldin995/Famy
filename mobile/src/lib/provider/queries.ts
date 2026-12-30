@@ -2,25 +2,17 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { aggregateProviderEarnings } from "@shared/earnings/aggregateProviderEarnings";
 import { withCustomerParties } from "./parties";
-import { MY_PROVIDER_SELECT, type MyProvider } from "@shared/provider/myProviderSelect";
+import { queryMyProvider } from "@shared/provider/fetchMyProvider";
+import {
+  MY_PROVIDER_MOBILE_SELECT,
+  type MyProviderMobile,
+} from "@shared/provider/myProviderSelect";
 
 export function useMyProvider() {
   return useQuery({
     queryKey: ["my-provider"],
-    queryFn: async (): Promise<MyProvider | null> => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("providers")
-        .select(MY_PROVIDER_SELECT)
-        .eq("profile_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as MyProvider | null;
-    },
+    queryFn: (): Promise<MyProviderMobile | null> =>
+      queryMyProvider(supabase, MY_PROVIDER_MOBILE_SELECT) as Promise<MyProviderMobile | null>,
   });
 }
 

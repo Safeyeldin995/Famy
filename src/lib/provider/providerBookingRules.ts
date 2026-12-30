@@ -1,4 +1,4 @@
-import type { MyProvider } from "@/lib/provider/myProviderSelect";
+import type { MyProvider } from "./myProviderSelect";
 
 export type ProviderBookingRules = {
   buffer_minutes: number;

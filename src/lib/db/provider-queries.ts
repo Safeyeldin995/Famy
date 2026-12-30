@@ -12,7 +12,8 @@ import {
   fetchRequirementsForServiceIds,
   requirementsBatchQueryKey,
 } from "@/lib/db/serviceRequirementsBatch";
-import { MY_PROVIDER_SELECT, type MyProvider } from "@/lib/provider/myProviderSelect";
+import { queryMyProvider } from "@/lib/provider/fetchMyProvider";
+import type { MyProvider } from "@/lib/provider/myProviderSelect";
 
 // ---------- Identity ----------
 export function useMyRole() {
@@ -36,20 +37,7 @@ export function useMyRole() {
 export function useMyProvider() {
   return useQuery({
     queryKey: ["my-provider"],
-    queryFn: async (): Promise<MyProvider | null> => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("providers")
-        .select(MY_PROVIDER_SELECT)
-        .eq("profile_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as MyProvider | null;
-    },
+    queryFn: () => queryMyProvider(supabase),
   });
 }
 
