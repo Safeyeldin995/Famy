@@ -101,7 +101,10 @@ export async function checkAvailabilitySaveSurvivesReload(proPage: Page, steps: 
     return;
   }
   await hours.click();
-  const save = proPage.getByRole("button", { name: "حفظ", exact: true });
+  const save = proPage
+    .getByRole("button", { name: /حفظ الجدول|حفظ القواعد/ })
+    .or(proPage.getByRole("button", { name: "حفظ", exact: true }))
+    .first();
   if (!(await save.isVisible())) {
     const picture = await steps.snap(proPage, "fault-1079-no-save-button");
     recordKnownFault(steps, 1079, "availability screen missing حفظ button", picture);

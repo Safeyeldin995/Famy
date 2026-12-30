@@ -252,13 +252,36 @@ async function providerOpenHoursScreen(page: Page) {
 
 export async function providerSetAllWorkingHours(pro: LiveProvider, steps: JourneySteps) {
   await providerOpenHoursScreen(pro.page);
-  for (const day of DAYS) await pro.page.getByRole("button", { name: day, exact: true }).click();
-  await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
-  await pwExpect(
-    pro.page.getByText("تم الحفظ").or(pro.page.locator("[data-pro-home]")),
-  ).toBeVisible({ timeout: 30_000 });
+  await pwExpect(pro.page).toHaveURL(/\/pro\/(availability|setup\/hours)/, { timeout: 30_000 });
+  if (/\/pro\/availability/.test(pro.page.url())) {
+    const save = pro.page.getByRole("button", { name: /حفظ الجدول|حفظ القواعد/ }).first();
+    await pwExpect(save, "pro availability save").toBeVisible({ timeout: 30_000 });
+    await save.click();
+  } else {
+    for (const day of DAYS) await pro.page.getByRole("button", { name: day, exact: true }).click();
+    await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
+  }
+  await pwExpect(pro.page.getByText("تم الحفظ").first()).toBeVisible({ timeout: 30_000 });
   await steps.snap(pro.page, "provider-hours-saved");
   await checkAvailabilitySaveSurvivesReload(pro.page, steps);
+}
+
+async function pinCustomerSetupMap(page: Page) {
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 30.03, longitude: 30.98 });
+  const useMyLocation = page.getByRole("button", { name: "موقعي الحالي" });
+  if (await useMyLocation.isVisible().catch(() => false)) {
+    await useMyLocation.click();
+    const pinned = page.getByText("تم تحديد موقعك");
+    if (await pinned.isVisible({ timeout: 20_000 }).catch(() => false)) return;
+  }
+  const pickMap = page.getByRole("button", { name: "من الخريطة" });
+  await pwExpect(pickMap).toBeVisible({ timeout: 15_000 });
+  await pickMap.click();
+  const confirm = page.getByRole("button", { name: "تأكيد الموقع" });
+  await pwExpect(confirm).toBeVisible({ timeout: 30_000 });
+  await confirm.click();
+  await pwExpect(page.getByText("تم تحديد موقعك")).toBeVisible({ timeout: 30_000 });
 }
 
 /**
@@ -473,13 +496,7 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
   }
   await page.getByPlaceholder("اسم الشارع وأقرب علامة مميزة").fill("منزل التجربة 12");
   await page.getByPlaceholder("رقم الفيلا أو العمارة").fill("3");
-  const mapBtn = page.getByRole("button", { name: /موقعي|تحديد/ }).first();
-  try {
-    await pwExpect(mapBtn).toBeVisible({ timeout: 3_000 });
-    await mapBtn.click();
-  } catch {
-    // optional map shortcut on setup
-  }
+  await pinCustomerSetupMap(page);
   await steps.snap(page, "customer-setup");
   const cont = page.getByRole("button", { name: "متابعة" });
   await pwExpect(cont).toBeEnabled({ timeout: 30_000 });
