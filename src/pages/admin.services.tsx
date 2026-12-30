@@ -29,6 +29,7 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { currentLang } from "@/lib/i18n";
+import { formatProviderPriceWithAmount } from "@/lib/pricing/providerPriceUnit";
 import {
   filterServicesForCatalogView,
   localizedCategoryName,
@@ -458,7 +459,8 @@ function ServiceFormFields({
 }
 
 function FlaggedProviders({ serviceId }: { serviceId: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const lang = currentLang() === "ar" ? "ar" : "en";
   const flaggedQ = useFlaggedProviderServices(serviceId);
   const clearFlag = useClearProviderServiceFlag();
   const rows = flaggedQ.data ?? [];
@@ -472,7 +474,8 @@ function FlaggedProviders({ serviceId }: { serviceId: string }) {
         {rows.map((r: any) => (
           <li key={r.id} className="flex items-center justify-between text-[13px]">
             <span>
-              {r.provider?.profile?.full_name ?? r.provider_id.slice(0, 8)} — {r.price_override} EGP
+              {r.provider?.profile?.full_name ?? r.provider_id.slice(0, 8)} —{" "}
+              {formatProviderPriceWithAmount(t, Number(r.price_override), r.service, lang)}
             </span>
             <button
               onClick={() => clearFlag.mutate({ id: r.id, serviceId })}

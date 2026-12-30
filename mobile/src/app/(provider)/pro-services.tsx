@@ -10,6 +10,8 @@ import { useMyProvider } from "@/lib/provider/queries";
 import { useAllServices, useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
 import { useMyMarketplaceEligibility } from "@/lib/provider/proHomeQueries";
 import { serviceStatusWord } from "@/lib/provider/proServiceView";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
+import { formatMoneyNumber } from "@shared/format/egp";
 import { localized, money } from "@/lib/presentation";
 import { Page, QueryState } from "@/ui/Page";
 import { Button } from "@/ui/Button";
@@ -22,7 +24,15 @@ type Row = {
   service_id: string;
   price_override: number | null;
   status?: string | null;
-  service?: { name_ar?: string; name_en?: string; pricing_model?: string; category?: { slug?: string } } | null;
+  service?: {
+    slug?: string | null;
+    name_ar?: string;
+    name_en?: string;
+    pricing_model?: string;
+    duration_min?: number | null;
+    fixed_start_time?: string | null;
+    category?: { slug?: string };
+  } | null;
 };
 
 export default function ProServicesScreen() {
@@ -47,9 +57,9 @@ export default function ProServicesScreen() {
   );
   const priceLine = (r: Row) => {
     if (r.price_override == null) return t("proHome.noPrice");
-    const price = money(r.price_override, lang).replace(/\s*(EGP|جنيه|ج\.م\.?)\s*/g, "").trim();
+    const price = formatMoneyNumber(Number(r.price_override), lang);
     if (isTutoringCategorySlug(r.service?.category?.slug)) return t("proHome.perSession", { price });
-    return r.service?.pricing_model === "hourly" ? t("proHome.perHour", { price }) : money(r.price_override, lang);
+    return `${price} ${formatProviderPriceUnit(t, r.service ?? undefined)}`;
   };
   return (
     <Page title={t("proHome.servicesRow")} queries={[p, mineQ]} backgroundColor={colors.surface2} contentStyle={{ gap: space.lg }}>

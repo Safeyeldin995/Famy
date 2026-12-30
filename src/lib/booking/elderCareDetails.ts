@@ -5,7 +5,7 @@ import { HOME_PRESENCE, type HomePresence } from "./babysittingDetails";
 
 export { HOME_PRESENCE, type HomePresence };
 
-export const CAREGIVER_GENDER_PREFERENCE = ["male", "female", "any"] as const;
+export const CAREGIVER_GENDER_PREFERENCE = ["any", "female", "male"] as const;
 export type CaregiverGenderPreference = (typeof CAREGIVER_GENDER_PREFERENCE)[number];
 
 export const ELDER_TASKS_BY_SERVICE: Record<string, readonly string[]> = {
@@ -73,6 +73,40 @@ export function elderTasksForService(serviceSlug: string | null | undefined): re
   return ELDER_TASKS_BY_SERVICE[serviceSlug] ?? [];
 }
 
+/** Doctor escort and overnight care each have one task: it is chosen automatically. */
+export function elderAutoTask(serviceSlug: string | null | undefined): string | null {
+  const tasks = elderTasksForService(serviceSlug);
+  return tasks.length === 1 ? tasks[0]! : null;
+}
+
+export function shouldShowElderCareTaskPicker(
+  serviceSlug: string | null | undefined,
+  careType: ElderCareProviderType | null | undefined,
+): boolean {
+  return elderTasksForProvider(serviceSlug, careType).length > 1;
+}
+
+function elderCareTasksEqual(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const left = [...a].sort();
+  const right = [...b].sort();
+  return left.every((task, i) => task === right[i]);
+}
+
+/** When nursing shrinks the list but search still returned gender-matched providers. */
+export function elderCareGenderEmptyOffer(input: {
+  genderPreference: CaregiverGenderPreference;
+  searchCount: number;
+  listCount: number;
+  sortedCount: number;
+  searchSettled: boolean;
+  needsNursing: boolean | null;
+}): boolean {
+  if (input.genderPreference === "any") return false;
+  if (input.searchSettled && input.searchCount === 0) return true;
+  return input.needsNursing === true && input.listCount > 0 && input.sortedCount === 0;
+}
+
 /**
  * The tasks to offer for this provider. Injections and wound dressing are for nurses only;
  * a type that is not known (loading, or never set) is treated as not a nurse.
@@ -113,9 +147,11 @@ export function settleElderCareAnswers(
   careType: ElderCareProviderType | null | undefined,
 ): ElderCareAnswers {
   const allowed = elderTasksForProvider(serviceSlug, careType);
-  const tasks = answers.tasks.filter((t) => allowed.includes(t));
+  let tasks = answers.tasks.filter((t) => allowed.includes(t));
+  const auto = elderAutoTask(serviceSlug);
+  if (auto && allowed.includes(auto) && !tasks.includes(auto)) tasks = [auto];
   const needsNursing = nursingAnswerLocked(answers, serviceSlug, careType) || answers.needsNursing;
-  if (tasks.length === answers.tasks.length && needsNursing === answers.needsNursing)
+  if (elderCareTasksEqual(tasks, answers.tasks) && needsNursing === answers.needsNursing)
     return answers;
   return { ...answers, tasks, needsNursing };
 }
@@ -135,9 +171,7 @@ export function elderCareAnswersReady(
     !companionBlockedByNursing(careType, answers.needsNursing) &&
     answers.needsNursing !== null &&
     answers.tasks.length > 0 &&
-    !!answers.homePresence &&
-    !!answers.caregiverGender &&
-    CAREGIVER_GENDER_PREFERENCE.includes(answers.caregiverGender)
+    !!answers.homePresence
   );
 }
 
@@ -155,7 +189,7 @@ export function buildElderCareDetails(
     needs_nursing: answers.needsNursing === true,
     tasks,
     home_presence: answers.homePresence || null,
-    caregiver_gender_preference: answers.caregiverGender || null,
+    caregiver_gender_preference: "any",
     ...(hasAccess
       ? {
           address_access: {

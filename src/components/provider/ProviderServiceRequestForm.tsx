@@ -34,7 +34,7 @@ import { LessonSubjectChipRow } from "@/components/lessons/LessonSubjectChipRow"
 import { TeachingAudiencePicker } from "@/components/provider/TeachingAudienceChips";
 import { isLanguageSubjectCode } from "@/lib/tutoring/teachingAudience";
 import type { LearnerAudience } from "@/lib/tutoring/lessonServices";
-import { servicePriceUnit } from "@/lib/pricing/servicePackages";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { PrimaryButton } from "@/components/famio/ui";
 import { ELDER_PROVIDER_SKILLS, elderSkillsForCareType } from "@/lib/booking/elderCareDetails";
 import {
@@ -420,10 +420,7 @@ export function ProviderServiceRequestForm({
               max={service.maximum_price ?? null}
               value={draftPrice}
               onChange={setDraftPrice}
-              unitLabel={t(
-                servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).key,
-                servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).values,
-              )}
+              unitLabel={formatProviderPriceUnit(t, service)}
             />
             <button
               type="button"
@@ -464,10 +461,7 @@ export function ProviderServiceRequestForm({
             max={priceMax}
             value={price}
             onChange={setPrice}
-            unitLabel={t(
-              servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).key,
-              servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).values,
-            )}
+            unitLabel={formatProviderPriceUnit(t, service)}
           />
           )}
         </section>

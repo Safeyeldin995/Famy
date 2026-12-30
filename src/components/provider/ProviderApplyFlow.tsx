@@ -38,6 +38,7 @@ import {
   type ApplyNursingDocumentType,
 } from "@/lib/provider/applyElderCare";
 import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
@@ -739,7 +740,7 @@ export function ProviderApplyFlow({
                             onChange={(price) =>
                               edit((d) => ({ ...d, prices: { ...d.prices, [service.id]: price } }))
                             }
-                            unitLabel={t("pricePicker.sessionUnit")}
+                            unitLabel={formatProviderPriceUnit(t, pricedService)}
                             disabled={busy}
                           />
                         ) : null}
