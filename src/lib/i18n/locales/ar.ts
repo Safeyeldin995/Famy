@@ -644,6 +644,8 @@ const ar: Translation = {
       female: "أنثى",
       any: "لا يهم",
     },
+    noProvidersGenderTitle: "لا يوجد مقدم خدمة بالجنس المختار",
+    noProvidersGenderBody: "يمكنك عرض كل الممرضين والمرافقين باختيار «لا يهم»",
     homeTitle: "من سيكون موجودا مع كبير السن؟",
     home: {
       alone: "مقدم الرعاية وحده مع كبير السن",

@@ -39,6 +39,10 @@ import { ElderCareLicensedBadge, ElderCareTypeLabel } from "@/ui/customer/ElderC
 import { normalizeAvatarStyle } from "@shared/avatar/avatarStyle";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
+  CAREGIVER_GENDER_PREFERENCE,
+  type CaregiverGenderPreference,
+} from "@shared/booking/elderCareDetails";
+import {
   homeCategoryDbSlug,
   homeCategoryLessonSlug,
   isHomeCategoryId,
@@ -134,6 +138,8 @@ export function Discovery({
   const [bsKids, setBsKids] = useState<string[]>([]);
   // «هل الحالة تحتاج رعاية تمريضية؟» narrows this visit only; it is asked again at booking.
   const [needsNursing, setNeedsNursing] = useState<boolean | null>(null);
+  const [caregiverGenderPreference, setCaregiverGenderPreference] =
+    useState<CaregiverGenderPreference>("any");
   const [sheetOpen, setSheetOpen] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
@@ -211,6 +217,7 @@ export function Discovery({
     addressId: selectedAddress,
     serviceMode: deliveryMode,
     limit: category ? 50 : 60,
+    caregiverGenderPreference: category === "elderly-care" ? caregiverGenderPreference : undefined,
   });
   // Teaching spans four categories; with a category set the queries share one key.
   const bTutoring = useProviders({
@@ -642,6 +649,20 @@ export function Discovery({
               {t("elderCareBooking.nursesOnlyNote")}
             </Text>
           ) : null}
+          <View style={{ gap: space.sm }} testID="elder-caregiver-gender">
+            <Text weight="bold">{t("elderCareBooking.caregiverGenderTitle")}</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {CAREGIVER_GENDER_PREFERENCE.map((g) => (
+                <Chip
+                  key={g}
+                  role="radio"
+                  selected={caregiverGenderPreference === g}
+                  label={t(`elderCareBooking.caregiverGender.${g}`)}
+                  onPress={() => setCaregiverGenderPreference(g)}
+                />
+              ))}
+            </View>
+          </View>
         </View>
       ) : null}
       {nothingHere ? null : (
@@ -886,10 +907,32 @@ export function Discovery({
             // One empty state per page (issue 798): at home the "coming soon" card below says it all.
             <CustomerEmpty
               Icon={Search}
-              title={t("customerRound2.noProviders")}
-              body={t("customerRound2.noProvidersBody")}
+              title={
+                elderCareDoor &&
+                caregiverGenderPreference !== "any" &&
+                a.isSuccess &&
+                !(a.data ?? []).length
+                  ? t("elderCareBooking.noProvidersGenderTitle")
+                  : t("customerRound2.noProviders")
+              }
+              body={
+                elderCareDoor &&
+                caregiverGenderPreference !== "any" &&
+                a.isSuccess &&
+                !(a.data ?? []).length
+                  ? t("elderCareBooking.noProvidersGenderBody")
+                  : t("customerRound2.noProvidersBody")
+              }
             >
-              {verifiedOnly ? (
+              {elderCareDoor &&
+              caregiverGenderPreference !== "any" &&
+              a.isSuccess &&
+              !(a.data ?? []).length ? (
+                <Button
+                  label={t("elderCareBooking.caregiverGender.any")}
+                  onPress={() => setCaregiverGenderPreference("any")}
+                />
+              ) : verifiedOnly ? (
                 <Button
                   label={t("customerSearch.showAll")}
                   onPress={() => setVerifiedOnly(false)}
