@@ -323,13 +323,9 @@ async function holdPeerQuranSlot(startAtIso) {
 }
 
 async function walletAvailable(customerId) {
-  const { data, error } = await db
-    .from("wallets")
-    .select("available_amount")
-    .eq("customer_id", customerId)
-    .maybeSingle();
-  if (error) throw error;
-  return Number(data?.available_amount ?? 0);
+  const { data, error } = await db.rpc("customer_wallet_balance_internal", { p_customer_id: customerId });
+  if (error) throw new Error(`customer_wallet_balance_internal: ${error.message}`);
+  return Number(data ?? 0);
 }
 
 async function setBookingStatus(bookingId_, status) {
