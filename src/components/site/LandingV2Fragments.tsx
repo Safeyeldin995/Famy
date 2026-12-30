@@ -1,4 +1,4 @@
-/** App v4 UI fragments for the marketing landing (no fake names, prices, ratings, or counts). */
+/** App v4 UI fragments for the marketing landing (no invented prices, ratings, or counts). */
 
 import { BadgeCheck, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -131,7 +131,12 @@ function ServiceTileMini({ id, title }: { id: HomeDoorId; title: string }) {
 
 export function LandingV2WhenFragment({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
-  const days = [t("site.landingMock.dayMon"), t("site.landingMock.dayTue"), t("site.landingMock.dayWed"), t("site.landingMock.dayThu")];
+  const days = [
+    t("site.landingMock.dayMon"),
+    t("site.landingMock.dayTue"),
+    t("site.landingMock.dayWed"),
+    t("site.landingMock.dayThu"),
+  ];
   const times = ["8:00", "9:00", "10:00", "11:00", "12:00", "1:00"];
   return (
     <div
@@ -152,7 +157,9 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
           </div>
         ))}
       </div>
-      <p className="mt-6 text-lg font-bold text-[var(--site-ink)]">{t("site.landingMock.startTime")}</p>
+      <p className="mt-6 text-lg font-bold text-[var(--site-ink)]">
+        {t("site.landingMock.startTime")}
+      </p>
       <div className="mt-2.5 grid grid-cols-3 gap-2">
         {times.map((time, i) => (
           <div
@@ -206,8 +213,12 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
   );
 }
 
-// Neutral placeholder rows: only avatars and generic labels, no invented names, ratings or prices.
-const EXAMPLE_AVATARS = [SampleAvatarPinkHijab, SampleAvatarDarkHair, SampleAvatarTealHijabGlasses];
+// Product Owner–approved example names for this drawing only; rating and price stay generic labels.
+const EXAMPLE_PROVIDER_ROWS = [
+  { Avatar: SampleAvatarPinkHijab, nameKey: "site.landingMock.providerExample1" as const },
+  { Avatar: SampleAvatarDarkHair, nameKey: "site.landingMock.providerExample2" as const },
+  { Avatar: SampleAvatarTealHijabGlasses, nameKey: "site.landingMock.providerExample3" as const },
+];
 
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
@@ -223,39 +234,39 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
         <StatusBar />
         <div className="relative px-5 pb-1 pt-1">
           <LandingServiceIcon id="babysitting" />
-          <h2 className="mt-3 text-2xl font-bold text-[var(--site-ink)]">{t("site.landingMock.babysitter")}</h2>
-          <p className="text-sm text-[var(--site-text-2)]">{t("site.landingMock.chooseProvider")}</p>
+          <h2 className="mt-3 text-2xl font-bold text-[var(--site-ink)]">
+            {t("site.landingMock.babysitter")}
+          </h2>
+          <p className="text-sm text-[var(--site-text-2)]">
+            {t("site.landingMock.chooseProvider")}
+          </p>
         </div>
       </div>
       <div className="mx-5 -mt-2 flex flex-col gap-3 pb-5 pt-2">
-        {EXAMPLE_AVATARS.map((Avatar, i) => (
+        {EXAMPLE_PROVIDER_ROWS.map(({ Avatar, nameKey }) => (
           <div
-            key={i}
+            key={nameKey}
             className="rounded-[1.375rem] bg-white p-3.5 shadow-[var(--site-card-shadow)]"
           >
             <div className="flex items-center gap-3">
-              <Avatar
-                background={fill}
-                className="h-12 w-12 shrink-0 rounded-full"
-              />
+              <Avatar background={fill} className="h-12 w-12 shrink-0 rounded-full" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-base font-bold text-[var(--site-ink)]">{t("site.landingMock.providerName")}</p>
-                  <BadgeCheck
-                    className="h-4 w-4 shrink-0 text-brand-text"
-                    aria-hidden="true"
-                  />
+                  <p className="truncate text-base font-bold text-[var(--site-ink)]">
+                    {t(nameKey)}
+                  </p>
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
                 </div>
-                <p className="mt-0.5 text-[0.8125rem] text-[var(--site-text-2)]">{t("site.landingMock.babysitter")}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-[var(--site-text-2)]">
+                  {t("site.landingMock.babysitter")}
+                </p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1 text-xs text-[var(--site-text-2)]">
                     <Star
                       className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
                       aria-hidden="true"
                     />
-                    <span>
-                      {t("site.landingMock.rating")}
-                    </span>
+                    <span>{t("site.landingMock.rating")}</span>
                   </span>
                   <span className="whitespace-nowrap text-xs font-bold text-[var(--site-ink)]">
                     {t("site.landingMock.priceLabel")}
