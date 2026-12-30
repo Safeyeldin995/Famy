@@ -53,6 +53,7 @@ export function TutorTeachingDataBanner() {
   if (!mode) return null;
   return (
     <div
+      data-testid="tutor-teaching-data-banner"
       className="flex flex-wrap items-center gap-3 rounded-3xl border border-brand/30 bg-brand/5 p-4"
       role="status"
     >

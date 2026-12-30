@@ -101,17 +101,19 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
     .update({ status: "approved" })
     .eq("provider_id", providerId)
     .eq("service_id", quran.id);
-  await db
+  const capReset = await db
     .from("provider_teaching_capabilities")
     .update({ status: "pending" })
-    .eq("provider_id", providerId);
+    .eq("provider_id", providerId)
+    .select("id");
+  expect(capReset.error).toBeNull();
+  expect(capReset.data?.length).toBeGreaterThan(0);
 
   const providerSide = await openAsProvider(browser, account);
   await providerSide.page.goto("/pro");
-  await providerSide.page.reload();
-  await expect(
-    providerSide.page.getByText("المواد التي أرسلتها قيد مراجعة فريق فامي"),
-  ).toBeVisible({ timeout: 30_000 });
+  const pendingBanner = providerSide.page.getByTestId("tutor-teaching-data-banner");
+  await expect(pendingBanner).toBeVisible({ timeout: 60_000 });
+  await expect(pendingBanner).toContainText("المواد التي أرسلتها قيد مراجعة فريق فامي");
   await snap(providerSide.page, "apply-teaching-tutor-home-pending-review-390");
   await providerSide.context.close();
 
@@ -135,9 +137,8 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
 
   const providerReady = await openAsProvider(browser, account);
   await providerReady.page.goto("/pro");
-  await providerReady.page.reload();
-  await expect(providerReady.page.getByText("المواد التي أرسلتها قيد مراجعة فريق فامي")).toHaveCount(0, {
-    timeout: 30_000,
+  await expect(providerReady.page.getByTestId("tutor-teaching-data-banner")).toHaveCount(0, {
+    timeout: 60_000,
   });
   await snap(providerReady.page, "apply-teaching-tutor-home-ready-390");
   await providerReady.context.close();

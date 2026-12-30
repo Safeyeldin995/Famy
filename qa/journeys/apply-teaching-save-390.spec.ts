@@ -41,11 +41,17 @@ async function fillQuranSubjectDraft(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "المستوى" }).click();
   const sheet = page.locator(".apply-sheet");
   await expect(sheet).toBeVisible({ timeout: 30_000 });
-  await sheet.locator("label.apply-option").filter({ hasNotText: "اختيار الكل" }).first().click();
+  await sheet.locator("label.apply-option").nth(1).click();
   await sheet.getByRole("button", { name: "تم" }).click();
-  const price = teaching.locator('input[inputmode="numeric"], input[type="number"]').last();
-  await expect(price).toBeVisible({ timeout: 30_000 });
-  await price.fill("400");
+  await expect(sheet).toBeHidden({ timeout: 15_000 });
+
+  const stepper = teaching.locator(".apply-stepper");
+  await expect(stepper).toBeVisible({ timeout: 30_000 });
+  await stepper.getByRole("button", { name: "اختر السعر" }).click();
+  const priceSheet = page.locator(".apply-sheet").last();
+  await expect(priceSheet).toBeVisible({ timeout: 15_000 });
+  await priceSheet.locator(".apply-option", { hasText: "400" }).first().click();
+  await expect(priceSheet).toBeHidden({ timeout: 15_000 });
 }
 
 test("tutor saves a subject on step 2 with the inline save button", async ({ browser }) => {
