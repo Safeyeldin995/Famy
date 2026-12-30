@@ -41,7 +41,7 @@ async function fillQuranSubjectDraft(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "المستوى" }).click();
   const sheet = page.locator(".apply-sheet");
   await expect(sheet).toBeVisible({ timeout: 30_000 });
-  await sheet.getByRole("checkbox").nth(1).click();
+  await sheet.locator("label.apply-option").filter({ hasNotText: "اختيار الكل" }).first().click();
   await sheet.getByRole("button", { name: "تم" }).click();
   const price = teaching.locator('input[inputmode="numeric"], input[type="number"]').last();
   await expect(price).toBeVisible({ timeout: 30_000 });

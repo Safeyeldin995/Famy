@@ -116,7 +116,7 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   await providerSide.context.close();
 
   const admin = await openAs(browser, "admin");
-  await admin.page.goto(`/admin/providers/${providerId}`);
+  await admin.page.goto(`/admin/provider/${providerId}`);
   await acceptAllItems(admin.page);
   await admin.page.getByRole("button", { name: "اعتماد الطلب" }).click();
   await admin.page.getByRole("dialog").getByRole("button", { name: "اعتماد الطلب" }).click();

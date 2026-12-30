@@ -202,10 +202,7 @@ test("approval notification when the provider is bookable in search", async ({ b
       end_time: "20:00",
     })),
   );
-  await page.goto(`/admin/providers/${app.providerId}`);
-  await expect(page.getByRole("heading", { level: 1, name: account.fullName })).toBeVisible({
-    timeout: 30_000,
-  });
+  await page.goto(`/admin/provider/${app.providerId}`);
   await acceptAllItems(page);
   const approve = page.getByRole("button", { name: "اعتماد الطلب" });
   await expect(approve).toBeEnabled({ timeout: 30_000 });

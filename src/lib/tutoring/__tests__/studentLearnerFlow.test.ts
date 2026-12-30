@@ -18,6 +18,7 @@ import {
   skillLevels,
   subjectsForService,
   tutorMissingTeachingData,
+  tutorTeachingSetupAttention,
 } from "../studentLearnerFlow";
 
 const options = buildLearnerOptions({
@@ -357,6 +358,27 @@ describe("misc", () => {
         approvedCapabilityServiceIds: ["a"],
       }),
     ).toBe(false);
+  });
+
+  it("distinguishes pending teaching review from missing setup", () => {
+    expect(
+      tutorTeachingSetupAttention({
+        tutoringServiceIds: ["quran"],
+        capabilities: [{ service_id: "quran", status: "pending" }],
+      }),
+    ).toBe("pending_review");
+    expect(
+      tutorTeachingSetupAttention({
+        tutoringServiceIds: ["quran"],
+        capabilities: [],
+      }),
+    ).toBe("missing");
+    expect(
+      tutorTeachingSetupAttention({
+        tutoringServiceIds: ["quran"],
+        capabilities: [{ service_id: "quran", status: "approved" }],
+      }),
+    ).toBe(null);
   });
 });
 

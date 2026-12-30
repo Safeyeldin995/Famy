@@ -10,10 +10,7 @@ import { proPath } from "@/lib/provider/proPath";
 import { useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
 import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
-import {
-  tutorMissingTeachingData,
-  tutorTeachingSetupAttention,
-} from "@/lib/tutoring/studentLearnerFlow";
+import { tutorTeachingSetupAttention } from "@/lib/tutoring/studentLearnerFlow";
 
 export function useTutorMissingTeachingData(): boolean {
   const providerQ = useMyProvider();
@@ -26,12 +23,6 @@ export function useTutorMissingTeachingData(): boolean {
     service?: { category?: { slug?: string | null } | null } | null;
   }) => row.status === "approved" && isTutoringCategorySlug(row.service?.category?.slug));
   const approvedTutoringServiceIds = tutoringServices.map((row: { service_id: string }) => row.service_id);
-  const approvedCapabilityServiceIds = capsQ.data
-    .filter((c) => c.status === "approved")
-    .map((c) => c.service_id);
-  if (tutorMissingTeachingData({ approvedTutoringServiceIds, approvedCapabilityServiceIds })) {
-    return true;
-  }
   const attention = tutorTeachingSetupAttention({
     tutoringServiceIds: approvedTutoringServiceIds,
     capabilities: capsQ.data.map((c) => ({ service_id: c.service_id, status: c.status })),
@@ -50,12 +41,6 @@ export function useTutorTeachingBannerMode(): "missing" | "pending_review" | nul
     service?: { category?: { slug?: string | null } | null } | null;
   }) => row.status === "approved" && isTutoringCategorySlug(row.service?.category?.slug));
   const approvedTutoringServiceIds = tutoringServices.map((row: { service_id: string }) => row.service_id);
-  const approvedCapabilityServiceIds = capsQ.data
-    .filter((c) => c.status === "approved")
-    .map((c) => c.service_id);
-  if (tutorMissingTeachingData({ approvedTutoringServiceIds, approvedCapabilityServiceIds })) {
-    return "missing";
-  }
   return tutorTeachingSetupAttention({
     tutoringServiceIds: approvedTutoringServiceIds,
     capabilities: capsQ.data.map((c) => ({ service_id: c.service_id, status: c.status })),
