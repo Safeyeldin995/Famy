@@ -4,6 +4,7 @@ import {
   authorizeSessionJoin,
   authorizeSessionJoinWithCredential,
   authorizeSessionReport,
+  onlineLessonModificationClosed,
   onlineLessonReportWindow,
   sessionJoinWindow,
   type SessionBookingSnapshot,
@@ -95,6 +96,39 @@ describe("authorizeSessionReport", () => {
   it("rejects in-person bookings", () => {
     const booking = baseBooking({ service_mode: "in_person" });
     expect(authorizeSessionReport(booking, "c1")).toEqual({ ok: false, code: "not_online_booking" });
+  });
+});
+
+describe("onlineLessonModificationClosed", () => {
+  it("closes at start_at or when both have joined before start", () => {
+    const startAt = "2026-11-23T14:00:00.000Z";
+    expect(
+      onlineLessonModificationClosed({
+        serviceMode: "online",
+        status: "confirmed",
+        startAt,
+        now: +new Date("2026-11-23T13:50:00Z"),
+        bothJoined: false,
+      }),
+    ).toBe(false);
+    expect(
+      onlineLessonModificationClosed({
+        serviceMode: "online",
+        status: "confirmed",
+        startAt,
+        now: +new Date("2026-11-23T14:00:00Z"),
+        bothJoined: false,
+      }),
+    ).toBe(true);
+    expect(
+      onlineLessonModificationClosed({
+        serviceMode: "online",
+        status: "confirmed",
+        startAt,
+        now: +new Date("2026-11-23T13:55:00Z"),
+        bothJoined: true,
+      }),
+    ).toBe(true);
   });
 });
 

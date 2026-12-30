@@ -149,3 +149,19 @@ export function onlineLessonReportWindow(
   const closesAt = new Date(endAt.getTime() + LESSON_REPORT_POSTSESSION_MS);
   return { open: now >= opensAt && now <= closesAt, opensAt, closesAt };
 }
+
+/** Matches online_lesson_modification_closed() for customer/provider UI. */
+export function onlineLessonModificationClosed(input: {
+  serviceMode?: string | null;
+  status?: string | null;
+  startAt: string;
+  now?: number;
+  bothJoined?: boolean;
+}): boolean {
+  if (input.serviceMode !== "online") return false;
+  if (!["pending", "confirmed"].includes(String(input.status ?? ""))) return false;
+  const startMs = +new Date(input.startAt);
+  const now = input.now ?? Date.now();
+  if (Number.isFinite(startMs) && now >= startMs) return true;
+  return !!input.bothJoined;
+}

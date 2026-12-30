@@ -14,6 +14,7 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/RESCHEDULE_SLOT_OUT_OF_HOURS/, "reschedule.errors.slotOutOfHours"],
   [/RESCHEDULE_SLOT_BUSY/, "reschedule.errors.slotBusy"],
   [/RESCHEDULE_SLOT_UNAVAILABLE/, "reschedule.errors.slotTaken"],
+  [/ONLINE_LESSON_MODIFICATION_CLOSED/, "common.rpcErrors.onlineLessonModificationClosed"],
 ];
 
 /** i18n key for a failed RPC. Known database messages get their own text; the rest fall back to the generic one. */
@@ -46,6 +47,7 @@ export function rpcErrorParams(error: unknown): Record<string, string> {
  * older English texts are still matched for safety.
  */
 const RESCHEDULE_RULES: Array<[RegExp, string]> = [
+  [/ONLINE_LESSON_MODIFICATION_CLOSED/, "common.rpcErrors.onlineLessonModificationClosed"],
   [/RESCHEDULE_SLOT_OUT_OF_HOURS/, "reschedule.errors.slotOutOfHours"],
   [/RESCHEDULE_SLOT_BUSY/, "reschedule.errors.slotBusy"],
   [/RESCHEDULE_SLOT_UNAVAILABLE/, "reschedule.errors.slotTaken"],

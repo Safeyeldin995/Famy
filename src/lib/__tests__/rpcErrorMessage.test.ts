@@ -24,6 +24,9 @@ describe("rpcErrorKey", () => {
         message: "A no-show can only be reported while the provider is on the way or has arrived.",
       }),
     ).toBe("common.rpcErrors.noShowWindow");
+    expect(rpcErrorKey({ message: "ONLINE_LESSON_MODIFICATION_CLOSED: locked" })).toBe(
+      "common.rpcErrors.onlineLessonModificationClosed",
+    );
   });
 
   it("maps provider onboarding errors", () => {
@@ -59,6 +62,7 @@ describe("rpcErrorKey", () => {
       "common.rpcErrors.elderCareTypeRequired",
       "common.rpcErrors.elderCareSkillInvalid",
       "common.rpcErrors.providerAuthRequired",
+      "common.rpcErrors.onlineLessonModificationClosed",
     ]) {
       expect(typeof get(en, key)).toBe("string");
       expect(typeof get(ar, key)).toBe("string");

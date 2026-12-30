@@ -22,7 +22,7 @@ import type { PackageService } from "@/lib/pricing/servicePackages";
 import {
   cairoHourMinute,
   cairoSlotStart,
-  canReschedule,
+  canRescheduleBooking,
   checkRescheduleStart,
   rescheduleCounterTimes,
   rescheduleOfferedSlots,
@@ -53,6 +53,7 @@ export function RescheduleSection({
   serviceMode,
   service,
   compact = false,
+  onlineModificationClosed = false,
 }: {
   bookingId: string;
   viewer: "customer" | "provider";
@@ -67,6 +68,8 @@ export function RescheduleSection({
   /** The booked service row: pricing_model / duration_min / fixed_start_time (fixed packages). */
   service?: PackageService | null;
   compact?: boolean;
+  /** Online only: cancel/reschedule are closed after start or when both have joined. */
+  onlineModificationClosed?: boolean;
 }) {
   const { t } = useTranslation();
   const lang = currentLang();
@@ -124,7 +127,7 @@ export function RescheduleSection({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
 
-  const reschedulable = canReschedule(status);
+  const reschedulable = canRescheduleBooking({ status, serviceMode, onlineModificationClosed });
   const rows = reqQ.data ?? [];
   const open = rows.find((r: any) => r.status === "pending");
   const requestedByCustomer = open ? open.requested_by === customerId : false;

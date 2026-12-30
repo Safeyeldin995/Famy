@@ -55,6 +55,8 @@ import { cancelFeeState } from "@/lib/booking/cancelConfirm";
 import { canPayBookingNow } from "@/lib/booking/canPayNow";
 import { RescheduleSection } from "@/components/famio/RescheduleSection";
 import { ProviderRescheduleSection } from "@/components/provider/ProviderRescheduleSection";
+import { useOnlineLessonModificationClosedState } from "@/lib/online/useOnlineLessonModificationClosed";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 
 export const Route = createFileRoute("/online/lessons/$bookingId/")({
   component: OnlineLessonDetail,
@@ -113,6 +115,13 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   const [respondedToRequest, setRespondedToRequest] = useState(false);
   const cancelPolicyQ = useOnlineCancellationPolicySummary();
   const cancelFeeQ = useBookingCancellationFee(bookingId, cancelOpen);
+  const modificationClosed = useOnlineLessonModificationClosedState({
+    bookingId,
+    serviceMode: bookingQ.data?.service_mode ?? "online",
+    status: bookingQ.data ? String(bookingQ.data.status) : "",
+    startAt: bookingQ.data ? String(bookingQ.data.start_at) : "",
+    enabled: !!bookingQ.data,
+  });
   const cancellationQ = useBookingCancellation(
     bookingQ.data && String(bookingQ.data.status) === "cancelled" ? bookingId : undefined,
   );
@@ -328,6 +337,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
           serviceId: booking.service_id ? String(booking.service_id) : null,
           serviceMode: "online",
           service: (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ?? null,
+          onlineModificationClosed: modificationClosed.closed,
         };
         return isCustomer ? (
           <RescheduleSection {...rescheduleProps} viewer="customer" />
@@ -450,7 +460,13 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {isCustomer ? <OnlineWebPushOffer audience="customer" /> : null}
       {isProvider ? <OnlineWebPushOffer audience="provider" armed={respondedToRequest} /> : null}
 
-      {isCustomer && ["pending", "confirmed"].includes(String(booking.status)) ? (
+      {modificationClosed.closed ? (
+        <p className="text-pro-12 text-muted-foreground">
+          {t("common.rpcErrors.onlineLessonModificationClosed")}
+        </p>
+      ) : null}
+
+      {isCustomer && ["pending", "confirmed"].includes(String(booking.status)) && !modificationClosed.closed ? (
         <button
           type="button"
           className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
@@ -462,7 +478,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </button>
       ) : null}
 
-      {isProvider && String(booking.status) === "confirmed" ? (
+      {isProvider && String(booking.status) === "confirmed" && !modificationClosed.closed ? (
         <button
           type="button"
           className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
@@ -522,7 +538,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
                 // with booking_id=undefined because the query is still disabled.
                 void bookingQ.refetch();
               },
-              onError: () => toast.error(t("onlineWeb.lessonDetail.cancelFailed")),
+              onError: (e) => toast.error(t(rpcErrorKey(e))),
             },
           )
         }

@@ -1300,6 +1300,8 @@ const en = {
         "This booking has already progressed and can no longer be cancelled. Use support, no-show or dispute instead",
       noShowWindow:
         "A no-show can only be reported while the provider is on the way or has arrived",
+      onlineLessonModificationClosed:
+        "The lesson has started and cancellation is no longer available. If something went wrong, please report it to us",
     },
     error: "Something went wrong. Please try again.",
     errorTitle: "Something went wrong",
