@@ -127,6 +127,15 @@ const query = <T,>(data: T, extra?: { isError?: boolean; isLoading?: boolean }) 
 });
 
 vi.mock("@/lib/catalog/useSchoolTutoringLive", () => ({ useSchoolTutoringLive: () => false }));
+vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
+  useOnlineSessionsAvailable: () => ({
+    data: { onlineSessions: false },
+    isLoading: false,
+    isSuccess: true,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
 vi.mock("@/lib/auth/useAuth", () => ({
   useAuth: () => ({ loading: false, isAuthenticated: true, user: { id: "u1" } }),
 }));
