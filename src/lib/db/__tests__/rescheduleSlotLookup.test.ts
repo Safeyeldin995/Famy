@@ -125,7 +125,16 @@ describe("reschedule slot lookup", () => {
     expect(await state.queryFn()).toEqual([]);
     useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true, rescheduleBookingId: "booking-1" });
     const slots = rescheduleChoices(await state.queryFn(), state.own.start_at);
-    expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["14:00", "16:00"]);
+    expect(slots.map((s) => cairoHourMinute(s.start))).toEqual([
+      "12:30",
+      "13:00",
+      "13:30",
+      "14:00",
+      "14:30",
+      "15:00",
+      "15:30",
+      "16:00",
+    ]);
   });
 
   it("an inactive provider offers no reschedule times (check_booking_slot refuses them)", async () => {
@@ -152,7 +161,17 @@ describe("reschedule slot lookup", () => {
       noticePolicy: rescheduleNoticePolicy("confirmed"),
     });
     const moved = await state.queryFn();
-    expect(moved.map((s) => cairoHourMinute(s.start))).toEqual(["12:00", "14:00", "16:00"]);
+    expect(moved.map((s) => cairoHourMinute(s.start))).toEqual([
+      "12:00",
+      "12:30",
+      "13:00",
+      "13:30",
+      "14:00",
+      "14:30",
+      "15:00",
+      "15:30",
+      "16:00",
+    ]);
     // The creation floor is not even loaded for a reschedule.
     expect(state.calls.some((c) => c.name === "from:settings")).toBe(false);
 
@@ -160,7 +179,7 @@ describe("reschedule slot lookup", () => {
     useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true });
     const created = await state.queryFn();
     // 12:00 is inside the 2-hour floor; 16:00 is the booking itself (busy for a new booking).
-    expect(created.map((s) => cairoHourMinute(s.start))).toEqual(["14:00"]);
+    expect(created.map((s) => cairoHourMinute(s.start))).toEqual(["13:00", "13:30", "14:00"]);
     expect(state.calls.some((c) => c.name === "from:settings")).toBe(true);
 
     // A pending booking keeps the creation floor (expire_pending_bookings would cancel it).
@@ -182,7 +201,16 @@ describe("reschedule slot lookup", () => {
     const busy = state.calls.find((c) => c.name === "provider_busy_ranges");
     expect(busy?.args.p_exclude_booking_id).toBe("booking-1");
     const choices = rescheduleChoices(slots, state.own.start_at);
-    expect(choices.map((s) => cairoHourMinute(s.start))).toEqual(["14:00", "16:00"]);
+    expect(choices.map((s) => cairoHourMinute(s.start))).toEqual([
+      "12:30",
+      "13:00",
+      "13:30",
+      "14:00",
+      "14:30",
+      "15:00",
+      "15:30",
+      "16:00",
+    ]);
   });
 
   it("without the exclusion the booking's own buffer hides the adjacent slot (booking flow unchanged)", async () => {
@@ -190,7 +218,12 @@ describe("reschedule slot lookup", () => {
     const slots = await state.queryFn();
     const busy = state.calls.find((c) => c.name === "provider_busy_ranges");
     expect(busy?.args).not.toHaveProperty("p_exclude_booking_id");
-    expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["16:00"]);
+    expect(slots.map((s) => cairoHourMinute(s.start))).toEqual([
+      "14:30",
+      "15:00",
+      "15:30",
+      "16:00",
+    ]);
   });
 
   it("overnight elder care (18:00 + 12 h) is offered using the next day's hours and bookings", async () => {

@@ -32,7 +32,6 @@ import {
   slotDayEmptyMessageParams,
   type SlotDayEmptyReason,
 } from "@shared/booking/slotDayPresentation";
-import { Button } from "../Button";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
   providerId: string;
@@ -212,20 +211,28 @@ export function CustomerBookingWhen(props: Props) {
             {props.nearestDayLoading ? (
               <Text tone="muted">{t("bookFlow.scanningDates")}</Text>
             ) : props.nearestBookableDay && props.onOpenNearestDay ? (
-              <Button
-                variant="ghost"
-                label={nearestBookableDayLabel(
-                  props.nearestBookableDay,
-                  props.locale,
-                  props.cairoTime,
-                  t,
-                )}
+              <Pressable
+                accessibilityRole="button"
                 onPress={props.onOpenNearestDay}
-              />
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: space.md,
+                }}
+              >
+                <Text weight="bold" tone="brand">
+                  {nearestBookableDayLabel(
+                    props.nearestBookableDay,
+                    props.locale,
+                    props.cairoTime,
+                    t,
+                  )}
+                </Text>
+              </Pressable>
             ) : props.slotEmptyReason &&
               props.slotEmptyReason.kind !== "has_slots" &&
               !props.nearestBookableDay ? (
-              <Text tone="muted">{t("bookFlow.noSlotsNoneInWindow")}</Text>
+              <Text tone="muted">{t("bookingSlots.noDaysInRange")}</Text>
             ) : null}
           </View>
         ) : null}
