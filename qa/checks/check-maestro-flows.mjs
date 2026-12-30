@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { launchesWithoutPermissions } from "./maestro-launch-permissions.mjs";
 
 const FLOWS_DIR = path.resolve(process.cwd(), "mobile/maestro/flows");
@@ -74,5 +75,67 @@ if (fs.existsSync(JOURNEYS_DIR)) {
   }
 }
 
+/** Flows touched by mobile-ios-simulator.yml / iOS-only Maestro helpers (syntax via Maestro 2.14). */
+const IOS_SIMULATOR_FLOW_SYNTAX = [
+  "13-sign-up-code.yaml",
+  "14-four-doors.yaml",
+  "16-cancel-shows-fee.yaml",
+  "17-payment-screen.yaml",
+  "20-provider-screens.yaml",
+  "23-add-child.yaml",
+  "_android-back.yaml",
+  "_android-hide-keyboard.yaml",
+  "_ios-back.yaml",
+  "_ios-decline-keyboard.yaml",
+  "_ios-dismiss-keyboard.yaml",
+  "_ios-dismiss-open-prompt.yaml",
+  "_ios-open-link.yaml",
+  "_ios-report-keyboard.yaml",
+  "_ios-vacation-keyboard.yaml",
+  "ios-1059-screens-part1.yaml",
+  "ios-1059-screens-part2a.yaml",
+  "ios-1059-screens-part2b.yaml",
+  "ios-complete-01-request.yaml",
+  "ios-complete-02-provider.yaml",
+  "ios-complete-03-pay-chat.yaml",
+  "ios-complete-04-review.yaml",
+  "ios-complete-05-pay.yaml",
+  "ios-complete-05-request2.yaml",
+  "ios-complete-06-cancel-refund.yaml",
+  "ios-complete-07-provider-done.yaml",
+];
+
+const maestroBin = process.env.MAESTRO_BIN || "maestro";
+const maestroProbe = spawnSync(maestroBin, ["--version"], { encoding: "utf8", timeout: 15_000 });
+const maestroReady = maestroProbe.status === 0;
+let syntaxOk = 0;
+if (!maestroReady) {
+  console.log(
+    `[maestro] skipping check-syntax (${maestroBin} not on PATH; install Maestro 2.14 locally or on the iOS simulator workflow)`,
+  );
+} else {
+  for (const file of IOS_SIMULATOR_FLOW_SYNTAX) {
+    const full = path.join(JOURNEYS_DIR, file);
+    if (!fs.existsSync(full)) {
+      console.error(`[maestro] iOS simulator flow missing for syntax check: ${file}`);
+      failed = true;
+      continue;
+    }
+    const check = spawnSync(maestroBin, ["check-syntax", "--format", "TEXT", full], {
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    if (check.status !== 0) {
+      console.error(check.stdout || check.stderr || `[maestro] check-syntax failed: ${file}`);
+      failed = true;
+    } else {
+      syntaxOk += 1;
+    }
+  }
+}
+
 if (failed) process.exit(1);
-console.log(`[release-gate] Maestro flows OK (${REQUIRED.length}); emulator journeys OK (${journeyCount})`);
+const syntaxNote = maestroReady ? `iOS simulator syntax OK (${syntaxOk})` : "iOS simulator syntax skipped (no Maestro CLI)";
+console.log(
+  `[release-gate] Maestro flows OK (${REQUIRED.length}); emulator journeys OK (${journeyCount}); ${syntaxNote}`,
+);

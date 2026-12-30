@@ -1,0 +1,30 @@
+# Provider schedule: add a vacation with the date picker (Latin digits) and a reason with keyboard.
+# Caller must already be signed in as the provider and on /schedule.
+appId: com.famy.app
+---
+- scrollUntilVisible:
+    element:
+      text: "إجازات بتواريخ محددة"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "+ أضف"
+- extendedWaitUntil:
+    visible: ".*إجازة.*"
+    timeout: 20000
+- runFlow: _ios-latin-digits.yaml
+- extendedWaitUntil:
+    visible: ".*السبب.*"
+    timeout: 20000
+- tapOn: ".*السبب.*"
+- inputText: "سفر قصير"
+- waitForAnimationToEnd
+- assertVisible: "q"
+- assertVisible: "سفر قصير"
+- assertVisible: "إضافة"
+- assertVisible: "إلغاء"
+- takeScreenshot: vacation-reason-keyboard
+- tapOn: "إلغاء"
+- extendedWaitUntil:
+    notVisible: "سفر قصير"
+    timeout: 10000

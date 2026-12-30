@@ -16,7 +16,12 @@ shift
 case "$*" in
   "list devices available")
     echo "    iPhone Air (AAAAAAAA-0000-0000-0000-000000000000) (Shutdown)"
-    echo "    iPhone 17 (BBBBBBBB-0000-0000-0000-000000000000) (Shutdown)" ;;
+    echo "    iPhone 17 (BBBBBBBB-0000-0000-0000-000000000000) (Shutdown)"
+    echo "    iPhone SE (3rd generation) (CCCCCCCC-0000-0000-0000-000000000000) (Shutdown)" ;;
+  "list -j")
+    echo '{"devicetypes":[{"name":"iPhone 17","identifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-17"},{"name":"iPhone SE (3rd generation)","identifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation"}],"runtimes":[{"name":"iOS 18.0","identifier":"com.apple.CoreSimulator.SimRuntime.iOS-18-0","version":"18.0","isAvailable":true}],"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-18-0":[{"name":"iPhone 17","udid":"BBBBBBBB-0000-0000-0000-000000000000","isAvailable":true},{"name":"iPhone SE (3rd generation)","udid":"CCCCCCCC-0000-0000-0000-000000000000","isAvailable":true}]}}' ;;
+  "create "*)
+    echo "DDDDDDDD-0000-0000-0000-000000000001" ;;
   *"log stream"*)
     n="\${MAINS:-1}"; ls -d "$FAKE_OUT"/ios-* >/dev/null 2>&1 || n="\${PLAIN_MAINS:-2}"
     for ((i = 1; i <= n; i++)); do
@@ -40,7 +45,7 @@ esac
 // are from a real run, where 4388 was the keyboard service of iOS and 18218 the app).
 const FAKE_MAESTRO = `#!/usr/bin/env bash
 echo "$*" >> "$HOME/calls"
-n="$(grep -c " test " "$HOME/calls")"
+n="$(awk '/ test / && $0 !~ /_ios-dismiss-open-prompt/ { c++ } END { print c+0 }' "$HOME/calls")"
 if [ "$NO_SCREEN" = all ] || [ "$NO_SCREEN" = "$n" ]; then echo "Assertion is false: title is visible"; exit 1; fi
 if [ "$n" -le "\${DRIVER_DIES:-0}" ]; then
   while [ $# -gt 0 ]; do
@@ -97,8 +102,8 @@ describe("run.sh", () => {
   it("passes with both screens, the right reloads and no crash, on the plain iPhone 17", () => {
     const { status, results, calls } = run();
     expect(results).toBe(
-      "plain-start\tpassed\tstill running after 30 seconds\n" +
-        "ios-first-screen\tpassed\tstarts: 1, reloads: 2 of 2. \n",
+      "plain-start\tpassed\tstill running after 30 seconds\tiPhone 17\n" +
+        "ios-first-screen\tpassed\tstarts: 1, reloads: 2 of 2. \tiPhone 17\n",
     );
     expect(calls).toContain("--device BBBBBBBB-0000-0000-0000-000000000000 test");
     expect(status).toBe(0);
@@ -135,8 +140,10 @@ describe("run.sh", () => {
     const steps = calls.match(/content_size \S+|journeys\/\S+/g);
     expect(steps).toEqual([
       "content_size accessibility-extra-extra-extra-large",
+      "journeys/_ios-dismiss-open-prompt.yaml",
       "journeys/ios-large-text.yaml",
       "content_size large",
+      "journeys/_ios-dismiss-open-prompt.yaml",
       "journeys/ios-screens.yaml",
     ]);
   });
@@ -147,7 +154,10 @@ describe("run.sh", () => {
       const all = run({ MAINS: "3", NORMAL_START: "1", START_ROUNDS: "4", ...env }, [
         "ios-start-loop",
       ]);
-      return { ...all, runs: all.calls.match(/ test /g)?.length };
+      const runs = all.calls
+        .split("\n")
+        .filter((line) => line.includes(" test ") && !line.includes("_ios-dismiss-open-prompt")).length;
+      return { ...all, runs };
     };
     const died = { DRIVER_DIES: "1", ELEMENT_PID: "4388" };
 

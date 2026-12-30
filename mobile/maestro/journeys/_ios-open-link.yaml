@@ -1,0 +1,15 @@
+# Opens a deep link and confirms iOS «Open in "Famy"?» (including at large text size).
+appId: com.famy.app
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible:
+      text: ".*(Open|فتح).*"
+    timeout: 5000
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "فتح"
+    optional: true

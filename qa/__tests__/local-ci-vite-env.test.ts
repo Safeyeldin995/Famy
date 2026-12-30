@@ -12,6 +12,9 @@ describe("local-ci vite env for customer email auth", () => {
       dbUrl: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
     });
     expect(env.VITE_EMAIL_AUTH_ENABLED).toBe("1");
+    expect(env.LIVEKIT_URL).toBe("wss://local-ci.test");
+    expect(env.LIVEKIT_API_KEY).toBeTruthy();
+    expect(env.LIVEKIT_API_SECRET).toBeTruthy();
   });
 
   it("ci-local-vite.env is committed and sets VITE_EMAIL_AUTH_ENABLED", () => {

@@ -38,4 +38,20 @@ describe("otpCodeInput helpers", () => {
     const complete = applyOtpDigitInput(partial.next, 5, "6");
     expect(complete.complete).toBe(true);
   });
+
+  it("chains rapid digit applies through a ref (stale render safe)", () => {
+    let cells = [...empty];
+    const apply = (index: number, raw: string) => {
+      const result = applyOtpDigitInput(cells, index, raw);
+      cells = result.next;
+      return result;
+    };
+    apply(0, "2");
+    apply(1, "3");
+    apply(2, "7");
+    apply(3, "5");
+    apply(4, "1");
+    apply(5, "4");
+    expect(cells.join("")).toBe("237514");
+  });
 });

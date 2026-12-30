@@ -1,0 +1,15 @@
+# Dismiss a stale iOS «Open in "Famy"?» sheet before a flow continues.
+appId: com.famy.app
+---
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "فتح"
+    optional: true
+- tapOn:
+    text: "Cancel"
+    optional: true
+- tapOn:
+    text: "إلغاء"
+    optional: true

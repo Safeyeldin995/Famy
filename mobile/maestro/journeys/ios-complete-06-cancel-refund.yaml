@@ -1,0 +1,35 @@
+appId: com.famy.app
+name: Complete booking 6 — cancel the paid lesson and show refund
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- tapOn:
+    id: "booking-row-${CI_BOOKING_ID}"
+- scrollUntilVisible:
+    element:
+      text: ".*إلغاء الحجز.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "إلغاء الحجز"
+- extendedWaitUntil:
+    visible: ".*رسوم.*"
+    timeout: 20000
+- takeScreenshot: cancel-refund-fee
+- tapOn: "تغيرت خططي"
+- tapOn: "نعم، ألغ الحجز"
+- extendedWaitUntil:
+    visible:
+      id: "booking-status"
+    timeout: 60000
+- assertVisible: "ملغاة"
+- extendedWaitUntil:
+    visible: ".*رسوم.*"
+    timeout: 20000

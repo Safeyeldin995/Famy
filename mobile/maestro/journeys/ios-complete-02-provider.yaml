@@ -1,0 +1,25 @@
+appId: com.famy.app
+name: Complete booking 2 — provider accepts the request
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "pro-tab-jobs"
+- extendedWaitUntil:
+    visible:
+      id: "provider-booking-row-.*"
+    timeout: 20000
+- tapOn:
+    id: "provider-booking-row-${CI_BOOKING_ID}"
+- extendedWaitUntil:
+    visible: "اقبل الطلب"
+    timeout: 20000
+- tapOn: "اقبل الطلب"
+- extendedWaitUntil:
+    notVisible: "اقبل الطلب"
+    timeout: 30000

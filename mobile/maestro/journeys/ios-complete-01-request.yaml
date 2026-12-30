@@ -1,0 +1,47 @@
+appId: com.famy.app
+name: Complete booking 1 — customer requests an online languages lesson
+---
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: "home-door-languages"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-languages"
+- extendedWaitUntil:
+    visible:
+      id: "category-discovery"
+    timeout: 20000
+- tapOn: "أونلاين"
+- extendedWaitUntil:
+    visible: ".*سارة.*"
+    timeout: 20000
+- tapOn: ".*سارة.*"
+- tapOn: ".*(احجز|Book).*"
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 0
+- tapOn:
+    id: "booking-step-continue"
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "review-summary"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bookings"
+    timeout: 60000

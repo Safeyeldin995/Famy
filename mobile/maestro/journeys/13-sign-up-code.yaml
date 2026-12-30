@@ -12,8 +12,9 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
     id: "auth-verify"
     optional: true
 - extendedWaitUntil:
-    visible: "(اختر كلمة مرور|Choose a password|Set a password).*"
-    timeout: 30000
+    visible:
+      id: "set-password-input"
+    timeout: 60000
 - takeScreenshot: set-password
 - tapOn:
     id: "set-password-input"
@@ -23,7 +24,8 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
     id: "set-password-confirm"
 - eraseText: 40
 - inputText: ${CI_PASSWORD}
-- hideKeyboard
+- runFlow: _ios-dismiss-keyboard.yaml
+- runFlow: _android-hide-keyboard.yaml
 - takeScreenshot: set-password-filled
 - tapOn: "(حفظ|Save)"
 - runFlow: _dismiss-system-dialogs.yaml

@@ -1,0 +1,34 @@
+# Part 2a: second Quran request stops on review (no submit). App session continues from part 1.
+appId: com.famy.app
+name: "#1059 screens part 2a — review pause"
+---
+- runFlow: _ios-dismiss-open-prompt.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-door-quran"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-quran"
+- tapOn: ".*أمل.*"
+- tapOn: ".*(احجز|Book).*"
+- extendedWaitUntil:
+    visible: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    timeout: 20000
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 0
+- tapOn:
+    id: "booking-step-continue"
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible:
+      id: "review-summary"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "review-summary-slot-iso"
+    timeout: 20000
+- takeScreenshot: refused-slot-review-pause
