@@ -7,6 +7,7 @@ import {
 } from "@/lib/db/admin-queries";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { currentLang } from "@/lib/i18n";
 import { ReviewCard, ReviewItem, type ItemDecision } from "./ReviewItem";
@@ -69,12 +70,7 @@ export function ServicesReview({ provider, canReview }: { provider: any; canRevi
               ? t("proHome.famyPriceNote")
               : amount == null || !(amount > 0)
                 ? t("adminReview.priceNotSet")
-                : t(
-                    service?.pricing_model === "hourly"
-                      ? "adminReview.price"
-                      : "adminReview.sessionPrice",
-                    { amount: amount.toLocaleString("en-US") },
-                  );
+                : `${amount.toLocaleString("en-US")} ${formatProviderPriceUnit(t, service)}`;
           const draft = preparationDrafts[row.id] ?? row.preparation_notes ?? "";
           const dirty =
             (normalizePreparationNotes(draft) ?? "") !==
@@ -109,9 +105,12 @@ export function ServicesReview({ provider, canReview }: { provider: any; canRevi
                   {
                     onSuccess: done,
                     onError: (error) =>
-                      toast.error(adminErrorText(t, error, t("admin.provider.rejectServiceError")), {
-                        duration: 10000,
-                      }),
+                      toast.error(
+                        adminErrorText(t, error, t("admin.provider.rejectServiceError")),
+                        {
+                          duration: 10000,
+                        },
+                      ),
                   },
                 )
               }

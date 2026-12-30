@@ -28,6 +28,7 @@ import { supabase } from "@/lib/supabase";
 import { localized } from "@/lib/presentation";
 import { Page, QueryState, ActionError, Field } from "@/ui/Page";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
 import { ProviderPriceStepper } from "@/ui/provider/ProviderPriceStepper";
 import { ServiceRequestTeachingDraft } from "@/ui/provider/ServiceRequestTeachingDraft";
 import { DocumentUploadCard } from "@/ui/provider/DocumentUploadCard";
@@ -292,6 +293,7 @@ export default function ProRequestServiceScreen() {
                   max={priceMax}
                   value={price ?? priceMin ?? 0}
                   onChange={setPrice}
+                  unitLabel={formatProviderPriceUnit(t, service)}
                 />
               )
             ) : null}

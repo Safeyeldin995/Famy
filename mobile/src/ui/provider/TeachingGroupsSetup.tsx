@@ -38,6 +38,7 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { space } from "@/ui/theme";
 import { BottomSheetSelect } from "./BottomSheetSelect";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
 import { ProviderPriceStepper } from "./ProviderPriceStepper";
 import { proCard } from "./cards";
 import type { DemandPrefill } from "@shared/provider/tutorDemandInsights";
@@ -439,6 +440,7 @@ export function TeachingGroupsSetup({
         value={effectivePrice}
         onChange={setPrice}
         disabled={!!locked}
+        unitLabel={formatProviderPriceUnit(t, service ?? undefined)}
       />
       {error ? <Text tone="danger">{error}</Text> : null}
       <Button
