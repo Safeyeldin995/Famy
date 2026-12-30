@@ -187,6 +187,7 @@ export default function ProviderSchedule() {
     );
   };
 
+  const hoursSavedAt = save.isSuccess && save.submittedAt ? save.submittedAt : 0;
   const vacation = !!provider?.vacation_mode;
   const rulesBusy = updateProv.isPending || !provider?.id;
   const persistRules = (patch: Partial<typeof rules>) => {
@@ -255,6 +256,7 @@ export default function ProviderSchedule() {
             onChange={setRows}
             sameHours={sameHours}
             onSameHoursChange={setSameHours}
+            hoursSavedAt={hoursSavedAt}
             disabled={availQ.isPending || availQ.isError || save.isPending}
           />
         </View>

@@ -15,6 +15,7 @@ import {
   useAdminOpsToday,
 } from "@/lib/db/admin-wallet-ops-queries";
 import { formatEGP } from "@/lib/format/egp";
+import { hasAnswer } from "@/lib/query/readPolicy";
 
 export const Route = createFileRoute("/admin/")({ component: AdminHome });
 
@@ -42,18 +43,24 @@ function AdminHome() {
   // review (counted in the application cards): it shows that list's length.
   const certificates = usePendingCertificateQueue();
   const parentFlags = useAdminStudentParentFlagCount();
-  const parentReady = !parentFlags.isLoading && !parentFlags.isError;
-  const certsReady = !certificates.isLoading && !certificates.isError;
-  const supplementaryCountsLoading = certificates.isLoading || parentFlags.isLoading;
+  const supplementaryCountsLoading =
+    (certificates.isLoading && !hasAnswer(certificates)) ||
+    (parentFlags.isLoading && !hasAnswer(parentFlags));
+  const supplementaryCountsFailed = certificates.isError || parentFlags.isError;
+  const supplementarySettled = !supplementaryCountsLoading;
   const allCountsLoaded =
-    Boolean(queue.data) && !queue.isLoading && !queue.isError && parentReady && certsReady;
+    Boolean(queue.data) &&
+    !queue.isLoading &&
+    !queue.isError &&
+    supplementarySettled &&
+    !supplementaryCountsFailed;
   const workQueueCounts = queue.data
     ? {
         ...queue.data,
-        pending_certificates: certsReady ? (certificates.data?.length ?? 0) : 0,
+        pending_certificates: hasAnswer(certificates) ? (certificates.data?.length ?? 0) : 0,
       }
     : null;
-  const parentExtra: AdminWorkQueueExtra[] = parentReady
+  const parentExtra: AdminWorkQueueExtra[] = hasAnswer(parentFlags)
     ? [
         {
           key: "student-parent-flags",
@@ -190,6 +197,7 @@ function AdminHome() {
                 extra={parentExtra}
                 allCountsLoaded={allCountsLoaded}
                 supplementaryCountsLoading={supplementaryCountsLoading}
+                supplementaryCountsFailed={supplementaryCountsFailed}
               />
             ) : null}
           </div>

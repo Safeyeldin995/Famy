@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react-native";
@@ -10,7 +10,7 @@ import {
   copyDayToAll,
   hasMultiplePeriodsOnAnyDay,
   hasSharedWorkingHours,
-  restorePerDayHours,
+  resolveSameHoursUntick,
   setSharedWorkingHours,
   type WorkingRule,
 } from "@shared/provider/setupHelpers";
@@ -28,12 +28,14 @@ export function WeeklyHoursEditor({
   sameHours,
   onSameHoursChange,
   disabled = false,
+  hoursSavedAt = 0,
 }: {
   value: WorkingRule[];
   onChange: (value: WorkingRule[]) => void;
   sameHours: boolean;
   onSameHoursChange: (value: boolean) => void;
   disabled?: boolean;
+  hoursSavedAt?: number;
 }) {
   const { t, i18n } = useTranslation();
   const direction = {
@@ -49,7 +51,14 @@ export function WeeklyHoursEditor({
   // Per-day hours before «نفس المواعيد كل يوم» was ticked, so unticking in the same
   // visit brings them back.
   const perDayBeforeShared = useRef<WorkingRule[] | null>(null);
+  const sharedBaseline = useRef<WorkingRule[] | null>(null);
   const [confirmShared, setConfirmShared] = useState(false);
+
+  useEffect(() => {
+    if (!hoursSavedAt) return;
+    perDayBeforeShared.current = null;
+    sharedBaseline.current = null;
+  }, [hoursSavedAt]);
   const [confirmCopyDay, setConfirmCopyDay] = useState(false);
   const firstRow = sortedRows[0];
   const copySourceWeekday = firstRow?.weekday;
@@ -84,17 +93,21 @@ export function WeeklyHoursEditor({
   const applyShared = () => {
     perDayBeforeShared.current = value.map((row) => ({ ...row }));
     onSameHoursChange(true);
-    onChange(
-      setSharedWorkingHours(value, firstRow?.start_time ?? "09:00", firstRow?.end_time ?? "17:00"),
+    const next = setSharedWorkingHours(
+      value,
+      firstRow?.start_time ?? "09:00",
+      firstRow?.end_time ?? "17:00",
     );
+    sharedBaseline.current = next.map((row) => ({ ...row }));
+    onChange(next);
   };
 
   const toggleSameHours = () => {
     if (sameHours) {
       onSameHoursChange(false);
-      const saved = perDayBeforeShared.current;
+      onChange(resolveSameHoursUntick(value, perDayBeforeShared.current, sharedBaseline.current));
       perDayBeforeShared.current = null;
-      if (saved) onChange(restorePerDayHours(value, saved));
+      sharedBaseline.current = null;
       return;
     }
     // Days that already share one time need no question.

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { scheduleTimeChoices, timeChoiceLabel } from "@/lib/provider/scheduleDate";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ import {
   changeWorkingTime,
   hasMultiplePeriodsOnAnyDay,
   hasSharedWorkingHours,
-  restorePerDayHours,
+  resolveSameHoursUntick,
   setSharedWorkingHours,
   type WorkingRule,
 } from "@/lib/provider/setupHelpers";
@@ -30,11 +30,14 @@ export function WeeklyHoursEditor({
   onChange,
   sameHours,
   onSameHoursChange,
+  hoursSavedAt = 0,
 }: {
   value: WorkingRule[];
   onChange: (value: WorkingRule[]) => void;
   sameHours: boolean;
   onSameHoursChange: (value: boolean) => void;
+  /** Bumps after a successful save so a saved schedule forgets the pre-shared snapshot. */
+  hoursSavedAt?: number;
 }) {
   const { t, i18n } = useTranslation();
   const sortedRows = [...value].sort(
@@ -44,7 +47,14 @@ export function WeeklyHoursEditor({
   );
   const firstRow = sortedRows[0];
   const perDayBeforeShared = useRef<WorkingRule[] | null>(null);
+  const sharedBaseline = useRef<WorkingRule[] | null>(null);
   const [confirmShared, setConfirmShared] = useState(false);
+
+  useEffect(() => {
+    if (!hoursSavedAt) return;
+    perDayBeforeShared.current = null;
+    sharedBaseline.current = null;
+  }, [hoursSavedAt]);
 
   const sharedConfirmBody = () =>
     t(
@@ -60,17 +70,21 @@ export function WeeklyHoursEditor({
   const applyShared = () => {
     perDayBeforeShared.current = value.map((row) => ({ ...row }));
     onSameHoursChange(true);
-    onChange(
-      setSharedWorkingHours(value, firstRow?.start_time ?? "09:00", firstRow?.end_time ?? "17:00"),
+    const next = setSharedWorkingHours(
+      value,
+      firstRow?.start_time ?? "09:00",
+      firstRow?.end_time ?? "17:00",
     );
+    sharedBaseline.current = next.map((row) => ({ ...row }));
+    onChange(next);
   };
 
   const toggleSameHours = (checked: boolean) => {
     if (!checked) {
       onSameHoursChange(false);
-      const saved = perDayBeforeShared.current;
+      onChange(resolveSameHoursUntick(value, perDayBeforeShared.current, sharedBaseline.current));
       perDayBeforeShared.current = null;
-      if (saved) onChange(restorePerDayHours(value, saved));
+      sharedBaseline.current = null;
       return;
     }
     if (value.length > 1 && !hasSharedWorkingHours(value)) {

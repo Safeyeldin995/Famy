@@ -1,11 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { operationDate } from "./operations";
-import {
-  useAdminSetBookingSessionTimes,
-  useAdminSetBookingStatus,
-} from "@/lib/db/admin-queries";
+import { useAdminSetBookingSessionTimes, useAdminSetBookingStatus } from "@/lib/db/admin-queries";
 import { AdminConfirmModal } from "./AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { cairoDateTimeInputValue, cairoInputToIso } from "@/lib/offers/launchOffers";
@@ -34,6 +31,18 @@ function nextStatus(current: string): TargetStatus {
   return TARGET_STATUSES[Math.min(index + 1, TARGET_STATUSES.length - 1)];
 }
 
+function sessionTimeFields(booking: {
+  session_started_at?: string | null;
+  session_ended_at?: string | null;
+  arrival_confirmed_at?: string | null;
+}) {
+  return {
+    started: cairoDateTimeInputValue(booking.session_started_at),
+    ended: cairoDateTimeInputValue(booking.session_ended_at),
+    arrival: cairoDateTimeInputValue(booking.arrival_confirmed_at),
+  };
+}
+
 export function AdminBookingLifecyclePanel({
   booking,
 }: {
@@ -60,19 +69,55 @@ export function AdminBookingLifecyclePanel({
   const [reason, setReason] = useState("");
   const [sessionTimesReason, setSessionTimesReason] = useState("");
   const showStatusBox = !CLOSED_STATUSES.includes(booking.status);
-  const initialStarted = cairoDateTimeInputValue(booking.session_started_at);
-  const initialEnded = cairoDateTimeInputValue(booking.session_ended_at);
-  const initialArrival = cairoDateTimeInputValue(booking.arrival_confirmed_at);
-  const [sessionStarted, setSessionStarted] = useState(initialStarted);
-  const [sessionEnded, setSessionEnded] = useState(initialEnded);
-  const [arrivalConfirmed, setArrivalConfirmed] = useState(initialArrival);
-  // Only changed fields go to the server; the others stay null (unchanged).
-  const changedIso = (value: string, initial: string) =>
-    value && value !== initial ? cairoInputToIso(value) : null;
-  const startedIso = changedIso(sessionStarted, initialStarted);
-  const endedIso = changedIso(sessionEnded, initialEnded);
-  const arrivalIso = changedIso(arrivalConfirmed, initialArrival);
+  const openFields = sessionTimeFields(booking);
+  const bookingIdRef = useRef(booking.id);
+  const baselineRef = useRef(openFields);
+  const dirtyRef = useRef({ started: false, ended: false, arrival: false });
+  const [sessionStarted, setSessionStarted] = useState(openFields.started);
+  const [sessionEnded, setSessionEnded] = useState(openFields.ended);
+  const [arrivalConfirmed, setArrivalConfirmed] = useState(openFields.arrival);
+
+  useEffect(() => {
+    const fields = sessionTimeFields(booking);
+    if (booking.id !== bookingIdRef.current) {
+      bookingIdRef.current = booking.id;
+      baselineRef.current = fields;
+      dirtyRef.current = { started: false, ended: false, arrival: false };
+      setSessionStarted(fields.started);
+      setSessionEnded(fields.ended);
+      setArrivalConfirmed(fields.arrival);
+      return;
+    }
+    if (!dirtyRef.current.started) {
+      baselineRef.current = { ...baselineRef.current, started: fields.started };
+      setSessionStarted(fields.started);
+    }
+    if (!dirtyRef.current.ended) {
+      baselineRef.current = { ...baselineRef.current, ended: fields.ended };
+      setSessionEnded(fields.ended);
+    }
+    if (!dirtyRef.current.arrival) {
+      baselineRef.current = { ...baselineRef.current, arrival: fields.arrival };
+      setArrivalConfirmed(fields.arrival);
+    }
+  }, [booking]);
+
+  const baseline = baselineRef.current;
+  const changedIso = (value: string, baselineValue: string, dirty: boolean) =>
+    dirty && value.trim() && value !== baselineValue ? cairoInputToIso(value) : null;
+  const hadStoredStart = Boolean(baseline.started);
+  const hadStoredEnd = Boolean(baseline.ended);
+  const hadStoredArrival = Boolean(baseline.arrival);
+  const clearedStoredStart = hadStoredStart && !sessionStarted.trim();
+  const clearedStoredEnd = hadStoredEnd && !sessionEnded.trim();
+  const clearedStoredArrival = hadStoredArrival && !arrivalConfirmed.trim();
+  const clearedStoredTime = clearedStoredStart || clearedStoredEnd || clearedStoredArrival;
+  const startedIso = changedIso(sessionStarted, baseline.started, dirtyRef.current.started);
+  const endedIso = changedIso(sessionEnded, baseline.ended, dirtyRef.current.ended);
+  const arrivalIso = changedIso(arrivalConfirmed, baseline.arrival, dirtyRef.current.arrival);
   const hasTimeChange = !!(startedIso || endedIso || arrivalIso);
+  const canSaveTimes =
+    sessionTimesReason.trim() && hasTimeChange && !clearedStoredTime && !setTimes.isPending;
   const statusLabel = (status: string) => t(`adminOps.status.${status}`, { defaultValue: status });
 
   const timeline = [
@@ -103,34 +148,34 @@ export function AdminBookingLifecyclePanel({
       </div>
 
       {showStatusBox && (
-      <div className="space-y-2">
-        <p className="font-bold">{t("admin.bookings.changeStatus")}</p>
-        <select
-          value={targetStatus}
-          onChange={(e) => setTargetStatus(e.target.value as TargetStatus)}
-          className="w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-        >
-          {TARGET_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`adminOps.status.${s}`, { defaultValue: s })}
-            </option>
-          ))}
-        </select>
-        <textarea
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder={t("admin.bookings.statusReasonPlaceholder")}
-          className="min-h-[72px] w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-        />
-        <button
-          type="button"
-          disabled={!reason.trim() || setStatus.isPending || targetStatus === booking.status}
-          onClick={() => setConfirmStatus(true)}
-          className="focus-ring rounded-lg bg-brand px-3 py-2 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
-        >
-          {t("admin.bookings.applyStatus")}
-        </button>
-      </div>
+        <div className="space-y-2">
+          <p className="font-bold">{t("admin.bookings.changeStatus")}</p>
+          <select
+            value={targetStatus}
+            onChange={(e) => setTargetStatus(e.target.value as TargetStatus)}
+            className="w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+          >
+            {TARGET_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`adminOps.status.${s}`, { defaultValue: s })}
+              </option>
+            ))}
+          </select>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t("admin.bookings.statusReasonPlaceholder")}
+            className="min-h-[72px] w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+          />
+          <button
+            type="button"
+            disabled={!reason.trim() || setStatus.isPending || targetStatus === booking.status}
+            onClick={() => setConfirmStatus(true)}
+            className="focus-ring rounded-lg bg-brand px-3 py-2 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
+          >
+            {t("admin.bookings.applyStatus")}
+          </button>
+        </div>
       )}
       <AdminConfirmModal
         open={confirmStatus}
@@ -167,28 +212,55 @@ export function AdminBookingLifecyclePanel({
           <span className="text-muted-foreground">{t("admin.bookings.sessionStarted")}</span>
           <input
             type="datetime-local"
+            aria-label={t("admin.bookings.sessionStarted")}
             value={sessionStarted}
-            onChange={(e) => setSessionStarted(e.target.value)}
+            onChange={(e) => {
+              dirtyRef.current.started = true;
+              setSessionStarted(e.target.value);
+            }}
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
+          {clearedStoredStart ? (
+            <p className="mt-1 text-xs text-destructive">
+              {t("admin.bookings.sessionTimeRequired")}
+            </p>
+          ) : null}
         </label>
         <label className="block">
           <span className="text-muted-foreground">{t("admin.bookings.sessionEnded")}</span>
           <input
             type="datetime-local"
+            aria-label={t("admin.bookings.sessionEnded")}
             value={sessionEnded}
-            onChange={(e) => setSessionEnded(e.target.value)}
+            onChange={(e) => {
+              dirtyRef.current.ended = true;
+              setSessionEnded(e.target.value);
+            }}
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
+          {clearedStoredEnd ? (
+            <p className="mt-1 text-xs text-destructive">
+              {t("admin.bookings.sessionTimeRequired")}
+            </p>
+          ) : null}
         </label>
         <label className="block">
           <span className="text-muted-foreground">{t("admin.bookings.arrivalConfirmedAt")}</span>
           <input
             type="datetime-local"
+            aria-label={t("admin.bookings.arrivalConfirmedAt")}
             value={arrivalConfirmed}
-            onChange={(e) => setArrivalConfirmed(e.target.value)}
+            onChange={(e) => {
+              dirtyRef.current.arrival = true;
+              setArrivalConfirmed(e.target.value);
+            }}
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
+          {clearedStoredArrival ? (
+            <p className="mt-1 text-xs text-destructive">
+              {t("admin.bookings.sessionTimeRequired")}
+            </p>
+          ) : null}
         </label>
         <label className="block">
           <span className="font-semibold">{t("admin.bookings.sessionTimesReasonLabel")}</span>
@@ -201,7 +273,7 @@ export function AdminBookingLifecyclePanel({
         </label>
         <button
           type="button"
-          disabled={!sessionTimesReason.trim() || setTimes.isPending || !hasTimeChange}
+          disabled={!canSaveTimes}
           onClick={() =>
             setTimes.mutate(
               {
@@ -213,6 +285,12 @@ export function AdminBookingLifecyclePanel({
               },
               {
                 onSuccess: () => {
+                  baselineRef.current = {
+                    started: sessionStarted,
+                    ended: sessionEnded,
+                    arrival: arrivalConfirmed,
+                  };
+                  dirtyRef.current = { started: false, ended: false, arrival: false };
                   toast.success(t("admin.bookings.sessionTimesUpdated"));
                   setSessionTimesReason("");
                 },

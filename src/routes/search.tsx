@@ -140,12 +140,15 @@ function SearchPage() {
     [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data],
   );
   const capabilityRows = useApprovedTeachingCapabilitiesForProviders(results.map((p) => p.id));
-  const elderProviderIds = useMemo(
-    () => results.filter((p) => p.categorySlugs.includes("elderly-care")).map((p) => p.id),
-    [results],
-  );
-  const careTypesQ = useElderCareProviderTypes(elderProviderIds);
+  const elderProviderIds = useMemo(() => {
+    const ids = [...new Set((elderCareQ.data ?? []).map((row) => row.id).filter(Boolean))];
+    ids.sort();
+    return ids;
+  }, [elderCareQ.data]);
+  const careTypesQ = useElderCareProviderTypes(elderProviderIds, elderProviderIds.length > 0);
   const careTypes = careTypesQ.data ?? {};
+  const careTypeForCard = (providerId: string) =>
+    careTypesQ.isLoading || readFailed(careTypesQ) ? null : (careTypes[providerId] ?? null);
 
   const recoveryActions = (
     <div className="flex flex-wrap justify-center gap-2">
@@ -342,9 +345,7 @@ function SearchPage() {
                     p={p}
                     subtitle={subtitle}
                     grouped
-                    careType={
-                      p.categorySlugs.includes("elderly-care") ? (careTypes[p.id] ?? null) : null
-                    }
+                    careType={careTypeForCard(p.id)}
                   />
                 );
               })}

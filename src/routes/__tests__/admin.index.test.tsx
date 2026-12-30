@@ -6,10 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import en from "@/lib/i18n/locales/en";
-import {
-  ADMIN_WORK_QUEUE_KEYS,
-  type AdminWorkQueueKey,
-} from "@/lib/db/admin-work-queue";
+import { ADMIN_WORK_QUEUE_KEYS, type AdminWorkQueueKey } from "@/lib/db/admin-work-queue";
 
 const h = vi.hoisted(() => ({
   queue: {} as Record<AdminWorkQueueKey, number>,
@@ -33,17 +30,7 @@ vi.mock("@/components/admin/AdminNavigation", () => ({
     children: React.ReactNode;
     to: string;
     search?: Record<string, string>;
-  }) => (
-    <a
-      href={
-        search
-          ? `${to}?${new URLSearchParams(search).toString()}`
-          : to
-      }
-    >
-      {children}
-    </a>
-  ),
+  }) => <a href={search ? `${to}?${new URLSearchParams(search).toString()}` : to}>{children}</a>,
 }));
 vi.mock("@/lib/db/admin-queries", () => ({
   useAdminWorkQueueCounts: () => ({
@@ -56,18 +43,28 @@ vi.mock("@/lib/db/admin-queries", () => ({
 }));
 vi.mock("@/lib/db/student-parent-link-queries", () => ({
   useAdminStudentParentFlagCount: () => ({
-    data: h.parentState.isError ? undefined : h.parentCount,
+    data: h.parentState.isLoading
+      ? undefined
+      : h.parentState.isError && h.parentCount === 0
+        ? undefined
+        : h.parentCount,
     isLoading: h.parentState.isLoading,
     isError: h.parentState.isError,
+    isSuccess: !h.parentState.isError && !h.parentState.isLoading,
     error: new Error("parent flags failed"),
     refetch: vi.fn(),
   }),
 }));
 vi.mock("@/lib/db/admin-provider-queues", () => ({
   usePendingCertificateQueue: () => ({
-    data: h.certState.isError ? undefined : h.certRows,
+    data: h.certState.isLoading
+      ? undefined
+      : h.certState.isError && h.certRows.length === 0
+        ? undefined
+        : h.certRows,
     isLoading: h.certState.isLoading,
     isError: h.certState.isError,
+    isSuccess: !h.certState.isError && !h.certState.isLoading,
     error: new Error("certificates failed"),
     refetch: vi.fn(),
   }),
@@ -110,6 +107,7 @@ await i18n.init({ lng: "en", resources: { en: { translation: en } } });
 const adminHome = (en as unknown as { adminHome: Record<string, unknown> }).adminHome as {
   allClear: string;
   loadError: string;
+  countsLoadError: string;
   restClear: string;
   extra: { studentParentFlags: string };
   queue: { provider_incidents: string; pending_certificates: string };
@@ -178,11 +176,48 @@ describe("admin home work queue (#1038)", () => {
     expect(screen.queryByText(adminHome.allClear)).toBeNull();
   });
 
-  it("does not show the certificates card from server counts when the certificates query failed", () => {
-    h.queue.pending_certificates = 1;
+  it("keeps the last certificate count when a refresh fails", () => {
+    h.certRows = [{ id: "c1" }, { id: "c2" }];
+    const { rerender } = renderHome();
+    expect(
+      screen.getByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) })
+        .textContent,
+    ).toContain("2");
     h.certState.isError = true;
-    renderHome();
-    expect(screen.queryByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) })).toBeNull();
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <AdminHome />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) })
+        .textContent,
+    ).toContain("2");
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("keeps the last parent flag count when a refresh fails", () => {
+    h.parentCount = 3;
+    const { rerender } = renderHome();
+    expect(
+      screen.getByRole("link", { name: new RegExp(adminHome.extra.studentParentFlags) })
+        .textContent,
+    ).toContain("3");
+    h.parentState.isError = true;
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <AdminHome />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: new RegExp(adminHome.extra.studentParentFlags) })
+        .textContent,
+    ).toContain("3");
     expect(screen.queryByText(adminHome.allClear)).toBeNull();
   });
 
@@ -191,6 +226,17 @@ describe("admin home work queue (#1038)", () => {
     renderHome();
     expect(screen.queryByText(adminHome.allClear)).toBeNull();
     expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+  });
+
+  it("shows no certificates card and counts line when certificates failed before any answer", () => {
+    h.certState.isError = true;
+    h.certRows = [];
+    renderHome();
+    expect(
+      screen.queryByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) }),
+    ).toBeNull();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+    expect(screen.getByText(adminHome.countsLoadError)).toBeTruthy();
   });
 
   it("does not show all clear when the parent flag query fails", () => {
@@ -205,6 +251,39 @@ describe("admin home work queue (#1038)", () => {
     renderHome();
     expect(screen.getByText(adminHome.loadError)).toBeTruthy();
     expect(screen.queryByText(commonLoading)).toBeNull();
+  });
+
+  it("shows a short line when supplementary counts fail with nothing else open", () => {
+    h.certState.isError = true;
+    h.parentState.isError = true;
+    renderHome();
+    expect(screen.getByText(adminHome.countsLoadError)).toBeTruthy();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("does not show all clear when a failed refresh keeps a zero count", () => {
+    h.parentCount = 0;
+    const { rerender } = renderHome();
+    h.parentState.isError = true;
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <AdminHome />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+    expect(screen.getByText(adminHome.countsLoadError)).toBeTruthy();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("shows no certificates card from the server queue count before the list has answered", () => {
+    h.queue.pending_certificates = 4;
+    h.certState.isLoading = true;
+    renderHome();
+    expect(
+      screen.queryByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) }),
+    ).toBeNull();
   });
 
   it("does not show rest clear when a supplementary count failed but a card is open", () => {
