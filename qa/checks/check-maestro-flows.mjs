@@ -103,27 +103,36 @@ const IOS_SIMULATOR_FLOW_SYNTAX = [
 ];
 
 const maestroBin = process.env.MAESTRO_BIN || "maestro";
+const maestroProbe = spawnSync(maestroBin, ["--version"], { encoding: "utf8", timeout: 15_000 });
+const maestroReady = maestroProbe.status === 0;
 let syntaxOk = 0;
-for (const file of IOS_SIMULATOR_FLOW_SYNTAX) {
-  const full = path.join(JOURNEYS_DIR, file);
-  if (!fs.existsSync(full)) {
-    console.error(`[maestro] iOS simulator flow missing for syntax check: ${file}`);
-    failed = true;
-    continue;
-  }
-  const check = spawnSync(maestroBin, ["check-syntax", "--format", "TEXT", full], {
-    encoding: "utf8",
-    timeout: 60_000,
-  });
-  if (check.status !== 0) {
-    console.error(check.stdout || check.stderr || `[maestro] check-syntax failed: ${file}`);
-    failed = true;
-  } else {
-    syntaxOk += 1;
+if (!maestroReady) {
+  console.log(
+    `[maestro] skipping check-syntax (${maestroBin} not on PATH; install Maestro 2.14 locally or on the iOS simulator workflow)`,
+  );
+} else {
+  for (const file of IOS_SIMULATOR_FLOW_SYNTAX) {
+    const full = path.join(JOURNEYS_DIR, file);
+    if (!fs.existsSync(full)) {
+      console.error(`[maestro] iOS simulator flow missing for syntax check: ${file}`);
+      failed = true;
+      continue;
+    }
+    const check = spawnSync(maestroBin, ["check-syntax", "--format", "TEXT", full], {
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    if (check.status !== 0) {
+      console.error(check.stdout || check.stderr || `[maestro] check-syntax failed: ${file}`);
+      failed = true;
+    } else {
+      syntaxOk += 1;
+    }
   }
 }
 
 if (failed) process.exit(1);
+const syntaxNote = maestroReady ? `iOS simulator syntax OK (${syntaxOk})` : "iOS simulator syntax skipped (no Maestro CLI)";
 console.log(
-  `[release-gate] Maestro flows OK (${REQUIRED.length}); emulator journeys OK (${journeyCount}); iOS simulator syntax OK (${syntaxOk})`,
+  `[release-gate] Maestro flows OK (${REQUIRED.length}); emulator journeys OK (${journeyCount}); ${syntaxNote}`,
 );

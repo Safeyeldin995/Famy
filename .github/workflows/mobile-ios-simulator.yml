@@ -275,6 +275,14 @@ jobs:
           curl -fLsS "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      - name: Check Maestro journey syntax
+        if: matrix.shard == 'smoke' && env.FLOWS != ''
+        working-directory: ${{ github.workspace }}
+        run: |
+          export PATH="$HOME/.maestro/bin:$PATH"
+          export MAESTRO_BIN="$(command -v maestro)"
+          node qa/checks/check-maestro-flows.mjs
+
       # ---- Local backend (booking journeys only) -----------------------------
       - name: Setup Node
         if: env.LOCAL_BACKEND == '1'
