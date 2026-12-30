@@ -7,26 +7,42 @@ vi.mock("@/lib/auth/firebasePhone", () => ({ signOutNativeFirebaseAuth: vi.fn() 
 vi.mock("@/lib/supabase", () => ({ supabase: { auth: { signOut: vi.fn() } } }));
 
 import {
-  consumePendingLoginNoticeKey,
-  consumePendingLoginNoticeLiteral,
+  consumePendingLoginNotice,
+  handleUserBannedSession,
+  pendingLoginNoticeMessage,
   setPendingLoginNoticeKey,
   setPendingLoginNoticeLiteral,
 } from "@/lib/auth/bannedAccountSession";
 
+const t = (key: string) => `tr:${key}`;
+
 describe("pending login notices", () => {
-  it("prefers a literal send-failure message over a notice key", () => {
-    setPendingLoginNoticeKey("auth.sessionExpired");
+  it("returns literal reset-send copy for forgot-password the same way as login", () => {
     setPendingLoginNoticeLiteral("We can't send a code to this number right now.");
-    expect(consumePendingLoginNoticeLiteral()).toBe(
-      "We can't send a code to this number right now.",
-    );
-    expect(consumePendingLoginNoticeKey()).toBeNull();
+    const msg = pendingLoginNoticeMessage(consumePendingLoginNotice(), t);
+    expect(msg).toBe("We can't send a code to this number right now.");
+    expect(consumePendingLoginNotice()).toBeNull();
   });
 
-  it("clears the opposite slot when setting a notice", () => {
-    setPendingLoginNoticeLiteral("first");
-    setPendingLoginNoticeKey("auth.noAccount");
-    expect(consumePendingLoginNoticeLiteral()).toBeNull();
-    expect(consumePendingLoginNoticeKey()).toBe("auth.noAccount");
+  it("returns a key notice when no literal is stored", () => {
+    setPendingLoginNoticeKey("auth.sessionExpired");
+    expect(pendingLoginNoticeMessage(consumePendingLoginNotice(), t)).toBe(
+      "tr:auth.sessionExpired",
+    );
+  });
+
+  it("clears both slots when consuming and prefers literal when both were set", () => {
+    setPendingLoginNoticeKey("auth.sessionExpired");
+    setPendingLoginNoticeLiteral("literal wins");
+    expect(pendingLoginNoticeMessage(consumePendingLoginNotice(), t)).toBe("literal wins");
+    expect(consumePendingLoginNotice()).toBeNull();
+  });
+
+  it("shows deleted-account key after banned handling clears a stale literal", async () => {
+    setPendingLoginNoticeLiteral("stale refused-number copy from reset OTP");
+    await handleUserBannedSession();
+    expect(pendingLoginNoticeMessage(consumePendingLoginNotice(), t)).toBe(
+      "tr:auth.accountDeleted",
+    );
   });
 });

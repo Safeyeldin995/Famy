@@ -21,16 +21,28 @@ export function setPendingLoginNoticeLiteral(text: string): void {
   pendingLoginNoticeKey = null;
 }
 
-export function consumePendingLoginNoticeLiteral(): string | null {
-  const text = pendingLoginNoticeLiteral;
+export type PendingLoginNotice =
+  | { kind: "literal"; text: string }
+  | { kind: "key"; key: string };
+
+/** Returns the pending one-time notice and clears both storage slots. */
+export function consumePendingLoginNotice(): PendingLoginNotice | null {
+  const literal = pendingLoginNoticeLiteral;
+  const key = pendingLoginNoticeKey;
   pendingLoginNoticeLiteral = null;
-  return text;
+  pendingLoginNoticeKey = null;
+  if (literal) return { kind: "literal", text: literal };
+  if (key) return { kind: "key", key };
+  return null;
 }
 
-export function consumePendingLoginNoticeKey(): string | null {
-  const key = pendingLoginNoticeKey;
-  pendingLoginNoticeKey = null;
-  return key;
+/** How login and forgot-password turn a consumed notice into banner text. */
+export function pendingLoginNoticeMessage(
+  notice: PendingLoginNotice | null,
+  t: (key: string) => string,
+): string | null {
+  if (!notice) return null;
+  return notice.kind === "literal" ? notice.text : t(notice.key);
 }
 
 export function isUserBannedAuthError(error: unknown): boolean {
@@ -47,7 +59,7 @@ export function isUserBannedAuthError(error: unknown): boolean {
 export function handleUserBannedSession(): Promise<void> {
   if (handlingBanned) return handlingBanned;
   handlingBanned = (async () => {
-    pendingLoginNoticeKey = ACCOUNT_DELETED_NOTICE_KEY;
+    setPendingLoginNoticeKey(ACCOUNT_DELETED_NOTICE_KEY);
     await clearMobileAuthCookies();
     try {
       await signOutNativeFirebaseAuth();
