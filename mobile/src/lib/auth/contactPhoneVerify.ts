@@ -61,7 +61,7 @@ export async function startContactPhoneVerification(
   phoneE164: string,
 ): Promise<
   | { ok: true; delivery: ContactPhoneDelivery; retryAfter: number }
-  | { ok: false; error: ContactPhoneFlowError; retryAfter?: number }
+  | { ok: false; error: ContactPhoneFlowError; retryAfter?: number; firebaseAuthCode?: string }
 > {
   let res: Awaited<ReturnType<typeof authedPost>>;
   try {
