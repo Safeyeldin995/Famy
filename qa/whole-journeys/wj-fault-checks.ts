@@ -85,7 +85,7 @@ export async function checkBookingSlotNoticeOrGranularity(page: Page, steps: Jou
 }
 
 export async function checkAvailabilitySaveSurvivesReload(proPage: Page, steps: JourneySteps) {
-  await proPage.goto("/pro");
+  await proPage.goto("/pro/profile");
   const hours = proPage
     .getByRole("link", { name: "مواعيد العمل" })
     .or(proPage.getByRole("button", { name: "مواعيد العمل" }))

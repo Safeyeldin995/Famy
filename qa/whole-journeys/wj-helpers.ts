@@ -269,19 +269,45 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
 async function pinCustomerSetupMap(page: Page) {
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: 30.03, longitude: 30.98 });
+  const pinned = page.getByText("تم تحديد موقعك");
+  const confirmBtn = page.getByRole("button", { name: "تأكيد الموقع" });
+  if (await pinned.isVisible().catch(() => false)) return;
+
+  const confirmOpenPicker = async () => {
+    await pwExpect(confirmBtn).toBeVisible({ timeout: 30_000 });
+    await confirmBtn.click();
+    await pwExpect(pinned).toBeVisible({ timeout: 30_000 });
+  };
+
+  if (await confirmBtn.isVisible().catch(() => false)) {
+    await confirmOpenPicker();
+    return;
+  }
+
   const useMyLocation = page.getByRole("button", { name: "موقعي الحالي" });
   if (await useMyLocation.isVisible().catch(() => false)) {
     await useMyLocation.click();
-    const pinned = page.getByText("تم تحديد موقعك");
-    if (await pinned.isVisible({ timeout: 20_000 }).catch(() => false)) return;
+    if (await pinned.isVisible({ timeout: 10_000 }).catch(() => false)) return;
+    if (await confirmBtn.isVisible({ timeout: 20_000 }).catch(() => false)) {
+      await confirmOpenPicker();
+      return;
+    }
   }
+
+  if (
+    await page
+      .getByRole("dialog", { name: "حدد موقعك" })
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await confirmOpenPicker();
+    return;
+  }
+
   const pickMap = page.getByRole("button", { name: "من الخريطة" });
   await pwExpect(pickMap).toBeVisible({ timeout: 15_000 });
   await pickMap.click();
-  const confirm = page.getByRole("button", { name: "تأكيد الموقع" });
-  await pwExpect(confirm).toBeVisible({ timeout: 30_000 });
-  await confirm.click();
-  await pwExpect(page.getByText("تم تحديد موقعك")).toBeVisible({ timeout: 30_000 });
+  await confirmOpenPicker();
 }
 
 /**
