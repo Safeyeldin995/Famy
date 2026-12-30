@@ -7600,6 +7600,8 @@ Object.assign(en, {
       cancelFailed: "We couldn't cancel this lesson. Try again.",
       payBy: "Pay by {{time}} (Cairo time) to keep this lesson.",
       joinFrom: "You can join from {{time}} (Cairo time).",
+      teacherRespondsBy: "The teacher will respond before {{time}} (Cairo time).",
+      actionsAriaLabel: "Lesson actions",
       headline: {
         awaitingTeacher: "Waiting for the teacher to accept",
         payNow: "Pay to confirm this lesson",

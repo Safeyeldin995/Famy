@@ -126,7 +126,9 @@ test("g3. the tutor cancels a paid lesson: the customer sees it and gets the ful
   // /pro/booking/<id> sends online lessons to /online/lessons/<id>; the tutor cancels there.
   await tutor.page.goto(`/pro/booking/${bookingId}`);
   await expect(tutor.page).toHaveURL(new RegExp(`/online/lessons/${bookingId}`), { timeout: 30_000 });
-  await expect(tutor.page.getByText("مؤكدة").first()).toBeVisible({ timeout: 30_000 });
+  await expect(tutor.page.getByTestId("online-lesson-headline")).toHaveText(/تم الدفع|الحصة جاهزة/, {
+    timeout: 30_000,
+  });
   await snap(tutor.page, "g3-tutor-lesson-page");
   // Provider copy, not the customer's «ننتظر تأكيد المدرس لطلبك» or «ادفع».
   await expect(tutor.page.getByText("ننتظر تأكيد المدرس لطلبك")).toHaveCount(0);

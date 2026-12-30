@@ -57,6 +57,11 @@ async function payFromWallet(page: Page, bookingId: string) {
   await expect(pay).toHaveCount(0, { timeout: 30_000 });
 }
 
+async function openLessonChat(page: Page, bookingId: string) {
+  await page.goto(`/online/lessons/${bookingId}#chat`);
+  await expect(chat(page)).toBeVisible({ timeout: 30_000 });
+}
+
 async function openSignedOut(browser: Browser) {
   const context = await browser.newContext();
   await stubExternalNetwork(context);
@@ -71,6 +76,7 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   const bookingId = await requestLanguageLesson(page, customer.childName);
   await tutorAccepts(browser, bookingId);
   await payFromWallet(page, bookingId);
+  await openLessonChat(page, bookingId);
 
   await expect(chat(page).getByText("تم تأكيد الحجز"), "the system message is in Arabic").toBeVisible({ timeout: 30_000 });
   const fromCustomer = `مرحبا، هل نبدأ بالمحادثة ${bookingId.slice(0, 6)}`;
@@ -137,7 +143,7 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   await shiftLessonStart(bookingId, 5);
   for (const width of [360, 390]) {
     await tutor.page.setViewportSize({ width, height: 740 });
-    await tutor.page.goto(`/online/lessons/${bookingId}`);
+    await openLessonChat(tutor.page, bookingId);
     await expect(composer(tutor.page)).toBeVisible({ timeout: 30_000 });
     await expect(joinButton(tutor.page), "time and join come first").toBeInViewport();
     await expect(tutor.page.getByText(customer.fullName)).toBeInViewport();
@@ -175,11 +181,11 @@ test("r2. no chat before the tutor accepts; read-only for both after a cancellat
   const customer = await newCustomerAccount("r2");
   const { page, context } = await openAsCustomer(browser, customer);
   const bookingId = await requestLanguageLesson(page, customer.childName);
-  await expect(page.getByText("تفتح المحادثة بعد تأكيد الحجز")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "المحادثة" })).toHaveCount(0);
   await expect(composer(page)).toHaveCount(0);
 
   await tutorAccepts(browser, bookingId);
-  await page.goto(`/online/lessons/${bookingId}`);
+  await openLessonChat(page, bookingId);
   const text = `رسالة قبل الإلغاء ${bookingId.slice(0, 6)}`;
   await expect(composer(page)).toBeVisible({ timeout: 30_000 });
   await write(page, text);
@@ -193,7 +199,8 @@ test("r2. no chat before the tutor accepts; read-only for both after a cancellat
   await expect.poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 }).toBe("cancelled");
 
   const tutor = await openAsLangTutor(browser);
-  await tutor.page.goto(`/online/lessons/${bookingId}`);
+  await openLessonChat(page, bookingId);
+  await openLessonChat(tutor.page, bookingId);
   for (const p of [page, tutor.page]) {
     await expect(chat(p).getByText("أغلقت هذه المحادثة", { exact: false }), "read-only note").toBeVisible({ timeout: 30_000 });
     await expect(chat(p).getByText(text), "the history stays").toBeVisible();

@@ -13,10 +13,10 @@ export type OnlineLessonProgressStepKey = (typeof ONLINE_LESSON_PROGRESS_STEP_KE
 /** Maps the shared journey index (0–5, or -1) to the active compact step (0–3). */
 export function onlineLessonProgressActiveIndex(journeyIndex: number): number {
   if (journeyIndex < 0) return -1;
-  if (journeyIndex <= 0) return 0;
-  if (journeyIndex === 1) return 1;
-  if (journeyIndex <= 3) return 2;
-  return 3;
+  if (journeyIndex === 0) return 1;
+  if (journeyIndex === 1) return 2;
+  if (journeyIndex >= 2 && journeyIndex < 5) return 3;
+  return 4;
 }
 
 export type OnlineLessonProgressStepState = "done" | "current" | "upcoming";

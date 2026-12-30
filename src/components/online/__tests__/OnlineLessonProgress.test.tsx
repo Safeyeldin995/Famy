@@ -24,7 +24,9 @@ describe("OnlineLessonProgress", () => {
 
   it("announces the current step to assistive tech", () => {
     render(<OnlineLessonProgress journeyIndex={1} />);
-    const current = screen.getAllByRole("listitem").find((el) => el.getAttribute("aria-current") === "step");
-    expect(current).toBeTruthy();
+    const current = screen
+      .getAllByRole("listitem")
+      .find((el) => el.getAttribute("aria-current") === "step");
+    expect(current?.textContent).toContain("الدفع");
   });
 });

@@ -109,6 +109,7 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
       { name: "chat", path: `/messages/${rows.chatId}` },
       { name: "online-tutor-profile", path: `/online/tutors/${seed.providerId}` },
       { name: "online-tutor-request", path: `/online/tutors/${seed.providerId}/request` },
+      { name: "online-lesson-request", path: `/online/lessons/${bookings.tutor_request}` },
       { name: "online-lesson-paid", path: `/online/lessons/${bookings.quran_now}` },
       { name: "online-lesson-unpaid", path: `/online/lessons/${bookings.quran_unpaid}` },
       { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
@@ -141,6 +142,8 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
     ],
     quranTutor: [
       { name: "online-lesson-paid", path: `/online/lessons/${bookings.quran_now}` },
+      { name: "online-lesson-unpaid", path: `/online/lessons/${bookings.quran_unpaid}` },
+      { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
       { name: "online-lesson-room", path: `/online/lessons/${bookings.quran_now}/room` },
     ],
   };

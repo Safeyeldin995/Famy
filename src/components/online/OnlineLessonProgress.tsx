@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { currentLang } from "@/lib/i18n";
 import {
   ONLINE_LESSON_PROGRESS_STEP_KEYS,
+  onlineLessonProgressActiveIndex,
   onlineLessonProgressStepStates,
 } from "@/lib/online/onlineLessonProgress";
 import { ICON_STROKE } from "@/lib/icons/constants";
@@ -17,22 +18,20 @@ export function OnlineLessonProgress({ journeyIndex, className }: Props) {
   const { t } = useTranslation();
   const states = onlineLessonProgressStepStates(journeyIndex);
   const rtl = currentLang() === "ar";
-  const steps = rtl
-    ? [...ONLINE_LESSON_PROGRESS_STEP_KEYS].reverse()
-    : [...ONLINE_LESSON_PROGRESS_STEP_KEYS];
-  const statesOrdered = rtl ? [...states].reverse() : states;
+  const active = onlineLessonProgressActiveIndex(journeyIndex);
 
   return (
     <ol
-      className={`flex w-full items-center gap-0 ${className ?? ""}`}
+      className={`flex w-full items-start gap-0 ${className ?? ""}`}
       aria-label={t("onlineWeb.steps.label")}
       dir={rtl ? "rtl" : "ltr"}
     >
-      {steps.map((key, i) => {
-        const state = statesOrdered[i];
+      {ONLINE_LESSON_PROGRESS_STEP_KEYS.map((key, i) => {
+        const state = states[i];
         const done = state === "done";
         const current = state === "current";
         const label = t(`onlineWeb.steps.${key}`);
+        const segmentBrand = active >= 0 && i < active;
         return (
           <li
             key={key}
@@ -43,7 +42,7 @@ export function OnlineLessonProgress({ journeyIndex, className }: Props) {
               {i > 0 ? (
                 <span
                   aria-hidden
-                  className={`h-0.5 min-w-2 flex-1 ${done || current ? "bg-brand" : "bg-[var(--site-line)]"}`}
+                  className={`h-0.5 min-w-2 flex-1 ${i <= active ? "bg-brand" : "bg-[var(--site-line)]"}`}
                 />
               ) : (
                 <span className="min-w-2 flex-1" aria-hidden />
@@ -66,14 +65,10 @@ export function OnlineLessonProgress({ journeyIndex, className }: Props) {
                   />
                 )}
               </span>
-              {i < steps.length - 1 ? (
+              {i < ONLINE_LESSON_PROGRESS_STEP_KEYS.length - 1 ? (
                 <span
                   aria-hidden
-                  className={`h-0.5 min-w-2 flex-1 ${
-                    statesOrdered[i + 1] === "done" || statesOrdered[i + 1] === "current"
-                      ? "bg-brand"
-                      : "bg-[var(--site-line)]"
-                  }`}
+                  className={`h-0.5 min-w-2 flex-1 ${segmentBrand ? "bg-brand" : "bg-[var(--site-line)]"}`}
                 />
               ) : (
                 <span className="min-w-2 flex-1" aria-hidden />

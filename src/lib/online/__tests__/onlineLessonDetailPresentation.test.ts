@@ -57,6 +57,27 @@ describe("onlineLessonMainAction", () => {
         paymobPolling: false,
         startAt: lessonStart,
         endAt: lessonEnd,
+        joinAuthOk: true,
+      }),
+    ).toBe("join");
+  });
+
+  it("offers join to the tutor when the session join is authorized", () => {
+    const lessonStart = new Date(Date.now() + 5 * 60_000);
+    const lessonEnd = new Date(lessonStart.getTime() + 60 * 60_000);
+    expect(
+      onlineLessonMainAction({
+        viewer: "provider",
+        status: "confirmed",
+        paymentCaptured: true,
+        paidHeld: true,
+        paymobReturn: false,
+        paymobFailed: undefined,
+        paymentLoading: false,
+        paymobPolling: false,
+        startAt: lessonStart,
+        endAt: lessonEnd,
+        joinAuthOk: true,
       }),
     ).toBe("join");
   });
@@ -114,10 +135,10 @@ describe("online lesson quiet list helpers", () => {
 
 describe("onlineLessonCancelHintKey", () => {
   it("treats a pending request as free unless a fee would apply after acceptance", () => {
-    expect(onlineLessonCancelHintKey({ pending: true, fee: 0 })).toBe(
+    expect(onlineLessonCancelHintKey({ pending: true, fee: 0, feeReady: true })).toBe(
       "onlineWeb.lessonDetail.cancelHint.requestFree",
     );
-    expect(onlineLessonCancelHintKey({ pending: true, fee: 80 })).toBe(
+    expect(onlineLessonCancelHintKey({ pending: true, fee: 80, feeReady: true })).toBe(
       "onlineWeb.lessonDetail.cancelHint.requestFeeAfterAccept",
     );
   });

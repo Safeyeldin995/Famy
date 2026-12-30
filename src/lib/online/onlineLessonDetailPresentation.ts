@@ -9,8 +9,12 @@ import {
   type OnlineLessonDetailGuidance,
   onlineLessonPaymobReturnState,
 } from "./onlineLessonDetailUx";
-import { respondWithinLabel } from "@/lib/booking/pending-expiry";
-import type { BookingExpirySettings } from "@/lib/booking/pending-expiry";
+import {
+  pendingResponseDeadline,
+  type BookingExpirySettings,
+} from "@/lib/booking/pending-expiry";
+import { formatDate, formatTime } from "@/lib/format";
+import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
 import { onlineLessonJourneyIndexFromBooking } from "./onlineLessonProgress";
 
 export type OnlineLessonViewer = "customer" | "provider";
@@ -74,13 +78,22 @@ export function onlineLessonDetailNextLine(input: {
 }): string | null {
   const now = input.now ?? Date.now();
   if (input.status === "pending" && input.viewer === "customer") {
-    return respondWithinLabel(
+    const deadline = pendingResponseDeadline(
       input.createdAt,
       input.startAt.toISOString(),
-      input.t,
       input.expirySettings,
-      new Date(now),
     );
+    const locale = input.locale;
+    const dateLabel = formatDate(
+      deadline,
+      { weekday: "short", day: "numeric", month: "short" },
+      locale,
+      ONLINE_WEB_TIME_ZONE,
+    );
+    const timeLabel = formatTime(deadline, locale, ONLINE_WEB_TIME_ZONE);
+    return input.t("onlineWeb.lessonDetail.teacherRespondsBy", {
+      time: `${dateLabel} ${timeLabel}`,
+    });
   }
   if (input.guidance) {
     return input.t(input.guidance.messageKey, input.guidance.messageParams);
@@ -112,6 +125,7 @@ export function onlineLessonMainAction(input: {
   paymobPolling: boolean;
   startAt: Date;
   endAt: Date;
+  joinAuthOk?: boolean;
   now?: number;
 }): OnlineLessonMainAction | null {
   const now = input.now ?? Date.now();
@@ -129,9 +143,8 @@ export function onlineLessonMainAction(input: {
     return "accept";
   }
 
-  if (input.viewer !== "customer") return null;
-
   const canPay =
+    input.viewer === "customer" &&
     canPayBookingNow({ status: input.status, serviceMode: "online" }) &&
     !input.paidHeld &&
     !input.paymentCaptured;
@@ -142,14 +155,25 @@ export function onlineLessonMainAction(input: {
 
   const captured = input.paymentCaptured;
   const join = sessionJoinWindow(input.startAt, input.endAt, new Date(now));
-  if (captured && join.open && input.status !== "cancelled" && input.status !== "completed") {
+  if (
+    captured &&
+    join.open &&
+    input.joinAuthOk !== false &&
+    input.status !== "cancelled" &&
+    input.status !== "completed"
+  ) {
     return "join";
   }
 
   return null;
 }
 
-export function onlineLessonCancelHintKey(input: { pending: boolean; fee: number | null }): string {
+export function onlineLessonCancelHintKey(input: {
+  pending: boolean;
+  fee: number | null;
+  feeReady: boolean;
+}): string | null {
+  if (!input.feeReady) return null;
   if (input.pending) {
     return input.fee != null && input.fee > 0
       ? "onlineWeb.lessonDetail.cancelHint.requestFeeAfterAccept"
@@ -159,6 +183,16 @@ export function onlineLessonCancelHintKey(input: { pending: boolean; fee: number
     return "onlineWeb.lessonDetail.cancelHint.lessonFee";
   }
   return "onlineWeb.lessonDetail.cancelHint.lessonFree";
+}
+
+export function onlineLessonCancelActionVisible(input: {
+  viewer: OnlineLessonViewer;
+  status: string;
+}): boolean {
+  if (input.viewer === "customer") {
+    return ["pending", "confirmed"].includes(input.status);
+  }
+  return input.viewer === "provider" && input.status === "confirmed";
 }
 
 export function onlineLessonJourneyForBooking(input: {

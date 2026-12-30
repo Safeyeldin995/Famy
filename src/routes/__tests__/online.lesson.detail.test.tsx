@@ -34,6 +34,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 vi.mock("@/lib/db/queries", () => ({
+  useRescheduleRequests: () => ({ data: [] }),
   useBooking: () => ({
     isLoading: false,
     isError: false,
@@ -150,9 +151,9 @@ describe("online lesson detail layout", () => {
     await openPage();
     const card = await screen.findByTestId("online-lesson-main-card");
     expect(within(card).getByTestId("online-lesson-headline").textContent).toBe(
-      "في انتظار موافقة المعلم",
+      "في انتظار موافقة المدرس",
     );
-    expect(within(card).getByText("تم الطلب")).toBeTruthy();
+    expect(within(card).getByText("موافقة المدرس")).toBeTruthy();
   });
 
   it("shows the pay panel as the only primary action when payment is due", async () => {
@@ -173,7 +174,7 @@ describe("online lesson detail layout", () => {
   it("puts cancel last in the quiet list with a short hint", async () => {
     state.status = "pending";
     await openPage();
-    const nav = await screen.findByRole("navigation", { name: "Lesson actions" });
+    const nav = await screen.findByRole("navigation", { name: "إجراءات الحصة" });
     const buttons = within(nav).getAllByRole("button");
     expect(buttons[buttons.length - 1].textContent).toContain("إلغاء الطلب");
     expect(screen.getByTestId("online-lesson-cancel-hint")).toBeTruthy();

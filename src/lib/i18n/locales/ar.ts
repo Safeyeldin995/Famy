@@ -7424,8 +7424,10 @@ Object.assign(ar, {
       cancelFailed: "تعذر إلغاء الحصة، حاول مرة أخرى",
       payBy: "ادفع قبل {{time}} (بتوقيت القاهرة) لتبقى الحصة محجوزة",
       joinFrom: "يمكنك الدخول من {{time}} (بتوقيت القاهرة)",
+      teacherRespondsBy: "يرد المدرس قبل {{time}} (بتوقيت القاهرة)",
+      actionsAriaLabel: "إجراءات الحصة",
       headline: {
-        awaitingTeacher: "في انتظار موافقة المعلم",
+        awaitingTeacher: "في انتظار موافقة المدرس",
         payNow: "ادفع لتأكيد الحصة",
         paymentReview: "نراجع إيصال الدفع",
         paid: "تم الدفع",
@@ -7437,11 +7439,11 @@ Object.assign(ar, {
         providerAwaitingPayment: "بانتظار دفع العميل",
       },
       cancelHint: {
-        requestFree: "إلغاء الطلب مجاني ما دام المعلم لم يوافق",
+        requestFree: "إلغاء الطلب مجاني ما دام المدرس لم يوافق",
         requestFeeAfterAccept:
-          "الإلغاء مجاني الآن، لكن إذا وافق المعلم ثم ألغيت ستُحتسب رسوم {{amount}}",
+          "الإلغاء مجاني الآن، وبعد موافقة المدرس تكون رسوم الإلغاء {{amount}}",
         lessonFree: "يمكنك الإلغاء دون رسوم",
-        lessonFee: "إذا ألغيت الآن تُحتسب رسوم {{amount}}",
+        lessonFee: "إذا ألغيت الآن تكون رسوم الإلغاء {{amount}}",
       },
       actionReschedule: "تغيير الموعد",
       actionChat: "المحادثة",
@@ -7472,7 +7474,7 @@ Object.assign(ar, {
       lessonTitle: "إلغاء الحصة؟",
       requestFree: "لم يقبل المدرس الطلب بعد، لذا الإلغاء مجاني ودون أي رسوم",
       requestFeeAfterAccept:
-        "لم يقبل المدرس الطلب بعد، والإلغاء الآن مجاني. إذا وافق ثم ألغيت الحصة تُحتسب رسوم {{amount}}",
+        "لم يقبل المدرس الطلب بعد، والإلغاء الآن مجاني، وبعد موافقة المدرس تكون رسوم الإلغاء {{amount}}",
       lessonFee: "إذا ألغيت الآن فستحتسب رسوم إلغاء قدرها {{amount}}",
       lessonFree: "إذا ألغيت الآن فلن تكون هناك رسوم إلغاء",
       requestDone: "تم إلغاء طلبك دون أي رسوم، وأبلغنا المدرس",
@@ -7493,7 +7495,7 @@ Object.assign(ar, {
     steps: {
       label: "خطوات الحصة",
       requested: "تم الطلب",
-      accepted: "موافقة المعلم",
+      accepted: "موافقة المدرس",
       paid: "الدفع",
       lesson: "الحصة",
     },
