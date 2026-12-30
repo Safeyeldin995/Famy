@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { usePreventRemove } from "expo-router";
@@ -33,6 +33,11 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, selectionControl, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
+import {
+  providerBookingRulesNumericPatch,
+  readProviderBookingRules,
+  type ProviderBookingRules,
+} from "@shared/provider/providerBookingRules";
 
 const NOTICE_HOURS = [0, 1, 2, 3, 4, 6, 12, 24] as const;
 const BUFFER_MINUTES = [0, 15, 30, 60] as const;
@@ -95,7 +100,7 @@ export default function ProviderSchedule() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const p = useMyProvider();
-  const provider = p.data as Record<string, unknown> | null | undefined;
+  const provider = p.data;
   const availQ = useProviderAvailability(provider?.id as string | undefined);
   const save = useReplaceAvailability();
   const updateProv = useUpdateProvider();
@@ -109,11 +114,9 @@ export default function ProviderSchedule() {
   const deleteException = useDeleteException();
   const deleteBusy = deleteVacation.isPending || deleteException.isPending;
   const [dateSheet, setDateSheet] = useState<"vacation" | "holiday" | null>(null);
-  const [rules, setRules] = useState({
-    buffer_minutes: 30,
-    min_notice_hours: 4,
-    max_advance_days: 60,
-  });
+  const [rules, setRules] = useState<ProviderBookingRules | null>(null);
+  const [rulesBaseline, setRulesBaseline] = useState<ProviderBookingRules | null>(null);
+  const rulesTouchedRef = useRef(false);
   const [rows, setRows] = useState<WorkingRule[]>([]);
   const [loadedRows, setLoadedRows] = useState<WorkingRule[]>([]);
   const [sameHours, setSameHours] = useState(true);
@@ -149,13 +152,15 @@ export default function ProviderSchedule() {
     setSameHours(hasSharedWorkingHours(availQ.data as WorkingRule[]));
   }, [availQ.data]);
 
+  const loadedRules = readProviderBookingRules(provider);
+  const rulesReady = loadedRules !== null && rulesBaseline !== null;
+
   useEffect(() => {
-    if (!provider) return;
-    setRules({
-      buffer_minutes: Number(provider.buffer_minutes ?? 30),
-      min_notice_hours: Number(provider.min_notice_hours ?? 4),
-      max_advance_days: Number(provider.max_advance_days ?? 60),
-    });
+    if (!provider || rulesTouchedRef.current) return;
+    const loaded = readProviderBookingRules(provider);
+    if (!loaded) return;
+    setRules(loaded);
+    setRulesBaseline(loaded);
   }, [
     provider?.id,
     provider?.buffer_minutes,
@@ -189,13 +194,21 @@ export default function ProviderSchedule() {
 
   const hoursSavedAt = save.isSuccess && save.submittedAt ? save.submittedAt : 0;
   const vacation = !!provider?.vacation_mode;
-  const rulesBusy = updateProv.isPending || !provider?.id;
-  const persistRules = (patch: Partial<typeof rules>) => {
+  const rulesBusy =
+    updateProv.isPending || !provider?.id || !rulesReady || !rules || !rulesBaseline;
+  const persistRules = (patch: Partial<ProviderBookingRules>) => {
+    if (!rules || !rulesBaseline || !provider?.id || updateProv.isPending) return;
     const previous = rules;
     const next = { ...rules, ...patch };
+    const savePatch = providerBookingRulesNumericPatch(rulesBaseline, next);
+    if (!savePatch) return;
+    rulesTouchedRef.current = true;
     setRules(next);
-    if (!provider?.id || updateProv.isPending) return;
-    updateProv.mutate(next, {
+    updateProv.mutate(savePatch, {
+      onSuccess: () => {
+        rulesTouchedRef.current = false;
+        setRulesBaseline(next);
+      },
       onError: () => {
         setRules(previous);
         toast.show(t("pro.common.saveFailed"), "error");
@@ -286,7 +299,7 @@ export default function ProviderSchedule() {
           </Text>
           <RuleChipRow
             values={NOTICE_HOURS}
-            selected={rules.min_notice_hours}
+            selected={rules?.min_notice_hours ?? NOTICE_HOURS[0]}
             unitKey="hoursUnit"
             disabled={rulesBusy}
             onSelect={(min_notice_hours) => persistRules({ min_notice_hours })}
@@ -299,7 +312,7 @@ export default function ProviderSchedule() {
           </Text>
           <RuleChipRow
             values={BUFFER_MINUTES}
-            selected={rules.buffer_minutes}
+            selected={rules?.buffer_minutes ?? BUFFER_MINUTES[0]}
             unitKey="minutes"
             disabled={rulesBusy}
             onSelect={(buffer_minutes) => persistRules({ buffer_minutes })}
