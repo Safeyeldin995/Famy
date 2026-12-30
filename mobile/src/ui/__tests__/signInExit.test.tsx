@@ -184,6 +184,7 @@ vi.mock("@/lib/auth/phoneOtpFlow", () => ({}));
 vi.mock("@/lib/auth/authDiagnostics", () => ({ logAuthFailure: vi.fn() }));
 vi.mock("@/lib/auth/bannedAccountSession", () => ({
   consumePendingLoginNoticeKey: () => null,
+  consumePendingLoginNoticeLiteral: () => null,
   isUserBannedAuthError: () => false,
 }));
 vi.mock("@/lib/auth/emailAuthEnabled", () => ({ mobileEmailAuthEnabled: () => true }));

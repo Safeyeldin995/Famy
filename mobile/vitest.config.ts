@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 
 const mobileRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(mobileRoot, "..");
+const stubs = path.join(mobileRoot, "src/ui/__tests__/stubs");
 
 export default defineConfig({
   root: mobileRoot,
@@ -11,29 +12,28 @@ export default defineConfig({
     tsconfig: path.join(mobileRoot, "tsconfig.vitest.json"),
   },
   resolve: {
-    alias: {
-      "@/assets": path.join(mobileRoot, "assets"),
-      "@": path.join(mobileRoot, "src"),
-      "@shared": path.join(repoRoot, "src/lib"),
-      "react-native": path.join(mobileRoot, "src/ui/__tests__/stubs/react-native.tsx"),
-      "lucide-react-native": path.join(
-        mobileRoot,
-        "src/ui/__tests__/stubs/lucide-react-native.tsx",
-      ),
-      "react-native-url-polyfill/auto": path.join(
-        mobileRoot,
-        "src/ui/__tests__/stubs/url-polyfill.ts",
-      ),
-      "@react-native-async-storage/async-storage": path.join(
-        mobileRoot,
-        "src/ui/__tests__/stubs/async-storage.ts",
-      ),
-      "expo-constants": path.join(mobileRoot, "src/ui/__tests__/stubs/expo-constants.ts"),
-      "react-native-safe-area-context": path.join(
-        mobileRoot,
-        "src/ui/__tests__/stubs/safe-area-context.tsx",
-      ),
-    },
+    alias: [
+      // Stub bare `expo-router` only — subpaths (e.g. StackRouter) must resolve to the package.
+      { find: /^expo-router$/, replacement: path.join(stubs, "expo-router.ts") },
+      { find: "@/assets", replacement: path.join(mobileRoot, "assets") },
+      { find: "@shared", replacement: path.join(repoRoot, "src/lib") },
+      { find: "@", replacement: path.join(mobileRoot, "src") },
+      { find: "react-native", replacement: path.join(stubs, "react-native.tsx") },
+      { find: "lucide-react-native", replacement: path.join(stubs, "lucide-react-native.tsx") },
+      {
+        find: "react-native-url-polyfill/auto",
+        replacement: path.join(stubs, "url-polyfill.ts"),
+      },
+      {
+        find: "@react-native-async-storage/async-storage",
+        replacement: path.join(stubs, "async-storage.ts"),
+      },
+      { find: "expo-constants", replacement: path.join(stubs, "expo-constants.ts") },
+      {
+        find: "react-native-safe-area-context",
+        replacement: path.join(stubs, "safe-area-context.tsx"),
+      },
+    ],
   },
   // The root is mobile/, but the setup file (qa/) and @shared (src/lib) sit in the repo root.
   // jsdom tests load modules through the Vite server, which only serves files under its
