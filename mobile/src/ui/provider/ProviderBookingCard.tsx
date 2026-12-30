@@ -1,4 +1,8 @@
-import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
+import {
+  providerEarningLabelKey,
+  providerEarningKind,
+  type ProviderEarningBooking,
+} from "@/lib/support/generalTicket";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { bookingMemberAgeTranslation } from "@shared/familyMemberAge";
@@ -119,7 +123,7 @@ export function ProviderBookingCard({
     booking.provider_payment,
     expiryQ.data,
     language.startsWith("ar") ? "ar" : "en",
-    { paymentsLoaded: booking.provider_payments_loaded !== false },
+    { paymentsLoaded: booking.provider_payments_loaded === true },
   );
   const payPart = payHint ? t(payHint.key, payHint.params) : "";
   const meta = joinUiParts([service, when, duration, areaPart, payPart].filter(Boolean), language);
@@ -184,7 +188,12 @@ export function ProviderBookingCard({
               }}
             >
               <Text size="sm" tone="muted">
-                {t(providerEarningLabelKey(status, providerEarningKind(booking as ProviderEarningBooking)))}
+                {t(
+                  providerEarningLabelKey(
+                    status,
+                    providerEarningKind(booking as ProviderEarningBooking),
+                  ),
+                )}
               </Text>
               <Text
                 weight="heavy"

@@ -1,4 +1,7 @@
-import { dedupeEligibilityReasons } from "./marketplaceEligibilityReasons";
+import {
+  dedupeEligibilityReasons,
+  eligibilityReasonShowsInReviewBadge,
+} from "./marketplaceEligibilityReasons";
 import {
   collapseEligibilityForDisplay,
   providerBookableSummary,
@@ -35,6 +38,8 @@ export type VisibilityGroup = {
   bodyKey?: string;
   services: string[];
   button?: { labelKey: string; to: string };
+  /** Shows «قيد المراجعة» under the title when true. */
+  inReview?: boolean;
 };
 
 const FAMY_REVIEW = new Set([
@@ -45,7 +50,7 @@ const FAMY_REVIEW = new Set([
   "notVerified",
 ]);
 
-/** Collapses per-service failures into one sentence per reason. Unmapped reasons fold into "we are reviewing". */
+/** Collapses per-service failures into one sentence per reason. */
 export function visibilityModel(
   rows: EligibilityRow[],
   opts: {
@@ -90,6 +95,7 @@ export function visibilityModel(
     const tail = entry.mapped.i18nKey.split(".").pop() as string;
     const ids = entry.serviceIds;
     const link = entry.mapped.action.kind === "link" ? entry.mapped.action.path : undefined;
+    const inReview = eligibilityReasonShowsInReviewBadge(tail);
     if (tail === "accountInactive" && opts.vacation)
       add(
         {
@@ -157,14 +163,18 @@ export function visibilityModel(
       );
     else if (tail === "serviceInactive")
       add({ id: "paused", owner: "famy", titleKey: "proHome.paused" }, ids);
-    else if (FAMY_REVIEW.has(tail) || tail === "accountInactive" || tail === "coverageReview")
-      add({ id: "review", owner: "famy", titleKey: "proHome.reviewingServices" }, ids);
+    else if (FAMY_REVIEW.has(tail) || (tail === "accountInactive" && !opts.vacation))
+      add(
+        { id: "review", owner: "famy", titleKey: "proHome.reviewingServices", inReview: true },
+        ids,
+      );
     else if (tail === "unmapped")
       add(
         { id: "unknown", owner: "famy", titleKey: "pro.profile.eligibilityReasons.unmapped" },
         ids,
       );
-    else add({ id: tail, owner: entry.mapped.owner, titleKey: entry.mapped.i18nKey }, ids);
+    else
+      add({ id: tail, owner: entry.mapped.owner, titleKey: entry.mapped.i18nKey, inReview }, ids);
   }
   const ordered = [...groups.values()].sort((a, b) =>
     a.owner === b.owner ? 0 : a.owner === "provider" ? -1 : 1,

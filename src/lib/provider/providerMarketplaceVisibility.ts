@@ -4,6 +4,11 @@ import {
   offeringModeAllowsOnline,
   type ProviderOfferingMode,
 } from "../online/offeringMode";
+import {
+  eligibilityReasonI18nTail,
+  eligibilityReasonTailIsUnsupportedDeliveryMode,
+  mapMarketplaceEligibilityFailureReason,
+} from "./marketplaceEligibilityReasons";
 
 export type MarketplaceEligibilityRpcRow = {
   service_id: string;
@@ -64,6 +69,29 @@ type ServiceModeState = {
   in_person?: MarketplaceEligibilityRpcRow;
 };
 
+function rowIsOnlyUnsupportedDeliveryMode(row: MarketplaceEligibilityRpcRow): boolean {
+  const reasons = row.failure_reasons ?? [];
+  if (!reasons.length) return false;
+  return reasons.every((reason) => {
+    const mapped = mapMarketplaceEligibilityFailureReason(reason, row.service_id);
+    return eligibilityReasonTailIsUnsupportedDeliveryMode(eligibilityReasonI18nTail(mapped));
+  });
+}
+
+function squashUnsupportedModeRows(
+  rows: MarketplaceEligibilityRpcRow[],
+): MarketplaceEligibilityRpcRow | null {
+  const unsupported = rows.filter(rowIsOnlyUnsupportedDeliveryMode);
+  if (!unsupported.length) return null;
+  const reasons = new Set<string>();
+  for (const row of unsupported) {
+    for (const reason of row.failure_reasons ?? []) reasons.add(reason);
+  }
+  const prefer = [...reasons].find((r) => r.includes("service is not enabled")) ?? [...reasons][0];
+  const base = unsupported.find((r) => r.service_mode === "online") ?? unsupported[0];
+  return { ...base, failure_reasons: prefer ? [prefer] : [] };
+}
+
 function byService(
   rows: readonly MarketplaceEligibilityRpcRow[],
   offeringMode: string | null | undefined,
@@ -115,12 +143,18 @@ export function collapseEligibilityForDisplay(
       });
       for (const m of modes) {
         const row = m === "online" ? state.online : state.in_person;
-        if (row && !row.is_eligible) out.push(row);
+        if (row && !row.is_eligible && !rowIsOnlyUnsupportedDeliveryMode(row)) out.push(row);
       }
     } else {
-      for (const m of modes) {
-        const row = m === "online" ? state.online : state.in_person;
-        if (row) out.push(row);
+      const failing = modes
+        .map((m) => (m === "online" ? state.online : state.in_person))
+        .filter((row): row is MarketplaceEligibilityRpcRow => !!row && !row.is_eligible);
+      const substantive = failing.filter((row) => !rowIsOnlyUnsupportedDeliveryMode(row));
+      if (substantive.length) {
+        for (const row of substantive) out.push(row);
+      } else {
+        const squashed = squashUnsupportedModeRows(failing);
+        if (squashed) out.push(squashed);
       }
     }
   }

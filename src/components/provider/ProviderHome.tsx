@@ -33,7 +33,9 @@ export function ProHomeHello({ name, avatarUrl }: { name: string; avatarUrl?: st
   const first = name.trim().split(/\s+/)[0];
   return (
     <div className="flex items-center justify-between gap-3">
-      <h1 className="text-pro-22 font-extrabold">{t("providerApply.pending.hello", { name: first })}</h1>
+      <h1 className="text-pro-22 font-extrabold">
+        {t("providerApply.pending.hello", { name: first })}
+      </h1>
       <ProfileAvatar src={avatarUrl} name={name} className="h-11 w-11 rounded-full" />
     </div>
   );
@@ -48,8 +50,12 @@ export function HoursMissingNotice() {
   return (
     <HomeCard>
       <div role="status" data-testid="apply-hours-missing">
-        <h2 className="text-pro-18 font-extrabold">{t("providerApply.submitted.hoursMissingTitle")}</h2>
-        <p className="mt-2 text-base leading-relaxed">{t("providerApply.submitted.hoursMissingBody")}</p>
+        <h2 className="text-pro-18 font-extrabold">
+          {t("providerApply.submitted.hoursMissingTitle")}
+        </h2>
+        <p className="mt-2 text-base leading-relaxed">
+          {t("providerApply.submitted.hoursMissingBody")}
+        </p>
         <Link
           to={proPath("/pro/setup/hours") as "/pro"}
           data-testid="apply-hours-set"
@@ -80,7 +86,9 @@ export function ReviewBlock({ hoursMissing = false }: { hoursMissing?: boolean }
           {steps.map((s, i) => (
             <li key={s} className="min-w-0 text-center" aria-current={i === 1 ? "step" : undefined}>
               <div className={`h-1.5 rounded-full ${i <= 1 ? "bg-brand" : "bg-border"}`} />
-              <span className={`mt-2 block text-pro-13 ${i === 1 ? "font-extrabold" : "text-muted-foreground"}`}>
+              <span
+                className={`mt-2 block text-pro-13 ${i === 1 ? "font-extrabold" : "text-muted-foreground"}`}
+              >
                 {t(`proHome.${s}`)}
               </span>
             </li>
@@ -91,12 +99,19 @@ export function ReviewBlock({ hoursMissing = false }: { hoursMissing?: boolean }
         <HoursMissingNotice />
       ) : (
         <HomeCard>
-          <Link to={proPath("/pro/setup/hours") as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
+          <Link
+            to={proPath("/pro/setup/hours") as "/pro"}
+            className="focus-ring flex min-h-14 items-center justify-between gap-3"
+          >
             <span>
               <span className="block text-base font-extrabold">{t("proHome.prepareTitle")}</span>
-              <span className="block text-pro-13 text-muted-foreground">{t("proHome.prepareBody")}</span>
+              <span className="block text-pro-13 text-muted-foreground">
+                {t("proHome.prepareBody")}
+              </span>
             </span>
-            <span className="shrink-0 text-pro-13 font-extrabold text-brand-text">{t("proHome.hoursRow")}</span>
+            <span className="shrink-0 text-pro-13 font-extrabold text-brand-text">
+              {t("proHome.hoursRow")}
+            </span>
           </Link>
         </HomeCard>
       )}
@@ -110,7 +125,10 @@ export function HelpRow({ to }: { to: string }) {
   const Chev = i18n.dir() === "rtl" ? ChevronLeft : ChevronRight;
   return (
     <HomeCard>
-      <Link to={to as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
+      <Link
+        to={to as "/pro"}
+        className="focus-ring flex min-h-14 items-center justify-between gap-3"
+      >
         <span>
           <span className="block text-base font-extrabold">{t("proHome.helpTitle")}</span>
           <span className="block text-pro-13 text-muted-foreground">{t("proHome.helpBody")}</span>
@@ -122,7 +140,13 @@ export function HelpRow({ to }: { to: string }) {
 }
 
 /** Approved but hidden: one sentence per grouped reason, services once as chips, one button. */
-export function VisibilityGroups({ soft, groups }: { groups: Array<VisibilityGroup & { primary?: boolean }>; soft?: boolean }) {
+export function VisibilityGroups({
+  soft,
+  groups,
+}: {
+  groups: Array<VisibilityGroup & { primary?: boolean }>;
+  soft?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const Chev = i18n.dir() === "rtl" ? ChevronLeft : ChevronRight;
   return (
@@ -130,23 +154,45 @@ export function VisibilityGroups({ soft, groups }: { groups: Array<VisibilityGro
       {groups.map((g) => (
         <li key={g.id} className="border-t border-border py-4 first:border-t-0 first:pt-0">
           <p className="text-base font-bold">{t(g.titleKey)}</p>
-          {g.bodyKey ? <p className="mt-1 text-pro-13 text-muted-foreground">{t(g.bodyKey)}</p> : null}
-          {g.owner === "famy" && g.id !== "zone" && g.id !== "paused" ? (
-            <p className="mt-1"><Pill tone="wait">{t("proHome.inReview")}</Pill></p>
+          {g.bodyKey ? (
+            <p className="mt-1 text-pro-13 text-muted-foreground">{t(g.bodyKey)}</p>
+          ) : null}
+          {g.inReview ? (
+            <p className="mt-1">
+              <Pill tone="wait">{t("proHome.inReview")}</Pill>
+            </p>
           ) : null}
           {g.services.length ? (
             <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
               {g.services.map((s) => (
-                <li key={s} className="rounded-full bg-surface-2 px-3 py-1 text-pro-13 font-bold">{s}</li>
+                <li key={s} className="rounded-full bg-surface-2 px-3 py-1 text-pro-13 font-bold">
+                  {s}
+                </li>
               ))}
             </ul>
           ) : null}
           {g.button && g.primary && !soft ? (
-            <Link to={proPath(g.button.to.split("?")[0]) as "/pro"} search={(g.button.to.includes("?") ? Object.fromEntries(new URLSearchParams(g.button.to.split("?")[1])) : undefined) as never} className={`${homeBtn} mt-3`}>
+            <Link
+              to={proPath(g.button.to.split("?")[0]) as "/pro"}
+              search={
+                (g.button.to.includes("?")
+                  ? Object.fromEntries(new URLSearchParams(g.button.to.split("?")[1]))
+                  : undefined) as never
+              }
+              className={`${homeBtn} mt-3`}
+            >
               {t(g.button.labelKey)}
             </Link>
           ) : g.button ? (
-            <Link to={proPath(g.button.to.split("?")[0]) as "/pro"} search={(g.button.to.includes("?") ? Object.fromEntries(new URLSearchParams(g.button.to.split("?")[1])) : undefined) as never} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 text-base font-extrabold">
+            <Link
+              to={proPath(g.button.to.split("?")[0]) as "/pro"}
+              search={
+                (g.button.to.includes("?")
+                  ? Object.fromEntries(new URLSearchParams(g.button.to.split("?")[1]))
+                  : undefined) as never
+              }
+              className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 text-base font-extrabold"
+            >
               <span>{t(g.button.labelKey)}</span>
               <Chev size={20} aria-hidden="true" />
             </Link>

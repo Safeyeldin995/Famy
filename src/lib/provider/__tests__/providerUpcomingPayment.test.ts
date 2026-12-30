@@ -22,6 +22,23 @@ describe("providerUpcomingBookingSubtitle", () => {
     expect(hint?.params.time).not.toMatch(/[\u0660-\u0669]/);
   });
 
+  it("returns null when provider_payments_loaded is missing", () => {
+    expect(
+      providerUpcomingBookingSubtitle(
+        {
+          status: "confirmed",
+          service_mode: "online",
+          start_at: "2026-12-31T12:00:00.000Z",
+          status_changed_at: "2026-12-30T10:00:00.000Z",
+        },
+        { status: "pending", payment_method_type: "online" },
+        settings,
+        "en",
+        { paymentsLoaded: undefined as unknown as boolean },
+      ),
+    ).toBeNull();
+  });
+
   it("returns null when payments are not loaded", () => {
     expect(
       providerUpcomingBookingSubtitle(

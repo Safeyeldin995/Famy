@@ -114,6 +114,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
     );
   const visible = p.visibleCount > 0;
   const hasRequest = !!p.request;
+  const gapGroups = visible && p.groups.length ? p.groups : [];
   return (
     <Wrap name={p.name} avatarUrl={p.avatarUrl}>
       {p.bookingsError ? (
@@ -139,14 +140,23 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
           ) : null}
         </HomeCard>
       ) : (
-        <div role="status">
-          <h2 className="text-pro-18 font-extrabold text-success">
-            {t(p.headlineKey ?? "proHome.visibleTitle")}
-          </h2>
-          <p className="mt-1 text-pro-13 text-muted-foreground">
-            {t("proHome.visibleCount", { count: p.visibleCount })}
-          </p>
-        </div>
+        <>
+          <div role="status">
+            <h2 className="text-pro-18 font-extrabold text-success">
+              {t(p.headlineKey ?? "proHome.visibleTitle")}
+            </h2>
+            <p className="mt-1 text-pro-13 text-muted-foreground">
+              {t("proHome.visibleCount", { count: p.visibleCount })}
+            </p>
+          </div>
+          {gapGroups.length ? (
+            <HomeCard>
+              <div className="mt-1">
+                <VisibilityGroups groups={gapGroups} soft={hasRequest} />
+              </div>
+            </HomeCard>
+          ) : null}
+        </>
       )}
       {!p.bookingsError ? (
         <HomeCard label={t("proHome.upcoming")}>
@@ -166,7 +176,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
                   b.provider_payment,
                   p.paymentDeadlineSettings,
                   p.lang,
-                  { paymentsLoaded: b.provider_payments_loaded !== false },
+                  { paymentsLoaded: b.provider_payments_loaded === true },
                 );
                 return (
                   <li key={b.id} className="border-t border-border first:border-t-0">

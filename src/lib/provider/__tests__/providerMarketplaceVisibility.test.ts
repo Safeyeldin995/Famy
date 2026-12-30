@@ -4,6 +4,7 @@ import {
   filterEligibilityRowsForOffering,
   providerBookableSummary,
 } from "../providerMarketplaceVisibility";
+import { visibilityModel } from "../proHomeModel";
 
 const row = (
   service_id: string,
@@ -76,6 +77,32 @@ describe("providerMarketplaceVisibility", () => {
     expect(collapseEligibilityForDisplay(rpc, "in_person")).toEqual([
       { ...row("sit", "in_person", true), service_mode: "in_person" },
     ]);
+  });
+
+  it("both modes: drops online-not-supported rows when in_person is eligible", () => {
+    const rpc = [
+      row("sit", "in_person", true),
+      row("sit", "online", false, [
+        "This category is not enabled for online sessions",
+        "This service is not enabled for online sessions",
+      ]),
+    ];
+    const collapsed = collapseEligibilityForDisplay(rpc, "both");
+    expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(0);
+    const modelTails = collapsed
+      .filter((r) => !r.is_eligible)
+      .flatMap((r) => r.failure_reasons ?? []);
+    expect(modelTails).toEqual([]);
+  });
+
+  it("fully hidden: one line when only delivery mode is unsupported", () => {
+    const rpc = [
+      row("sit", "online", false, ["This category is not enabled for online sessions"]),
+      row("sit", "in_person", false, ["This service is not enabled for online sessions"]),
+    ];
+    const collapsed = collapseEligibilityForDisplay(rpc, "both");
+    expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(1);
+    expect(collapsed.find((r) => !r.is_eligible)?.failure_reasons).toHaveLength(1);
   });
 
   it("fully hidden when every offered mode fails", () => {

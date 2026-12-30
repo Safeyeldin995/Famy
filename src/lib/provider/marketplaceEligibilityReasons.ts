@@ -128,6 +128,41 @@ const EXACT_REASON_MAP: Record<string, MappedEligibilityReason> = {
   },
 };
 
+/** Reasons that mean this delivery mode does not apply to the service (not a provider setup step). */
+const UNSUPPORTED_DELIVERY_MODE_TAILS = new Set(["categoryOnlineOff", "serviceOnlineOff"]);
+
+/** Famy is actively reviewing; shows «قيد المراجعة» on provider home only for these tails. */
+const IN_REVIEW_BADGE_TAILS = new Set([
+  "servicePending",
+  "serviceNotApproved",
+  "subjectPending",
+  "notApproved",
+  "notVerified",
+]);
+
+export function eligibilityReasonI18nTail(mapped: MappedEligibilityReason): string {
+  return mapped.i18nKey.split(".").pop() ?? "unmapped";
+}
+
+export function eligibilityReasonTailIsUnsupportedDeliveryMode(tail: string): boolean {
+  return UNSUPPORTED_DELIVERY_MODE_TAILS.has(tail);
+}
+
+export function eligibilityReasonShowsInReviewBadge(tail: string): boolean {
+  return IN_REVIEW_BADGE_TAILS.has(tail);
+}
+
+/** Every mapped tail from EXACT_REASON_MAP plus derived keys used in maps/tests. */
+export function allMarketplaceEligibilityReasonTails(): string[] {
+  const tails = new Set<string>(
+    Object.values(EXACT_REASON_MAP).map((m) => eligibilityReasonI18nTail(m)),
+  );
+  tails.add("unmapped");
+  tails.add("subjectPending");
+  tails.add("zoneUnavailable");
+  return [...tails].sort();
+}
+
 export function mapMarketplaceEligibilityFailureReason(
   reason: string,
   serviceId?: string,
