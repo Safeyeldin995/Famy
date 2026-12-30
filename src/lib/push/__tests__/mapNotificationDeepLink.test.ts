@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NOTIFICATION_TYPE_INVENTORY } from "../notificationTypes";
+import { HOME_CATEGORY_IDS } from "../../catalog/homeCategories";
 import { mapNotificationDeepLink, workspaceHome } from "../mapNotificationDeepLink";
 
 describe("mapNotificationDeepLink", () => {
@@ -148,6 +149,20 @@ describe("mapNotificationDeepLink", () => {
       pathname: "/category/[id]",
       params: { id: "music" },
     });
+    expect(mapNotificationDeepLink("/category/elderly-care", "customer")).toEqual({
+      pathname: "/category/[id]",
+      params: { id: "elderly-care" },
+    });
+    expect(mapNotificationDeepLink("/category/elderly-care?mode=online", "customer")).toEqual({
+      pathname: "/category/[id]",
+      params: { id: "elderly-care", mode: "online" },
+    });
+    for (const id of HOME_CATEGORY_IDS) {
+      expect(mapNotificationDeepLink(`/online/tutors?category=${id}`, "customer")).toEqual({
+        pathname: "/category/[id]",
+        params: { id, mode: "online" },
+      });
+    }
     expect(mapNotificationDeepLink("/account/students", "provider")).toEqual({
       pathname: "/dashboard",
     });

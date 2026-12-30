@@ -66,6 +66,8 @@ import {
   requestCountdownLabel,
 } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
+import { useBookingCases } from "@/lib/caseQueries";
+import { providerBookingDockHasContent } from "@/lib/provider/providerBookingDock";
 
 export default function ProBookingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -80,6 +82,7 @@ export default function ProBookingDetail() {
   const conversation = useConversationByBooking(id, bookingStatus);
   const mut = useProviderUpdateBookingStatus();
   const expiryQ = useBookingExpirySettings();
+  const casesQ = useBookingCases(id ?? "");
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [dialog, setDialog] = useState<"" | "decline" | "cancel">("");
   const [chatFeedback, setChatFeedback] = useState<"" | "unavailable" | "error">("");
@@ -249,7 +252,19 @@ export default function ProBookingDetail() {
     </View>
   ) : null;
 
-  const dock = b ? (
+  const dockShows =
+    b &&
+    providerBookingDockHasContent({
+      status,
+      isOnline,
+      isLesson,
+      serviceMode: (b as { service_mode?: string | null }).service_mode,
+      startAt: typeof b.start_at === "string" ? b.start_at : null,
+      nowMs,
+      noShowReports: casesQ.data?.noShows,
+      casesLoaded: !!casesQ.data,
+    });
+  const dock = dockShows ? (
     <>
       {status === "pending" ? (
         <View style={{ flexDirection: "row", gap: space.sm }}>

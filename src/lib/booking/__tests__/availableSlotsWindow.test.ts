@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { isOffline } from "../../query/readPolicy";
 import { slotLookupCalendar } from "../../../components/famio/customerDates";
 import { cairoPickerToday } from "../bookingDayWindow";
 import {
@@ -60,6 +61,15 @@ function dayOffset(offset: number) {
   return d;
 }
 
+vi.mock("../../query/readPolicy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../query/readPolicy")>();
+  return { ...actual, isOffline: vi.fn(() => false) };
+});
+
+afterEach(() => {
+  vi.mocked(isOffline).mockReturnValue(false);
+});
+
 describe("bookingPageDaysContaining", () => {
   it("includes day 20 on the second page when maxAdvanceDays is omitted", () => {
     const day20 = dayOffset(20);
@@ -94,6 +104,55 @@ describe("loadAvailableSlotsWindow", () => {
     });
     expect(supabase.callCount).toBeLessThanOrEqual(5);
     expect(deps.fetchProviderBookingSettings).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("querySlotsForDay offline", () => {
+  it("uses cached window rows immediately and does not load the window again", async () => {
+    vi.mocked(isOffline).mockReturnValue(true);
+    const day = dayOffset(3);
+    const bundle = {
+      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      rules: [
+        {
+          weekday: slotLookupCalendar(day, true).weekday,
+          start_time: "09:00",
+          end_time: "18:00",
+        },
+      ],
+      vacations: [],
+      exceptions: [],
+      booked: [],
+      expiryValue: null,
+    };
+    const cache = {
+      fetches: 0,
+      getQueryData: <T,>() => bundle as T,
+      async fetchQuery<T>({ queryFn }: { queryFn: () => Promise<T> }) {
+        this.fetches += 1;
+        return queryFn();
+      },
+      async invalidateQueries() {},
+    };
+    const deps = depsFor(makeSupabase());
+    const slots = await querySlotsForDay(cache, deps, "p1", day, 120, { cairoTime: true });
+    expect(slots.length).toBeGreaterThan(0);
+    expect(cache.fetches).toBe(0);
+  });
+
+  it("fails at once with nothing cached, like a page opened offline", async () => {
+    vi.mocked(isOffline).mockReturnValue(true);
+    const cache = {
+      getQueryData: () => undefined,
+      async fetchQuery() {
+        throw new Error("should not fetch");
+      },
+      async invalidateQueries() {},
+    };
+    const deps = depsFor(makeSupabase());
+    await expect(
+      querySlotsForDay(cache, deps, "p1", dayOffset(2), 120, { cairoTime: true }),
+    ).rejects.toThrow("Failed to fetch");
   });
 });
 
@@ -148,6 +207,7 @@ describe("querySlotsForDay without maxAdvanceDays", () => {
 
   const cache = {
     fetches: 0,
+    getQueryData: () => undefined,
     async fetchQuery<T>({ queryFn }: { queryFn: () => Promise<T> }) {
       this.fetches += 1;
       return queryFn();

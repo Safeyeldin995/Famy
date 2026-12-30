@@ -15,6 +15,11 @@ import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { QueryError } from "@/components/famio/QueryError";
 import type { BookSlot } from "@/components/famio/BookScheduleStep";
 import type { SlotNoticePolicy } from "@/lib/booking/pending-expiry";
+import {
+  bookableBookingSlots,
+  displayBookingWhenSlots,
+  type BookingWhenSlot,
+} from "@/lib/booking/bookingRefusedSlot";
 
 type Props = {
   providerId: string;
@@ -43,6 +48,8 @@ type Props = {
   rescheduleBookingId?: string | null;
   /** Notice rule for the slots; new bookings use the default ("create"). */
   noticePolicy?: SlotNoticePolicy;
+  /** Times refused by the server until the schedule list reload succeeds. */
+  refusedSlots?: readonly BookingWhenSlot[];
 };
 
 function DatePill({ day, index, ...props }: Props & { day: Date; index: number }) {
@@ -60,8 +67,7 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
   const loading = !hasAnswer(slots) && !readFailed(slots);
   const unavailable =
     index >= bookingDayCount(props.maxAdvanceDays) ||
-    (hasAnswer(slots) &&
-      filterFixedStartSlots(slots.data ?? [], props.service).length === 0);
+    (hasAnswer(slots) && filterFixedStartSlots(slots.data ?? [], props.service).length === 0);
   const selected = props.date?.toDateString() === day.toDateString();
   return (
     <button
@@ -95,20 +101,26 @@ export function BookingWhen(props: Props) {
     noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
-  const displaySlots = candidates.isSuccess
-    ? filterFixedStartSlots(candidates.data ?? [], props.service)
-    : props.slots;
+  const bookable = bookableBookingSlots(props.slots, props.refusedSlots ?? []);
+  const displaySlots = displayBookingWhenSlots(
+    candidates.isSuccess
+      ? filterFixedStartSlots(candidates.data ?? [], props.service)
+      : props.slots,
+    props.refusedSlots ?? [],
+  );
 
   // The whole window up to max_advance_days, shown 14 days at a time.
   const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
   const pageCount = bookingDayPageCount(days.length);
   const [page, setPage] = useState(() => bookingDayPageOf(days, props.date));
   const visible = bookingDayPage(days, page);
-  const selected = props.slots.find((slot) => slot.label === props.time);
+  const selected = bookable.find((slot) => slot.label === props.time);
   return (
     <div className="booking-section">
       <span className="apply-label">
-        {(props.date ?? visible[0]?.day ?? new Date()).toLocaleDateString(props.locale, { month: "long" })}
+        {(props.date ?? visible[0]?.day ?? new Date()).toLocaleDateString(props.locale, {
+          month: "long",
+        })}
       </span>
       <div
         id="booking-date"
@@ -145,7 +157,7 @@ export function BookingWhen(props: Props) {
         <p role="status">{t("common.loading")}</p>
       ) : props.error ? (
         <QueryError onRetry={props.onRetry} />
-      ) : props.slots.length === 0 ? (
+      ) : bookable.length === 0 ? (
         <div className="apply-note">
           <p>{t("customerRound2.noSlots")}</p>
           <button
@@ -165,12 +177,12 @@ export function BookingWhen(props: Props) {
               key={slot.start.toISOString()}
               disabled={
                 ("available" in slot && slot.available === false) ||
-                !props.slots.some((available) => +available.start === +slot.start)
+                !bookable.some((available) => +available.start === +slot.start)
               }
               aria-pressed={props.time === slot.label}
               className={`booking-time ${props.time === slot.label ? "on" : ""}`}
               onClick={() => {
-                const available = props.slots.find((item) => +item.start === +slot.start);
+                const available = bookable.find((item) => +item.start === +slot.start);
                 if (available) props.onTimeChange(available);
               }}
             >

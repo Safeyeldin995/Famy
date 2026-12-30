@@ -8,6 +8,11 @@ import { buildBookingRequest, buildBookingQuote } from "@/lib/booking/bookingReq
 import { paymentPresentation } from "@/lib/booking/paymentPresentation";
 import { bookingDisabledReason } from "@/lib/booking/disabledReason";
 import {
+  bookableBookingSlots,
+  clearRefusedBookingSlots,
+  rememberRefusedBookingSlot,
+} from "@/lib/booking/bookingRefusedSlot";
+import {
   checkoutAddressOutsideArea,
   checkoutAddressReady,
   checkoutEligibilityServiceId,
@@ -54,7 +59,12 @@ import {
 } from "@/lib/booking/supervisionMode";
 import "@/components/booking/customerBooking.css";
 import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
-import { cairoWallTime, isFixedPackage, filterFixedStartSlots, packageLabel } from "@/lib/pricing/servicePackages";
+import {
+  cairoWallTime,
+  isFixedPackage,
+  filterFixedStartSlots,
+  packageLabel,
+} from "@/lib/pricing/servicePackages";
 import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PhoneFrame, Card, EmptyState } from "@/components/famio/ui";
@@ -260,6 +270,9 @@ function BookContentForm({
   const [date, setDate] = useState<Date | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<{ start: Date; end: Date } | null>(null);
+  const [refusedSlots, setRefusedSlots] = useState<{ start: Date; end: Date; label?: string }[]>(
+    [],
+  );
   const [addressId, setAddressId] = useState<string | null>(rebookInitial?.addressId ?? null);
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
   // Babysitting: one or more children; the first one is also `forWhom`.
@@ -491,8 +504,12 @@ function BookContentForm({
   }, [activeService?.service?.id, serviceId, guardDefault]);
 
   const packageSlots = useMemo(
-    () => filterFixedStartSlots(slotsQ.data ?? [], activeService?.service),
-    [slotsQ.data, activeService?.service],
+    () =>
+      bookableBookingSlots(
+        filterFixedStartSlots(slotsQ.data ?? [], activeService?.service),
+        refusedSlots,
+      ),
+    [slotsQ.data, activeService?.service, refusedSlots],
   );
   useEffect(() => {
     if (!fixedStart) return;
@@ -853,6 +870,7 @@ function BookContentForm({
     setTime(null);
     setSelectedSlot(null);
     setInlineError(null);
+    setRefusedSlots(clearRefusedBookingSlots());
   };
   const editScreen = (screen: BookingScreen) => {
     setEditingReview(true);
@@ -923,12 +941,18 @@ function BookContentForm({
       });
       if (clashErr) throw clashErr;
       if (clashes && clashes.length > 0) {
+        setRefusedSlots((rows) =>
+          rememberRefusedBookingSlot(rows, { start, end, label: time ?? undefined }),
+        );
         toast.error(t("bookFlow.slotTaken", "That time slot was just taken. Please pick another."));
         setInlineError({ screen: "when", message: t("bookFlow.slotTaken") });
         setTime(null);
         setSelectedSlot(null);
         setEditingReview(false);
         setStep(scheduleStep);
+        void slotsQ.refetch().then((result) => {
+          if (result.isSuccess) setRefusedSlots(clearRefusedBookingSlots());
+        });
         return;
       }
 
@@ -1061,11 +1085,19 @@ function BookContentForm({
         message: getBookingErrorMessage(e, (key, fallback) => t(key, fallback ?? "")),
       });
       if (isSlotStaleBookingError(code)) {
+        if (selectedSlot) {
+          setRefusedSlots((rows) =>
+            rememberRefusedBookingSlot(rows, { ...selectedSlot, label: time ?? undefined }),
+          );
+        }
         toast.error(getBookingErrorMessage(e, (key, fallback) => t(key, fallback ?? "")));
         setTime(null);
         setSelectedSlot(null);
         setEditingReview(false);
         setStep(scheduleStep);
+        void slotsQ.refetch().then((result) => {
+          if (result.isSuccess) setRefusedSlots(clearRefusedBookingSlots());
+        });
         return;
       }
       toast.error(getBookingErrorMessage(e, (key, fallback) => t(key, fallback ?? "")));
@@ -1132,15 +1164,11 @@ function BookContentForm({
       : t("customerBooking.duration", bookingHoursDurationParams(hours, lang));
   const whenText =
     date && selectedSlot
-      ? t(
-          "customerBooking.whenSummary",
-          bookingWhenValues(date, selectedSlot, locale, true),
-        )
+      ? t("customerBooking.whenSummary", bookingWhenValues(date, selectedSlot, locale, true))
       : t("bookFlow.dash");
 
   const handleBack = () => {
-    if (step === 0)
-      nav({ to: "/provider/$id" as "/provider/$id", params: { id: p.id } });
+    if (step === 0) nav({ to: "/provider/$id" as "/provider/$id", params: { id: p.id } });
     else setStep(step - 1);
   };
 
@@ -1506,6 +1534,7 @@ function BookContentForm({
                     setSelectedSlot({ start: slot.start, end: slot.end });
                     setInlineError(null);
                   }}
+                  refusedSlots={refusedSlots}
                 />
                 {!slotsQ.isLoading && packageSlots.length === 0 && otherProviders}
               </div>

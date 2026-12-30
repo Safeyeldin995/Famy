@@ -1,3 +1,5 @@
+import { isHomeCategoryId } from "../catalog/homeCategories";
+
 export type PushWorkspace = "customer" | "provider";
 
 export type NativeDeepLinkTarget =
@@ -34,9 +36,6 @@ export type NativeDeepLinkTarget =
 export function workspaceHome(workspace: PushWorkspace): NativeDeepLinkTarget {
   return workspace === "provider" ? { pathname: "/dashboard" } : { pathname: "/home" };
 }
-
-/** Home doors a notification may open (switched-off ones show «مش متاحة» themselves). */
-const HOME_CATEGORY_IDS = /^(tutoring|quran|music|languages|babysitting)$/;
 
 /** Maps Famy web notification deep links to Expo Router targets for the signed-in workspace. */
 export function mapNotificationDeepLink(
@@ -138,15 +137,15 @@ export function mapNotificationDeepLink(
   // in the mode they asked for.
   if (path === "/online/tutors" && workspace === "customer") {
     const category = query.get("category");
-    if (category && HOME_CATEGORY_IDS.test(category)) {
+    if (category && isHomeCategoryId(category)) {
       return { pathname: "/category/[id]", params: { id: category, mode: "online" } };
     }
     // Older alerts named no door; the app's online directory is school
     // tutoring, which is switched off at launch.
     return home;
   }
-  const categoryMatch = /^\/category\/([a-z]+)$/.exec(path);
-  if (categoryMatch && HOME_CATEGORY_IDS.test(categoryMatch[1]!) && workspace === "customer") {
+  const categoryMatch = /^\/category\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
+  if (categoryMatch && isHomeCategoryId(categoryMatch[1]) && workspace === "customer") {
     return {
       pathname: "/category/[id]",
       params: {

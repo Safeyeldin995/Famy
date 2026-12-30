@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
-import * as AppleAuthentication from "expo-apple-authentication";
 import { useTranslation } from "react-i18next";
 import { isValidEgyptMobile, normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import { interpretSignupSendForLoginPhoneContinue } from "@shared/auth/loginPhoneContinue";
@@ -479,24 +478,23 @@ export default function Login() {
                 </Text>
               </Pressable>
             ) : null}
-            {appleNativeOAuth ? (
-              <AppleAuthentication.AppleAuthenticationButton
-                testID="auth-apple"
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={radius.pill}
-                style={styles.appleBtn}
-                onPress={() => runOAuth("apple", signInWithAppleNative)}
-              />
-            ) : appleBrowserOAuth ? (
+            {appleNativeOAuth || appleBrowserOAuth ? (
               <Pressable
                 testID="auth-apple"
                 accessibilityRole="button"
                 disabled={loading || oauthLoading !== null}
-                onPress={() => runOAuth("apple", () => signInWithMobileOAuthBrowser("apple"))}
+                onPress={() =>
+                  runOAuth(
+                    "apple",
+                    appleNativeOAuth
+                      ? signInWithAppleNative
+                      : () => signInWithMobileOAuthBrowser("apple"),
+                  )
+                }
                 style={({ pressed }) => [
                   styles.oauthBtn,
                   styles.oauthApple,
+                  { minHeight: 48 },
                   pressed && styles.oauthPressed,
                   (loading || oauthLoading !== null) && styles.oauthDisabled,
                 ]}
@@ -630,7 +628,6 @@ const styles = StyleSheet.create({
   oauthApple: { backgroundColor: colors.oauthAppleBackground },
   oauthPressed: { opacity: 0.92 },
   oauthDisabled: { opacity: 0.6 },
-  appleBtn: { width: "100%", height: 54 },
   footerLinks: {
     marginTop: "auto",
     flexDirection: "row",

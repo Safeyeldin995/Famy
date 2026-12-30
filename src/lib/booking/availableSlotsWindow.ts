@@ -15,7 +15,12 @@ import {
   type BusyRange,
   type FreeSlot,
 } from "./freeSlots";
-import { parseBookingExpirySettings, slotMinNoticeHours, type SlotNoticePolicy } from "./pending-expiry";
+import {
+  parseBookingExpirySettings,
+  slotMinNoticeHours,
+  type SlotNoticePolicy,
+} from "./pending-expiry";
+import { isOffline } from "../query/readPolicy";
 
 export type ProviderBookingSettings = {
   is_active?: boolean;
@@ -135,9 +140,7 @@ export function providerBookingSettingsQueryKey(
 }
 
 function blockedOn(exceptions: readonly ExceptionRow[], day: string) {
-  return exceptions.filter(
-    (e) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day,
-  );
+  return exceptions.filter((e) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day);
 }
 
 function vacationsOnDay(vacations: readonly VacationRow[], dateStr: string) {
@@ -190,6 +193,7 @@ export async function loadAvailableSlotsWindow(
   slotMinutes: number,
   opts: AvailableSlotsLoadOpts = {},
 ): Promise<AvailableSlotsWindowBundle> {
+  if (isOffline()) throw new TypeError("Failed to fetch");
   if (!days.length) throw new Error("loadAvailableSlotsWindow requires at least one day");
   const ordered = sortedDays(days);
   const cairoWallSlots = !!opts.cairoTime;
@@ -342,6 +346,7 @@ export function availableSlotsWindowQueryKey(
 }
 
 type SlotsQueryCache = {
+  getQueryData<T>(queryKey: readonly unknown[]): T | undefined;
   fetchQuery<T>(options: {
     queryKey: readonly unknown[];
     queryFn: () => Promise<T>;
@@ -383,6 +388,11 @@ export async function querySlotsForDay(
 ): Promise<FreeSlot[]> {
   const normalized = normalizeSlotLoadOpts(opts);
   const { pageDays, queryKey } = windowKeyForDay(providerId, day, slotMinutes, normalized);
+  if (isOffline()) {
+    const cached = cache.getQueryData<AvailableSlotsWindowBundle>(queryKey);
+    if (!cached) throw new TypeError("Failed to fetch");
+    return slotsForDayFromWindow(cached, day, slotMinutes, normalized);
+  }
   const bundle = await cache.fetchQuery({
     queryKey,
     queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, normalized),
