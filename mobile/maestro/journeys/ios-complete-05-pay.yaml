@@ -1,0 +1,24 @@
+appId: com.famy.app
+name: Complete booking 5 — pay the second lesson from the wallet
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- tapOn:
+    id: "booking-row-${CI_BOOKING_ID}"
+- scrollUntilVisible:
+    element:
+      text: ".*ادفع ثمن الحصة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "تأكيد"
+- extendedWaitUntil:
+    visible: ".*دفعت.*"
+    timeout: 60000

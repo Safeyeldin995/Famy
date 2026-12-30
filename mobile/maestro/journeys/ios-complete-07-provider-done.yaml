@@ -1,0 +1,20 @@
+appId: com.famy.app
+name: Complete booking 7 — provider sees the paid completed lesson
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "pro-tab-jobs"
+- tapOn:
+    id: "provider-booking-row-${CI_BOOKING_ID}"
+- extendedWaitUntil:
+    visible: ".*(مكتمل|انتهى).*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*دفع.*"
+    timeout: 20000

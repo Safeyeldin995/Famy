@@ -15,8 +15,7 @@ name: Complete booking 2 — provider accepts the request
       id: "provider-booking-row-.*"
     timeout: 20000
 - tapOn:
-    id: "provider-booking-row-.*"
-    index: 0
+    id: "provider-booking-row-${CI_BOOKING_ID}"
 - extendedWaitUntil:
     visible: "اقبل الطلب"
     timeout: 20000

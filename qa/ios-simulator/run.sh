@@ -36,49 +36,39 @@ mkdir -p "$OUT"
 : > "$RESULTS"
 [ -d "$APP" ] || die "No app at $APP."
 
-device_line() { xcrun simctl list devices available | grep -E "^ +$1 \\(" | head -1; }
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Picks or creates a device for DEVICE_TYPE. Prints the UDID.
+device_line() { xcrun simctl list devices available | grep -F "$1 (" | head -1; }
+
+# Picks or creates a device for DEVICE_TYPE via `simctl list -j`. Prints the UDID.
 ensure_simulator() {
-  local device_type="$1"
-  local line udid
-  line="$(device_line "$device_type")"
-  udid="$(grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' <<< "${line:-}")"
-  if [ -z "$udid" ]; then
-    local type_line type_id runtime_id
-  type_line="$(xcrun simctl list devicetypes | grep -F "$device_type (" | head -1)"
-    if [ -z "$type_line" ]; then
-      die "This runner has no device type \"$device_type\" (needed for @small flows). Install it or change IOS_SIM_SMALL_MODEL."
-    fi
-    type_id="$(sed -n "s/.*(\\([0-9A-F-]*\\)).*/\\1/p" <<< "$type_line" | head -1)"
-    runtime_id="$(xcrun simctl list runtimes available | grep -E 'com.apple.CoreSimulator.SimRuntime.iOS' | head -1 | grep -oE '[0-9A-F-]{36}')"
-    [ -n "$type_id" ] && [ -n "$runtime_id" ] || die "Could not resolve device type or iOS runtime to create \"$device_type\"."
-    udid="$(xcrun simctl create "famy-${device_type}" "$type_id" "$runtime_id")"
-    log "created simulator $device_type ($udid)"
-  fi
+  local device_type="$1" udid
+  udid="$(node "$SCRIPT_DIR/simulator-pick.mjs" "$device_type")" \
+    || die "Could not resolve simulator \"$device_type\" (see simulator-pick.mjs)."
   printf '%s' "$udid"
+}
+
+disable_hardware_keyboard() {
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO 2>/dev/null || true
 }
 
 boot_and_install() {
   local udid="$1" label="$2"
+  disable_hardware_keyboard
   xcrun simctl bootstatus "$udid" -b > "$OUT/boot-${label}.log" 2>&1 || die "The simulator $label did not start."
   xcrun simctl install "$udid" "$APP" || die "iOS refused to install the app on $label."
 }
 
 UDID_MAIN="$(ensure_simulator "$DEFAULT_MODEL")"
 UDID="$UDID_MAIN"
-UDID_SMALL="$(ensure_simulator "$SMALL_MODEL")"
 boot_and_install "$UDID_MAIN" "default"
-boot_and_install "$UDID_SMALL" "small"
 log "default simulator ($DEFAULT_MODEL): $(device_line "$DEFAULT_MODEL")"
-log "small simulator ($SMALL_MODEL): $(device_line "$SMALL_MODEL")"
 
 latest_otp() {
   grep -oE "otp: '[0-9]{4,8}'" "${WEB_LOG:-/dev/null}" 2>/dev/null | tail -1 | grep -oE '[0-9]{4,8}'
 }
 
 log_pid=""
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # React Native writes console lines at the info level, which iOS keeps only for a live reader.
 log_start() {
   touch "$1/started"
@@ -144,19 +134,64 @@ result() {
 
 use_device() {
   local want="$1"
-  if [ "$want" = small ]; then DEVICE_NAME="$SMALL_MODEL"; UDID="$UDID_SMALL"; else DEVICE_NAME="$DEFAULT_MODEL"; UDID="$UDID_MAIN"; fi
+  if [ "$want" = small ]; then
+    DEVICE_NAME="$SMALL_MODEL"
+    [ -n "$UDID_SMALL" ] || UDID_SMALL="$(ensure_simulator "$SMALL_MODEL")"
+    UDID="$UDID_SMALL"
+    if [ ! -f "$OUT/.small-booted" ]; then
+      boot_and_install "$UDID_SMALL" "small"
+      touch "$OUT/.small-booted"
+      log "small simulator ($SMALL_MODEL): $(device_line "$SMALL_MODEL")"
+    fi
+  else
+    DEVICE_NAME="$DEFAULT_MODEL"
+    UDID="$UDID_MAIN"
+  fi
 }
 
+booking_env() {
+  local phone="$1"
+  export CI_BOOKING_ID
+  CI_BOOKING_ID="$(node qa/ios-simulator/maestro-db.mjs latest-booking "$phone")" \
+    || die "latest-booking failed for $phone"
+}
+
+run_ios_1059_screens() {
+  local flow="ios-1059-screens@small" dir="$OUT/$flow"
+  log "---- $flow ----"
+  use_device small
+  node qa/ios-simulator/maestro-db.mjs prepare-online-no-dock > /dev/null \
+    || { result "$flow" failed "prepare-online-no-dock failed" "$DEVICE_NAME"; return; }
+  maestro_test ios-1059-screens-part1 "$dir/part1" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at part1" "$DEVICE_NAME"
+    return
+  fi
+  local held
+  held="$(node qa/ios-simulator/maestro-db.mjs hold-peer-quran-slot)" \
+    || { result "$flow" failed "hold-peer-quran-slot failed" "$DEVICE_NAME"; return; }
+  log "peer held quran slot at $held"
+  maestro_test ios-1059-screens-part2 "$dir/part2" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at part2 (refused slot)" "$DEVICE_NAME"
+    return
+  fi
+  result "$flow" passed "#1059 screens on ${SMALL_MODEL}" "$DEVICE_NAME"
+}
+
+# Prints maestro -e args, one per line. Exit 1 when a required value is missing (never hide via $(…)).
 flow_env_args() {
   local flow="$1"
-  local name env_args=()
-  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_QURAN_PROVIDER_PHONE CI_NEW_PHONE CI_APPLICANT_PHONE CI_PASSWORD CI_BOOKING_ID; do
+  local name env_args=() code
+  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_QURAN_PROVIDER_PHONE CI_PEER_CUSTOMER_PHONE CI_NEW_PHONE CI_APPLICANT_PHONE CI_PASSWORD CI_BOOKING_ID; do
     if [ -n "${!name:-}" ]; then env_args+=(-e "$name=${!name}"); fi
   done
   if [ "$flow" = "13-sign-up-code" ]; then
-    local code
     code="$(latest_otp || true)"
-    [ -n "$code" ] || { result "$flow" failed "no OTP in the local server log" "$DEVICE_NAME"; return 1; }
+    if [ -z "$code" ]; then
+      echo "::error::13-sign-up-code: no OTP in WEB_LOG (${WEB_LOG:-unset})" >&2
+      return 1
+    fi
     env_args+=(-e "MAESTRO_OTP=$code")
   fi
   printf '%s\n' "${env_args[@]}"
@@ -189,9 +224,15 @@ maestro_test() {
   NOTE=""
   DRIVER_DIED=0
   mkdir -p "$dir"
+  if ! flow_env_args "$1" > "$dir/maestro-env.args"; then
+    STATUS=1
+  NOTE="missing flow env (for example OTP)"
+  log_stop "$dir"
+  return
+  fi
   while IFS= read -r extra; do
     [ -n "$extra" ] && env_args+=("$extra")
-  done < <(flow_env_args "$1")
+  done < "$dir/maestro-env.args"
   log_start "$dir"
   # macOS has no `timeout`; the alarm stays with the process that replaces perl.
   # (bash 3.2 calls an empty array unset, hence the "+".)
@@ -224,38 +265,72 @@ driver_died() {
 }
 
 run_complete_booking() {
-  local flow="ios-complete-booking" dir="$OUT/$flow" note="" id
+  local flow="ios-complete-booking" dir="$OUT/$flow" phone="${CI_CUSTOMER_PHONE:-01000000101}"
+  local wallet_before wallet_after
   log "---- $flow ----"
   use_device default
   PATH="$(brew --prefix libpq 2>/dev/null)/bin:$PATH"
-  node qa/ios-simulator/maestro-db.mjs credit-customer "${CI_CUSTOMER_PHONE:-01000000101}" 2500 > /dev/null \
+  node qa/ios-simulator/maestro-db.mjs credit-customer "$phone" 2500 > /dev/null \
     || { result "$flow" failed "wallet credit failed" "$DEVICE_NAME"; return; }
-  for step in ios-complete-01-request ios-complete-02-provider ios-complete-03-pay-chat; do
-    maestro_test "$step" "$dir/$step" "${FLOW_LIMIT:-900}"
-    if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
-      result "$flow" failed "${NOTE}failed at $step" "$DEVICE_NAME"
-      return
-    fi
-  done
-  id="$(node qa/ios-simulator/maestro-db.mjs latest-booking "${CI_CUSTOMER_PHONE:-01000000101}")"
-  node qa/ios-simulator/maestro-db.mjs complete-online-lesson "$id" > /dev/null \
+  maestro_test ios-complete-01-request "$dir/request" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at request" "$DEVICE_NAME"
+    return
+  fi
+  booking_env "$phone"
+  maestro_test ios-complete-02-provider "$dir/provider" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at provider accept" "$DEVICE_NAME"
+    return
+  fi
+  maestro_test ios-complete-03-pay-chat "$dir/pay-chat" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at pay/chat" "$DEVICE_NAME"
+    return
+  fi
+  node qa/ios-simulator/maestro-db.mjs complete-online-lesson "$CI_BOOKING_ID" > /dev/null \
     || { result "$flow" failed "complete-online-lesson failed" "$DEVICE_NAME"; return; }
   maestro_test ios-complete-04-review "$dir/review" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at review" "$DEVICE_NAME"
     return
   fi
-  node qa/ios-simulator/maestro-db.mjs credit-customer "${CI_CUSTOMER_PHONE:-01000000101}" 2500 > /dev/null
+  maestro_test ios-complete-07-provider-done "$dir/provider-done" "${FLOW_LIMIT:-600}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at provider completed view" "$DEVICE_NAME"
+    return
+  fi
+  node qa/ios-simulator/maestro-db.mjs credit-customer "$phone" 2500 > /dev/null
   maestro_test ios-complete-05-request2 "$dir/request2" "${FLOW_LIMIT:-900}"
-  id="$(node qa/ios-simulator/maestro-db.mjs latest-booking "${CI_CUSTOMER_PHONE:-01000000101}")"
-  node qa/ios-simulator/maestro-db.mjs shift-start "$id" 90 > /dev/null
-  node qa/ios-simulator/maestro-db.mjs pay-with-wallet "$id" > /dev/null 2>&1 || true
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at second request" "$DEVICE_NAME"
+    return
+  fi
+  booking_env "$phone"
+  maestro_test ios-complete-02-provider "$dir/provider2" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at second accept" "$DEVICE_NAME"
+    return
+  fi
+  maestro_test ios-complete-05-pay "$dir/pay2" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at second pay" "$DEVICE_NAME"
+    return
+  fi
+  node qa/ios-simulator/maestro-db.mjs shift-start "$CI_BOOKING_ID" 90 > /dev/null \
+    || { result "$flow" failed "shift-start failed" "$DEVICE_NAME"; return; }
+  wallet_before="$(node qa/ios-simulator/maestro-db.mjs wallet-available "$phone")"
   maestro_test ios-complete-06-cancel-refund "$dir/cancel" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at cancel/refund" "$DEVICE_NAME"
     return
   fi
-  result "$flow" passed "full lifecycle and cancel/refund on the local backend only" "$DEVICE_NAME"
+  wallet_after="$(node qa/ios-simulator/maestro-db.mjs wallet-available "$phone")"
+  if [ "$(python3 -c "print(float('$wallet_after') > float('$wallet_before'))")" != "True" ]; then
+    result "$flow" failed "wallet did not increase after cancel (before=$wallet_before after=$wallet_after)" "$DEVICE_NAME"
+    return
+  fi
+  result "$flow" passed "full lifecycle, review, second pay, cancel/refund on local backend" "$DEVICE_NAME"
 }
 
 run_flow() {
@@ -265,14 +340,17 @@ run_flow() {
   if [ "$flow" != "${flow%@small}" ]; then use_device small; else use_device default; fi
   log "---- $flow ($DEVICE_NAME) ----"
   if [ "$flow" = "ios-1059-screens@small" ]; then
-    node qa/ios-simulator/maestro-db.mjs prepare-online-no-dock > /dev/null \
-      || { result "$flow" failed "prepare-online-no-dock failed" "$DEVICE_NAME"; return; }
+    run_ios_1059_screens
+    return
   fi
   if [ "$flow" != "${flow%@large}" ]; then
     xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large \
       || { result "$flow" failed "iOS did not take the large text size"; return; }
   fi
-  if ! flow_env_args "$base" > /dev/null; then return; fi
+  if ! flow_env_args "$base" > /dev/null 2>&1; then
+    result "$flow" failed "missing flow env (for example OTP)" "$DEVICE_NAME"
+    return
+  fi
   maestro_test "$base" "$dir" "${FLOW_LIMIT:-600}"
   if [ "$flow" != "${flow%@large}" ]; then
     # "large" is the size of a new iPhone.
@@ -337,8 +415,8 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     echo "### iOS simulator"
     echo ""
-    echo "| Flow | Result | Notes |"
-    echo "|---|---|---|"
+    echo "| Flow | Result | Notes | Device |"
+    echo "|---|---|---|---|"
     tr '|' '/' < "$RESULTS" | awk -F '\t' '{ print "| " $1 " | " $2 " | " $3 " | " $4 " |" }'
     echo ""
     echo "Device column: default = ${DEFAULT_MODEL}, small = ${SMALL_MODEL}."

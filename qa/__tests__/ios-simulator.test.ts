@@ -18,13 +18,10 @@ case "$*" in
     echo "    iPhone Air (AAAAAAAA-0000-0000-0000-000000000000) (Shutdown)"
     echo "    iPhone 17 (BBBBBBBB-0000-0000-0000-000000000000) (Shutdown)"
     echo "    iPhone SE (3rd generation) (CCCCCCCC-0000-0000-0000-000000000000) (Shutdown)" ;;
-  "list devicetypes")
-    echo "iPhone 17 (DDDDDDDD-0000-0000-0000-000000000001)"
-    echo "iPhone SE (3rd generation) (EEEEEEEE-0000-0000-0000-000000000001)" ;;
-  "list runtimes available")
-    echo "com.apple.CoreSimulator.SimRuntime.iOS-18-0 (FFFFFFFF-0000-0000-0000-000000000001)" ;;
+  "list -j")
+    echo '{"devicetypes":[{"name":"iPhone 17","identifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-17"},{"name":"iPhone SE (3rd generation)","identifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation"}],"runtimes":[{"name":"iOS 18.0","identifier":"com.apple.CoreSimulator.SimRuntime.iOS-18-0","version":"18.0","isAvailable":true}],"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-18-0":[{"name":"iPhone 17","udid":"BBBBBBBB-0000-0000-0000-000000000000","isAvailable":true},{"name":"iPhone SE (3rd generation)","udid":"CCCCCCCC-0000-0000-0000-000000000000","isAvailable":true}]}}' ;;
   "create "*)
-    echo "CCCCCCCC-0000-0000-0000-000000000000" ;;
+    echo "DDDDDDDD-0000-0000-0000-000000000001" ;;
   *"log stream"*)
     n="\${MAINS:-1}"; ls -d "$FAKE_OUT"/ios-* >/dev/null 2>&1 || n="\${PLAIN_MAINS:-2}"
     for ((i = 1; i <= n; i++)); do

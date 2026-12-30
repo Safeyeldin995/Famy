@@ -29,9 +29,7 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - takeScreenshot: door-quran
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml
 # The doors grid may sit above the current scroll position after going back.
 - scrollUntilVisible:
     element:
@@ -60,9 +58,7 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - takeScreenshot: door-music
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml
 # The doors grid may sit above the current scroll position after going back.
 - scrollUntilVisible:
     element:
@@ -86,9 +82,7 @@ name: The 4 doors open with their own titles
 - assertVisible: ".*(لغات|Languages).*"
 - takeScreenshot: door-languages
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml
 # The doors grid may sit above the current scroll position after going back.
 - scrollUntilVisible:
     element:
@@ -116,6 +110,4 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - takeScreenshot: door-babysitting
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml

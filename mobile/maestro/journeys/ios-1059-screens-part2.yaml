@@ -1,0 +1,59 @@
+# Part 2: peer holds the first visible slot, customer sees refusal, picks another, reaches review.
+appId: com.famy.app
+name: "#1059 screens part 2 — refused slot"
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: "home-door-quran"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-quran"
+- tapOn: ".*أمل.*"
+- tapOn: ".*(احجز|Book).*"
+- extendedWaitUntil:
+    visible: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    timeout: 20000
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 0
+- tapOn:
+    id: "booking-step-continue"
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible: "هذا الموعد غير متاح، اختر موعدا آخر"
+    timeout: 30000
+- takeScreenshot: refused-slot
+- assertVisible: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 1
+- tapOn:
+    id: "booking-step-continue"
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "review-summary"
+    timeout: 20000
+- runFlow: _ios-customer-chat.yaml
+- runFlow: _ios-report-keyboard.yaml

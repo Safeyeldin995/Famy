@@ -6,6 +6,9 @@ name: Mobile iOS simulator
 #
 # Runner: `macos-26` is a standard GitHub-hosted runner, free for public repositories. Never add
 # `-xlarge` or `-large`: those are always paid. Xcode 26.6 is what this workflow pins for SDK 58.
+#
+# If a job logs "The job was not acquired by Runner … capacity constraints", re-run the workflow:
+# that is not a test failure. For any other failure, open the ios-simulator-results artifact first.
 on:
   push:
     branches:
@@ -192,13 +195,17 @@ jobs:
           if-no-files-found: ignore
 
   test:
-    name: Start it on the simulator
+    name: Simulator ${{ matrix.shard }}
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id) }}
     runs-on: macos-26
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [smoke, journeys, complete]
     env:
-      OUT_DIR: ${{ github.workspace }}/ios-simulator-out
+      OUT_DIR: ${{ github.workspace }}/ios-simulator-out-${{ matrix.shard }}
       START_ROUNDS: ${{ inputs.start_rounds }}
       JOURNEYS: ${{ inputs.journeys }}
       BOOKING_ROUNDS: ${{ inputs.booking_rounds }}
@@ -214,24 +221,36 @@ jobs:
             JOURNEYS=booking
           fi
           [[ "$START_ROUNDS" =~ ^([0-9]|[12][0-9]|30)$ ]] || { echo "::error::start_rounds must be a number from 0 to 30."; exit 1; }
-          flows="ios-first-screen"
-          [ "$START_ROUNDS" -eq 0 ] || flows="$flows ios-start-loop"
-          case "$JOURNEYS" in language | all) flows="$flows 10-first-run 31-language-signed-out" ;; esac
-          case "$JOURNEYS" in booking | all)
-            # 11 signs the customer in; the next ones keep that session. ios-1059-screens@small runs
-            # on an iPhone SE (3rd generation). ios-complete-booking is orchestrated in run.sh with
-            # local DB steps only for payment webhooks, time passing and LiveKit attendance.
-            flows="$flows 11-sign-in-leading-zero 12-sign-up-phone 13-sign-up-code 14-four-doors"
-            flows="$flows 16-cancel-shows-fee 17-payment-screen 20-provider-screens 23-add-child"
-            flows="$flows 24-elder-care-booking 26-provider-apply 30-language-signed-in"
-            if [ "${BOOKING_ROUNDS:-0}" = "0" ]; then flows="$flows 25-review-pay-promo"; fi
-            flows="$flows ios-1059-screens@small ios-screens ios-modal-report ios-modal-block"
-            flows="$flows ios-provider-home ios-modal-legal ios-modal-photo-picker"
-            flows="$flows ios-provider-home@large ios-large-text@large ios-complete-booking"
-            echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV" ;;
+          shard="${{ matrix.shard }}"
+          booking=0
+          case "$JOURNEYS" in booking | all) booking=1 ;; esac
+          flows=""
+          case "$shard" in
+            smoke)
+              flows="ios-first-screen"
+              [ "$START_ROUNDS" -eq 0 ] || flows="$flows ios-start-loop"
+              case "$JOURNEYS" in language | all) flows="$flows 10-first-run 31-language-signed-out" ;; esac
+              ;;
+            journeys)
+              [ "$booking" -eq 1 ] || { echo "Skipping journeys shard (journeys=$JOURNEYS)"; echo "FLOWS=" >> "$GITHUB_ENV"; exit 0; }
+              flows="11-sign-in-leading-zero 12-sign-up-phone 13-sign-up-code 14-four-doors"
+              flows="$flows 16-cancel-shows-fee 17-payment-screen 20-provider-screens 23-add-child"
+              flows="$flows 24-elder-care-booking 26-provider-apply 30-language-signed-in"
+              if [ "${BOOKING_ROUNDS:-0}" = "0" ]; then flows="$flows 25-review-pay-promo"; fi
+              flows="$flows ios-1059-screens@small ios-screens ios-modal-report ios-modal-block"
+              flows="$flows ios-provider-home ios-modal-legal ios-modal-photo-picker"
+              flows="$flows ios-provider-home@large ios-large-text@large"
+              echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV"
+              ;;
+            complete)
+              [ "$booking" -eq 1 ] || { echo "Skipping complete shard (journeys=$JOURNEYS)"; echo "FLOWS=" >> "$GITHUB_ENV"; exit 0; }
+              flows="ios-complete-booking"
+              echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV"
+              ;;
           esac
+          [ -n "$flows" ] || { echo "FLOWS=" >> "$GITHUB_ENV"; exit 0; }
           echo "FLOWS=$flows" >> "$GITHUB_ENV"
-          echo "Flows: $flows"
+          echo "Flows ($shard): $flows"
 
       - name: Download the app
         uses: actions/download-artifact@v4
@@ -283,9 +302,11 @@ jobs:
 
       # ---- Flows -------------------------------------------------------------
       - name: Run on the simulator
+        if: env.FLOWS != ''
         env:
           # Seeded for the throwaway stack only (qa/local-ci/fixtures.mjs).
           CI_CUSTOMER_PHONE: "01000000101"
+          CI_PEER_CUSTOMER_PHONE: "01000000102"
           CI_PROVIDER_PHONE: "01000000201"
           CI_QURAN_PROVIDER_PHONE: "01000000203"
           CI_NEW_PHONE: "01000000909"
@@ -298,7 +319,7 @@ jobs:
           bash qa/ios-simulator/run.sh "$RUNNER_TEMP/Famy.app" "$OUT_DIR" $FLOWS
 
       - name: Run booking stress rounds
-        if: ${{ (inputs.journeys == 'booking' || inputs.journeys == 'all') && inputs.booking_rounds != '0' }}
+        if: ${{ matrix.shard == 'journeys' && env.FLOWS != '' && (inputs.journeys == 'booking' || inputs.journeys == 'all') && inputs.booking_rounds != '0' }}
         env:
           CI_CUSTOMER_PHONE: "01000000101"
           CI_PROVIDER_PHONE: "01000000201"
@@ -328,10 +349,10 @@ jobs:
           echo "BOOKING_ROUNDS_PASSED=$passed" >> "$GITHUB_ENV"
 
       - name: Upload results
-        if: always()
+        if: always() && env.FLOWS != ''
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-results
+          name: ios-simulator-results-${{ matrix.shard }}
           path: ${{ env.OUT_DIR }}
           retention-days: 14
           if-no-files-found: warn

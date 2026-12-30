@@ -11,23 +11,20 @@ name: Complete booking 4 — customer reviews the completed lesson
 - tapOn:
     id: "tab-bookings"
 - tapOn:
-    id: "booking-row-.*"
-    index: 0
+    id: "booking-row-${CI_BOOKING_ID}"
 - extendedWaitUntil:
     visible: ".*مكتملة.*"
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: ".*قيّم.*"
+      text: "التقييم"
     direction: DOWN
     centerElement: true
     timeout: 20000
-- tapOn: ".*قيّم.*"
-- extendedWaitUntil:
-    visible: ".*تعليق.*"
-    timeout: 20000
+- tapOn: "4 من 5 نجوم"
+- tapOn: "اكتب رأيك"
 - inputText: "حصة ممتازة"
-- tapOn: "إرسال"
+- tapOn: "إرسال التقييم"
 - extendedWaitUntil:
     visible: "حصة ممتازة"
     timeout: 20000

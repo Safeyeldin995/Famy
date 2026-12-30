@@ -14,11 +14,10 @@ name: Adding a child keeps what was typed, picks the age in one tap, and saves
     id: "family-member-name"
 - inputText: "Maestro Kid"
 - runFlow: _ios-dismiss-keyboard.yaml
-- hideKeyboard:
-    when:
-      platform: Android
+- runFlow: _android-hide-keyboard.yaml
 # Leaving the form by mistake keeps the draft.
-- back
+- runFlow: _ios-back.yaml
+- runFlow: _android-back.yaml
 - openLink: famy://family-members/new
 - extendedWaitUntil:
     visible:

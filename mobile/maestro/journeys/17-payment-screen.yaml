@@ -31,6 +31,4 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
 - assertVisible: ".*ادفع.*"
 - runFlow: _ios-latin-digits.yaml
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml

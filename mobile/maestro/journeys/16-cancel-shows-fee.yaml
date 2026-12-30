@@ -29,6 +29,4 @@ name: Cancelling a booking shows the fee before the confirm
     optional: true
 - takeScreenshot: cancel-sheet-with-fee
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml

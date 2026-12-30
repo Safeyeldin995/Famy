@@ -1,7 +1,6 @@
-# iOS @small: screens touched in #1059 — keyboard sheets, login, Latin digits, refused slot,
-# provider booking dock. Nothing is submitted, paid or sent.
+# Part 1 of #1059 iOS @small: through the first successful Quran booking.
 appId: com.famy.app
-name: "#1059 screens on a small iPhone"
+name: "#1059 screens part 1"
 ---
 - runFlow: _first-run.yaml
 - extendedWaitUntil:
@@ -32,7 +31,7 @@ name: "#1059 screens on a small iPhone"
     id: "provider-booking-row-.*"
     index: 0
 - extendedWaitUntil:
-    visible: "قبول الطلب"
+    visible: "اقبل الطلب"
     timeout: 20000
 - takeScreenshot: provider-pending-actions
 - runFlow: _ios-decline-keyboard.yaml
@@ -92,28 +91,3 @@ name: "#1059 screens on a small iPhone"
     visible:
       id: "tab-bookings"
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: "home-door-quran"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
-- tapOn:
-    id: "home-door-quran"
-- tapOn: ".*أمل.*"
-- tapOn: ".*(احجز|Book).*"
-- tapOn:
-    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
-    index: 0
-- extendedWaitUntil:
-    visible: ".*(هذا الموعد|لم يعد متاحا|اختر موعدا آخر).*"
-    timeout: 20000
-- takeScreenshot: refused-slot
-- tapOn:
-    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
-    index: 1
-- extendedWaitUntil:
-    visible: ".*من .* إلى .*"
-    timeout: 20000
-- runFlow: _ios-customer-chat.yaml
-- runFlow: _ios-report-keyboard.yaml

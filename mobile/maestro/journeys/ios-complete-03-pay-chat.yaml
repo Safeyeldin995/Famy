@@ -11,8 +11,7 @@ name: Complete booking 3 — customer pays (wallet) and chats
 - tapOn:
     id: "tab-bookings"
 - tapOn:
-    id: "booking-row-.*"
-    index: 0
+    id: "booking-row-${CI_BOOKING_ID}"
 - scrollUntilVisible:
     element:
       text: ".*ادفع ثمن الحصة.*"

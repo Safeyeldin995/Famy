@@ -18,9 +18,7 @@ name: Provider home, reviews, booking detail and payout methods
     optional: true
 - takeScreenshot: provider-booking-detail
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml
 - tapOn:
     text: "حسابي"
     optional: true
@@ -41,9 +39,7 @@ name: Provider home, reviews, booking detail and payout methods
 - takeScreenshot: provider-reviews
 - assertNotVisible: ".*(حدث خطأ ما|حدثت مشكلة).*"
 - runFlow: _ios-back.yaml
-- back:
-    when:
-      platform: Android
+- runFlow: _android-back.yaml
 # Payout methods live on the «الأرباح» tab.
 - tapOn:
     id: "pro-tab-earnings"

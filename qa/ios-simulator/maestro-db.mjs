@@ -8,7 +8,13 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { loadLocalCiEnv } from "../local-ci/env.mjs";
-import { LOCAL_CI_STATE_DIR, LOCAL_CI_USERS, LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
+import {
+  LOCAL_CI_STATE_DIR,
+  LOCAL_CI_USERS,
+  LOCAL_CI_PASSWORD,
+  aliasEmailForLocalPhone,
+} from "../local-ci/fixtures.mjs";
+import { firstQuranBookableSlotIso } from "./peek-quran-slot.mjs";
 
 loadLocalCiEnv();
 
@@ -132,34 +138,24 @@ async function shiftLessonStart(bookingId_, minutes) {
   if (error) throw new Error(`shift start: ${error.message}`);
 }
 
-/** Reserve the same slot أمل shows on day 3 / 17:00 Cairo (matches emulator-seed labels). */
-async function holdQuranSlotConflict() {
+async function quranOnlineCreatePayload(startAtIso) {
   const quranProvider = seedJson().emulator?.providers?.quran;
   if (!quranProvider) throw new Error("emulator quran provider missing");
-  const customerId = seedJson().users?.customer?.id ?? LOCAL_CI_USERS.customer.id;
   const { data: svc } = await db.from("services").select("id").eq("slug", "quran-memorization").single();
   if (!svc) throw new Error("quran service missing");
-  const cairo = new Date(
-    new Date(
-      `${new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" })}T17:00:00`,
-    ).getTime() + 3 * 86_400_000,
-  );
-  const start = new Date(cairo.toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
-  const vStart = new Date(
-    Date.UTC(start.getFullYear(), start.getMonth(), start.getDate(), 15, 0, 0),
-  );
+  const start = new Date(startAtIso);
   const { data: cap } = await db
     .from("provider_teaching_capabilities")
     .select("id")
     .eq("provider_id", quranProvider)
     .limit(1)
     .maybeSingle();
-  const { data, error } = await db.rpc("create_booking", {
+  return {
     p_provider_id: quranProvider,
     p_service_id: svc.id,
     p_address_id: null,
-    p_start_at: vStart.toISOString(),
-    p_end_at: new Date(vStart.getTime() + 60 * 60_000).toISOString(),
+    p_start_at: start.toISOString(),
+    p_end_at: new Date(start.getTime() + 60 * 60_000).toISOString(),
     p_idempotency_key: randomUUID(),
     p_family_member_id: null,
     p_customer_note: "ios slot hold",
@@ -171,9 +167,38 @@ async function holdQuranSlotConflict() {
     p_level_code: "skill_beginner",
     p_supervision_mode: null,
     p_service_mode: "online",
+  };
+}
+
+/** Second seeded customer (01000000102) takes the slot through create_booking as authenticated. */
+async function holdPeerQuranSlot(startAtIso) {
+  const peerPhone = process.env.CI_PEER_CUSTOMER_PHONE ?? LOCAL_CI_USERS.parentNoDob.phone;
+  const url = process.env.LOCAL_SUPABASE_URL;
+  const anon = process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY;
+  if (!anon) throw new Error("LOCAL_SUPABASE_PUBLISHABLE_KEY missing");
+  const client = createClient(url, anon, {
+    auth: { autoRefreshToken: false, persistSession: false },
   });
-  if (error) throw new Error(`hold slot booking: ${error.message}`);
+  const email = LOCAL_CI_USERS.parentNoDob.email || aliasEmailForLocalPhone(peerPhone);
+  const { error: signErr } = await client.auth.signInWithPassword({
+    email,
+    password: LOCAL_CI_PASSWORD,
+  });
+  if (signErr) throw new Error(`peer sign-in: ${signErr.message}`);
+  const payload = await quranOnlineCreatePayload(startAtIso);
+  const { data, error } = await client.rpc("create_booking", payload);
+  if (error) throw new Error(`peer hold slot: ${error.message}`);
   return data;
+}
+
+async function walletAvailable(customerId) {
+  const { data, error } = await db
+    .from("wallets")
+    .select("available_amount")
+    .eq("customer_id", customerId)
+    .maybeSingle();
+  if (error) throw error;
+  return Number(data?.available_amount ?? 0);
 }
 
 async function setBookingStatus(bookingId_, status) {
@@ -243,10 +268,22 @@ async function main() {
       await shiftLessonStart(rest[0], Number(rest[1]));
       console.log("ok");
       return;
-    case "hold-quran-slot":
-      await holdQuranSlotConflict();
-      console.log("ok");
+    case "hold-peer-quran-slot": {
+      const iso = rest[0] || (await firstQuranBookableSlotIso()).start_at;
+      await holdPeerQuranSlot(iso);
+      console.log(iso);
       return;
+    }
+    case "peek-quran-slot": {
+      const slot = await firstQuranBookableSlotIso();
+      console.log(JSON.stringify(slot));
+      return;
+    }
+    case "wallet-available": {
+      const amount = await walletAvailable(await customerIdForPhone(rest[0]));
+      console.log(amount);
+      return;
+    }
     case "set-status":
       await setBookingStatus(rest[0], rest[1]);
       console.log("ok");
@@ -257,7 +294,7 @@ async function main() {
       return;
     default:
       throw new Error(
-        `usage: maestro-db.mjs <booking-id|credit-customer|simulate-payment|pay-with-wallet|complete-online-lesson|shift-start|hold-quran-slot|set-status|prepare-online-no-dock> ...`,
+        `usage: maestro-db.mjs <booking-id|latest-booking|credit-customer|simulate-payment|pay-with-wallet|complete-online-lesson|shift-start|hold-peer-quran-slot|peek-quran-slot|wallet-available|set-status|prepare-online-no-dock> ...`,
       );
   }
 }

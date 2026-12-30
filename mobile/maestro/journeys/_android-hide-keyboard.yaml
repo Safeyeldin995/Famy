@@ -1,0 +1,7 @@
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard

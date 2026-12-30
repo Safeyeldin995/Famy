@@ -17,7 +17,9 @@ appId: com.famy.app
     id: "ugc-report-detail"
 - inputText: "تجربة"
 - waitForAnimationToEnd
+- assertVisible: "q"
 - assertVisible: "إرسال البلاغ"
+- assertVisible: "إلغاء"
 - takeScreenshot: report-keyboard
 - tapOn: "إلغاء"
 - extendedWaitUntil:
