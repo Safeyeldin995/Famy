@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
   payment: vi.fn(),
   navigate: vi.fn(),
   clash: false,
+  storage: new Map<string, string>(),
+  historyBack: vi.fn(),
 }));
 const i18n = createInstance();
 const query = <T,>(data: T) => ({
@@ -73,12 +75,13 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: i18n.t.bind(i18n),
 vi.mock("@/lib/i18n", () => ({ currentLang: () => state.lang }));
 vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({
-    useParams: () => ({}),
+    useParams: () => ({ providerId: "p1" }),
     useSearch: () => ({}),
     useRouteContext: () => ({}),
   }),
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => state.navigate,
+  useBlocker: () => ({ status: "unblocked" }),
   Link: ({
     to,
     children,
@@ -319,6 +322,14 @@ async function toReview(serviceId = "booking-hourly") {
   return timeLabel;
 }
 beforeEach(async () => {
+  state.storage.clear();
+  const session = {
+    getItem: (k: string) => state.storage.get(k) ?? null,
+    setItem: (k: string, v: string) => state.storage.set(k, v),
+    removeItem: (k: string) => state.storage.delete(k),
+  };
+  vi.stubGlobal("sessionStorage", session);
+  vi.stubGlobal("history", { back: state.historyBack });
   state.bsTerms = [];
   members.splice(1);
   state.lang = "en";
@@ -336,7 +347,10 @@ beforeEach(async () => {
     interpolation: { escapeValue: false },
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  cleanup();
+});
 
 describe("four-screen booking journey", () => {
   it("keeps supervision selected on a new babysitting booking after UI updates", async () => {
@@ -571,5 +585,45 @@ describe("four-screen booking journey", () => {
     await waitFor(() => expect(title("when")).toBeTruthy());
     expect(screen.getByRole("alert").textContent).toBe(i18n.t("bookFlow.slotTaken"));
     expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("writes booking choices to session storage while the customer edits", async () => {
+    await toReview();
+    const key = "famy:bookingDraft:v1:p1";
+    await waitFor(() => expect(state.storage.get(key)).toBeTruthy());
+    const draft = JSON.parse(state.storage.get(key)!);
+    expect(draft.notes).toBe("");
+    expect(draft.screen).toBe("review");
+  });
+
+  it("navigates to the booking after a duplicate payment insert", async () => {
+    state.payment.mockRejectedValue(new Error("A payment already exists for this booking."));
+    await toReview();
+    fireEvent.click(screen.getByRole("button", { name: /^Confirm booking ·/ }));
+    await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/booking/$id", replace: true }),
+      ),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("calls create only once when confirm is double-clicked", async () => {
+    await toReview();
+    let resolveCreate: (value: unknown) => void = () => {};
+    state.create.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    const confirm = screen.getByRole("button", { name: /^Confirm booking ·/ });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(state.create.mock.calls.length).toBe(1));
+    fireEvent.click(confirm);
+    expect(state.create.mock.calls.length).toBe(1);
+    resolveCreate({ id: "booking-double", created: true, price_total: 100 });
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled());
   });
 });

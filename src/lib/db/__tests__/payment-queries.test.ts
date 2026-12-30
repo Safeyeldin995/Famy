@@ -21,6 +21,12 @@ describe("mapPaymentInsertError", () => {
     );
   });
 
+  it("does not surface an error when the booking already has a payment", () => {
+    expect(
+      mapPaymentInsertError(new Error("A payment already exists for this booking.")),
+    ).toBe("");
+  });
+
   it("returns generic message for unknown errors and logs internally", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(

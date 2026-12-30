@@ -116,6 +116,9 @@ export function mapPaymentInsertError(error: unknown): string {
   if (message.includes("Booking not found for this payment")) {
     return "Booking not found for this payment.";
   }
+  if (message.includes("A payment already exists for this booking.")) {
+    return "";
+  }
   if (
     message === "You cannot record payment for this booking." ||
     message === "Booking total is not available yet."

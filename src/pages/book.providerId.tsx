@@ -65,8 +65,8 @@ import {
   filterFixedStartSlots,
   packageLabel,
 } from "@/lib/pricing/servicePackages";
-import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useBlocker, useNavigate, getRouteApi } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhoneFrame, Card, EmptyState } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import {
@@ -185,6 +185,20 @@ import type { RebookFormInitial } from "@/lib/booking/rebookFormBootstrap";
 import type { RebookPrefillNotice } from "@/lib/booking/rebookPrefill";
 import { useRebookSeedGuard } from "@/lib/booking/rebookSeedGuard";
 import { BookRebookGate } from "@/components/booking/BookRebookGate";
+import { bookingBackAction } from "@/lib/booking/bookingBack";
+import {
+  clearBookingDraft,
+  isBookingScreen,
+  peekCreatedBooking,
+  readBookingDraft,
+  rememberCreatedBooking,
+  slotFromStored,
+  slotToStored,
+  writeBookingDraft,
+  type StoredBookingDraft,
+} from "@/lib/booking/bookingDraftStorage";
+import { isExistingBookingPaymentError } from "@/lib/booking/bookingPaymentErrors";
+import { consumeProviderListReturnTo } from "@/lib/web/providerListReturnTo";
 
 const routeApi = getRouteApi("/book/$providerId");
 export function Book() {
@@ -241,6 +255,7 @@ function BookContentForm({
   rebookInitial: RebookFormInitial | null;
   rebookNotices: RebookPrefillNotice[];
 }) {
+  const { screen: searchScreen } = routeApi.useSearch();
   const provQ = useProvider(providerId);
   const servicesQ = useProviderServices(providerId);
   const addrsQ = useAddresses();
@@ -317,6 +332,11 @@ function BookContentForm({
     rebookInitial?.capabilityUserPicked ?? !!searchCapabilityId,
   );
   const idempotencyStateRef = useRef<IdempotencyKeyState | null>(null);
+  const submittingRef = useRef(false);
+  const createdBookingIdRef = useRef<string | null>(null);
+  const draftHydratedRef = useRef(false);
+  const allowLeaveRef = useRef(false);
+  const [submitBusy, setSubmitBusy] = useState(false);
   const rebookNotices = rebookNoticesProp;
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();
@@ -474,10 +494,202 @@ function BookContentForm({
   );
   const requirementsQ = useRequirementsForService(activeService?.service?.id);
   const stepKeys = BOOKING_SCREENS;
-  const stepKey = requestedStep;
+  const stepKey =
+    searchScreen && isBookingScreen(searchScreen) ? searchScreen : requestedStep;
   const step = stepKeys.indexOf(stepKey);
   const scheduleStep = stepKeys.indexOf("when");
   const setStep = (index: number) => setRequestedStep(stepKeys[index] ?? "service");
+
+  const bookingHasChoices = useCallback(
+    () =>
+      step > 0 ||
+      !!serviceId ||
+      !!date ||
+      !!time ||
+      !!addressId ||
+      !!paymentMethodId ||
+      !!notes.trim() ||
+      childIds.length > 0 ||
+      Object.keys(requirementChoices).length > 0,
+    [
+      step,
+      serviceId,
+      date,
+      time,
+      addressId,
+      paymentMethodId,
+      notes,
+      childIds.length,
+      requirementChoices,
+    ],
+  );
+
+  const pushScreen = useCallback(
+    (screen: BookingScreen, replace = false) => {
+      setRequestedStep(screen);
+      void nav({
+        to: "/book/$providerId",
+        params: { providerId },
+        search: (prev: Record<string, unknown>) => ({
+          serviceId: typeof prev.serviceId === "string" ? prev.serviceId : searchServiceId,
+          capabilityId:
+            typeof prev.capabilityId === "string" ? prev.capabilityId : searchCapabilityId,
+          rebookFrom: typeof prev.rebookFrom === "string" ? prev.rebookFrom : searchRebookFrom,
+          screen,
+        }),
+        replace,
+      });
+    },
+    [
+      nav,
+      providerId,
+      searchCapabilityId,
+      searchRebookFrom,
+      searchServiceId,
+    ],
+  );
+
+  useEffect(() => {
+    if (searchRebookFrom || draftHydratedRef.current) return;
+    draftHydratedRef.current = true;
+    const draft = readBookingDraft(providerId);
+    if (!draft) {
+      if (!searchScreen) pushScreen("service", true);
+      return;
+    }
+    setRequestedStep(draft.screen);
+    setServiceId(draft.serviceId);
+    setCapabilityId(draft.capabilityId);
+    setDuration(draft.duration);
+    setDate(draft.dateIso ? new Date(draft.dateIso) : null);
+    setTime(draft.time);
+    const slot = slotFromStored(draft.selectedSlot);
+    setSelectedSlot(slot ? { start: slot.start, end: slot.end } : null);
+    setRefusedSlots(
+      draft.refusedSlots
+        .map((row) => {
+          const slot = slotFromStored(row);
+          return slot ? { ...slot, refusedAt: draft.at } : null;
+        })
+        .filter((row): row is RefusedBookingSlot => row != null),
+    );
+    setAddressId(draft.addressId);
+    setForWhom(draft.forWhom);
+    setChildIds(draft.childIds);
+    setBsAnswers(draft.bsAnswers);
+    setEcAnswers(draft.ecAnswers);
+    setSupervisionMode(draft.supervisionMode);
+    setNotes(draft.notes);
+    setPaymentMethodId(draft.paymentMethodId);
+    setPromoCode(draft.promoCode);
+    setPromoStatus(draft.promoStatus);
+    setPromoDiscount(draft.promoDiscount);
+    setAppliedPromoId(draft.appliedPromoId);
+    setRequirementChoices(draft.requirementChoices);
+    setBookingEducation(draft.bookingEducation);
+    setCapabilityPick(draft.capabilityPick);
+    setSaveEducationForNextTime(draft.saveEducationForNextTime);
+    pushScreen(draft.screen, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [providerId, searchRebookFrom]);
+
+  useEffect(() => {
+    if (searchScreen && isBookingScreen(searchScreen) && searchScreen !== requestedStep) {
+      setRequestedStep(searchScreen);
+    }
+  }, [searchScreen, requestedStep]);
+
+  useEffect(() => {
+    if (searchRebookFrom) return;
+    const draft: StoredBookingDraft = {
+      v: 1,
+      at: Date.now(),
+      screen: stepKey,
+      serviceId,
+      capabilityId,
+      duration,
+      dateIso: date ? date.toISOString() : null,
+      time,
+      selectedSlot: slotToStored(selectedSlot),
+      refusedSlots: refusedSlots.map((row) => slotToStored(row)!),
+      addressId,
+      forWhom,
+      childIds,
+      bsAnswers,
+      ecAnswers,
+      supervisionMode,
+      notes,
+      paymentMethodId,
+      promoCode,
+      promoStatus,
+      promoDiscount,
+      appliedPromoId,
+      requirementChoices,
+      bookingEducation,
+      capabilityPick,
+      saveEducationForNextTime,
+    };
+    writeBookingDraft(providerId, draft);
+  }, [
+    providerId,
+    searchRebookFrom,
+    stepKey,
+    serviceId,
+    capabilityId,
+    duration,
+    date,
+    time,
+    selectedSlot,
+    refusedSlots,
+    addressId,
+    forWhom,
+    childIds,
+    bsAnswers,
+    ecAnswers,
+    supervisionMode,
+    notes,
+    paymentMethodId,
+    promoCode,
+    promoStatus,
+    promoDiscount,
+    appliedPromoId,
+    requirementChoices,
+    bookingEducation,
+    capabilityPick,
+    saveEducationForNextTime,
+  ]);
+
+  useEffect(() => {
+    const existing = peekCreatedBooking(providerId);
+    if (existing) {
+      createdBookingIdRef.current = existing;
+      void nav({
+        to: "/booking/$id",
+        params: { id: existing },
+        search: { created: "1" },
+        replace: true,
+      });
+    }
+  }, [providerId, nav]);
+
+  const leaveBooking = useCallback(
+    (target: string) => {
+      allowLeaveRef.current = true;
+      clearBookingDraft(providerId);
+      void nav({ to: target as "/home", replace: true });
+    },
+    [nav, providerId],
+  );
+
+  useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      !allowLeaveRef.current &&
+      current.pathname.startsWith("/book/") &&
+      current.pathname !== next.pathname &&
+      (submitBusy || createBooking.isPending || createPayment.isPending),
+    enableBeforeUnload: () => bookingHasChoices() && !allowLeaveRef.current,
+    withResolver: false,
+  });
 
   useEffect(() => {
     if (guardDefault("forWhom")) return;
@@ -872,7 +1084,7 @@ function BookContentForm({
   };
   const editScreen = (screen: BookingScreen) => {
     setEditingReview(true);
-    setRequestedStep(screen);
+    pushScreen(screen);
   };
   const tutoringCapabilitiesReady = !capabilitiesQ.isLoading && !capabilitiesQ.isError;
   const hasApprovedCapabilities = (capabilitiesQ.data ?? []).some(
@@ -881,19 +1093,37 @@ function BookContentForm({
 
   const submit = async () => {
     setInlineError(null);
+    if (submittingRef.current || createBooking.isPending || createPayment.isPending) return;
+    submittingRef.current = true;
+    setSubmitBusy(true);
+    if (createdBookingIdRef.current) {
+      void nav({
+        to: "/booking/$id",
+        params: { id: createdBookingIdRef.current },
+        search: { created: "1" },
+        replace: true,
+      });
+      return;
+    }
     if (!activeService?.service?.id) {
-      toast.error(t("bookFlow.missingService", "Please select a service."));
+      toast.error(t("bookFlow.missingService"));
+      submittingRef.current = false;
+      setSubmitBusy(false);
       return;
     }
     if (!date || !time) {
-      toast.error(t("bookFlow.missingSlot", "Please select an available time slot."));
+      toast.error(t("bookFlow.missingSlot"));
+      submittingRef.current = false;
+      setSubmitBusy(false);
       return;
     }
     const selectedMethod = walletOnlyCheckout
       ? resolveWalletOnlyPaymentMethod(methodsQ.data)
       : (methodsQ.data ?? []).find((m) => m.id === paymentMethodId);
     if (!selectedMethod) {
-      toast.error(t("bookFlow.paymentFailed", "Could not record payment method"));
+      toast.error(t("bookFlow.paymentFailed"));
+      submittingRef.current = false;
+      setSubmitBusy(false);
       return;
     }
     // The server adds unpaid fees when it creates the booking: make sure the total shown
@@ -901,10 +1131,14 @@ function BookContentForm({
     const fees = await feeDebtsQ.refetch();
     if (fees.isError || !fees.data) {
       toast.error(t("bookFlow.feesCheckFailed"));
+      submittingRef.current = false;
+      setSubmitBusy(false);
       return;
     }
     if (fees.data.total !== carriedFees) {
       toast.info(t("bookFlow.feesChanged"));
+      submittingRef.current = false;
+      setSubmitBusy(false);
       return;
     }
     // Use the real slot's start/end (set when the customer picked it from
@@ -942,12 +1176,12 @@ function BookContentForm({
         setRefusedSlots((rows) =>
           rememberRefusedBookingSlot(rows, { start, end, label: time ?? undefined }),
         );
-        toast.error(t("bookFlow.slotTaken", "That time slot was just taken. Please pick another."));
+        toast.error(t("bookFlow.slotTaken"));
         setInlineError({ screen: "when", message: t("bookFlow.slotTaken") });
         setTime(null);
         setSelectedSlot(null);
         setEditingReview(false);
-        setStep(scheduleStep);
+        pushScreen("when", true);
         void slotsQ.refetch();
         return;
       }
@@ -980,6 +1214,9 @@ function BookContentForm({
         ...submissionPayload,
         idempotency_key: idempotencyStateRef.current.key,
       });
+      createdBookingIdRef.current = booking.id;
+      rememberCreatedBooking(providerId, booking.id);
+      clearBookingDraft(providerId);
 
       if (
         shouldPersistEducationAfterBookingSuccess({
@@ -1040,41 +1277,47 @@ function BookContentForm({
             }
           }
         } catch (pe: unknown) {
-          setInlineError({
-            screen: "review",
-            message: mapPaymentInsertError(pe) || t("bookFlow.paymentFailed"),
-          });
-          toast.error(
-            mapPaymentInsertError(pe) ||
-              t("bookFlow.paymentFailed", "Could not record payment method"),
-          );
+          if (!isExistingBookingPaymentError(pe)) {
+            const paymentMessage = mapPaymentInsertError(pe);
+            if (paymentMessage) {
+              setInlineError({ screen: "review", message: paymentMessage });
+              toast.error(paymentMessage);
+            }
+          }
         }
       } else {
         stashPendingPayment(paymentPlan.bookingId, {
           paymentMethodId: paymentPlan.paymentMethodId,
           methodType: paymentPlan.methodType,
         });
-        toast.info(
-          t(
-            "bookFlow.paymentDeferred",
-            "Your booking was created. Payment details will load on the booking page.",
-          ),
-        );
+        toast.info(t("bookFlow.paymentDeferred"));
       }
       if (!booking.idempotent_replay) {
-        toast.success(t("bookFlow.created", "Booking created"));
+        toast.success(t("bookFlow.created"));
         if (booking.created) markCustomerPushPromptPending();
       }
       if (onlineCheckoutStarted) return;
-      nav({
+      allowLeaveRef.current = true;
+      void nav({
         to: "/booking/$id",
         params: { id: booking.id },
         search: {
           ...(selectedMethod.method_type === "online" ? { paymob_checkout: "1" } : {}),
           created: "1",
         },
+        replace: true,
       });
     } catch (e: any) {
+      if (createdBookingIdRef.current) {
+        allowLeaveRef.current = true;
+        void nav({
+          to: "/booking/$id",
+          params: { id: createdBookingIdRef.current },
+          search: { created: "1" },
+          replace: true,
+        });
+        return;
+      }
       const code = e instanceof BookingError ? e.code : null;
       setInlineError({
         screen: isSlotStaleBookingError(code) ? "when" : "review",
@@ -1090,11 +1333,14 @@ function BookContentForm({
         setTime(null);
         setSelectedSlot(null);
         setEditingReview(false);
-        setStep(scheduleStep);
+        pushScreen("when", true);
         void slotsQ.refetch();
         return;
       }
       toast.error(getBookingErrorMessage(e, (key, fallback) => t(key, fallback ?? "")));
+    } finally {
+      submittingRef.current = false;
+      setSubmitBusy(false);
     }
   };
 
@@ -1116,7 +1362,7 @@ function BookContentForm({
         setInlineError({ screen: stepKey, message: t(hint.messageKey) });
         focusBookingField(hint.focusId);
       } else if (hint) {
-        setRequestedStep(hint.screen);
+        pushScreen(hint.screen);
         setEditingReview(false);
         setInlineError({ screen: hint.screen, message: t(hint.messageKey) });
         queueMicrotask(() => focusBookingField(hint.focusId));
@@ -1130,7 +1376,7 @@ function BookContentForm({
               ? t(disabledReason)
               : t(`bookFlow.stepName.${missingStep}`);
         if (screen !== stepKey) {
-          setRequestedStep(screen);
+          pushScreen(screen);
           setEditingReview(false);
         }
         setInlineError({ screen, message });
@@ -1140,7 +1386,7 @@ function BookContentForm({
     if (stepKey === "review") void submit();
     else {
       setInlineError(null);
-      setRequestedStep(nextBookingScreen(stepKey, editingReview));
+      pushScreen(nextBookingScreen(stepKey, editingReview));
       setEditingReview(false);
     }
   };
@@ -1162,8 +1408,25 @@ function BookContentForm({
       : t("bookFlow.dash");
 
   const handleBack = () => {
-    if (step === 0) nav({ to: "/provider/$id" as "/provider/$id", params: { id: p.id } });
-    else setStep(step - 1);
+    if (submitBusy || createBooking.isPending || createPayment.isPending) return;
+    const action = bookingBackAction(step, bookingHasChoices());
+    if (action.type === "step") {
+      window.history.back();
+      return;
+    }
+    if (action.type === "confirmExit") {
+      const leave = window.confirm(`${t("bookFlow.exitTitle")}\n${t("bookFlow.exitBody")}`);
+      if (!leave) return;
+      leaveBooking(consumeProviderListReturnTo() ?? "/home");
+      return;
+    }
+    const listBack = consumeProviderListReturnTo();
+    if (listBack) {
+      leaveBooking(listBack);
+      return;
+    }
+    allowLeaveRef.current = true;
+    void nav({ to: "/provider/$id", params: { id: p.id }, replace: true });
   };
 
   // Elder care is for adults: children are not listed at all.
@@ -2021,7 +2284,7 @@ function BookContentForm({
                 }
               : next
           }
-          disabled={!!createBooking.isPending}
+          disabled={submitBusy || createBooking.isPending || createPayment.isPending}
           hint={
             disabledReason
               ? disabledReason === "bookingUx.chooseRecipient"
@@ -2030,7 +2293,7 @@ function BookContentForm({
               : undefined
           }
         >
-          {createBooking.isPending ? (
+          {submitBusy || createBooking.isPending || createPayment.isPending ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : stepKey === "review" && noPaymentMethods ? (
             t("bookingUx.contactSupport")

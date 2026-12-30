@@ -408,6 +408,7 @@ export function BookingDetailContent({
                     serviceId: undefined,
                     capabilityId: undefined,
                     rebookFrom: real!.id,
+                    screen: undefined,
                   },
                 })
               }
@@ -762,7 +763,12 @@ export function BookingDetailContent({
                 nav({
                   to: "/book/$providerId",
                   params: { providerId: real.provider_id },
-                  search: { serviceId: undefined, capabilityId: undefined, rebookFrom: real.id },
+                  search: {
+                    serviceId: undefined,
+                    capabilityId: undefined,
+                    rebookFrom: real.id,
+                    screen: undefined,
+                  },
                 });
               if (!existingReview && rating > 0) {
                 submitReview.mutate(

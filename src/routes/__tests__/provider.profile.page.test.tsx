@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import en from "@/lib/i18n/locales/en";
 
@@ -15,6 +15,8 @@ const query = <T,>(data: T) => ({
 const state = vi.hoisted(() => ({
   bookable: null as Map<string, number | null> | null,
   verified: true,
+  navigate: vi.fn(),
+  storage: new Map<string, string>(),
 }));
 
 const service = (
@@ -84,7 +86,7 @@ vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   useRouterState: () => false,
   createFileRoute: () => (options: unknown) => ({ options }),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => state.navigate,
   Link: ({
     to,
     children,
@@ -321,6 +323,24 @@ describe("customer provider page", () => {
     expect(screen.getByText("Math · Egyptian")).toBeTruthy();
     expect(screen.getByText("Grade 1 to Grade 2")).toBeTruthy();
     expect(screen.queryByText("language-tutoring name")).toBeNull();
+  });
+
+  it("returns to the remembered search list when back is pressed", () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => state.storage.get(k) ?? null,
+      setItem: (k: string, v: string) => state.storage.set(k, v),
+      removeItem: (k: string) => state.storage.delete(k),
+    });
+    state.storage.set(
+      "famy.providerListReturnTo",
+      JSON.stringify({ to: "/search?serviceId=s-hourly", at: Date.now() }),
+    );
+    render(<ProviderProfileContent providerId="p1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(state.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "/search?serviceId=s-hourly" }),
+    );
+    vi.unstubAllGlobals();
   });
 
   it("hides booking when nothing is bookable", () => {

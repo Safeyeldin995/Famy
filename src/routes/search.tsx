@@ -31,6 +31,7 @@ import { formatNumber } from "@/lib/format";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { v5Card } from "@/lib/web/v5Classes";
+import { useRememberProviderListReturnTo } from "@/lib/web/providerListReturnTo";
 
 export function searchServiceFilter(search: Record<string, unknown>): { serviceId?: string } {
   return typeof search.serviceId === "string" ? { serviceId: search.serviceId } : {};
@@ -43,6 +44,7 @@ export const Route = createFileRoute("/search")({
 type Filter = "all" | "babysitting" | "tutoring" | "elderly-care" | "top";
 
 function SearchPage() {
+  useRememberProviderListReturnTo();
   const { t } = useTranslation();
   const lang = currentLang();
   const [q, setQ] = useState("");
