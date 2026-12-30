@@ -52,6 +52,7 @@ import {
   useAvailableSlots,
   useProviderBookingSettings,
   useResolveZone,
+  useActiveZones,
   useFixedPackageRate,
   useCreateBooking,
   useCreatePayment,
@@ -78,10 +79,12 @@ import {
 } from "../../../../../src/components/famio/customerAreaLabel";
 import {
   checkoutAddressOutsideArea,
+  checkoutAddressPinMismatch,
   checkoutAddressReady,
   checkoutContinueBlocked,
   checkoutEligibilityServiceId,
 } from "@shared/booking/checkoutGates";
+import { addressHasPinAreaMismatch } from "@shared/geo/addressPinArea";
 import {
   bookingSubmissionFingerprint,
   resolveIdempotencyKey,
@@ -401,6 +404,7 @@ function BookForm({
     );
   }, [pinned, reviewAddressId, lang, t]);
   const zone = useResolveZone(selectedAddress?.lat, selectedAddress?.lng);
+  const activeZones = useActiveZones();
   const bookable = useBookableServiceIds(
     providerId,
     isOnlineBooking ? undefined : addressId || undefined,
@@ -715,9 +719,21 @@ function BookForm({
     bookable,
     serviceId: eligibilityServiceId,
   });
+  const addressPinMismatch =
+    !isOnlineBooking &&
+    !!selectedAddress &&
+    !!activeZones.data?.length &&
+    addressHasPinAreaMismatch(selectedAddress, activeZones.data);
   const addressOutside = checkoutAddressOutsideArea({
     addressId: isOnlineBooking ? null : addressId || null,
     hasPinnedAddress: !!selectedAddress,
+    bookable,
+    serviceId: eligibilityServiceId,
+  });
+  const addressPinBlocked = checkoutAddressPinMismatch({
+    addressId: isOnlineBooking ? null : addressId || null,
+    hasPinnedAddress: !!selectedAddress,
+    addressPinMismatch,
     bookable,
     serviceId: eligibilityServiceId,
   });
@@ -847,7 +863,8 @@ function BookForm({
     hasDate: true,
     hasSlots: available.length > 0,
     hasAddress: isOnlineBooking || !!addressId,
-    addressOutside,
+    addressPinMismatch: addressPinBlocked,
+    addressOutside: addressPinBlocked ? false : addressOutside,
     hasRecipient: recipientMemberReady,
     hasRecipientDetails: recipientDetailsReady,
     parentConfirmationMissing,
@@ -1641,8 +1658,10 @@ function BookForm({
               </View>
               <QueryState
                 query={bookable}
-                empty={addressOutside}
-                emptyKey="bookingUx.outsideArea"
+                empty={addressPinBlocked || addressOutside}
+                emptyKey={
+                  addressPinBlocked ? "bookingUx.pinOutsideChosenArea" : "bookingUx.outsideArea"
+                }
               />
             </>
           ) : null}

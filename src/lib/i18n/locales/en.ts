@@ -1729,6 +1729,8 @@ const en = {
     photoOptional: "Profile photo — optional",
 
     title: "Complete your profile",
+    addressLater: "Later",
+    addressLaterHint: "You can add your home address when you book an in-home service.",
     photoHint: "Add a profile photo (optional)",
     uploadFailed: "Could not upload photo.",
     name: "Your name",
@@ -1973,6 +1975,12 @@ const en = {
     openSettings: "Open settings",
     outsideServiceArea:
       "This address is outside the areas we serve right now. Choose a spot inside the shaded area on the map.",
+    pinOutsideChosenArea:
+      "The map pin is outside {{area}}. Move the pin or choose another area.",
+    pinOutsideChosenTitle: "The map pin does not match this address area",
+    pinOutsideChosenBody:
+      "This address is listed in {{area}}, but the pin is somewhere else. Providers in your area will not appear until you fix it.",
+    pinOutsideChosenCta: "Fix address",
     pinInArea: "Pin is inside {{area}}",
     comingSoonTitle: "Famy isn't in your area yet",
     comingSoonBody:
@@ -2012,7 +2020,8 @@ const en = {
     landmark: "Nearby landmark",
     landmarkPlaceholder: "Optional",
     location: "Location on map",
-    noCoordsWarning: "Without a pinned location, this address can't be used to book a service.",
+    noCoordsWarning:
+      "You need to pin your home on the map to save this address and use it for in-home bookings.",
     setAsDefault: "Set as default address",
     useCurrentLocation: "Use current location",
     recenter: "Recenter",
@@ -2948,6 +2957,8 @@ const en = {
     noSlots: "No times are available on this date. Try another day.",
     chooseTime: "Choose an available time.",
     chooseAddress: "Choose an address.",
+    pinOutsideChosenArea:
+      "The map pin does not match this address area. Fix the address to continue.",
     outsideArea: "This address is outside the service area. Choose another address.",
     chooseRecipient: "Choose an eligible recipient or add a family member.",
     chooseRecipientDetails: "Answer the required questions to continue.",

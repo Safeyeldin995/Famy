@@ -1702,6 +1702,8 @@ const ar: Translation = {
     photoOptional: "صورة شخصية — اختياري",
 
     title: "أكمل بياناتك",
+    addressLater: "لاحقا",
+    addressLaterHint: "يمكنك إضافة عنوان المنزل عند أول حجز لخدمة في المنزل",
     photoHint: "أضف صورة شخصية (اختياري)",
     uploadFailed: "تعذر رفع الصورة، حاول مرة أخرى",
     name: "الاسم",
@@ -1946,6 +1948,12 @@ const ar: Translation = {
     openSettings: "فتح الإعدادات",
     outsideServiceArea:
       "هذا العنوان خارج مناطق خدمتنا الحالية، اختر مكانا داخل المنطقة الملونة على الخريطة",
+    pinOutsideChosenArea:
+      "الموقع على الخريطة خارج {{area}}، حرك العلامة أو غير المنطقة",
+    pinOutsideChosenTitle: "الموقع على الخريطة لا يطابق منطقة العنوان",
+    pinOutsideChosenBody:
+      "اخترنا منطقة {{area}} لكن موقع الدبوس في مكان آخر، ولن تظهر مقدمو الخدمة في منطقتك حتى تصحح العنوان",
+    pinOutsideChosenCta: "صحح العنوان",
     pinInArea: "الدبوس داخل {{area}}",
     comingSoonTitle: "فامي غير متاحة في منطقتك بعد",
     comingSoonBody:
@@ -1982,7 +1990,8 @@ const ar: Translation = {
     landmark: "علامة مميزة قريبة",
     landmarkPlaceholder: "اختياري",
     location: "الموقع على الخريطة",
-    noCoordsWarning: "دون تحديد الموقع لن تتمكن من استخدام هذا العنوان في الحجز",
+    noCoordsWarning:
+      "يجب تحديد موقع المنزل على الخريطة لحفظ العنوان ولاستخدامه في حجز الخدمات في المنزل",
     setAsDefault: "اجعله العنوان الافتراضي",
     useCurrentLocation: "استخدام الموقع الحالي",
     recenter: "توسيط الخريطة",
@@ -2892,6 +2901,7 @@ const ar: Translation = {
     noSlots: "لا توجد مواعيد متاحة في هذا اليوم، جرب يوما آخر",
     chooseTime: "اختر موعدا متاحا",
     chooseAddress: "اختر عنوانا",
+    pinOutsideChosenArea: "الموقع على الخريطة لا يطابق منطقة العنوان، صحح العنوان لتكمل",
     outsideArea: "هذا العنوان خارج منطقة الخدمة، اختر عنوانا آخر",
     chooseRecipient: "اختر الشخص المناسب للخدمة أو أضف فردا من العائلة",
     chooseRecipientDetails: "أجب عن الأسئلة المطلوبة لتكمل",

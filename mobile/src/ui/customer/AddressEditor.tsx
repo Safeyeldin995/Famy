@@ -21,6 +21,7 @@ import { LocationPicker } from "./LocationPicker";
 import { AreaComingSoonCard } from "./AreaComingSoonCard";
 import { egyptMobileE164 } from "@shared/otp/normalizePhone";
 import { contactPhoneErrorKey } from "@shared/auth/oauthShared";
+import { addressPinAreaIssue } from "@shared/geo/addressPinArea";
 import {
   areaNameForZone,
   zoneCenter,
@@ -93,6 +94,10 @@ export function AddressEditor({
     : null;
   const pinZone = pin && zones.data ? zoneForPoint(pin, zones.data) : null;
   const pinOutside = !!pin && !!zones.data && !pinZone;
+  const pinAreaIssue =
+    pin && zones.data && value.area?.trim()
+      ? addressPinAreaIssue({ area: value.area, lat: value.lat, lng: value.lng }, zones.data)
+      : null;
   const chosenZone = value.area && zones.data ? zoneForAreaName(value.area, zones.data) : null;
   const mapFocus = chosenZone ? zoneCenter(chosenZone) : null;
   // The pin decides the area: moving it into another zone switches the area.
@@ -148,6 +153,10 @@ export function AddressEditor({
       (addressId && !existing)
     ) {
       setError(t("mobileBooking.addressRequired"));
+      return;
+    }
+    if (pinAreaIssue === "pin_outside_chosen_area" && value.area) {
+      setError(t("addresses.pinOutsideChosenArea", { area: areaLabel(value.area) }));
       return;
     }
     if (pinOutside) {
@@ -206,24 +215,49 @@ export function AddressEditor({
         gap: space.xl,
       }}
       footer={
-        <Button
-          label={t(setup ? "common.continue" : "common.save")}
-          loading={
-            save.isPending || updateAddress.isPending || saveSetup.isPending || saveName.isPending
-          }
-          disabled={
-            areas.isLoading ||
-            areas.isError ||
-            zones.isLoading ||
-            zones.isError ||
-            addresses.isLoading ||
-            addresses.isError ||
-            profile.isLoading ||
-            profile.isError ||
-            (!!addressId && !existing)
-          }
-          onPress={() => void submit()}
-        />
+        <View style={{ gap: space.sm }}>
+          <Button
+            label={t(setup ? "common.continue" : "common.save")}
+            loading={
+              save.isPending || updateAddress.isPending || saveSetup.isPending || saveName.isPending
+            }
+            disabled={
+              areas.isLoading ||
+              areas.isError ||
+              zones.isLoading ||
+              zones.isError ||
+              addresses.isLoading ||
+              addresses.isError ||
+              profile.isLoading ||
+              profile.isError ||
+              (!!addressId && !existing)
+            }
+            onPress={() => void submit()}
+          />
+          {setup && !editingProfile ? (
+            <Button
+              variant="secondary"
+              label={t("setup.addressLater")}
+              disabled={saveName.isPending || name.trim().length < 2}
+              loading={saveName.isPending}
+              onPress={() => {
+                if (name.trim().length < 2) {
+                  setError(t("mobileBooking.addressRequired"));
+                  return;
+                }
+                void (async () => {
+                  setError("");
+                  try {
+                    await saveName.mutateAsync(name);
+                    router.replace("/home");
+                  } catch {
+                    setError(t("common.somethingWentWrong"));
+                  }
+                })();
+              }}
+            />
+          ) : null}
+        </View>
       }
     >
       <QueryState query={areas} />
@@ -288,7 +322,11 @@ export function AddressEditor({
             {t("addresses.location")}
           </Text>
           <LocationPicker value={pin} focus={mapFocus} zones={zones.data} onChange={setPin} />
-          {pinOutside && pin ? (
+          {pinAreaIssue === "pin_outside_chosen_area" && value.area ? (
+            <Text size="xs" tone="danger">
+              {t("addresses.pinOutsideChosenArea", { area: areaLabel(value.area) })}
+            </Text>
+          ) : pinOutside && pin ? (
             <AreaComingSoonCard pin={pin} />
           ) : pinZone && value.area ? (
             <Text size="xs" tone="muted">
@@ -320,7 +358,11 @@ export function AddressEditor({
             {t("addresses.location")}
           </Text>
           <LocationPicker value={pin} focus={mapFocus} zones={zones.data} onChange={setPin} />
-          {pinOutside && pin ? (
+          {pinAreaIssue === "pin_outside_chosen_area" && value.area ? (
+            <Text size="xs" tone="danger">
+              {t("addresses.pinOutsideChosenArea", { area: areaLabel(value.area) })}
+            </Text>
+          ) : pinOutside && pin ? (
             <AreaComingSoonCard pin={pin} />
           ) : pinZone && value.area ? (
             <Text size="xs" tone="muted">

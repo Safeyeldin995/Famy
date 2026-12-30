@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import {
+  addressPinAreaIssue,
+  applyChosenAreaToAddressFields,
+  applyPinToAddressFields,
+} from "@/lib/geo/addressPinArea";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { QueryError } from "@/components/famio/QueryError";
@@ -47,8 +53,11 @@ function Setup() {
   const updateAddress = useUpdateAddress();
   const existingAddresses = useAddresses();
   const areasQ = useServiceAreasSettings();
+  const zonesQ = useActiveServiceZones();
   const areaOptions = (areasQ.data ?? []).filter((a) => a.enabled).map((a) => a.name);
+  const zones = zonesQ.data ?? [];
   const myProfile = useMyProfile();
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
     if (!myProfile.data) return;
@@ -90,11 +99,31 @@ function Setup() {
   }, [existingAddresses.data]);
 
   const update = (k: keyof typeof form, v: string) => setForm({ ...form, [k]: v });
-  const valid =
-    form.name.trim().length > 1 &&
+  const chooseArea = (area: string) => {
+    if (!zones.length) {
+      setForm((f) => ({ ...f, area }));
+      return;
+    }
+    const next = applyChosenAreaToAddressFields(
+      { area: form.area, lat: coords?.lat ?? null, lng: coords?.lng ?? null },
+      area,
+      zones,
+    );
+    setForm((f) => ({ ...f, area: next.area ?? area }));
+    if (next.lat == null || next.lng == null) setCoords(null);
+    else setCoords({ lat: next.lat!, lng: next.lng! });
+  };
+  const pinAreaIssue =
+    zones.length && form.area.trim() && coords
+      ? addressPinAreaIssue({ area: form.area, lat: coords.lat, lng: coords.lng }, zones)
+      : null;
+  const pinOutsideChosen = pinAreaIssue === "pin_outside_chosen_area";
+  const addressValid =
     form.address.trim().length > 2 &&
     form.area.trim().length > 0 &&
-    isValidLatLng(coords);
+    isValidLatLng(coords) &&
+    !pinOutsideChosen;
+  const nameValid = form.name.trim().length > 1;
   const saving = updateProfile.isPending || createAddress.isPending || updateAddress.isPending;
 
   if (myProfile.isLoading || existingAddresses.isLoading || areasQ.isLoading) {
@@ -126,8 +155,29 @@ function Setup() {
     );
   }
 
+  const saveNameOnly = async () => {
+    if (!nameValid || saving) return;
+    setFormError("");
+    try {
+      await updateProfile.mutateAsync({ full_name: form.name.trim() });
+      setProfile(form);
+      nav({ to: "/home" });
+    } catch {
+      toast.error(t("setup.saveFailed"));
+    }
+  };
+
   const submit = async () => {
-    if (!valid || saving) return;
+    if (!addressValid || !nameValid || saving) return;
+    if (pinOutsideChosen) {
+      setFormError(
+        t("addresses.pinOutsideChosenArea", {
+          area: customerAreaLabel(form.area, t),
+        }),
+      );
+      return;
+    }
+    setFormError("");
     if (existingAddresses.isLoading) {
       await existingAddresses.refetch();
     }
@@ -199,7 +249,7 @@ function Setup() {
                 <button
                   key={a}
                   type="button"
-                  onClick={() => update("area", a)}
+                  onClick={() => chooseArea(a)}
                   className={`focus-ring tap-scale h-14 rounded-[1.25rem] text-sm font-extrabold transition-all ${v5Selection(form.area === a)}`}
                 >
                   {customerAreaLabel(a, t)}
@@ -213,7 +263,9 @@ function Setup() {
           <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             {t("setup.address")}
           </label>
-          <div className={`mt-2 flex items-start gap-3 px-4 py-3 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}>
+          <div
+            className={`mt-2 flex items-start gap-3 px-4 py-3 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}
+          >
             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" />
             <textarea
               rows={2}
@@ -230,18 +282,40 @@ function Setup() {
             {t("addresses.location", "Location on map")}
           </label>
           <Card className="mt-2 p-3">
-            <LocationPicker value={coords} onChange={(pos) => setCoords(pos)} />
+            <LocationPicker
+              value={coords}
+              onChange={(pos) => {
+                setCoords(pos);
+                if (zones.length) {
+                  const next = applyPinToAddressFields(
+                    { ...form, lat: pos.lat, lng: pos.lng },
+                    pos,
+                    zones,
+                    areaOptions,
+                  );
+                  setForm((f) => ({ ...f, area: next.area ?? f.area }));
+                }
+              }}
+            />
           </Card>
           {!isValidLatLng(coords) && (
             <p className="mt-2 flex items-start gap-1.5 text-pro-12 font-semibold text-muted-foreground">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-brand-text" />
-              {t(
-                "addresses.noCoordsWarning",
-                "Without a pinned location, this address can't be used to book a service.",
-              )}
+              {t("addresses.noCoordsWarning")}
+            </p>
+          )}
+          {pinOutsideChosen && form.area && (
+            <p className="mt-2 text-pro-12 font-semibold text-brand-text">
+              {t("addresses.pinOutsideChosenArea", {
+                area: customerAreaLabel(form.area, t),
+              })}
             </p>
           )}
         </div>
+
+        {formError ? (
+          <p className="text-pro-12 font-semibold text-brand-text">{formError}</p>
+        ) : null}
 
         <Field
           label={t("setup.building")}
@@ -262,10 +336,21 @@ function Setup() {
           placeholder={t("setup.apartmentPlaceholder")}
         />
       </div>
-      <div className="action-bar safe-bottom px-6 pt-4">
-        <PrimaryButton onClick={submit} disabled={!valid || saving}>
+      <div className="action-bar safe-bottom space-y-3 px-6 pt-4">
+        <PrimaryButton onClick={submit} disabled={!addressValid || !nameValid || saving}>
           {saving ? t("common.saving", "Saving…") : t("common.continue")}
         </PrimaryButton>
+        <button
+          type="button"
+          onClick={() => void saveNameOnly()}
+          disabled={!nameValid || saving}
+          className="focus-ring tap-scale flex min-h-12 w-full items-center justify-center rounded-[1.25rem] text-pro-14 font-extrabold text-brand-text"
+        >
+          {t("setup.addressLater")}
+        </button>
+        <p className="text-center text-pro-12 font-medium text-muted-foreground">
+          {t("setup.addressLaterHint")}
+        </p>
       </div>
     </PhoneFrame>
   );

@@ -14,9 +14,12 @@ import {
 } from "@/lib/booking/bookingRefusedSlot";
 import {
   checkoutAddressOutsideArea,
+  checkoutAddressPinMismatch,
   checkoutAddressReady,
   checkoutEligibilityServiceId,
 } from "@/lib/booking/checkoutGates";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import { addressHasPinAreaMismatch } from "@/lib/geo/addressPinArea";
 import { reviewLineForAddressId } from "@/lib/booking/savedAddressReviewLine";
 import {
   BOOKING_SCREENS,
@@ -325,6 +328,7 @@ function BookContentForm({
   // Only addresses with a pinned location can back a real booking — the
   // server enforces this too (booking_locations snapshot trigger rejects a
   // NULL lat/lng), this just keeps the picker from offering a dead end.
+  const zonesQ = useActiveServiceZones();
   const bookableAddresses = (addrsQ.data ?? []).filter((a: any) => a.lat != null && a.lng != null);
   const defaultBookableAddressId =
     bookableAddresses.find((a: any) => a.is_default)?.id ?? bookableAddresses[0]?.id;
@@ -807,9 +811,20 @@ function BookContentForm({
     bookable: bookableQ,
     serviceId: eligibilityServiceId,
   });
+  const addressPinMismatch =
+    !!selectedAddress &&
+    !!zonesQ.data?.length &&
+    addressHasPinAreaMismatch(selectedAddress, zonesQ.data);
   const addressOutside = checkoutAddressOutsideArea({
     addressId: slotAddressId,
     hasPinnedAddress: !!selectedAddress,
+    bookable: bookableQ,
+    serviceId: eligibilityServiceId,
+  });
+  const addressPinAreaBlocked = checkoutAddressPinMismatch({
+    addressId: slotAddressId,
+    hasPinnedAddress: !!selectedAddress,
+    addressPinMismatch,
     bookable: bookableQ,
     serviceId: eligibilityServiceId,
   });
@@ -857,7 +872,8 @@ function BookContentForm({
     hasDate: !!date,
     hasSlots: packageSlots.length > 0,
     hasAddress: !!addressId,
-    addressOutside,
+    addressPinMismatch: addressPinAreaBlocked,
+    addressOutside: addressPinAreaBlocked ? false : addressOutside,
     hasRecipient: recipientMemberReady,
     hasRecipientDetails: recipientDetailsReady,
     babysittingDetails: isBabysitting,
@@ -1630,6 +1646,22 @@ function BookContentForm({
                     <QueryError onRetry={() => bookableQ.refetch()} />
                   ) : bookableQ.isLoading || bookableQ.isFetching ? (
                     <div className="h-10 animate-pulse rounded-xl bg-surface-2" />
+                  ) : addressPinAreaBlocked ? (
+                    <div className="flex flex-wrap items-start gap-2 rounded-[1.25rem] bg-brand/8 px-3.5 py-2.5 text-pro-12 font-bold text-brand-text">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      {t("addresses.pinOutsideChosenArea", {
+                        area: selectedAddress?.area
+                          ? localizedPlaceLabel(selectedAddress.area, currentLang(), t)
+                          : "",
+                      })}
+                      <button
+                        type="button"
+                        className="min-h-11 underline"
+                        onClick={() => setDetailsSheet("address")}
+                      >
+                        {t("addresses.pinOutsideChosenCta")}
+                      </button>
+                    </div>
                   ) : addressOutside ? (
                     <div className="flex flex-wrap items-start gap-2 rounded-[1.25rem] bg-brand/8 px-3.5 py-2.5 text-pro-12 font-bold text-brand-text">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />

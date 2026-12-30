@@ -7,6 +7,12 @@ import { PrimaryButton, Card } from "@/components/famio/ui";
 import { LocationPicker, isValidLatLng } from "@/components/famio/LocationPicker";
 import { useServiceAreasSettings } from "@/lib/db/settings-queries";
 import type { AddressInput, AddressLabel } from "@/lib/db/queries";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import {
+  addressPinAreaIssue,
+  applyChosenAreaToAddressFields,
+  applyPinToAddressFields,
+} from "@/lib/geo/addressPinArea";
 
 const FIXED_CITY = "Giza";
 
@@ -68,21 +74,37 @@ export function AddressForm({
 }) {
   const { t } = useTranslation();
   const areasQ = useServiceAreasSettings();
+  const zonesQ = useActiveServiceZones();
   const areaOptions = (areasQ.data ?? []).filter((a) => a.enabled).map((a) => a.name);
   const [touched, setTouched] = useState(false);
+  const zones = zonesQ.data ?? [];
+  const pin = isValidLatLng({ lat: value.lat ?? NaN, lng: value.lng ?? NaN })
+    ? { lat: value.lat!, lng: value.lng! }
+    : null;
+  const pinAreaIssue = zones.length && value.area.trim() ? addressPinAreaIssue(value, zones) : null;
+  const pinOutsideChosen = pinAreaIssue === "pin_outside_chosen_area";
 
   const set = <K extends keyof AddressFormValue>(k: K, v: AddressFormValue[K]) =>
     onChange({ ...value, [k]: v });
+  const chooseArea = (area: string) => {
+    onChange(
+      zones.length
+        ? (applyChosenAreaToAddressFields(value, area, zones) as AddressFormValue)
+        : { ...value, area },
+    );
+  };
 
   const valid =
     value.street.trim().length > 1 &&
     value.area.trim().length > 0 &&
     isValidLatLng({ lat: value.lat ?? NaN, lng: value.lng ?? NaN }) &&
-    (value.label !== "other" || value.customLabel.trim().length > 0);
+    (value.label !== "other" || value.customLabel.trim().length > 0) &&
+    !pinOutsideChosen;
 
   const submit = () => {
     setTouched(true);
-    if (!valid || submitting) return;
+    if (!valid || submitting || zonesQ.isLoading) return;
+    if (pinOutsideChosen) return;
     onSubmit();
   };
 
@@ -118,7 +140,9 @@ export function AddressForm({
           />
         )}
         {touched && value.label === "other" && value.customLabel.trim().length === 0 && (
-          <p className="mt-1 text-pro-12 font-semibold text-brand-text">{t("validation.required")}</p>
+          <p className="mt-1 text-pro-12 font-semibold text-brand-text">
+            {t("validation.required")}
+          </p>
         )}
       </div>
 
@@ -131,7 +155,7 @@ export function AddressForm({
             <button
               key={a}
               type="button"
-              onClick={() => set("area", a)}
+              onClick={() => chooseArea(a)}
               className={`h-14 rounded-2xl border text-pro-14 font-semibold transition-all ${
                 value.area === a
                   ? "border-brand bg-brand/5 text-brand-text"
@@ -143,7 +167,9 @@ export function AddressForm({
           ))}
         </div>
         {touched && !value.area && (
-          <p className="mt-1 text-pro-12 font-semibold text-brand-text">{t("validation.required")}</p>
+          <p className="mt-1 text-pro-12 font-semibold text-brand-text">
+            {t("validation.required")}
+          </p>
         )}
       </div>
 
@@ -154,7 +180,9 @@ export function AddressForm({
         placeholder={t("setup.addressPlaceholder")}
       />
       {touched && value.street.trim().length < 2 && (
-        <p className="-mt-3 text-pro-12 font-semibold text-brand-text">{t("validation.required")}</p>
+        <p className="-mt-3 text-pro-12 font-semibold text-brand-text">
+          {t("validation.required")}
+        </p>
       )}
 
       <div className="grid grid-cols-2 gap-3">
@@ -216,23 +244,34 @@ export function AddressForm({
         <Card className="mt-2 p-3">
           <LocationPicker
             className="customer-location-picker"
-            value={
-              isValidLatLng({ lat: value.lat ?? NaN, lng: value.lng ?? NaN })
-                ? { lat: value.lat!, lng: value.lng! }
-                : null
+            value={pin}
+            onChange={(pos) =>
+              onChange(
+                zones.length
+                  ? (applyPinToAddressFields(value, pos, zones, areaOptions) as AddressFormValue)
+                  : { ...value, lat: pos.lat, lng: pos.lng },
+              )
             }
-            onChange={(pos) => onChange({ ...value, lat: pos.lat, lng: pos.lng })}
           />
         </Card>
-        {!isValidLatLng({ lat: value.lat ?? NaN, lng: value.lng ?? NaN }) && (
+        {!pin && (
           <p className="mt-2 flex items-start gap-1.5 text-pro-12 font-semibold text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-brand-text" />
-            {t(
-              "addresses.noCoordsWarning",
-              "Without a pinned location, this address can't be used to book a service.",
-            )}
+            {t("addresses.noCoordsWarning")}
           </p>
         )}
+        {pinOutsideChosen && value.area && (
+          <p className="mt-2 text-pro-12 font-semibold text-brand-text">
+            {t("addresses.pinOutsideChosenArea", {
+              area: customerAreaLabel(value.area, t),
+            })}
+          </p>
+        )}
+        {pin && !pinAreaIssue && value.area ? (
+          <p className="mt-2 text-pro-12 font-medium text-muted-foreground">
+            {t("addresses.pinInArea", { area: customerAreaLabel(value.area, t) })}
+          </p>
+        ) : null}
       </div>
 
       {showDefaultToggle && (
@@ -255,7 +294,7 @@ export function AddressForm({
         </button>
       )}
 
-      <PrimaryButton onClick={submit} disabled={submitting}>
+      <PrimaryButton onClick={submit} disabled={submitting || zonesQ.isLoading}>
         {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}
       </PrimaryButton>
     </div>

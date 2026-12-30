@@ -28,11 +28,15 @@ import {
 import { useAuth } from "@/lib/auth/useAuth";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
 import {
+  useAddresses,
   useCategories,
   useMarketplaceServices,
   useMyProfile,
   useProviders,
 } from "@/lib/db/queries";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import { addressHasPinAreaMismatch } from "@/lib/geo/addressPinArea";
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { useCustomerEducationProfile } from "@/lib/db/student-education-queries";
 import { useApprovedTeachingCapabilitiesForProviders } from "@/lib/db/teaching-queries";
 import { resolveStudentEducationProfile } from "@/lib/tutoring/studentEducationProfile";
@@ -122,6 +126,16 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   // In-home search needs the customer's area: when search_marketplace_providers says there is
   // no customer-owned address, the customer is asked to add one. Other errors show QueryError.
   const needsAddress = !isGuest && provsQ.isError && isMissingAddressSearchError(provsQ.error);
+  const addressesQ = useAddresses();
+  const zonesQ = useActiveServiceZones();
+  const searchAddress =
+    !isGuest && addressesQ.data?.length
+      ? (addressesQ.data.find((a) => a.is_default) ?? addressesQ.data[0])
+      : null;
+  const addressPinMismatch =
+    !!searchAddress &&
+    !!zonesQ.data?.length &&
+    addressHasPinAreaMismatch(searchAddress, zonesQ.data);
   // An admin or provider account is refused by the customer search: say booking is for customers.
   const customerOnly = !isGuest && provsQ.isError && isCustomerOnlySearchError(provsQ.error);
   const familyMembersQ = useActiveFamilyMembers();
@@ -412,6 +426,23 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
                 className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
               >
                 {t("category.addAddressCta")}
+              </Link>
+            }
+          />
+        ) : addressPinMismatch && searchAddress ? (
+          <EmptyState
+            icon="map-pin"
+            title={t("addresses.pinOutsideChosenTitle")}
+            body={t("addresses.pinOutsideChosenBody", {
+              area: customerAreaLabel(searchAddress.area ?? "", t),
+            })}
+            action={
+              <Link
+                to={`/addresses/${searchAddress.id}` as "/addresses/$id"}
+                params={{ id: searchAddress.id }}
+                className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+              >
+                {t("addresses.pinOutsideChosenCta")}
               </Link>
             }
           />

@@ -64,6 +64,18 @@ export function checkoutAddressOutsideArea(input: {
   return serves === false;
 }
 
+/** Pin saved under a different service area than the one on the address card (#1098). */
+export function checkoutAddressPinMismatch(input: {
+  addressId: string | null | undefined;
+  hasPinnedAddress: boolean;
+  addressPinMismatch?: boolean;
+  bookable: CheckoutBookableQuery;
+  serviceId: string | null;
+}): boolean {
+  if (!input.addressId || !input.hasPinnedAddress || !input.addressPinMismatch) return false;
+  return true;
+}
+
 export function checkoutContinueBlocked(input: {
   servicesError: boolean;
   bookable: CheckoutBookableQuery;
@@ -89,7 +101,8 @@ export function checkoutContinueBlocked(input: {
       input.settings.isLoading);
   if (addressQueriesPending) return false;
 
-  if (input.needsRate && (input.packageRate.isLoading || input.packageRate.isFetching)) return false;
+  if (input.needsRate && (input.packageRate.isLoading || input.packageRate.isFetching))
+    return false;
 
   const serves = checkoutProviderServesAddress(input.bookable, input.serviceId);
   if (input.addressId && serves === false) return true;

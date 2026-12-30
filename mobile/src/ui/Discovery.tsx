@@ -33,7 +33,9 @@ import { FilterChipRow, FilterSheet } from "./customer/FilterSheet";
 import { Button } from "./Button";
 import { Baby, Bell, GraduationCap, HeartHandshake, Search } from "lucide-react-native";
 import { router } from "expo-router";
-import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
+import { useActiveZones, useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
+import { addressHasPinAreaMismatch } from "@shared/geo/addressPinArea";
+import { customerAreaLabel } from "../../../src/components/famio/customerAreaLabel";
 import { Chip } from "@/ui/customer/ElderCareBookingDetails";
 import { ElderCareLicensedBadge, ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
 import { normalizeAvatarStyle } from "@shared/avatar/avatarStyle";
@@ -144,6 +146,7 @@ export function Discovery({
   const [sheetOpen, setSheetOpen] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
+  const zones = useActiveZones();
   const categories = useCategories();
   const allServices = useMarketplaceServices(category);
   const services = {
@@ -189,6 +192,12 @@ export function Discovery({
     setServiceMode(mode);
   };
   const deliveryMode = normalizeServiceDeliveryMode(onlineChoosable ? serviceMode : "in_person");
+  const selectedAddressRow = addresses.data?.find((a) => a.id === selectedAddress);
+  const addressPinMismatch =
+    deliveryMode === "in_person" &&
+    !!selectedAddressRow &&
+    !!zones.data?.length &&
+    addressHasPinAreaMismatch(selectedAddressRow, zones.data);
   // Everyone in this door near the customer, whatever the service: picks the service the door
   // opens on, and tells "nobody offers this service" apart from "we are not in your area yet".
   // Without a category it is the same query as `a` below, so it costs nothing extra.
@@ -912,6 +921,19 @@ export function Discovery({
                   onPress={() => setEditingProfile(true)}
                 />
               ) : null}
+            </CustomerEmpty>
+          ) : addressPinMismatch && selectedAddressRow ? (
+            <CustomerEmpty
+              Icon={Search}
+              title={t("addresses.pinOutsideChosenTitle")}
+              body={t("addresses.pinOutsideChosenBody", {
+                area: customerAreaLabel(selectedAddressRow.area ?? "", t),
+              })}
+            >
+              <Button
+                label={t("addresses.pinOutsideChosenCta")}
+                onPress={() => router.push(`/addresses/${selectedAddressRow.id}`)}
+              />
             </CustomerEmpty>
           ) : !ranked.length &&
             (deliveryMode !== "in_person" || matched.length > 0 || areaServed) ? (
