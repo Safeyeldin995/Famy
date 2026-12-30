@@ -3,6 +3,8 @@
  * webhook RPCs, lesson/visit clock shifts, LiveKit attendance RPCs for online completion.
  */
 import type { Browser, Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { supabaseAuthStorageKey } from "../local-ci/env.mjs";
 import { expect as pwExpect } from "@playwright/test";
 import {
   signUpProviderViaPhone,
@@ -29,7 +31,7 @@ import {
 import { shiftVisit } from "../journeys/inhome-helpers";
 import { db } from "../journeys/fixtures";
 import type { JourneySteps } from "./wj-fixtures";
-import { productFault } from "./wj-fixtures";
+import { recordKnownFault } from "./wj-known-faults";
 import {
   adminOpenProviderReview,
   customerOpenBookingFromHome,
@@ -103,10 +105,22 @@ export async function assertProviderHomeMarketplaceVisibility(
   const saysVisible = VISIBLE_HOME.test(main);
   const saysHidden = HIDDEN_HOME.test(main);
   if (eligible && !saysVisible) {
-    productFault(1081, "provider home hides a provider who is marketplace-eligible");
+    const picture = await steps.snap(proPage, "fault-1081-hidden-eligible");
+    recordKnownFault(
+      steps,
+      1081,
+      "provider home hides a provider who is marketplace-eligible",
+      picture,
+    );
   }
   if (!eligible && !saysHidden) {
-    productFault(1081, "provider home says visible but no marketplace-eligible services");
+    const picture = await steps.snap(proPage, "fault-1081-visible-ineligible");
+    recordKnownFault(
+      steps,
+      1081,
+      "provider home says visible but no marketplace-eligible services",
+      picture,
+    );
   }
   await steps.snap(proPage, snapLabel);
 }
@@ -151,13 +165,22 @@ export async function assertProviderHomeBookingTruth(
     const upcomingText = await upcoming.innerText();
     if (expected === "awaiting_payment") {
       if (!AWAITING_PAYMENT_HOME.test(upcomingText)) {
-        productFault(
+        const picture = await steps.snap(proPage, "fault-1081-awaiting-payment");
+        recordKnownFault(
+          steps,
           1081,
           "provider home upcoming booking missing «في انتظار الدفع» while payment is not captured",
+          picture,
         );
       }
     } else if (AWAITING_PAYMENT_HOME.test(upcomingText)) {
-      productFault(1081, "provider home still shows awaiting payment after capture");
+      const picture = await steps.snap(proPage, "fault-1081-still-awaiting");
+      recordKnownFault(
+        steps,
+        1081,
+        "provider home still shows awaiting payment after capture",
+        picture,
+      );
     }
   }
   await steps.snap(proPage, snapLabel);
@@ -202,14 +225,46 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
 
-async function applyCommonPersonal(page: Page, fullName: string) {
-  await page.goto("/pro");
+/** Sign-up may land on step 1 already, or on /pro with «أكمل الطلب». */
+export async function ensureProviderApplyStep1(page: Page) {
+  const step1 = page.getByText("الخطوة 1 من 3");
+  await pwExpect
+    .poll(
+      async () => {
+        if (await step1.isVisible().catch(() => false)) return "step1";
+        const btn = page
+          .getByRole("link", { name: "أكمل الطلب" })
+          .or(page.getByRole("button", { name: "أكمل الطلب" }));
+        if (
+          await btn
+            .first()
+            .isVisible()
+            .catch(() => false)
+        )
+          return "button";
+        if (/\/pro\/apply/.test(page.url())) return "apply-url";
+        return null;
+      },
+      { timeout: 45_000 },
+    )
+    .not.toBeNull();
+  if (await step1.isVisible().catch(() => false)) return;
+  if (!/\/pro\/apply/.test(page.url())) await page.goto("/pro");
   const apply = page
     .getByRole("link", { name: "أكمل الطلب" })
-    .or(page.getByRole("button", { name: "أكمل الطلب" }))
-    .first();
-  await apply.click();
-  await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
+    .or(page.getByRole("button", { name: "أكمل الطلب" }));
+  if (
+    await apply
+      .first()
+      .isVisible()
+      .catch(() => false)
+  )
+    await apply.first().click();
+  await pwExpect(step1).toBeVisible({ timeout: 30_000 });
+}
+
+async function applyCommonPersonal(page: Page, fullName: string) {
+  await ensureProviderApplyStep1(page);
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
   await page.getByRole("button", { name: "المحافظة" }).click();
@@ -275,7 +330,7 @@ export async function providerSignUpApplyBabysitting(
   await steps.snap(page, "apply-step2-babysitting");
   await page.getByRole("button", { name: "التالي" }).click();
   await applyFinishSubmit(page, steps, "babysit");
-  const account = await accountFromUserId(userId, fullName);
+  const account = await providerAccountFromPage(page, userId, fullName);
   return {
     account,
     providerId: await providerIdFor(userId),
@@ -285,26 +340,36 @@ export async function providerSignUpApplyBabysitting(
   };
 }
 
-async function accountFromUserId(
-  _browser: Browser,
+async function providerAccountFromPage(
+  page: Page,
   userId: string,
   fullName: string,
 ): Promise<ProviderAccount> {
-  const { createClient } = await import("@supabase/supabase-js");
-  const { LOCAL_CI_PASSWORD } = await import("../local-ci/fixtures.mjs");
-  const { data: users } = await db.auth.admin.listUsers({ perPage: 200 });
-  const email =
-    users.users.find((u) => u.id === userId)?.email ?? `journey-${userId}@famy-local-ci.test`;
+  const key = supabaseAuthStorageKey(process.env.LOCAL_SUPABASE_URL!);
+  const raw = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
+  if (!raw) throw new Error("provider page has no Supabase session in localStorage");
+  const parsed = JSON.parse(raw) as {
+    access_token: string;
+    refresh_token: string;
+    user?: { email?: string };
+  };
   const client = createClient(
     process.env.LOCAL_SUPABASE_URL!,
     process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      auth: { autoRefreshToken: false, persistSession: false },
-    },
+    { auth: { autoRefreshToken: false, persistSession: false } },
   );
-  const signIn = await client.auth.signInWithPassword({ email, password: LOCAL_CI_PASSWORD });
-  if (signIn.error || !signIn.data.session) throw signIn.error ?? new Error("provider session");
-  return { email, userId, fullName, client, session: signIn.data.session };
+  const set = await client.auth.setSession({
+    access_token: parsed.access_token,
+    refresh_token: parsed.refresh_token,
+  });
+  if (set.error || !set.data.session) throw set.error ?? new Error("setSession failed");
+  return {
+    email: parsed.user?.email ?? set.data.session.user.email ?? "",
+    userId,
+    fullName,
+    client,
+    session: set.data.session,
+  };
 }
 
 export async function customerSignUpWithProfile(
@@ -397,11 +462,23 @@ export async function findProviderOnHome(
       timeout: 30_000,
     });
   } catch (e) {
+    const picture = await steps.snap(page, `fault-listing-${door}`);
     if (door === "quran" || door === "languages") {
-      productFault(1074, "signed-in customer cannot reach online tutors from home/category");
+      recordKnownFault(
+        steps,
+        1074,
+        "signed-in customer cannot reach online tutors from home/category",
+        picture,
+      );
     }
-    if (door === "quran")
-      productFault(1073, "approved tutor has no teaching row so search is empty");
+    if (door === "quran") {
+      recordKnownFault(
+        steps,
+        1073,
+        "approved tutor has no teaching row so search is empty",
+        picture,
+      );
+    }
     throw e;
   }
   await steps.snap(page, `listed-${door}`);
@@ -612,7 +689,7 @@ export async function providerSignUpApplyElder(
   await steps.snap(page, "apply-elder-step2");
   await page.getByRole("button", { name: "التالي" }).click();
   await applyFinishSubmit(page, steps, "elder");
-  const account = await accountFromUserId(userId, fullName);
+  const account = await providerAccountFromPage(page, userId, fullName);
   return {
     account,
     providerId: await providerIdFor(userId),
@@ -647,7 +724,7 @@ export async function providerSignUpApplyTeacher(
   await steps.snap(page, "apply-teacher-step2");
   await page.getByRole("button", { name: "التالي" }).click();
   await applyFinishSubmit(page, steps, "teacher");
-  const account = await accountFromUserId(userId, fullName);
+  const account = await providerAccountFromPage(page, userId, fullName);
   return {
     account,
     providerId: await providerIdFor(userId),
