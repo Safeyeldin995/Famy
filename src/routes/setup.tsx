@@ -22,6 +22,7 @@ import {
   useMyProfile,
 } from "@/lib/db/queries";
 import { useServiceAreasSettings } from "@/lib/db/settings-queries";
+import { addressSaveErrorMessage } from "@/lib/addressErrors";
 import { AuthGate } from "@/components/famio/AuthGate";
 import { LocationPicker, isValidLatLng } from "@/components/famio/LocationPicker";
 import { Card } from "@/components/famio/ui";
@@ -219,10 +220,14 @@ function Setup() {
 
       setProfile(form);
       nav({ to: "/home" });
-    } catch {
-      toast.error(t("setup.saveFailed"));
+    } catch (error) {
+      const message = addressSaveErrorMessage(t, error, customerAreaLabel(form.area, t));
+      setFormError(message);
+      toast.error(message);
     }
   };
+
+  const hasSavedAddress = (existingAddresses.data?.length ?? 0) > 0;
 
   return (
     <PhoneFrame bg="bg-background" wide="narrow">
@@ -340,17 +345,21 @@ function Setup() {
         <PrimaryButton onClick={submit} disabled={!addressValid || !nameValid || saving}>
           {saving ? t("common.saving", "Saving…") : t("common.continue")}
         </PrimaryButton>
-        <button
-          type="button"
-          onClick={() => void saveNameOnly()}
-          disabled={!nameValid || saving}
-          className="focus-ring tap-scale flex min-h-12 w-full items-center justify-center rounded-[1.25rem] text-pro-14 font-extrabold text-brand-text"
-        >
-          {t("setup.addressLater")}
-        </button>
-        <p className="text-center text-pro-12 font-medium text-muted-foreground">
-          {t("setup.addressLaterHint")}
-        </p>
+        {!hasSavedAddress ? (
+          <>
+            <button
+              type="button"
+              onClick={() => void saveNameOnly()}
+              disabled={!nameValid || saving}
+              className="focus-ring tap-scale flex min-h-12 w-full items-center justify-center rounded-[1.25rem] text-pro-14 font-extrabold text-brand-text"
+            >
+              {t("setup.addressLater")}
+            </button>
+            <p className="text-center text-pro-12 font-medium text-muted-foreground">
+              {t("setup.addressLaterHint")}
+            </p>
+          </>
+        ) : null}
       </div>
     </PhoneFrame>
   );

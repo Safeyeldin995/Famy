@@ -12,7 +12,8 @@ import {
   emptyAddressFormValue,
 } from "@/components/famio/AddressForm";
 import { useAddresses, useCreateAddress } from "@/lib/db/queries";
-import { addressSaveErrorKey } from "@/lib/addressErrors";
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
+import { addressSaveErrorMessage } from "@/lib/addressErrors";
 
 export const Route = createFileRoute("/addresses/new")({ component: NewAddress });
 
@@ -33,8 +34,9 @@ function NewAddress() {
       toast.success(t("addresses.saved", "Address saved"));
       nav({ to: "/addresses" as "/addresses" });
     } catch (error) {
-      const key = addressSaveErrorKey(error);
-      toast.error(key === "common.somethingWentWrong" ? t("setup.saveFailed") : t(key));
+      toast.error(
+        addressSaveErrorMessage(t, error, customerAreaLabel(value.area, t)),
+      );
     }
   };
 

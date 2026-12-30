@@ -25,3 +25,24 @@ export function addressSaveErrorKey(error: unknown): string {
   }
   return "common.somethingWentWrong";
 }
+
+type AddressSaveTranslator = (
+  key: string,
+  options?: { area?: string },
+) => string;
+
+/** User-facing save failure copy, including the chosen area for pin mismatch. */
+export function addressSaveErrorMessage(
+  t: AddressSaveTranslator,
+  error: unknown,
+  areaLabel?: string | null,
+): string {
+  const key = addressSaveErrorKey(error);
+  if (key === "addresses.pinOutsideChosenArea" && areaLabel?.trim()) {
+    return t(key, { area: areaLabel });
+  }
+  if (key === "common.somethingWentWrong") {
+    return t("setup.saveFailed");
+  }
+  return t(key);
+}

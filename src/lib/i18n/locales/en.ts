@@ -1983,7 +1983,7 @@ const en = {
     pinOutsideChosenBody:
       "This address is listed in {{area}}, but the pin is somewhere else. Providers in your area will not appear until you fix it.",
     pinOutsideChosenCta: "Fix address",
-    pinInArea: "Pin is inside {{area}}",
+    pinInArea: "Map marker is inside {{area}}",
     comingSoonTitle: "Famy isn't in your area yet",
     comingSoonBody:
       "We're sorry, Famy isn't available here yet. We're growing all the time. Tap the button to let us know you want Famy here; it helps us choose our next areas.",
@@ -2022,8 +2022,7 @@ const en = {
     landmark: "Nearby landmark",
     landmarkPlaceholder: "Optional",
     location: "Location on map",
-    noCoordsWarning:
-      "You need to pin your home on the map to save this address and use it for in-home bookings.",
+    noCoordsWarning: "Place your home on the map to save this address.",
     setAsDefault: "Set as default address",
     useCurrentLocation: "Use current location",
     recenter: "Recenter",

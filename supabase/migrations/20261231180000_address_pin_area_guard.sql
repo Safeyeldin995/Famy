@@ -21,6 +21,14 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- Legacy rows may have a wrong pin; allow label or floor edits without re-checking.
+  IF TG_OP = 'UPDATE'
+     AND NEW.area IS NOT DISTINCT FROM OLD.area
+     AND NEW.lat IS NOT DISTINCT FROM OLD.lat
+     AND NEW.lng IS NOT DISTINCT FROM OLD.lng THEN
+    RETURN NEW;
+  END IF;
+
   SELECT zone_id, name_en INTO v_zone_id, v_zone_name
   FROM public.resolve_zone(NEW.lat, NEW.lng)
   LIMIT 1;

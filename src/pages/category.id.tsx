@@ -64,7 +64,13 @@ import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookin
 
 const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
-export function CategoryPageContent({ categoryId }: { categoryId: string }) {
+export function CategoryPageContent({
+  categoryId,
+  serviceMode = "in_person",
+}: {
+  categoryId: string;
+  serviceMode?: "in_person" | "online";
+}) {
   const id = categoryId;
   const { t } = useTranslation();
   const lang = useLang();
@@ -120,6 +126,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
     serviceId: serviceId || undefined,
     limit: 50,
     guestZoneId: guestZone,
+    serviceMode,
     caregiverGenderPreference:
       id === "elderly-care" && !isGuest ? caregiverGenderPreference : undefined,
   });
@@ -133,6 +140,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       ? (addressesQ.data.find((a) => a.is_default) ?? addressesQ.data[0])
       : null;
   const addressPinMismatch =
+    serviceMode === "in_person" &&
     !!searchAddress &&
     !!zonesQ.data?.length &&
     addressHasPinAreaMismatch(searchAddress, zonesQ.data);
@@ -521,5 +529,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
 
 export function CategoryPage() {
   const { id } = routeApi.useParams();
-  return <CategoryPageContent categoryId={id} />;
+  const search = routeApi.useSearch();
+  const serviceMode = search.mode === "online" ? "online" : "in_person";
+  return <CategoryPageContent categoryId={id} serviceMode={serviceMode} />;
 }

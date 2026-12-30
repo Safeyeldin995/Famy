@@ -31,6 +31,9 @@ import { formatNumber } from "@/lib/format";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { v5Card } from "@/lib/web/v5Classes";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import { addressHasPinAreaMismatch } from "@/lib/geo/addressPinArea";
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 
 export function searchServiceFilter(search: Record<string, unknown>): { serviceId?: string } {
   return typeof search.serviceId === "string" ? { serviceId: search.serviceId } : {};
@@ -60,6 +63,13 @@ function SearchPage() {
   const guestZone = isGuest ? guestZoneId : null;
   const selectedAddressId =
     addressId || (addressesQ.data ?? []).find((a) => a.is_default)?.id || addressesQ.data?.[0]?.id;
+  const zonesQ = useActiveServiceZones();
+  const selectedAddressRow = (addressesQ.data ?? []).find((a) => a.id === selectedAddressId);
+  const addressPinMismatch =
+    !isGuest &&
+    !!selectedAddressRow &&
+    !!zonesQ.data?.length &&
+    addressHasPinAreaMismatch(selectedAddressRow, zonesQ.data);
   const babysittersQ = useProviders({
     categorySlug: "babysitting",
     serviceId: serviceId || undefined,
@@ -316,6 +326,23 @@ function SearchPage() {
               <QueryError onRetry={() => void provsQ.refetch()} />
               <div className="flex justify-center">{recoveryActions}</div>
             </>
+          ) : addressPinMismatch && selectedAddressRow ? (
+            <EmptyState
+              icon="map-pin"
+              title={t("addresses.pinOutsideChosenTitle")}
+              body={t("addresses.pinOutsideChosenBody", {
+                area: customerAreaLabel(selectedAddressRow.area ?? "", t),
+              })}
+              action={
+                <Link
+                  to={"/addresses/$id" as const}
+                  params={{ id: selectedAddressRow.id }}
+                  className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+                >
+                  {t("addresses.pinOutsideChosenCta")}
+                </Link>
+              }
+            />
           ) : results.length === 0 ? (
             <EmptyState
               icon="search"

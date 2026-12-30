@@ -63,6 +63,10 @@ vi.mock("@/lib/db/queries", () => ({
     return query([]);
   },
   useMyProfile: () => query({ full_name: "Guest" }),
+  useAddresses: () => query([]),
+}));
+vi.mock("@/lib/geo/activeServiceZones", () => ({
+  useActiveServiceZones: () => query([]),
 }));
 vi.mock("@/lib/db/family-members-queries", () => ({ useActiveFamilyMembers: () => query([]) }));
 vi.mock("@/lib/db/student-education-queries", () => ({

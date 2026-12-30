@@ -186,7 +186,7 @@ async function insertCustomerAddress(street: string): Promise<string> {
     queryRows<{ id: string }>(
       db,
       `INSERT INTO public.addresses (user_id, label, line1, street, city, area, lat, lng, is_default)
-       VALUES ($1, 'home', $2, $2, 'Cairo', 'Zamalek', 30.05, 31.25, false)
+       VALUES ($1, 'home', $2, $2, 'Cairo', 'Lifecycle Zone', 30.05, 31.25, false)
        RETURNING id`,
       [IDS.customer, street],
     ),
@@ -280,7 +280,7 @@ describe("deleting a saved address that a booking used", () => {
       address_id: null,
       street: "Old street 1",
       city: "Cairo",
-      area: "Zamalek",
+      area: "Lifecycle Zone",
       lat: 30.05,
     });
   });
