@@ -6,14 +6,21 @@ const t = (key: string, params?: Record<string, unknown>) =>
 const fmt = (n: number) => `${n} EGP`;
 
 describe("online lesson cancel copy", () => {
-  it("treats a request the tutor hasn't accepted as free", () => {
-    expect(cancelDialogCopy({ pending: true, fee: 100, policySummary: "P", formatAmount: fmt, t })).toEqual({
+  it("treats a request the tutor hasn't accepted as free when no fee would apply after accept", () => {
+    expect(cancelDialogCopy({ pending: true, fee: 0, policySummary: "P", formatAmount: fmt, t })).toEqual({
       title: "onlineWeb.cancel.requestTitle",
       body: "onlineWeb.cancel.requestFree",
     });
     expect(cancelSuccessCopy({ pending: true, fee: 100, formatAmount: fmt, t })).toBe(
       "onlineWeb.cancel.requestDone",
     );
+  });
+
+  it("warns when cancelling after accept would cost money", () => {
+    expect(cancelDialogCopy({ pending: true, fee: 100, policySummary: "P", formatAmount: fmt, t })).toEqual({
+      title: "onlineWeb.cancel.requestTitle",
+      body: "onlineWeb.cancel.requestFeeAfterAccept(100 EGP)",
+    });
   });
 
   it("shows the fee and the policy for a booked lesson", () => {

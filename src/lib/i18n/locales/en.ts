@@ -7600,6 +7600,29 @@ Object.assign(en, {
       cancelFailed: "We couldn't cancel this lesson. Try again.",
       payBy: "Pay by {{time}} (Cairo time) to keep this lesson.",
       joinFrom: "You can join from {{time}} (Cairo time).",
+      headline: {
+        awaitingTeacher: "Waiting for the teacher to accept",
+        payNow: "Pay to confirm this lesson",
+        paymentReview: "We are reviewing your payment receipt",
+        paid: "Payment received",
+        ready: "Ready to join",
+        completed: "Lesson completed",
+        cancelledCustomer: "This lesson was cancelled",
+        cancelledProvider: "This lesson was cancelled",
+        providerPending: "New lesson request",
+        providerAwaitingPayment: "Waiting for the student to pay",
+      },
+      cancelHint: {
+        requestFree: "Cancelling the request is free while the teacher has not accepted",
+        requestFeeAfterAccept:
+          "Cancelling is free for now. If the teacher accepts and you cancel later, the fee is {{amount}}",
+        lessonFree: "You can cancel with no fee",
+        lessonFee: "If you cancel now, the fee is {{amount}}",
+      },
+      actionReschedule: "Reschedule",
+      actionChat: "Chat",
+      actionReport: "Report a problem",
+      actionDecline: "Decline request",
     },
     providerRequests: {
       title: "Incoming lesson requests",
@@ -7630,6 +7653,8 @@ Object.assign(en, {
       requestTitle: "Cancel this request?",
       lessonTitle: "Cancel this lesson?",
       requestFree: "The tutor hasn't accepted yet, so cancelling is free.",
+      requestFeeAfterAccept:
+        "The tutor hasn't accepted yet, so cancelling now is free. If they accept and you cancel later, the fee is {{amount}}.",
       lessonFee: "If you cancel now, a cancellation fee of {{amount}} applies.",
       lessonFree: "If you cancel now, there's no cancellation fee.",
       requestDone: "Your request was cancelled with no fee. We told the tutor.",
@@ -7649,9 +7674,9 @@ Object.assign(en, {
     },
     steps: {
       label: "Lesson steps",
-      requested: "Requested",
-      accepted: "Tutor accepted",
-      paid: "Paid",
+      requested: "Request sent",
+      accepted: "Teacher accepted",
+      paid: "Payment",
       lesson: "Lesson",
     },
     notifications: {

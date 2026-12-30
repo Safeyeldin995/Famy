@@ -7424,6 +7424,29 @@ Object.assign(ar, {
       cancelFailed: "تعذر إلغاء الحصة، حاول مرة أخرى",
       payBy: "ادفع قبل {{time}} (بتوقيت القاهرة) لتبقى الحصة محجوزة",
       joinFrom: "يمكنك الدخول من {{time}} (بتوقيت القاهرة)",
+      headline: {
+        awaitingTeacher: "في انتظار موافقة المعلم",
+        payNow: "ادفع لتأكيد الحصة",
+        paymentReview: "نراجع إيصال الدفع",
+        paid: "تم الدفع",
+        ready: "الحصة جاهزة للدخول",
+        completed: "انتهت الحصة",
+        cancelledCustomer: "تم إلغاء الحصة",
+        cancelledProvider: "تم إلغاء الحصة",
+        providerPending: "طلب حصة جديد",
+        providerAwaitingPayment: "بانتظار دفع العميل",
+      },
+      cancelHint: {
+        requestFree: "إلغاء الطلب مجاني ما دام المعلم لم يوافق",
+        requestFeeAfterAccept:
+          "الإلغاء مجاني الآن، لكن إذا وافق المعلم ثم ألغيت ستُحتسب رسوم {{amount}}",
+        lessonFree: "يمكنك الإلغاء دون رسوم",
+        lessonFee: "إذا ألغيت الآن تُحتسب رسوم {{amount}}",
+      },
+      actionReschedule: "تغيير الموعد",
+      actionChat: "المحادثة",
+      actionReport: "الإبلاغ عن مشكلة",
+      actionDecline: "رفض الطلب",
     },
     providerRequests: {
       title: "طلبات الحصص الواردة",
@@ -7448,6 +7471,8 @@ Object.assign(ar, {
       requestTitle: "إلغاء الطلب؟",
       lessonTitle: "إلغاء الحصة؟",
       requestFree: "لم يقبل المدرس الطلب بعد، لذا الإلغاء مجاني ودون أي رسوم",
+      requestFeeAfterAccept:
+        "لم يقبل المدرس الطلب بعد، والإلغاء الآن مجاني. إذا وافق ثم ألغيت الحصة تُحتسب رسوم {{amount}}",
       lessonFee: "إذا ألغيت الآن فستحتسب رسوم إلغاء قدرها {{amount}}",
       lessonFree: "إذا ألغيت الآن فلن تكون هناك رسوم إلغاء",
       requestDone: "تم إلغاء طلبك دون أي رسوم، وأبلغنا المدرس",
@@ -7467,9 +7492,9 @@ Object.assign(ar, {
     },
     steps: {
       label: "خطوات الحصة",
-      requested: "طلبت",
-      accepted: "قبل المدرس",
-      paid: "دفعت",
+      requested: "تم الطلب",
+      accepted: "موافقة المعلم",
+      paid: "الدفع",
       lesson: "الحصة",
     },
     notifications: {

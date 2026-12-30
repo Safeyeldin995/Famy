@@ -77,7 +77,6 @@ vi.mock("@/lib/db/cancellation-queries", () => ({
   useBookingCancellation: () => ({ data: null }),
   useCancelBooking: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock("@/lib/db/settings-queries", () => ({ useBookingCancellationFee: () => ({ data: null }) }));
 vi.mock("@/lib/online/useOnlineCancellationPolicy", () => ({
   useOnlineCancellationPolicySummary: () => ({ summary: "" }),
 }));
@@ -112,8 +111,12 @@ vi.mock("@/components/online/OnlineWebLessonIssueReport", () => ({
 }));
 vi.mock("@/components/booking/FirstLessonGuarantee", () => ({ FirstLessonGuaranteeCard: () => null }));
 vi.mock("@/components/lessonReports/LessonReportSection", () => ({ LessonReportSection: () => null }));
+vi.mock("@/lib/db/settings-queries", () => ({
+  useBookingCancellationFee: () => ({ data: null, isSuccess: true, isLoading: false, isError: false }),
+  useBookingExpirySettings: () => ({ data: undefined }),
+}));
 vi.mock("@/components/provider/BookingRequestActions", () => ({
-  BookingRequestActions: () => <div data-testid="request-actions" />,
+  BookingRequestActions: () => <button data-testid="online-lesson-accept">accept</button>,
 }));
 vi.mock("@/components/online/OnlineWebPushOffer", () => ({ OnlineWebPushOffer: () => null }));
 vi.mock("@/components/famio/RescheduleSection", () => ({ RescheduleSection: () => null }));
@@ -192,12 +195,18 @@ describe("online lesson page", () => {
     expect(state.partyIds.every((id) => id == null)).toBe(true);
   });
 
-  it("puts the chat above the issue report form, and the request actions above the chat", async () => {
+  it("keeps the chat above the issue report and below the primary accept action", async () => {
     state.status = "pending";
+    state.userId = "tutor";
     await openPage();
     await screen.findByTestId("chat");
     const order = [...document.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"));
-    expect(order).toEqual(["request-actions", "chat", "issue-report"]);
+    const acceptAt = order.indexOf("online-lesson-accept");
+    const chatAt = order.indexOf("chat");
+    const issueAt = order.indexOf("issue-report");
+    expect(acceptAt).toBeGreaterThan(-1);
+    expect(chatAt).toBeGreaterThan(acceptAt);
+    expect(issueAt).toBeGreaterThan(chatAt);
   });
 
   it("offers a retry when the name could not be loaded, and keeps a loaded name after a failed refresh", async () => {
