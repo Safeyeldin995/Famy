@@ -12,7 +12,6 @@ export default defineConfig({
   testDir: "./qa/journeys",
   // Runs side by side in its own step: playwright.sweep.config.ts.
   testIgnore: /site-visual-sweep\.spec\.ts/,
-  webServer: undefined,
   reporter: [["list"], ["html", { outputFolder: "qa/report/journeys-html", open: "never" }]],
   outputDir: "qa/report/journeys-results",
   projects: [
@@ -20,7 +19,6 @@ export default defineConfig({
       name: "journeys",
       grepInvert: /s4\. with online sessions switch off|s5\. slow online switch/,
       use: { ...base.projects![0]!.use },
-      webServer: base.webServer,
     },
     {
       name: "journeys-no-livekit",
