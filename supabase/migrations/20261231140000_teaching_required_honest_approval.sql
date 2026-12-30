@@ -314,37 +314,34 @@ BEGIN
     v_title_ar := v_notice->>'title_ar';
     v_title_en := v_notice->>'title_en';
     v_link := COALESCE(v_notice->>'deep_link', '/pro');
-    IF COALESCE((v_notice->>'visible')::boolean, false) THEN
-      WITH approved_items AS (
-        SELECT DISTINCT 0 AS kind,
-          cap.service_id::text || ':' || cap.subject_id::text || ':' || cap.curriculum_id::text AS item_key,
-          COALESCE(NULLIF(btrim(sub.name_ar), ''), 'مادة') || ' (' ||
-            COALESCE(NULLIF(btrim(cur.name_ar), ''), 'منهج') || ')' AS label_ar,
-          sub.name_en || ' (' || cur.name_en || ')' AS label_en
-        FROM public.provider_teaching_capabilities cap
-        JOIN public.teaching_subjects sub ON sub.id = cap.subject_id
-        JOIN public.teaching_curricula cur ON cur.id = cap.curriculum_id
-        WHERE cap.provider_id = p_provider_id AND cap.status = 'approved'
-        UNION ALL
-        SELECT 1, s.id::text, COALESCE(NULLIF(btrim(s.name_ar), ''), 'خدمة'), s.name_en
-        FROM public.provider_services ps JOIN public.services s ON s.id = ps.service_id
-        WHERE ps.provider_id = p_provider_id AND ps.status = 'approved'
-      ), ranked_items AS (
-        SELECT *, row_number() OVER (ORDER BY kind, label_ar, item_key) AS position FROM approved_items
-      )
-      SELECT
-        COALESCE(v_notice->>'body_en', 'Customers can book you now.') ||
-          COALESCE(' Approved: ' || string_agg(label_en, ', ' ORDER BY position) FILTER (WHERE position <= 5), '') ||
-          CASE WHEN count(*) > 5 THEN ', and more' ELSE '' END,
-        COALESCE(v_notice->>'body_ar', 'يمكن للعملاء حجزك الآن') ||
-          COALESCE('، والمعتمد: ' || string_agg(label_ar, '، ' ORDER BY position) FILTER (WHERE position <= 5), '') ||
-          CASE WHEN count(*) > 5 THEN '، وغيرها' ELSE '' END
-      INTO v_body_en, v_body_ar
-      FROM ranked_items;
-    ELSE
-      v_body_en := v_notice->>'body_en';
-      v_body_ar := v_notice->>'body_ar';
-    END IF;
+    v_body_en := COALESCE(v_notice->>'body_en', '');
+    v_body_ar := COALESCE(v_notice->>'body_ar', '');
+    WITH approved_items AS (
+      SELECT DISTINCT 0 AS kind,
+        cap.service_id::text || ':' || cap.subject_id::text || ':' || cap.curriculum_id::text AS item_key,
+        COALESCE(NULLIF(btrim(sub.name_ar), ''), 'مادة') || ' (' ||
+          COALESCE(NULLIF(btrim(cur.name_ar), ''), 'منهج') || ')' AS label_ar,
+        sub.name_en || ' (' || cur.name_en || ')' AS label_en
+      FROM public.provider_teaching_capabilities cap
+      JOIN public.teaching_subjects sub ON sub.id = cap.subject_id
+      JOIN public.teaching_curricula cur ON cur.id = cap.curriculum_id
+      WHERE cap.provider_id = p_provider_id AND cap.status = 'approved'
+      UNION ALL
+      SELECT 1, s.id::text, COALESCE(NULLIF(btrim(s.name_ar), ''), 'خدمة'), s.name_en
+      FROM public.provider_services ps JOIN public.services s ON s.id = ps.service_id
+      WHERE ps.provider_id = p_provider_id AND ps.status = 'approved'
+    ), ranked_items AS (
+      SELECT *, row_number() OVER (ORDER BY kind, label_ar, item_key) AS position FROM approved_items
+    )
+    SELECT
+      v_body_en ||
+        COALESCE(' Approved: ' || string_agg(label_en, ', ' ORDER BY position) FILTER (WHERE position <= 5), '') ||
+        CASE WHEN count(*) > 5 THEN ', and more' ELSE '' END,
+      v_body_ar ||
+        COALESCE('، والمعتمد: ' || string_agg(label_ar, '، ' ORDER BY position) FILTER (WHERE position <= 5), '') ||
+        CASE WHEN count(*) > 5 THEN '، وغيرها' ELSE '' END
+    INTO v_body_en, v_body_ar
+    FROM ranked_items;
     INSERT INTO public.notifications (
       user_id, type, category, title, body, title_en, title_ar, body_en, body_ar, payload, deep_link
     ) VALUES (
