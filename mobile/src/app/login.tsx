@@ -26,6 +26,7 @@ import {
 import { OAuthCallbackError } from "@/lib/auth/oauthCallbackUrl";
 import { claimPostOAuthNavigation } from "@/lib/auth/oauthCallbackSession";
 import { mobileEmailAuthEnabled } from "@/lib/auth/emailAuthEnabled";
+import { pickAppleSignIn } from "@/lib/auth/pickAppleSignIn";
 import {
   mobileAppleSignInReadyFromExtra,
   showMobileOAuthProvider,
@@ -486,9 +487,9 @@ export default function Login() {
                 onPress={() =>
                   runOAuth(
                     "apple",
-                    appleNativeOAuth
-                      ? signInWithAppleNative
-                      : () => signInWithMobileOAuthBrowser("apple"),
+                    pickAppleSignIn(!!appleNativeOAuth, signInWithAppleNative, () =>
+                      signInWithMobileOAuthBrowser("apple"),
+                    ),
                   )
                 }
                 oauthBtnStyle={styles.oauthBtn}

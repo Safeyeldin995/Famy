@@ -111,6 +111,8 @@ export function BookingWhen(props: Props) {
       : props.slots,
     refused,
     slotsAge,
+    props.date ?? new Date(),
+    props.cairoTime,
   );
 
   // The whole window up to max_advance_days, shown 14 days at a time.

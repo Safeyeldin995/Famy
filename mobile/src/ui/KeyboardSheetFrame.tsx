@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from "react";
+import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
@@ -14,6 +14,7 @@ export function KeyboardSheetFrame({
   children,
   footer,
   backdropColor = "rgba(0,0,0,0.35)",
+  closeOnBackdropPress = true,
 }: {
   closeLabel: string;
   title: string;
@@ -21,17 +22,53 @@ export function KeyboardSheetFrame({
   children: ReactNode;
   footer?: ReactNode;
   backdropColor?: string;
+  /** When false, tapping the dimmed area does not call `onClose` (keeps in-progress form text). */
+  closeOnBackdropPress?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const keyboardOpenRef = useRef(false);
+
+  const scrollBodyToEnd = useCallback(() => {
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }, []);
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => {
+      keyboardOpenRef.current = true;
+      scrollBodyToEnd();
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => {
+      keyboardOpenRef.current = false;
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [scrollBodyToEnd]);
+
+  const onMiddleContentSizeChange = () => {
+    if (keyboardOpenRef.current) scrollBodyToEnd();
+  };
+
+  const backdrop = (
+    <View style={{ flex: 1, minHeight: insets.top + space.sm }}>
+      {closeOnBackdropPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          style={{ flex: 1 }}
+          onPress={onClose}
+        />
+      ) : null}
+    </View>
+  );
 
   return (
-    <SheetKeyboardView style={{ flex: 1, justifyContent: "flex-end" }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={closeLabel}
-        style={{ flex: 1, minHeight: insets.top + space.sm, backgroundColor: backdropColor }}
-        onPress={onClose}
-      />
+    <SheetKeyboardView
+      style={{ flex: 1, justifyContent: "flex-end", backgroundColor: backdropColor }}
+    >
+      {backdrop}
       <View
         accessibilityViewIsModal
         style={{
@@ -66,7 +103,9 @@ export function KeyboardSheetFrame({
           </Pressable>
         </View>
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
+          onContentSizeChange={onMiddleContentSizeChange}
           style={{ flexGrow: 0, flexShrink: 1 }}
           contentContainerStyle={{
             gap: space.md,

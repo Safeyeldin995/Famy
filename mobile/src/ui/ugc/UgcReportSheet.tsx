@@ -88,6 +88,7 @@ export function UgcReportSheet({
           title={t("ugc.reportTitle")}
           closeLabel={t("common.cancel")}
           onClose={handleClose}
+          closeOnBackdropPress={false}
           footer={
             <View style={{ flexDirection: "row", gap: space.sm }}>
               <Button

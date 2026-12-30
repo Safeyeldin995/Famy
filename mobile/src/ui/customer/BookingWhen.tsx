@@ -134,6 +134,8 @@ export function CustomerBookingWhen(props: Props) {
       : props.slots,
     refused,
     slotsAge,
+    props.date,
+    props.cairoTime,
   );
   return (
     <View style={{ gap: space.md }}>

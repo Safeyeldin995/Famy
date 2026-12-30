@@ -11,6 +11,12 @@ import { SheetKeyboardView } from "../SheetKeyboardView";
 const src = path.resolve(__dirname, "../..");
 const style = { flex: 1 } as const;
 
+const keyboardFrameSheets: Record<string, number> = {
+  "provider/DeclineSheet.tsx": 3,
+  "provider/ScheduleDateSheet.tsx": 1,
+  "ugc/UgcReportSheet.tsx": 2,
+};
+
 beforeEach(() => void (phone.OS = "ios"));
 
 it("lifts a sheet above the iPhone keyboard", () => {
@@ -36,22 +42,24 @@ describe("every sheet with a text field", () => {
     expect(sheets.map(([file]) => path.basename(file))).toContain("UgcReportSheet.tsx");
   });
 
-  it.each(sheets)("%s keeps the field and its buttons above the keyboard", (_file, code) => {
+  it.each(sheets)("%s keeps the field and its buttons above the keyboard", (file, code) => {
     const modal = code.match(/<Modal\b[^]*<TextInput\b[^]*<\/Modal>/)![0];
+    const keyboardFrames = [
+      ...modal.matchAll(/<KeyboardSheetFrame\b[^]*?<\/KeyboardSheetFrame>/gs),
+    ].map((match) => match[0]);
     const lifted =
+      keyboardFrames.find((frame) => frame.includes("<TextInput")) ??
       modal.match(/<SheetKeyboardView\b[^]*<\/SheetKeyboardView>/)?.[0] ??
-      modal.match(/<KeyboardSheetFrame\b[^]*<\/KeyboardSheetFrame>/)?.[0] ??
       "";
     expect(lifted).toContain("<TextInput");
     const modalButtons = modal.match(/<Button\b/g)?.length ?? 0;
     const liftedButtons = lifted.match(/<Button\b/g)?.length ?? 0;
-    if (lifted.includes("KeyboardSheetFrame")) {
-      expect(liftedButtons).toBeGreaterThan(0);
-      expect(liftedButtons).toBeLessThanOrEqual(modalButtons);
+    const tail = file.split("/").slice(-2).join("/");
+    if (keyboardFrameSheets[tail] != null) {
+      expect(liftedButtons).toBe(keyboardFrameSheets[tail]);
     } else {
       expect(liftedButtons).toBe(modalButtons);
     }
-    // The keyboard view replaces its bottom padding, even while the keyboard is closed.
     const own = lifted.slice(0, lifted.indexOf(">"));
     expect(own).not.toMatch(/padding(Bottom|Vertical)?:/);
   });

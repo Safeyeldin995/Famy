@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const insets = { top: 44, bottom: 34 };
 const captured = vi.hoisted(() => ({
-  backdrop: null as CSSProperties | null,
+  root: null as CSSProperties | null,
   sheet: null as CSSProperties | null,
   scroll: null as CSSProperties | null,
 }));
@@ -16,8 +16,10 @@ vi.mock("react-native-safe-area-context", () => ({
 }));
 vi.mock("lucide-react-native", () => ({ X: () => null }));
 vi.mock("@/ui/SheetKeyboardView", () => ({
-  SheetKeyboardView: ({ children }: { children?: unknown }) =>
-    createElement("div", { "data-testid": "sheet-keyboard" }, children),
+  SheetKeyboardView: ({ style, children }: { style?: CSSProperties; children?: unknown }) => {
+    captured.root = Array.isArray(style) ? Object.assign({}, ...style) : (style ?? {});
+    return createElement("div", { "data-testid": "sheet-keyboard" }, children);
+  },
 }));
 vi.mock("@/ui/Text", () => ({
   Text: ({ children }: { children?: unknown }) => createElement("span", null, children),
@@ -40,26 +42,20 @@ vi.mock("react-native", () => {
       if (p.accessibilityViewIsModal) captured.sheet = flat(p.style);
       return createElement("div", null, p.children);
     },
-    Pressable: (p: {
-      style?: CSSProperties | ((s: { pressed: boolean }) => CSSProperties);
-      children?: unknown;
-      onPress?: () => void;
-    }) => {
-      const style = typeof p.style === "function" ? p.style({ pressed: false }) : flat(p.style);
-      if (style.flex === 1 && style.minHeight != null) captured.backdrop = style;
-      return createElement("button", { type: "button", onClick: p.onPress }, p.children);
-    },
-    ScrollView: (p: { style?: CSSProperties; children?: unknown }) => {
+    Pressable: (p: { children?: unknown; onPress?: () => void }) =>
+      createElement("button", { type: "button", onClick: p.onPress }, p.children),
+    ScrollView: (p: { style?: CSSProperties }) => {
       captured.scroll = flat(p.style);
-      return createElement("div", null, p.children);
+      return createElement("div", null);
     },
+    Keyboard: { addListener: () => ({ remove: () => {} }) },
   };
 });
 
 let host: HTMLDivElement;
 
 beforeEach(() => {
-  captured.backdrop = null;
+  captured.root = null;
   captured.sheet = null;
   captured.scroll = null;
   host = document.body.appendChild(document.createElement("div"));
@@ -68,7 +64,7 @@ afterEach(() => {
   host.remove();
 });
 
-it("reserves the top safe area and lets the sheet body shrink under the keyboard", async () => {
+it("dims the full keyboard container and lets the sheet body shrink", async () => {
   const { KeyboardSheetFrame } = await import("../KeyboardSheetFrame");
   const root = createRoot(host);
   flushSync(() =>
@@ -77,12 +73,13 @@ it("reserves the top safe area and lets the sheet body shrink under the keyboard
         title: "Title",
         closeLabel: "Close",
         onClose: () => {},
+        backdropColor: "rgba(0,0,0,0.35)",
         children: "body",
       }),
     ),
   );
   root.unmount();
-  expect(captured.backdrop?.minHeight).toBe(insets.top + 8);
+  expect(captured.root?.backgroundColor).toBe("rgba(0,0,0,0.35)");
   expect(captured.sheet?.flexShrink).toBe(1);
   expect(captured.scroll?.flexShrink).toBe(1);
 });

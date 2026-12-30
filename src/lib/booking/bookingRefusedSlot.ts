@@ -1,3 +1,5 @@
+import { slotLookupCalendar } from "../../components/famio/customerDates";
+
 export type BookingWhenSlot = { start: Date; end: Date; label?: string; available?: boolean };
 
 export type RefusedBookingSlot = BookingWhenSlot & { refusedAt: number };
@@ -38,13 +40,27 @@ export function bookableBookingSlots<T extends { start: Date }>(
   return slots.filter((slot) => !active.some((row) => +row.start === +slot.start));
 }
 
-/** Merge active refusals into the display list, sorted by start time. */
+function refusedOnChosenDay(
+  slot: RefusedBookingSlot,
+  chosenDay: Date,
+  cairoWallSlots: boolean,
+): boolean {
+  const dayKey = slotLookupCalendar(chosenDay, cairoWallSlots).dateStr;
+  const slotKey = slotLookupCalendar(slot.start, cairoWallSlots).dateStr;
+  return dayKey === slotKey;
+}
+
+/** Merge active refusals on the chosen booking day into the display list, sorted by start time. */
 export function displayBookingWhenSlots<T extends BookingWhenSlot>(
   display: readonly T[],
   refused: readonly RefusedBookingSlot[],
   slotsDataUpdatedAt: number,
+  chosenDay: Date,
+  cairoWallSlots: boolean,
 ): T[] {
-  const active = refusedSlotsStillActive(refused, slotsDataUpdatedAt);
+  const active = refusedSlotsStillActive(refused, slotsDataUpdatedAt).filter((slot) =>
+    refusedOnChosenDay(slot, chosenDay, cairoWallSlots),
+  );
   const rows = [...display];
   for (const slot of active) {
     if (!rows.some((row) => +row.start === +slot.start)) {

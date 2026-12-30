@@ -101,6 +101,8 @@ export default defineConfig({
       "src/ui/__tests__/arabicLineHeight.test.tsx",
       "src/ui/__tests__/pageEdges.test.ts",
       "src/ui/__tests__/keyboardSheetFrame.test.tsx",
+      "src/ui/__tests__/keyboardSheetFrameScroll.test.tsx",
+      "src/lib/auth/__tests__/pickAppleSignIn.test.ts",
       "src/ui/__tests__/pageUsesPageEdges.test.tsx",
       "src/ui/__tests__/dateFieldLocale.test.tsx",
       "src/ui/__tests__/loginAppleButton.test.tsx",
