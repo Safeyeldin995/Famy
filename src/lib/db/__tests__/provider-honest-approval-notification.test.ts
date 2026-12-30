@@ -47,7 +47,21 @@ it("uses the real bookable rule for the visibility notice", async () => {
   if (!bookable) {
     expect(String(notice.title_ar)).not.toContain("ظاهرا للعملاء");
     expect(String(notice.body_ar)).not.toMatch(/^تمت الموافقة على طلبك، وأصبحت ظاهرا/);
+    expect(String(notice.body_ar)).not.toMatch(/عدّل/);
   }
+});
+
+it("maps blocker codes through one shared copy table", async () => {
+  const [{ ar_line, en_line }] = (
+    await db.query<{ ar_line: string; en_line: string }>(
+      `SELECT
+        public.provider_customer_visibility_blocker_copy('teaching_price_out_of_bounds', 'ar') AS ar_line,
+        public.provider_customer_visibility_blocker_copy('teaching_price_out_of_bounds', 'en') AS en_line`,
+    )
+  ).rows;
+  expect(ar_line).toContain("عدله من المواد");
+  expect(ar_line).not.toMatch(/عدّل/);
+  expect(en_line).toContain("Subjects");
 });
 
 it("after unsuspend context does not open with application-approved wording", async () => {

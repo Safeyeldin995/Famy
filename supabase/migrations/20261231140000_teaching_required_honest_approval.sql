@@ -6,10 +6,14 @@
 --      and patch public.provider_onboarding_requirements (teaching_required) from
 --      supabase/migrations/20261210200000_admin_suspend_filter_notify.sql.
 --   2. DROP FUNCTION IF EXISTS public.provider_customer_visibility_notice(uuid, boolean);
---   3. DROP FUNCTION IF EXISTS public.provider_customer_visibility_reason_ar(uuid);
---   4. DROP FUNCTION IF EXISTS public.provider_customer_visibility_blocker_codes(uuid);
---   5. DROP FUNCTION IF EXISTS public.provider_customer_visibility_discovery_ids();
---   6. DROP FUNCTION IF EXISTS public.provider_has_customer_bookable_service(uuid);
+--   3. DROP FUNCTION IF EXISTS public.provider_customer_visibility_admin_reason_ar(text[], boolean);
+--   4. DROP FUNCTION IF EXISTS public.provider_customer_visibility_reason_lines(text[], text);
+--   5. DROP FUNCTION IF EXISTS public.provider_customer_visibility_notice_deep_link(text[]);
+--   6. DROP FUNCTION IF EXISTS public.provider_customer_visibility_blocker_copy(text, text);
+--   7. DROP FUNCTION IF EXISTS public.provider_customer_visibility_reason_ar(uuid);
+--   8. DROP FUNCTION IF EXISTS public.provider_customer_visibility_blocker_codes(uuid);
+--   9. DROP FUNCTION IF EXISTS public.provider_customer_visibility_discovery_ids();
+--  10. DROP FUNCTION IF EXISTS public.provider_has_customer_bookable_service(uuid);
 
 -- ---------------------------------------------------------------------------
 -- 1. Customer bookability and visibility (guest search + blocker codes)
@@ -22,9 +26,13 @@ CREATE OR REPLACE FUNCTION public.provider_customer_visibility_discovery_ids()
 AS $function$
   SELECT g.id FROM public.guest_search_online_tutors(NULL) g
   UNION
-  SELECT DISTINCT g.id
-  FROM public.zone_providers zp
-  JOIN public.guest_search_marketplace_providers(zp.zone_id, NULL) g ON g.id = zp.provider_id;
+  SELECT DISTINCT found.id
+  FROM (
+    SELECT DISTINCT zp.zone_id
+    FROM public.zone_providers zp
+    INNER JOIN public.zones z ON z.id = zp.zone_id AND z.is_active
+  ) active_zone
+  CROSS JOIN LATERAL public.guest_search_marketplace_providers(active_zone.zone_id, NULL) found;
 $function$;
 
 REVOKE ALL ON FUNCTION public.provider_customer_visibility_discovery_ids() FROM PUBLIC, anon, authenticated;
@@ -151,6 +159,106 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.provider_customer_visibility_blocker_codes(uuid) FROM PUBLIC, anon, authenticated;
 
+CREATE OR REPLACE FUNCTION public.provider_customer_visibility_blocker_copy(p_code text, p_lang text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN p_lang = 'ar' THEN CASE p_code
+      WHEN 'hidden' THEN 'الحساب غير ظاهر في البحث'
+      WHEN 'debt' THEN 'عليك مبالغ مستحقة لفامي، سددها لتظهر للعملاء'
+      WHEN 'vacation' THEN 'أوقفت استقبال الطلبات'
+      WHEN 'online_service' THEN 'لا توجد خدمة أونلاين معتمدة'
+      WHEN 'teaching_setup' THEN 'أضف المواد والأسعار'
+      WHEN 'teaching_pending_review' THEN 'المواد قيد المراجعة'
+      WHEN 'teaching_price_out_of_bounds' THEN 'سعر الحصة خارج الحدود المسموحة، عدله من المواد'
+      WHEN 'zones' THEN 'اختر منطقة الخدمة'
+      WHEN 'hours' THEN 'حدد مواعيد العمل'
+      WHEN 'discovery_incomplete' THEN 'أكمل الخطوات المتبقية ليستطيع العملاء حجزك'
+      ELSE NULL
+    END
+    ELSE CASE p_code
+      WHEN 'hidden' THEN 'Your profile is hidden from search.'
+      WHEN 'debt' THEN 'You have outstanding Famy fees; pay them to appear to customers.'
+      WHEN 'vacation' THEN 'You paused new bookings.'
+      WHEN 'online_service' THEN 'You have no approved online service.'
+      WHEN 'teaching_setup' THEN 'Add your subjects and session prices.'
+      WHEN 'teaching_pending_review' THEN 'Your subjects are under review.'
+      WHEN 'teaching_price_out_of_bounds' THEN 'A session price is outside the allowed range; update it under Subjects.'
+      WHEN 'zones' THEN 'Choose your service area.'
+      WHEN 'hours' THEN 'Set your working hours.'
+      WHEN 'discovery_incomplete' THEN 'Finish the remaining steps so customers can book you.'
+      ELSE NULL
+    END
+  END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.provider_customer_visibility_blocker_copy(text, text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.provider_customer_visibility_reason_lines(p_codes text[], p_lang text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_parts text[] := ARRAY[]::text[];
+  v_code text;
+  v_sep text := CASE WHEN p_lang = 'ar' THEN '، ' ELSE ' ' END;
+BEGIN
+  IF p_codes IS NULL OR array_length(p_codes, 1) IS NULL THEN
+    RETURN NULL;
+  END IF;
+  FOREACH v_code IN ARRAY p_codes LOOP
+    v_parts := array_append(v_parts, public.provider_customer_visibility_blocker_copy(v_code, p_lang));
+  END LOOP;
+  RETURN NULLIF(array_to_string(array_remove(v_parts, NULL), v_sep), '');
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.provider_customer_visibility_reason_lines(text[], text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.provider_customer_visibility_notice_deep_link(p_codes text[])
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN 'debt' = ANY (COALESCE(p_codes, ARRAY[]::text[])) THEN '/pro/profile'
+    WHEN 'zones' = ANY (COALESCE(p_codes, ARRAY[]::text[])) THEN '/pro/profile'
+    WHEN 'hours' = ANY (COALESCE(p_codes, ARRAY[]::text[])) THEN '/pro/setup/hours'
+    WHEN 'teaching_setup' = ANY (COALESCE(p_codes, ARRAY[]::text[]))
+      OR 'teaching_price_out_of_bounds' = ANY (COALESCE(p_codes, ARRAY[]::text[]))
+      THEN '/pro/setup/subjects'
+    ELSE '/pro'
+  END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.provider_customer_visibility_notice_deep_link(text[]) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.provider_customer_visibility_admin_reason_ar(
+  p_codes text[],
+  p_in_discovery boolean
+)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN COALESCE(array_length(p_codes, 1), 0) > 0 THEN
+      public.provider_customer_visibility_reason_lines(p_codes, 'ar')
+    WHEN NOT p_in_discovery THEN
+      public.provider_customer_visibility_blocker_copy('discovery_incomplete', 'ar')
+    ELSE NULL
+  END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.provider_customer_visibility_admin_reason_ar(text[], boolean) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.provider_customer_visibility_reason_ar(p_provider_id uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -158,32 +266,17 @@ CREATE OR REPLACE FUNCTION public.provider_customer_visibility_reason_ar(p_provi
  SET search_path TO 'public'
 AS $function$
 DECLARE
+  v_provider public.providers;
   v_codes text[];
-  v_parts text[] := ARRAY[]::text[];
-  v_code text;
 BEGIN
-  v_codes := public.provider_customer_visibility_blocker_codes(p_provider_id);
-  IF v_codes IS NULL OR array_length(v_codes, 1) IS NULL THEN
+  SELECT * INTO v_provider FROM public.providers WHERE id = p_provider_id;
+  IF NOT FOUND
+     OR v_provider.onboarding_status <> 'APPROVED'::public.provider_onboarding_status
+     OR v_provider.is_verified IS NOT TRUE THEN
     RETURN NULL;
   END IF;
-  FOREACH v_code IN ARRAY v_codes LOOP
-    v_parts := array_append(
-      v_parts,
-      CASE v_code
-        WHEN 'hidden' THEN 'الحساب غير ظاهر في البحث'
-        WHEN 'debt' THEN 'عليك مبالغ مستحقة لفامي، سددها لتظهر للعملاء'
-        WHEN 'vacation' THEN 'أوقفت استقبال الطلبات'
-        WHEN 'online_service' THEN 'لا توجد خدمة أونلاين معتمدة'
-        WHEN 'teaching_setup' THEN 'أضف المواد والأسعار'
-        WHEN 'teaching_pending_review' THEN 'المواد قيد المراجعة'
-        WHEN 'teaching_price_out_of_bounds' THEN 'سعر الحصة خارج الحدود المسموحة، عدّله في المواد'
-        WHEN 'zones' THEN 'اختر منطقة الخدمة'
-        WHEN 'hours' THEN 'حدد مواعيد العمل'
-        ELSE NULL
-      END
-    );
-  END LOOP;
-  RETURN NULLIF(array_to_string(array_remove(v_parts, NULL), '، '), '');
+  v_codes := public.provider_customer_visibility_blocker_codes(p_provider_id);
+  RETURN public.provider_customer_visibility_reason_lines(v_codes, 'ar');
 END;
 $function$;
 
@@ -225,14 +318,13 @@ CREATE OR REPLACE FUNCTION public.provider_customer_visibility_notice(
 AS $function$
 DECLARE
   v_codes text[];
-  v_code text;
-  v_ar_parts text[] := ARRAY[]::text[];
-  v_en_parts text[] := ARRAY[]::text[];
   v_body_ar text;
   v_body_en text;
-  v_link text := '/pro';
+  v_link text;
   v_prefix_ar text;
   v_prefix_en text;
+  v_ar_line text;
+  v_en_line text;
 BEGIN
   IF public.provider_has_customer_bookable_service(p_provider_id) THEN
     RETURN jsonb_build_object(
@@ -261,58 +353,18 @@ BEGIN
   v_prefix_ar := CASE WHEN p_after_unsuspend THEN 'أعدنا تفعيل حسابك' ELSE 'تمت الموافقة على طلبك' END;
   v_prefix_en := CASE WHEN p_after_unsuspend THEN 'Your account is active again.' ELSE 'Your application is approved.' END;
 
-  FOREACH v_code IN ARRAY v_codes LOOP
-    v_ar_parts := array_append(
-      v_ar_parts,
-      CASE v_code
-        WHEN 'hidden' THEN 'الحساب غير ظاهر في البحث'
-        WHEN 'debt' THEN 'عليك مبالغ مستحقة لفامي، سددها لتظهر للعملاء'
-        WHEN 'vacation' THEN 'أوقفت استقبال الطلبات'
-        WHEN 'online_service' THEN 'لا توجد خدمة أونلاين معتمدة'
-        WHEN 'teaching_setup' THEN 'أضف المواد والأسعار'
-        WHEN 'teaching_pending_review' THEN 'المواد قيد المراجعة'
-        WHEN 'teaching_price_out_of_bounds' THEN 'سعر الحصة خارج الحدود المسموحة، عدّله في المواد'
-        WHEN 'zones' THEN 'اختر منطقة الخدمة'
-        WHEN 'hours' THEN 'حدد مواعيد العمل'
-        WHEN 'discovery_incomplete' THEN 'أكمل الخطوات المتبقية ليستطيع العملاء حجزك'
-        ELSE NULL
-      END
-    );
-    v_en_parts := array_append(
-      v_en_parts,
-      CASE v_code
-        WHEN 'hidden' THEN 'Your profile is hidden from search.'
-        WHEN 'debt' THEN 'You have outstanding Famy fees; pay them to appear to customers.'
-        WHEN 'vacation' THEN 'You paused new bookings.'
-        WHEN 'online_service' THEN 'You have no approved online service.'
-        WHEN 'teaching_setup' THEN 'Add your subjects and session prices.'
-        WHEN 'teaching_pending_review' THEN 'Your subjects are under review.'
-        WHEN 'teaching_price_out_of_bounds' THEN 'A session price is outside the allowed range; update it under Subjects.'
-        WHEN 'zones' THEN 'Choose your service area.'
-        WHEN 'hours' THEN 'Set your working hours.'
-        WHEN 'discovery_incomplete' THEN 'Finish the remaining steps so customers can book you.'
-        ELSE NULL
-      END
-    );
-  END LOOP;
+  v_ar_line := public.provider_customer_visibility_reason_lines(v_codes, 'ar');
+  v_en_line := public.provider_customer_visibility_reason_lines(v_codes, 'en');
 
-  IF array_length(v_ar_parts, 1) IS NULL THEN
-    v_body_ar := v_prefix_ar || '، وأكمل الخطوات المتبقية ليستطيع العملاء حجزك';
-    v_body_en := v_prefix_en || ' Finish the remaining steps so customers can book you.';
+  IF v_ar_line IS NULL THEN
+    v_body_ar := v_prefix_ar || '، ' || public.provider_customer_visibility_blocker_copy('discovery_incomplete', 'ar');
+    v_body_en := v_prefix_en || ' ' || public.provider_customer_visibility_blocker_copy('discovery_incomplete', 'en');
   ELSE
-    v_body_ar := v_prefix_ar || '، ' || array_to_string(v_ar_parts, '، ');
-    v_body_en := v_prefix_en || ' ' || array_to_string(v_en_parts, ' ');
+    v_body_ar := v_prefix_ar || '، ' || v_ar_line;
+    v_body_en := v_prefix_en || ' ' || v_en_line;
   END IF;
 
-  IF 'debt' = ANY (v_codes) THEN
-    v_link := '/pro/profile';
-  ELSIF 'zones' = ANY (v_codes) THEN
-    v_link := '/pro/profile';
-  ELSIF 'hours' = ANY (v_codes) THEN
-    v_link := '/pro/setup/hours';
-  ELSIF 'teaching_setup' = ANY (v_codes) OR 'teaching_price_out_of_bounds' = ANY (v_codes) THEN
-    v_link := '/pro/setup/subjects';
-  END IF;
+  v_link := public.provider_customer_visibility_notice_deep_link(v_codes);
 
   RETURN jsonb_build_object(
     'visible', false,
@@ -676,20 +728,14 @@ BEGIN
           'profile', pg.profile,
           'ratings', pg.ratings,
           'trust', pg.trust,
-          'customer_visibility_reason_ar', COALESCE(
-            public.provider_customer_visibility_reason_ar(pg.id),
-            CASE
-              WHEN pg.onboarding_status = 'APPROVED'
-                AND pg.is_verified IS TRUE
-                AND disc.provider_id IS NULL
-                AND COALESCE(array_length(public.provider_customer_visibility_blocker_codes(pg.id), 1), 0) = 0
-                THEN 'أكمل الخطوات المتبقية ليستطيع العملاء حجزك'
-              ELSE NULL
-            END
-          ),
+          'customer_visibility_reason_ar', CASE
+            WHEN pg.onboarding_status = 'APPROVED' AND pg.is_verified IS TRUE THEN
+              public.provider_customer_visibility_admin_reason_ar(vis.codes, disc.provider_id IS NOT NULL)
+            ELSE NULL
+          END,
           'customer_bookable', CASE
             WHEN pg.onboarding_status = 'APPROVED' AND pg.is_verified IS TRUE THEN
-              COALESCE(array_length(public.provider_customer_visibility_blocker_codes(pg.id), 1), 0) = 0
+              COALESCE(array_length(vis.codes, 1), 0) = 0
               AND disc.provider_id IS NOT NULL
             ELSE NULL
           END
@@ -702,6 +748,9 @@ BEGIN
       )
       FROM page pg
       LEFT JOIN discovery disc ON disc.provider_id = pg.id
+      LEFT JOIN LATERAL (
+        SELECT public.provider_customer_visibility_blocker_codes(pg.id) AS codes
+      ) vis ON true
     ), '[]'::jsonb)
   INTO v_total, v_items;
 

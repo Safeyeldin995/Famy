@@ -1,18 +1,15 @@
 /**
  * At 390×844 the apply wizard must expose inline «حفظ» for teaching (not hidden under «التالي»).
- * Creates a fresh tutor in this test, saves a subject, and shows it in the saved list.
+ * Creates a fresh tutor, exercises empty / filled / unsaved-next / saved states, then reload persistence.
  */
 import { test, expect, snap, signUpProviderViaPhone, jpegFile } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("tutor saves a subject on step 2 with the inline save button", async ({ browser }) => {
-  test.setTimeout(180_000);
-  const { context, page } = await signUpProviderViaPhone(browser);
-
+async function teacherStep1(page: import("@playwright/test").Page, fullName: string) {
   await page.goto("/pro/apply");
   await expect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
-  await page.getByLabel("الاسم كما في البطاقة").fill("محفظة تجربة 390");
+  await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
   await page.getByRole("button", { name: "المحافظة" }).click();
   await page
@@ -22,8 +19,10 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
     .click();
   await page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo.jpg"));
   await page.getByRole("button", { name: "التالي" }).click();
-
   await expect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
+}
+
+async function selectOnlineQuranTeacher(page: import("@playwright/test").Page) {
   await page.getByRole("radio", { name: "مدرس خصوصي" }).click();
   await page.getByRole("button", { name: "أونلاين فقط" }).click();
   const quran = page
@@ -31,27 +30,61 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
     .getByRole("checkbox", { name: /تحفيظ|قرآن/ })
     .first();
   await expect(quran).toBeVisible({ timeout: 30_000 });
-  if ((await quran.getAttribute("aria-checked")) !== "true") await quran.click();
+  await quran.click();
+  await expect(quran).toHaveAttribute("aria-checked", "true");
+}
+
+async function fillQuranSubjectDraft(page: import("@playwright/test").Page) {
+  const subjectChip = page.getByRole("button", { name: /تحفيظ|حفظ|تجويد/ }).first();
+  await expect(subjectChip).toBeVisible({ timeout: 30_000 });
+  await subjectChip.click();
+  const levelChip = page.getByRole("button", { name: /مبتدئ|ابتدائي|المستوى/ }).first();
+  await expect(levelChip).toBeVisible({ timeout: 30_000 });
+  await levelChip.click();
+  const price = page.locator('input[inputmode="numeric"], input[type="number"]').last();
+  await expect(price).toBeVisible({ timeout: 30_000 });
+  await price.fill("400");
+}
+
+test("tutor saves a subject on step 2 with the inline save button", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { context, page } = await signUpProviderViaPhone(browser);
+
+  await teacherStep1(page, "محفظة تجربة 390");
+  await selectOnlineQuranTeacher(page);
 
   const saveTeaching = page.getByTestId("apply-teaching-save");
   await expect(saveTeaching).toBeVisible({ timeout: 30_000 });
   await snap(page, "apply-teaching-390-empty");
 
-  const subjectChip = page.getByRole("button", { name: /تحفيظ|حفظ|تجويد/ }).first();
-  await subjectChip.click();
-  const levelChip = page.getByRole("button", { name: /مبتدئ|ابتدائي|المستوى/ }).first();
-  if (await levelChip.count()) await levelChip.click();
-  const price = page.locator('input[inputmode="numeric"], input[type="number"]').last();
-  if (await price.count()) await price.fill("400");
+  await fillQuranSubjectDraft(page);
+  await snap(page, "apply-teaching-390-filled");
 
   const nextBox = await page.getByRole("button", { name: "التالي" }).boundingBox();
   const saveBox = await saveTeaching.boundingBox();
   expect(saveBox && nextBox).toBeTruthy();
   expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(nextBox!.y + 2);
 
+  await page.getByRole("button", { name: "التالي" }).click();
+  await expect(page.getByText("احفظ المادة قبل الانتقال للخطوة التالية")).toBeVisible({
+    timeout: 15_000,
+  });
+  await snap(page, "apply-teaching-390-next-error");
+
   await saveTeaching.click();
-  await expect(page.getByText(/تحفيظ|حفظ|تجويد/).first()).toBeVisible({ timeout: 30_000 });
+  const savedRow = page.locator("#apply-teaching ul li").first();
+  await expect(savedRow).toBeVisible({ timeout: 30_000 });
+  await expect(savedRow).toContainText(/مبتدئ|ابتدائي|المستوى/);
+  await expect(savedRow).toContainText("400");
+  await expect(savedRow).toContainText("ج.م / الحصة");
   await snap(page, "apply-teaching-390-saved");
+
+  await page.reload();
+  await expect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "التالي" }).click();
+  await expect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#apply-teaching ul li").first()).toContainText("400");
+  await expect(page.locator("#apply-teaching ul li").first()).toContainText("ج.م / الحصة");
 
   await context.close();
 });
