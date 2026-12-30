@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
 import {
@@ -172,6 +172,24 @@ END;
 $$;
 `;
 
+const NET_HTTP_POST_RESTORE = `
+CREATE OR REPLACE FUNCTION net.http_post(
+  url text,
+  body jsonb DEFAULT '{}'::jsonb,
+  params jsonb DEFAULT '{}'::jsonb,
+  headers jsonb DEFAULT '{}'::jsonb,
+  timeout_milliseconds integer DEFAULT 5000
+)
+RETURNS bigint
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  INSERT INTO net._http_journal (url, headers) VALUES (url, headers::text);
+  RETURN 1;
+END;
+$$;
+`;
+
 beforeAll(async () => {
   db = await createBookingLifecycleDb();
   const reasons = await queryRows<{ code: string; id: string }>(
@@ -192,6 +210,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.close();
+});
+
+afterEach(async () => {
+  await db.exec(NET_HTTP_POST_RESTORE);
 });
 
 describe("online lesson cancel and reschedule close (#1086)", () => {

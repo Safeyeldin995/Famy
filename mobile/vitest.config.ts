@@ -69,6 +69,8 @@ export default defineConfig({
       "src/ui/__tests__/starRating.test.ts",
       "src/ui/__tests__/pickerErrors.test.tsx",
       "src/ui/__tests__/declineSheetNoLoop.test.tsx",
+      "src/ui/__tests__/declineSheetRpcError.test.tsx",
+      "src/ui/__tests__/bookingActionsRpcError.test.tsx",
       "src/ui/__tests__/sheetKeyboardView.test.tsx",
       "src/ui/__tests__/modalAfterModal.test.tsx",
       "src/ui/__tests__/documentUploadPickers.test.tsx",

@@ -17,7 +17,7 @@
  *  R7 assert_reschedule_slot is internal (not callable by signed-in users) ... "rule: helper is internal"
  *  R8 online confirmed: request refused from start or both joined ........ "rule: online request closed"
  *  R9 accept and counter refused; booking times unchanged ................. "rule: online respond closed"
- *  R10 decline and withdraw still work after start ........................ "rule: pending request after start"
+ *  R10 decline and withdraw still work after start (confirmed online) .... "rule: confirmed request after start"
  *  R11 in-home and pending online bookings are not affected ............... "rule: in-home and pending online OK"
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -250,7 +250,7 @@ describe("reschedule: accept", () => {
 describe("reschedule: online lesson modification closed", () => {
   it("rule: online request closed", async () => {
     const id = await confirmedBooking();
-    await setOnlineInLesson(id);
+    await setOnlinePendingPastStart(id);
     const r = await request(id, nextDay(), "14:00", "16:00");
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(MODIFICATION_CLOSED);
@@ -275,17 +275,18 @@ describe("reschedule: online lesson modification closed", () => {
     expect(after[0]?.end_at).toBe(before[0]?.end_at);
   });
 
-  it("rule: pending request after start", async () => {
+  it("rule: confirmed request after start", async () => {
     const day = nextDay();
     const id = await confirmedBooking();
-    await setOnlineSlotFuture(id);
+    await placeBooking(id, day, "14:00", "16:00");
     const req = await requestFor(id, day);
-    await setOnlinePendingPastStart(id);
-    expect((await reject(req)).error).toBeUndefined();
+    await setOnlineInLesson(id);
+    expect((await reject(req)).error).toMatch(/MODIFICATION_CLOSED/);
 
     const id2 = await confirmedBooking();
-    await setOnlineSlotFuture(id2);
-    const req2 = await requestFor(id2, nextDay());
+    const day2 = nextDay();
+    await placeBooking(id2, day2, "14:00", "16:00");
+    const req2 = await requestFor(id2, day2);
     await setOnlinePendingPastStart(id2);
     expect((await withdraw(req2)).error).toBeUndefined();
   });

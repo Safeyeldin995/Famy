@@ -23,7 +23,10 @@
  *   K9 admin can still cancel during the lesson .......... "rule: admin cancel during online lesson"
  *   K10 online pending after start: either side may still cancel ............ "rule: pending online after start"
  *   K11 in-home after start is unchanged ................. "rule: in-home late cancel unchanged"
- *   K12 online cancel enqueues room close; pg_net failure does not roll back .. "rule: room close failure is non-blocking"
+ *   K12 online cancel enqueues room close; failures do not roll back
+ *      .. "rule: online cancel enqueues room close ticket"
+ *      .. "rule: room close failure is non-blocking"
+ *      .. "rule: room close ticket insert failure is non-blocking"
  *  refunds
  *   R1 customer, free window, in-home wallet-paid: whole amount back to the wallet, once
  *                                                        "rule: free-window customer cancel refunds the wallet once"
@@ -47,7 +50,7 @@
  *   B3 only captured online / transfer money ............ "rule: bank refund only for captured money"
  */
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   cancellationReasonFor,
@@ -425,7 +428,47 @@ END;
 $$;
 `;
 
+const NET_HTTP_POST_RESTORE = `
+CREATE OR REPLACE FUNCTION net.http_post(
+  url text,
+  body jsonb DEFAULT '{}'::jsonb,
+  params jsonb DEFAULT '{}'::jsonb,
+  headers jsonb DEFAULT '{}'::jsonb,
+  timeout_milliseconds integer DEFAULT 5000
+)
+RETURNS bigint
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  INSERT INTO net._http_journal (url, headers) VALUES (url, headers::text);
+  RETURN 1;
+END;
+$$;
+`;
+
+const BLOCK_ROOM_TICKET_INSERT = `
+CREATE OR REPLACE FUNCTION public._contract_block_room_close_ticket_insert()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'contract: ticket insert blocked';
+END;
+$$;
+DROP TRIGGER IF EXISTS contract_block_room_close_ticket ON public.online_session_room_close_tickets;
+CREATE TRIGGER contract_block_room_close_ticket
+  BEFORE INSERT ON public.online_session_room_close_tickets
+  FOR EACH ROW EXECUTE FUNCTION public._contract_block_room_close_ticket_insert();
+`;
+
+const UNBLOCK_ROOM_TICKET_INSERT = `
+DROP TRIGGER IF EXISTS contract_block_room_close_ticket ON public.online_session_room_close_tickets;
+DROP FUNCTION IF EXISTS public._contract_block_room_close_ticket_insert();
+`;
+
 describe("online lesson cancel guards (cancel_booking)", () => {
+  afterEach(async () => {
+    await db.exec(NET_HTTP_POST_RESTORE);
+    await db.exec(UNBLOCK_ROOM_TICKET_INSERT);
+  });
   it("rule: online modification closed blocks cancel", async () => {
     const id = await bookingStartingIn("free");
     const { paymentId, amount } = await payByCard(id);
@@ -483,8 +526,16 @@ describe("online lesson cancel guards (cancel_booking)", () => {
   });
 
   it("rule: in-home late cancel unchanged", async () => {
-    const id = await bookingStartingIn("late");
+    const id = await bookingStartingIn("free");
     await payFromWallet(id);
+    await db.query(
+      `UPDATE public.bookings
+       SET service_mode = 'in_person',
+           start_at = now() - interval '3 hours',
+           end_at = now() - interval '1 hour'
+       WHERE id = $1`,
+      [id],
+    );
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
     const fee = await queryRows<{ fee: string }>(
@@ -493,6 +544,19 @@ describe("online lesson cancel guards (cancel_booking)", () => {
       [id],
     );
     expect(Number(fee[0]!.fee)).toBeGreaterThan(0);
+  });
+
+  it("rule: online cancel enqueues room close ticket", async () => {
+    const id = await bookingStartingIn("free");
+    await setOnlineSlot(id, "future");
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
+    const tickets = await queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.online_session_room_close_tickets WHERE booking_id = $1`,
+      [id],
+    );
+    expect(Number(tickets[0]?.n)).toBeGreaterThanOrEqual(1);
   });
 
   it("rule: room close failure is non-blocking", async () => {
@@ -507,6 +571,26 @@ describe("online lesson cancel guards (cancel_booking)", () => {
       [id],
     );
     expect(row[0]?.status).toBe("cancelled");
+  });
+
+  it("rule: room close ticket insert failure is non-blocking", async () => {
+    const id = await bookingStartingIn("free");
+    await setOnlineSlot(id, "future");
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    await db.exec(BLOCK_ROOM_TICKET_INSERT);
+    expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
+    const row = await queryRows<{ status: string }>(
+      db,
+      "SELECT status::text AS status FROM public.bookings WHERE id = $1",
+      [id],
+    );
+    expect(row[0]?.status).toBe("cancelled");
+    const tickets = await queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.online_session_room_close_tickets WHERE booking_id = $1`,
+      [id],
+    );
+    expect(Number(tickets[0]?.n)).toBe(0);
   });
 });
 
