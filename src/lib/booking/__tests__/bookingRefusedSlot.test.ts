@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { customerDayKey, slotLookupCalendar } from "../../../components/famio/customerDates";
 import {
+  type BookingWhenSlot,
   bookableBookingSlots,
   displayBookingWhenSlots,
   rememberRefusedBookingSlot,
@@ -88,7 +89,9 @@ describe("bookingRefusedSlot", () => {
       const refused = rememberRefusedBookingSlot([], refusedSlot, 1_000);
       const tuesdaySlot = cairoDaySlot(new Date("2030-06-04T12:00:00.000Z"), 11);
       expect(
-        displayBookingWhenSlots([], refused, 0, mondayPicker, true).map((row) => row.label),
+        displayBookingWhenSlots<BookingWhenSlot>([], refused, 0, mondayPicker, true).map(
+          (row) => row.label,
+        ),
       ).toEqual([label]);
       expect(
         displayBookingWhenSlots([tuesdaySlot], refused, 0, sundayPicker, true).map(
