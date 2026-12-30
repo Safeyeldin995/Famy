@@ -34,7 +34,8 @@ import {
 import Constants from "expo-constants";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
 import {
-  consumePendingLoginNoticeKey,
+  consumePendingLoginNotice,
+  pendingLoginNoticeMessage,
   handleUserBannedSession,
   isUserBannedAuthError,
 } from "@/lib/auth/bannedAccountSession";
@@ -105,8 +106,8 @@ export default function Login() {
   const showOAuth = role === "customer" && step === "phone" && (anyOAuthButton || emailAuthOn);
 
   useEffect(() => {
-    const noticeKey = consumePendingLoginNoticeKey();
-    if (noticeKey) setError(t(noticeKey));
+    const msg = pendingLoginNoticeMessage(consumePendingLoginNotice(), t);
+    if (msg) setError(msg);
   }, [t]);
 
   useEffect(() => {

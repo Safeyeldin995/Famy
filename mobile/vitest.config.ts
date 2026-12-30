@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 
 const mobileRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(mobileRoot, "..");
+const stubs = path.join(mobileRoot, "src/ui/__tests__/stubs");
 
 export default defineConfig({
   root: mobileRoot,
@@ -11,16 +12,28 @@ export default defineConfig({
     tsconfig: path.join(mobileRoot, "tsconfig.vitest.json"),
   },
   resolve: {
-    alias: {
-      "@/assets": path.join(mobileRoot, "assets"),
-      "@": path.join(mobileRoot, "src"),
-      "@shared": path.join(repoRoot, "src/lib"),
-      "react-native": path.join(mobileRoot, "src/ui/__tests__/stubs/react-native.tsx"),
-      "lucide-react-native": path.join(
-        mobileRoot,
-        "src/ui/__tests__/stubs/lucide-react-native.tsx",
-      ),
-    },
+    alias: [
+      // Stub bare `expo-router` only — subpaths (e.g. StackRouter) must resolve to the package.
+      { find: /^expo-router$/, replacement: path.join(stubs, "expo-router.ts") },
+      { find: "@/assets", replacement: path.join(mobileRoot, "assets") },
+      { find: "@shared", replacement: path.join(repoRoot, "src/lib") },
+      { find: "@", replacement: path.join(mobileRoot, "src") },
+      { find: "react-native", replacement: path.join(stubs, "react-native.tsx") },
+      { find: "lucide-react-native", replacement: path.join(stubs, "lucide-react-native.tsx") },
+      {
+        find: "react-native-url-polyfill/auto",
+        replacement: path.join(stubs, "url-polyfill.ts"),
+      },
+      {
+        find: "@react-native-async-storage/async-storage",
+        replacement: path.join(stubs, "async-storage.ts"),
+      },
+      { find: "expo-constants", replacement: path.join(stubs, "expo-constants.ts") },
+      {
+        find: "react-native-safe-area-context",
+        replacement: path.join(stubs, "safe-area-context.tsx"),
+      },
+    ],
   },
   // The root is mobile/, but the setup file (qa/) and @shared (src/lib) sit in the repo root.
   // jsdom tests load modules through the Vite server, which only serves files under its
@@ -46,6 +59,9 @@ export default defineConfig({
       "src/lib/auth/__tests__/firebasePhoneTestMode.test.ts",
       "src/lib/auth/__tests__/otpCodeInputLogic.test.ts",
       "src/lib/auth/__tests__/phoneOtpFlow.verify.test.ts",
+      "src/lib/auth/__tests__/contactPhoneVerify.message.test.ts",
+      "src/lib/auth/__tests__/pendingLoginNotice.test.ts",
+      "src/ui/__tests__/contactPhoneSendFailure.test.tsx",
       "src/ui/__tests__/keyboardFormLayout.test.ts",
       "src/ui/__tests__/launchGateTiming.test.ts",
       "src/ui/__tests__/parityFoundation.test.ts",
@@ -121,6 +137,10 @@ export default defineConfig({
       "src/lib/__tests__/redirectSystemPath.test.ts",
       "src/lib/__tests__/resolveOnlineLessonLink.test.ts",
       "src/lib/provider/__tests__/gates.test.ts",
+      "src/lib/provider/__tests__/myProviderQuery.test.ts",
+      "src/lib/provider/__tests__/useUpdateProvider.test.tsx",
+      "src/lib/provider/__tests__/scheduleBookingRules.test.tsx",
+      "src/lib/provider/__tests__/scheduleRulesScreen.test.tsx",
       "src/lib/provider/__tests__/f5ProviderFixes.test.ts",
       "src/lib/provider/__tests__/onboardingErrors.test.ts",
       "src/lib/provider/__tests__/reviewLock.test.ts",

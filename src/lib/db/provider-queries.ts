@@ -13,6 +13,21 @@ import {
   fetchRequirementsForServiceIds,
   requirementsBatchQueryKey,
 } from "@/lib/db/serviceRequirementsBatch";
+import { queryMyProvider, type MyProviderQueryDeps } from "@/lib/provider/fetchMyProvider";
+import type { MyProvider } from "@/lib/provider/myProviderSelect";
+
+function myProviderQueryDeps(): MyProviderQueryDeps {
+  return {
+    getUserId: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      return session?.user?.id ?? null;
+    },
+    load: (userId, select) =>
+      supabase.from("providers").select(select).eq("profile_id", userId).maybeSingle(),
+  };
+}
 
 // ---------- Identity ----------
 export function useMyRole() {
@@ -36,22 +51,7 @@ export function useMyRole() {
 export function useMyProvider() {
   return useQuery({
     queryKey: ["my-provider"],
-    queryFn: async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("providers")
-        .select(
-          `id, profile_id, bio_en, bio_ar, years_experience, hourly_rate, city, governorate, offering_mode, country, languages, is_active, is_verified, is_top_pro, vacation_mode, onboarding_status, submitted_at, review_reason_public, review_reason_code, created_at, profile:profiles(*), ratings:ratings_summary(*), trust:trust_scores(*)`,
-        )
-        .eq("profile_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
+    queryFn: (): Promise<MyProvider | null> => queryMyProvider(myProviderQueryDeps()),
   });
 }
 
@@ -106,7 +106,12 @@ export function useUpdateProvider() {
         .eq("profile_id", user.id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-provider"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["my-provider"] });
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: ["my-provider"] });
+    },
   });
 }
 
