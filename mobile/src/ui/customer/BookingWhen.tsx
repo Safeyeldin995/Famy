@@ -150,6 +150,18 @@ export function CustomerBookingWhen(props: Props) {
     props.date,
     props.cairoTime,
   );
+  const nearestDayButtonLabel = useMemo(
+    () =>
+      props.nearestBookableDay
+        ? nearestBookableDayLabel(
+            props.nearestBookableDay,
+            props.locale,
+            props.cairoTime,
+            t,
+          )
+        : null,
+    [props.nearestBookableDay, props.locale, props.cairoTime, t],
+  );
   return (
     <View style={{ gap: space.md }}>
       <Text size="sm" weight="bold">
@@ -210,9 +222,10 @@ export function CustomerBookingWhen(props: Props) {
             </Text>
             {props.nearestDayLoading ? (
               <Text tone="muted">{t("bookFlow.scanningDates")}</Text>
-            ) : props.nearestBookableDay && props.onOpenNearestDay ? (
+            ) : props.nearestBookableDay && props.onOpenNearestDay && nearestDayButtonLabel ? (
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={nearestDayButtonLabel}
                 onPress={props.onOpenNearestDay}
                 style={{
                   minHeight: 44,
@@ -221,12 +234,7 @@ export function CustomerBookingWhen(props: Props) {
                 }}
               >
                 <Text weight="bold" tone="brand">
-                  {nearestBookableDayLabel(
-                    props.nearestBookableDay,
-                    props.locale,
-                    props.cairoTime,
-                    t,
-                  )}
+                  {nearestDayButtonLabel}
                 </Text>
               </Pressable>
             ) : props.slotEmptyReason &&
