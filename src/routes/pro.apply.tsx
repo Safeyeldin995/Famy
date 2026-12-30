@@ -106,6 +106,7 @@ function ProviderApplyRoute() {
   const started = useRef(false);
   // The opening step is decided once; refetches after an autosave must never move the applicant.
   const opening = useRef<{ requested: number | undefined; step: 1 | 2 | 3 } | null>(null);
+  const teachingDraftUnsaved = useRef(false);
   const start = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("provider_start_onboarding");
@@ -302,7 +303,6 @@ function ProviderApplyRoute() {
   const teachingServiceRows = (serviceRows as ApplyService[]).filter(
     (s) => initial.services.includes(s.id) && isTutoringCategorySlug(s.category?.slug),
   );
-  const teachingDraftUnsaved = useRef(false);
   return (
     <ProviderApplyFlow
       key={step ?? 0}

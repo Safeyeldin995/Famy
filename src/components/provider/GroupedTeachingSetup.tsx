@@ -204,6 +204,12 @@ export function GroupedTeachingSetup({
         sessionPrice: effectivePrice,
         ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
+      setSubjectId("");
+      setCurriculumId("");
+      reset();
+      if (draftStorageKey && typeof localStorage !== "undefined") {
+        localStorage.removeItem(draftStorageKey);
+      }
     } catch (e) {
       setError(t(teachingGroupSaveErrorKey(e, "providerApply.saveError")));
     } finally {
@@ -226,9 +232,12 @@ export function GroupedTeachingSetup({
   }, [draftStorageKey, serviceId, subjectId, curriculumId, selected, duration, price]);
   useEffect(() => {
     if (!onUnsavedDraftChange) return;
+    if (!subjectId && !editingGroupKey) {
+      onUnsavedDraftChange(false);
+      return;
+    }
     const incomplete = !!subjectId && !!missing;
-    const hasNewInput = !!subjectId && !editingGroupKey;
-    onUnsavedDraftChange(incomplete || hasNewInput);
+    onUnsavedDraftChange(incomplete);
   }, [onUnsavedDraftChange, subjectId, missing, editingGroupKey]);
   const editor = (
       <fieldset className="contents" disabled={busy}>

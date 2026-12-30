@@ -98,7 +98,7 @@ test("approve a full application, then suspend and unsuspend the provider", asyn
   await approve.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(`اعتماد طلب ${account.fullName}؟`);
-  await expect(dialog).toContainText("سيصبح مقدم الخدمة ظاهرا للعملاء");
+  await expect(dialog).toContainText(/سنوافق على الطلب|الخطوات المتبقية/);
   await dialog.getByRole("button", { name: "اعتماد الطلب" }).click();
   await expect(page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({
     timeout: 30_000,

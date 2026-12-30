@@ -32,8 +32,17 @@ vi.mock("react-native", () => ({
   },
   Alert: { alert: () => undefined },
   I18nManager: { isRTL: true },
+  Platform: { OS: "ios", Version: "17" },
   View: host("div"),
   Pressable: host("button"),
+}));
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+}));
+vi.mock("../provider/ApplyTeachingSetup", () => ({
+  ApplyTeachingSetup: () => null,
+  applyTeachingServiceRows: (services: { id: string }[], selectedIds: string[]) =>
+    services.filter((s) => selectedIds.includes(s.id)),
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: "ar" } }),

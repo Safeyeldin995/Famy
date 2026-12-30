@@ -291,9 +291,11 @@ export function TeachingGroupsSetup({
 
   useEffect(() => {
     if (!onUnsavedDraftChange) return;
-    const incomplete = !!subjectId && !!missingChoice;
-    const hasNewInput = !!subjectId;
-    onUnsavedDraftChange(incomplete || hasNewInput);
+    if (!subjectId) {
+      onUnsavedDraftChange(false);
+      return;
+    }
+    onUnsavedDraftChange(!!missingChoice);
   }, [onUnsavedDraftChange, subjectId, missingChoice]);
 
   const resetChoice = () => {
