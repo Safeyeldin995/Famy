@@ -4,6 +4,7 @@ import {
   authorizeSessionJoin,
   authorizeSessionJoinWithCredential,
   authorizeSessionReport,
+  onlineLessonModificationClosed,
   onlineLessonReportWindow,
   sessionJoinWindow,
   type SessionBookingSnapshot,
@@ -95,6 +96,39 @@ describe("authorizeSessionReport", () => {
   it("rejects in-person bookings", () => {
     const booking = baseBooking({ service_mode: "in_person" });
     expect(authorizeSessionReport(booking, "c1")).toEqual({ ok: false, code: "not_online_booking" });
+  });
+});
+
+describe("onlineLessonModificationClosed", () => {
+  it("closes only for confirmed online lessons once start_at has passed", () => {
+    const startAt = "2026-11-23T14:00:00.000Z";
+    expect(
+      onlineLessonModificationClosed({
+        serviceMode: "online",
+        status: "confirmed",
+        startAt,
+        now: +new Date("2026-11-23T13:50:00Z"),
+      }),
+    ).toBe(false);
+    expect(
+      onlineLessonModificationClosed({
+        serviceMode: "online",
+        status: "confirmed",
+        startAt,
+        now: +new Date("2026-11-23T14:00:00Z"),
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("authorizeSessionJoin after cancel", () => {
+  it("rejects a valid token window when the booking is cancelled", () => {
+    const result = authorizeSessionJoin(
+      baseBooking({ status: "cancelled" }),
+      "c1",
+      new Date("2026-11-23T14:05:00Z"),
+    );
+    expect(result).toEqual({ ok: false, code: "booking_not_active" });
   });
 });
 

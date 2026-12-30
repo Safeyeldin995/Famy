@@ -279,8 +279,8 @@ async function paidConfirmed(online: boolean) {
       await db.query(
         `UPDATE public.bookings
          SET service_mode = 'online',
-             start_at = timestamptz '2026-11-25T16:30:00+00',
-             end_at = timestamptz '2026-11-25T17:30:00+00',
+             start_at = now() + interval '3 days',
+             end_at = now() + interval '3 days' + interval '1 hour',
              online_session_outcome = NULL
          WHERE id = $1`,
         [bookingId],

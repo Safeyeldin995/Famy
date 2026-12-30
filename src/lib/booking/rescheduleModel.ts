@@ -22,6 +22,16 @@ export function canReschedule(status: string | null | undefined): boolean {
   return (RESCHEDULABLE_STATUSES as readonly string[]).includes(String(status ?? ""));
 }
 
+export function canRescheduleBooking(input: {
+  status: string | null | undefined;
+  serviceMode?: string | null;
+  onlineModificationClosed?: boolean;
+}): boolean {
+  if (!canReschedule(input.status)) return false;
+  if (input.serviceMode === "online" && input.onlineModificationClosed) return false;
+  return true;
+}
+
 /**
  * Notice rule for the reschedule picker (issue #934). A confirmed booking needs only the
  * provider's min_notice_hours, which is what assert_reschedule_slot enforces. A pending
