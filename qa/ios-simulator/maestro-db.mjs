@@ -11,6 +11,7 @@ import { loadLocalCiEnv } from "../local-ci/env.mjs";
 import {
   LOCAL_CI_STATE_DIR,
   LOCAL_CI_USERS,
+  LOCAL_CI_EMULATOR_USERS,
   LOCAL_CI_PASSWORD,
   aliasEmailForLocalPhone,
 } from "../local-ci/fixtures.mjs";
@@ -206,8 +207,34 @@ async function setBookingStatus(bookingId_, status) {
   if (error) throw new Error(`set status: ${error.message}`);
 }
 
+function nationalPhoneDigits(nationalPhone) {
+  return String(nationalPhone).replace(/\D/g, "").replace(/^20/, "").replace(/^0/, "");
+}
+
+/** Seeded local-ci users store profile phone via set_my_contact_phone, not always profiles.phone. */
+function customerIdFromSeed(nationalPhone) {
+  const want = nationalPhoneDigits(nationalPhone);
+  const users = seedJson().users ?? {};
+  for (const [role, spec] of Object.entries(LOCAL_CI_USERS)) {
+    if (!spec?.phone) continue;
+    if (nationalPhoneDigits(spec.phone) !== want) continue;
+    const id = users[role];
+    if (id) return id;
+  }
+  const emuUsers = seedJson().emulator?.users ?? {};
+  for (const [role, spec] of Object.entries(LOCAL_CI_EMULATOR_USERS)) {
+    if (!spec?.phone) continue;
+    if (nationalPhoneDigits(spec.phone) !== want) continue;
+    const id = emuUsers[role];
+    if (id) return id;
+  }
+  return null;
+}
+
 async function customerIdForPhone(nationalPhone) {
-  const digits = nationalPhone.replace(/\D/g, "").replace(/^20/, "").replace(/^0/, "");
+  const fromSeed = customerIdFromSeed(nationalPhone);
+  if (fromSeed) return fromSeed;
+  const digits = nationalPhoneDigits(nationalPhone);
   const { data, error } = await db
     .from("profiles")
     .select("id")

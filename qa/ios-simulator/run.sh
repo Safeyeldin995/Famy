@@ -270,6 +270,12 @@ run_complete_booking() {
   log "---- $flow ----"
   use_device default
   PATH="$(brew --prefix libpq 2>/dev/null)/bin:$PATH"
+  if [ -f .env.local-ci ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . ./.env.local-ci
+    set +a
+  fi
   node qa/ios-simulator/maestro-db.mjs credit-customer "$phone" 2500 > /dev/null \
     || { result "$flow" failed "wallet credit failed" "$DEVICE_NAME"; return; }
   maestro_test ios-complete-01-request "$dir/request" "${FLOW_LIMIT:-900}"
@@ -336,13 +342,14 @@ run_complete_booking() {
 run_flow() {
   local flow="$1" dir="$OUT/$1" expected count base="${flow%@large}"
   base="${base%@small}"
-  [ -f "$FLOWS_DIR/$base.yaml" ] || { result "$flow" failed "there is no such flow" "$DEVICE_NAME"; return; }
-  if [ "$flow" != "${flow%@small}" ]; then use_device small; else use_device default; fi
-  log "---- $flow ($DEVICE_NAME) ----"
   if [ "$flow" = "ios-1059-screens@small" ]; then
+    use_device small
     run_ios_1059_screens
     return
   fi
+  [ -f "$FLOWS_DIR/$base.yaml" ] || { result "$flow" failed "there is no such flow" "$DEVICE_NAME"; return; }
+  if [ "$flow" != "${flow%@small}" ]; then use_device small; else use_device default; fi
+  log "---- $flow ($DEVICE_NAME) ----"
   if [ "$flow" != "${flow%@large}" ]; then
     xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large \
       || { result "$flow" failed "iOS did not take the large text size"; return; }
