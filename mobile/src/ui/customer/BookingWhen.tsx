@@ -24,7 +24,7 @@ import type { SlotNoticePolicy } from "@shared/booking/pending-expiry";
 import {
   bookableBookingSlots,
   displayBookingWhenSlots,
-  type BookingWhenSlot,
+  type RefusedBookingSlot,
 } from "@shared/booking/bookingRefusedSlot";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
@@ -54,7 +54,8 @@ type Props = {
   rescheduleBookingId?: string | null;
   /** Notice rule for the slots; new bookings use the default ("create"). */
   noticePolicy?: SlotNoticePolicy;
-  refusedSlots?: readonly BookingWhenSlot[];
+  refusedSlots?: readonly RefusedBookingSlot[];
+  slotsDataUpdatedAt?: number;
 };
 function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
@@ -124,12 +125,15 @@ export function CustomerBookingWhen(props: Props) {
     noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
-  const bookable = bookableBookingSlots(props.slots, props.refusedSlots ?? []);
+  const slotsAge = props.slotsDataUpdatedAt ?? 0;
+  const refused = props.refusedSlots ?? [];
+  const bookable = bookableBookingSlots(props.slots, refused, slotsAge);
   const display = displayBookingWhenSlots(
     candidates.isSuccess
       ? filterFixedStartSlots(candidates.data ?? [], props.service)
       : props.slots,
-    props.refusedSlots ?? [],
+    refused,
+    slotsAge,
   );
   return (
     <View style={{ gap: space.md }}>

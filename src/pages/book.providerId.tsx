@@ -9,8 +9,8 @@ import { paymentPresentation } from "@/lib/booking/paymentPresentation";
 import { bookingDisabledReason } from "@/lib/booking/disabledReason";
 import {
   bookableBookingSlots,
-  clearRefusedBookingSlots,
   rememberRefusedBookingSlot,
+  type RefusedBookingSlot,
 } from "@/lib/booking/bookingRefusedSlot";
 import {
   checkoutAddressOutsideArea,
@@ -270,9 +270,7 @@ function BookContentForm({
   const [date, setDate] = useState<Date | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<{ start: Date; end: Date } | null>(null);
-  const [refusedSlots, setRefusedSlots] = useState<{ start: Date; end: Date; label?: string }[]>(
-    [],
-  );
+  const [refusedSlots, setRefusedSlots] = useState<RefusedBookingSlot[]>([]);
   const [addressId, setAddressId] = useState<string | null>(rebookInitial?.addressId ?? null);
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
   // Babysitting: one or more children; the first one is also `forWhom`.
@@ -508,8 +506,9 @@ function BookContentForm({
       bookableBookingSlots(
         filterFixedStartSlots(slotsQ.data ?? [], activeService?.service),
         refusedSlots,
+        slotsQ.dataUpdatedAt ?? 0,
       ),
-    [slotsQ.data, activeService?.service, refusedSlots],
+    [slotsQ.data, slotsQ.dataUpdatedAt, activeService?.service, refusedSlots],
   );
   useEffect(() => {
     if (!fixedStart) return;
@@ -870,7 +869,6 @@ function BookContentForm({
     setTime(null);
     setSelectedSlot(null);
     setInlineError(null);
-    setRefusedSlots(clearRefusedBookingSlots());
   };
   const editScreen = (screen: BookingScreen) => {
     setEditingReview(true);
@@ -950,9 +948,7 @@ function BookContentForm({
         setSelectedSlot(null);
         setEditingReview(false);
         setStep(scheduleStep);
-        void slotsQ.refetch().then((result) => {
-          if (result.isSuccess) setRefusedSlots(clearRefusedBookingSlots());
-        });
+        void slotsQ.refetch();
         return;
       }
 
@@ -1095,9 +1091,7 @@ function BookContentForm({
         setSelectedSlot(null);
         setEditingReview(false);
         setStep(scheduleStep);
-        void slotsQ.refetch().then((result) => {
-          if (result.isSuccess) setRefusedSlots(clearRefusedBookingSlots());
-        });
+        void slotsQ.refetch();
         return;
       }
       toast.error(getBookingErrorMessage(e, (key, fallback) => t(key, fallback ?? "")));
@@ -1535,6 +1529,7 @@ function BookContentForm({
                     setInlineError(null);
                   }}
                   refusedSlots={refusedSlots}
+                  slotsDataUpdatedAt={slotsQ.dataUpdatedAt}
                 />
                 {!slotsQ.isLoading && packageSlots.length === 0 && otherProviders}
               </div>

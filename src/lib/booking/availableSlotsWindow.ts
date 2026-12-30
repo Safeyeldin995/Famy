@@ -346,7 +346,6 @@ export function availableSlotsWindowQueryKey(
 }
 
 type SlotsQueryCache = {
-  getQueryData<T>(queryKey: readonly unknown[]): T | undefined;
   fetchQuery<T>(options: {
     queryKey: readonly unknown[];
     queryFn: () => Promise<T>;
@@ -388,11 +387,7 @@ export async function querySlotsForDay(
 ): Promise<FreeSlot[]> {
   const normalized = normalizeSlotLoadOpts(opts);
   const { pageDays, queryKey } = windowKeyForDay(providerId, day, slotMinutes, normalized);
-  if (isOffline()) {
-    const cached = cache.getQueryData<AvailableSlotsWindowBundle>(queryKey);
-    if (!cached) throw new TypeError("Failed to fetch");
-    return slotsForDayFromWindow(cached, day, slotMinutes, normalized);
-  }
+  if (isOffline()) throw new TypeError("Failed to fetch");
   const bundle = await cache.fetchQuery({
     queryKey,
     queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, normalized),

@@ -51,7 +51,8 @@ import { ErrorBanner } from "@/ui/ErrorBanner";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { reloadApp } from "@/lib/reloadApp";
 import { Languages } from "lucide-react-native";
-import { AppleMark, EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
+import { EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
+import { OAuthAppleSignInButton } from "@/ui/auth/OAuthAppleSignInButton";
 import { colors, radius, space } from "@/ui/theme";
 
 type Role = "customer" | "provider";
@@ -479,10 +480,9 @@ export default function Login() {
               </Pressable>
             ) : null}
             {appleNativeOAuth || appleBrowserOAuth ? (
-              <Pressable
-                testID="auth-apple"
-                accessibilityRole="button"
+              <OAuthAppleSignInButton
                 disabled={loading || oauthLoading !== null}
+                loading={oauthLoading === "apple"}
                 onPress={() =>
                   runOAuth(
                     "apple",
@@ -491,21 +491,11 @@ export default function Login() {
                       : () => signInWithMobileOAuthBrowser("apple"),
                   )
                 }
-                style={({ pressed }) => [
-                  styles.oauthBtn,
-                  styles.oauthApple,
-                  { minHeight: 48 },
-                  pressed && styles.oauthPressed,
-                  (loading || oauthLoading !== null) && styles.oauthDisabled,
-                ]}
-              >
-                <AppleMark color={colors.paymentMarkForeground} />
-                <Text weight="heavy" style={{ color: colors.paymentMarkForeground }}>
-                  {oauthLoading === "apple"
-                    ? t("oauth.redirectingApple")
-                    : t("oauth.continueWithApple")}
-                </Text>
-              </Pressable>
+                oauthBtnStyle={styles.oauthBtn}
+                oauthAppleStyle={styles.oauthApple}
+                oauthPressedStyle={styles.oauthPressed}
+                oauthDisabledStyle={styles.oauthDisabled}
+              />
             ) : null}
             {emailAuthOn ? (
               <Pressable

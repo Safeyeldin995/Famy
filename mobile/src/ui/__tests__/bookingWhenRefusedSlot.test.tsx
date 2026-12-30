@@ -19,11 +19,7 @@ vi.mock("react-native", () => ({
   View: box,
   ScrollView: box,
   Pressable: (p: HostProps) =>
-    createElement(
-      "button",
-      { disabled: p.disabled, onClick: p.onPress },
-      p.children,
-    ),
+    createElement("button", { disabled: p.disabled, onClick: p.onPress }, p.children),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock("lucide-react-native", () => ({ Clock: () => null }));
@@ -47,6 +43,7 @@ vi.mock("../theme", () => ({
 const start = new Date("2030-01-01T10:00:00.000Z");
 const slots = slotFixture;
 const onTimeChange = vi.fn();
+const refusedAt = 8_000;
 let root: Root;
 let el: HTMLElement;
 
@@ -60,7 +57,10 @@ afterEach(() => {
   el.remove();
 });
 
-async function draw(refusedSlots: { start: Date; end: Date }[]) {
+async function draw(
+  refusedSlots: { start: Date; end: Date; refusedAt?: number }[],
+  slotsDataUpdatedAt = 0,
+) {
   const { CustomerBookingWhen } = await import("../customer/BookingWhen");
   flushSync(() =>
     root.render(
@@ -81,7 +81,11 @@ async function draw(refusedSlots: { start: Date; end: Date }[]) {
         onRetry: () => {},
         onDateChange: () => {},
         onTimeChange,
-        refusedSlots,
+        refusedSlots: refusedSlots.map((row) => ({
+          ...row,
+          refusedAt: row.refusedAt ?? refusedAt,
+        })),
+        slotsDataUpdatedAt,
       }),
     ),
   );
@@ -91,13 +95,13 @@ function timeChip() {
   return [...el.querySelectorAll<HTMLButtonElement>("button")].at(-1);
 }
 
-it("disables a refused chip while the shared window reload is pending", async () => {
-  await draw([{ start, end: new Date(+start + 3_600_000) }]);
+it("disables a refused chip while slots data is older than the refusal", async () => {
+  await draw([{ start, end: new Date(+start + 3_600_000) }], refusedAt - 1);
   expect(timeChip()?.disabled).toBe(true);
 });
 
-it("enables the chip again after a successful reload clears the refusal", async () => {
-  await draw([]);
+it("enables the chip after reload updates slots data past the refusal", async () => {
+  await draw([{ start, end: new Date(+start + 3_600_000) }], refusedAt + 1);
   timeChip()?.click();
   expect(onTimeChange).toHaveBeenCalledTimes(1);
 });

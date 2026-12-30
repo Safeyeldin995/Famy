@@ -108,43 +108,12 @@ describe("loadAvailableSlotsWindow", () => {
 });
 
 describe("querySlotsForDay offline", () => {
-  it("uses cached window rows immediately and does not load the window again", async () => {
+  it("fails at once and does not read a stale window from cache", async () => {
     vi.mocked(isOffline).mockReturnValue(true);
-    const day = dayOffset(3);
-    const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
-      rules: [
-        {
-          weekday: slotLookupCalendar(day, true).weekday,
-          start_time: "09:00",
-          end_time: "18:00",
-        },
-      ],
-      vacations: [],
-      exceptions: [],
-      booked: [],
-      expiryValue: null,
-    };
     const cache = {
       fetches: 0,
-      getQueryData: <T,>() => bundle as T,
-      async fetchQuery<T>({ queryFn }: { queryFn: () => Promise<T> }) {
-        this.fetches += 1;
-        return queryFn();
-      },
-      async invalidateQueries() {},
-    };
-    const deps = depsFor(makeSupabase());
-    const slots = await querySlotsForDay(cache, deps, "p1", day, 120, { cairoTime: true });
-    expect(slots.length).toBeGreaterThan(0);
-    expect(cache.fetches).toBe(0);
-  });
-
-  it("fails at once with nothing cached, like a page opened offline", async () => {
-    vi.mocked(isOffline).mockReturnValue(true);
-    const cache = {
-      getQueryData: () => undefined,
       async fetchQuery() {
+        this.fetches += 1;
         throw new Error("should not fetch");
       },
       async invalidateQueries() {},
@@ -153,6 +122,7 @@ describe("querySlotsForDay offline", () => {
     await expect(
       querySlotsForDay(cache, deps, "p1", dayOffset(2), 120, { cairoTime: true }),
     ).rejects.toThrow("Failed to fetch");
+    expect(cache.fetches).toBe(0);
   });
 });
 
@@ -173,7 +143,7 @@ describe("querySlotsForDay without maxAdvanceDays", () => {
     const atTime = slotClock(busyOnDay, true);
     const busyStart = atTime(9, 0);
     const busyEnd = atTime(18, 0);
-  return {
+    return {
       from: (table: string) => {
         const chain = {
           select: () => chain,
@@ -207,7 +177,6 @@ describe("querySlotsForDay without maxAdvanceDays", () => {
 
   const cache = {
     fetches: 0,
-    getQueryData: () => undefined,
     async fetchQuery<T>({ queryFn }: { queryFn: () => Promise<T> }) {
       this.fetches += 1;
       return queryFn();
@@ -308,7 +277,12 @@ describe("overnight on last day of a block", () => {
     next.setDate(next.getDate() + 1);
     const nextStr = slotLookupCalendar(next, true).dateStr;
     const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      provider: {
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 60,
+        buffer_minutes: 0,
+      },
       rules: [
         {
           weekday: slotLookupCalendar(lastOfFirstPage, true).weekday,
@@ -339,7 +313,12 @@ describe("vacation boundary for overnight", () => {
     next.setDate(next.getDate() + 1);
     const nextStr = slotLookupCalendar(next, true).dateStr;
     const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 30, buffer_minutes: 0 },
+      provider: {
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 30,
+        buffer_minutes: 0,
+      },
       rules: [
         { weekday: slotLookupCalendar(day, true).weekday, start_time: "18:00", end_time: "24:00" },
         { weekday: slotLookupCalendar(next, true).weekday, start_time: "00:00", end_time: "06:00" },
@@ -387,7 +366,12 @@ describe("slotsForDayFromWindow parity", () => {
     const occupiedStart = atTime(9, 0);
     const occupiedEnd = atTime(18, 0);
     const bundle = {
-      provider: { vacation_mode: false, min_notice_hours: 0, max_advance_days: 60, buffer_minutes: 0 },
+      provider: {
+        vacation_mode: false,
+        min_notice_hours: 0,
+        max_advance_days: 60,
+        buffer_minutes: 0,
+      },
       rules: [
         {
           weekday: slotLookupCalendar(day20, true).weekday,

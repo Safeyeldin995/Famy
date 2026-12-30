@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
@@ -23,20 +23,19 @@ export function KeyboardSheetFrame({
   backdropColor?: string;
 }) {
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const maxHeight = Math.max(240, windowHeight - insets.top - space.sm);
 
   return (
     <SheetKeyboardView style={{ flex: 1, justifyContent: "flex-end" }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={closeLabel}
-        style={{ flex: 1, backgroundColor: backdropColor }}
+        style={{ flex: 1, minHeight: insets.top + space.sm, backgroundColor: backdropColor }}
         onPress={onClose}
       />
       <View
+        accessibilityViewIsModal
         style={{
-          maxHeight,
+          flexShrink: 1,
           backgroundColor: colors.surface,
           borderTopStartRadius: radius.sheet,
           borderTopEndRadius: radius.sheet,
@@ -68,7 +67,7 @@ export function KeyboardSheetFrame({
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0 }}
+          style={{ flexGrow: 0, flexShrink: 1 }}
           contentContainerStyle={{
             gap: space.md,
             paddingHorizontal: space.lg,

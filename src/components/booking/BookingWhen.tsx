@@ -18,7 +18,7 @@ import type { SlotNoticePolicy } from "@/lib/booking/pending-expiry";
 import {
   bookableBookingSlots,
   displayBookingWhenSlots,
-  type BookingWhenSlot,
+  type RefusedBookingSlot,
 } from "@/lib/booking/bookingRefusedSlot";
 
 type Props = {
@@ -49,7 +49,8 @@ type Props = {
   /** Notice rule for the slots; new bookings use the default ("create"). */
   noticePolicy?: SlotNoticePolicy;
   /** Times refused by the server until the schedule list reload succeeds. */
-  refusedSlots?: readonly BookingWhenSlot[];
+  refusedSlots?: readonly RefusedBookingSlot[];
+  slotsDataUpdatedAt?: number;
 };
 
 function DatePill({ day, index, ...props }: Props & { day: Date; index: number }) {
@@ -101,12 +102,15 @@ export function BookingWhen(props: Props) {
     noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
-  const bookable = bookableBookingSlots(props.slots, props.refusedSlots ?? []);
+  const slotsAge = props.slotsDataUpdatedAt ?? 0;
+  const refused = props.refusedSlots ?? [];
+  const bookable = bookableBookingSlots(props.slots, refused, slotsAge);
   const displaySlots = displayBookingWhenSlots(
     candidates.isSuccess
       ? filterFixedStartSlots(candidates.data ?? [], props.service)
       : props.slots,
-    props.refusedSlots ?? [],
+    refused,
+    slotsAge,
   );
 
   // The whole window up to max_advance_days, shown 14 days at a time.

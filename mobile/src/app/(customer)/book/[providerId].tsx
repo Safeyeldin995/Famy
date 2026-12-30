@@ -94,8 +94,8 @@ import {
 } from "@shared/booking/errors";
 import {
   bookableBookingSlots,
-  clearRefusedBookingSlots,
   rememberRefusedBookingSlot,
+  type RefusedBookingSlot,
 } from "@shared/booking/bookingRefusedSlot";
 import {
   canContinueForWhom,
@@ -321,9 +321,7 @@ function BookForm({
     return d;
   });
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [refusedSlots, setRefusedSlots] = useState<{ start: Date; end: Date; label?: string }[]>(
-    [],
-  );
+  const [refusedSlots, setRefusedSlots] = useState<RefusedBookingSlot[]>([]);
   const [addressId, setAddressId] = useState(rebookInitial?.addressId ?? "");
   const [recipient, setRecipient] = useState(rebookInitial?.forWhom ?? initialForWhom ?? "myself");
   useOnlineRecipientCheck(isOnlineBooking, members, setRecipient);
@@ -477,8 +475,12 @@ function BookForm({
   });
   const available = useMemo(
     () =>
-      bookableBookingSlots(filterFixedStartSlots(slots.data ?? [], service?.service), refusedSlots),
-    [slots.data, service?.service, refusedSlots],
+      bookableBookingSlots(
+        filterFixedStartSlots(slots.data ?? [], service?.service),
+        refusedSlots,
+        slots.dataUpdatedAt ?? 0,
+      ),
+    [slots.data, slots.dataUpdatedAt, service?.service, refusedSlots],
   );
   const requirements = useRequirementsForService(service?.service.id);
   const required = (requirements.data ?? []).filter((r) => r.required_during_booking);
@@ -875,8 +877,7 @@ function BookForm({
         setSlot(null);
         setStep(1);
         setError(t("bookFlow.slotTaken"));
-        const refreshed = await slots.refetch();
-        if (refreshed.isSuccess) setRefusedSlots(clearRefusedBookingSlots());
+        await slots.refetch();
         return;
       }
       // The server adds unpaid fees when it creates the booking: make sure the total shown
@@ -1037,8 +1038,7 @@ function BookForm({
         setRefusedSlots((rows) => rememberRefusedBookingSlot(rows, currentSlot));
         setSlot(null);
         setStep(1);
-        const refreshed = await slots.refetch();
-        if (refreshed.isSuccess) setRefusedSlots(clearRefusedBookingSlots());
+        await slots.refetch();
       }
     } finally {
       submitting.current = false;
@@ -1585,10 +1585,10 @@ function BookForm({
                 userDate.current = true;
                 setDate(day);
                 setSlot(null);
-                setRefusedSlots(clearRefusedBookingSlots());
               }}
               onTimeChange={setSlot}
               refusedSlots={refusedSlots}
+              slotsDataUpdatedAt={slots.dataUpdatedAt}
             />
           </View>
           {isOnlineBooking ? (
