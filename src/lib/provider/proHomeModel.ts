@@ -45,7 +45,6 @@ export type VisibilityGroup = {
 const FAMY_REVIEW = new Set([
   "servicePending",
   "serviceNotApproved",
-  "subjectPending",
   "notApproved",
   "notVerified",
 ]);
@@ -113,6 +112,16 @@ export function visibilityModel(
           owner: "provider",
           titleKey: "proHome.hours.title",
           button: { labelKey: "proHome.hours.btn", to: link ?? "/pro/setup/hours" },
+        },
+        ids,
+      );
+    else if (tail === "subjectPending")
+      add(
+        {
+          id: "subjectPending",
+          owner: "famy",
+          titleKey: "proHome.subjectPriceReview",
+          inReview: true,
         },
         ids,
       );

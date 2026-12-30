@@ -13,6 +13,7 @@ import { ProviderServicePricePanel } from "@/components/provider/ProviderService
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
 import { isPriceInRange } from "@/components/provider/ServicePricePicker";
+import { pendingTeachingServiceIds } from "@/lib/provider/pendingTeachingServices";
 import { providerPriceNeedsAdminReview } from "@/lib/provider/providerPriceChangeRequest";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -171,18 +172,7 @@ function ProProfile() {
 
   const pendingTeachingServices = useMemo(
     () =>
-      new Set(
-        (teachingQ.data ?? [])
-          .filter((row) => {
-            const service = services.data?.find((s) => s.id === row.service_id);
-            return (
-              row.status === "pending" &&
-              service &&
-              isPriceInRange(row.session_price, service.minimum_price, service.maximum_price)
-            );
-          })
-          .map((row) => row.service_id),
-      ),
+      pendingTeachingServiceIds(teachingQ.data ?? [], services.data ?? []),
     [teachingQ.data, services.data],
   );
 

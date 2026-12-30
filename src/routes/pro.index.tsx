@@ -2,20 +2,24 @@ import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { ProviderPendingHome } from "@/components/provider/ProviderPendingHome";
 import { ProviderHomeStates } from "@/components/provider/ProviderHomeStates";
 import { proState, visibilityModel } from "@/lib/provider/proHomeModel";
+import { pendingTeachingServiceIds } from "@/lib/provider/pendingTeachingServices";
 import { createFileRoute } from "@tanstack/react-router";
 import { QueryError } from "@/components/famio/QueryError";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { useLang } from "@/components/famio/LanguageToggle";
 import {
   useMyProvider,
+  useMyProviderServices,
   useProviderBookings,
   useProviderEarnings,
   useMyMarketplaceEligibility,
   useMyProviderZones,
 } from "@/lib/db/provider-queries";
+import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { dashboardUpcomingBookings } from "@/lib/provider/providerWorkHelpers";
 import { BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
 import { useBookingExpirySettings } from "@/lib/db/settings-queries";
+import { useMemo } from "react";
 
 export const Route = createFileRoute("/pro/")({ component: ProDashboard });
 
@@ -27,7 +31,26 @@ function ProDashboard() {
   const earningsQ = useProviderEarnings(provider?.id);
   const eligibilityQ = useMyMarketplaceEligibility(provider?.id);
   const zonesQ = useMyProviderZones(provider?.id);
+  const teachingQ = useMyTeachingCapabilities(provider?.id);
+  const providerServicesQ = useMyProviderServices(provider?.id);
   const expiryQ = useBookingExpirySettings();
+  const pendingTeaching = useMemo(
+    () =>
+      pendingTeachingServiceIds(
+        teachingQ.data ?? [],
+        (providerServicesQ.data ?? []).map(
+          (row: {
+            service_id: string;
+            service?: { minimum_price?: number | null; maximum_price?: number | null } | null;
+          }) => ({
+            id: row.service_id,
+            minimum_price: row.service?.minimum_price,
+            maximum_price: row.service?.maximum_price,
+          }),
+        ),
+      ),
+    [teachingQ.data, providerServicesQ.data],
+  );
   const state = proState(provider?.onboarding_status);
 
   if (state === "review" || state === "changes") {
@@ -60,6 +83,7 @@ function ProDashboard() {
     vacation: !!provider?.vacation_mode,
     lang,
     offeringMode: provider?.offering_mode,
+    pendingTeaching,
   });
   const name = provider?.profile?.full_name || provider?.name || "";
   const loadError = state === "approved" && readFailed(eligibilityQ);

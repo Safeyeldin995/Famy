@@ -65,6 +65,7 @@ it("visible: request card, upcoming rows and real earnings only", () => {
 it("visible without a request shows the empty sentence and no earnings card at zero", () => {
   render(<ProviderHomeStates {...base} state="approved" visibleCount={1} />);
   expect(screen.getByText("لا توجد طلبات جديدة")).toBeTruthy();
+  expect(screen.getByText("لا يلزمك شيء الآن")).toBeTruthy();
   expect(screen.queryByText("أرباح هذا الشهر")).toBeNull();
 });
 

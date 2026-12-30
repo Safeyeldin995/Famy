@@ -219,6 +219,11 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
           <Text tone="muted" size="sm">
             {t("proHome.visibleCount", { count: model.visibleCount })}
           </Text>
+          {!model.groups.length ? (
+            <Text weight="bold" tone="success">
+              {t("proHome.nothingNow")}
+            </Text>
+          ) : null}
         </View>
         {model.groups.length ? (
           <View style={v5Card}>

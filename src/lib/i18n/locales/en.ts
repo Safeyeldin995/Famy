@@ -1349,6 +1349,7 @@ const en = {
     reviewTitle: "We are reviewing your application",
     reviewBody: "The review takes up to 2 working days, and we will notify you of the result",
     nothingNow: "You do not need to do anything now",
+    subjectPriceReview: "Your subject and session price are under review",
     trackSent: "Application sent",
     trackReview: "Review",
     trackStart: "Start working",

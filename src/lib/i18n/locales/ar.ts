@@ -1336,6 +1336,7 @@ const ar: Translation = {
     reviewTitle: "نراجع طلبك الآن",
     reviewBody: "تنتهي المراجعة خلال يومي عمل، وسنرسل لك إشعارا بالنتيجة",
     nothingNow: "لا يلزمك شيء الآن",
+    subjectPriceReview: "المادة والسعر قيد المراجعة",
     trackSent: "أرسلت الطلب",
     trackReview: "المراجعة",
     trackStart: "بدء العمل",

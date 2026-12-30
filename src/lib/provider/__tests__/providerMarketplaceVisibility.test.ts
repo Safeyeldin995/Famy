@@ -79,6 +79,21 @@ describe("providerMarketplaceVisibility", () => {
     ]);
   });
 
+  it("visibility groups never put in-review badge on unsupported-online reasons", () => {
+    const m = visibilityModel(
+      [
+        row("sit", "in_person", true),
+        row("sit", "online", false, [
+          "This category is not enabled for online sessions",
+          "This service is not enabled for online sessions",
+        ]),
+      ],
+      { lang: "ar", offeringMode: "both" },
+    );
+    expect(m.visible).toBe(true);
+    expect(m.groups.some((g) => g.inReview)).toBe(false);
+  });
+
   it("both modes: drops online-not-supported rows when in_person is eligible", () => {
     const rpc = [
       row("sit", "in_person", true),
