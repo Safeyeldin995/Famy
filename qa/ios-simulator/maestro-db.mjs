@@ -57,6 +57,63 @@ async function latestPayment(bookingId_) {
   return data;
 }
 
+function nationalPhoneForCustomerId(customerId) {
+  const users = seedJson().users ?? {};
+  for (const [role, id] of Object.entries(users)) {
+    if (id !== customerId) continue;
+    const spec = LOCAL_CI_USERS[role];
+    if (spec?.phone) return spec.phone;
+  }
+  const emuUsers = seedJson().emulator?.users ?? {};
+  for (const [role, id] of Object.entries(emuUsers)) {
+    if (id !== customerId) continue;
+    const spec = LOCAL_CI_EMULATOR_USERS[role];
+    if (spec?.phone) return spec.phone;
+  }
+  return null;
+}
+
+/** Pay-after-accept: pending payment row is created when the customer starts checkout. */
+async function ensureCustomerPayment(bookingId_) {
+  const existing = await latestPayment(bookingId_);
+  if (existing) return existing;
+  const { data: booking, error: bErr } = await db
+    .from("bookings")
+    .select("price_total, carried_fees_amount, currency, customer_id, status, service_mode")
+    .eq("id", bookingId_)
+    .single();
+  if (bErr) throw new Error(`booking: ${bErr.message}`);
+  if (booking.service_mode === "online" && booking.status === "pending") {
+    throw new Error("payment blocked: online booking still pending (confirm first)");
+  }
+  const phone = nationalPhoneForCustomerId(booking.customer_id);
+  if (!phone) throw new Error(`no phone for customer ${booking.customer_id}`);
+  const { data: pm, error: pmErr } = await db
+    .from("payment_methods")
+    .select("id")
+    .eq("code", "paymob")
+    .eq("is_active", true)
+    .maybeSingle();
+  if (pmErr) throw new Error(`paymob method: ${pmErr.message}`);
+  if (!pm?.id) throw new Error("paymob payment method missing");
+  const due = Number(booking.price_total) + Number(booking.carried_fees_amount ?? 0);
+  const client = await customerAuthenticatedClient(phone);
+  const { data: inserted, error } = await client
+    .from("payments")
+    .insert({
+      booking_id: bookingId_,
+      customer_id: booking.customer_id,
+      payment_method_id: pm.id,
+      amount: due,
+      currency: booking.currency ?? "EGP",
+      status: "pending",
+    })
+    .select("id, status, amount, payment_method_type")
+    .single();
+  if (error) throw new Error(`create payment: ${error.message}`);
+  return inserted;
+}
+
 async function simulatePaymobCardCapture(paymentId, amountEgp) {
   const reserve = await db.rpc("paymob_reserve_checkout", { p_payment_id: paymentId, p_channel: "card" });
   if (reserve.error) throw new Error(`paymob_reserve_checkout: ${reserve.error.message}`);
@@ -316,8 +373,7 @@ async function bookingCancellationFee(nationalPhone, bookingId_) {
 }
 
 async function bookingPaymentAmount(bookingId_) {
-  const payment = await latestPayment(bookingId_);
-  if (!payment) throw new Error("no payment row");
+  const payment = await ensureCustomerPayment(bookingId_);
   return Number(payment.amount);
 }
 
@@ -386,8 +442,7 @@ async function main() {
       return;
     case "simulate-payment": {
       const id = rest[0];
-      const payment = await latestPayment(id);
-      if (!payment) throw new Error("no payment row");
+      const payment = await ensureCustomerPayment(id);
       await simulatePaymobCardCapture(payment.id, Number(payment.amount));
       console.log("ok");
       return;
@@ -395,8 +450,7 @@ async function main() {
     case "pay-with-wallet": {
       const id = rest[0];
       const booking = await bookingRow(id);
-      const payment = await latestPayment(id);
-      if (!payment) throw new Error("no payment row");
+      const payment = await ensureCustomerPayment(id);
       const { error } = await db.rpc("customer_apply_wallet_at_checkout", {
         p_payment_id: payment.id,
         p_customer_id: booking.customer_id,
