@@ -3,7 +3,7 @@ import {
   offeringModeAllowsInPerson,
   offeringModeAllowsOnline,
   type ProviderOfferingMode,
-} from "@/lib/online/offeringMode";
+} from "../online/offeringMode";
 
 export type MarketplaceEligibilityRpcRow = {
   service_id: string;
@@ -21,10 +21,7 @@ export type ProviderBookableSummary = {
   bookable: boolean;
   /** Offers both delivery modes but at least one service is only eligible online. */
   partialOnlineOnly: boolean;
-  headlineKey:
-    | "proHome.notVisibleTitle"
-    | "proHome.visibleTitle"
-    | "proHome.visibleTitleOnline";
+  headlineKey: "proHome.notVisibleTitle" | "proHome.visibleTitle" | "proHome.visibleTitleOnline";
 };
 
 export function offeredServiceModes(
@@ -58,9 +55,7 @@ type ServiceModeState = {
   in_person?: MarketplaceEligibilityRpcRow;
 };
 
-function byService(
-  rows: readonly MarketplaceEligibilityRpcRow[],
-): Map<string, ServiceModeState> {
+function byService(rows: readonly MarketplaceEligibilityRpcRow[]): Map<string, ServiceModeState> {
   const map = new Map<string, ServiceModeState>();
   for (const row of rows) {
     const cur =

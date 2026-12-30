@@ -15,6 +15,7 @@ describe("providerUpcomingBookingSubtitle", () => {
     );
     expect(hint?.key).toBe("proHome.upcomingAwaitingPaymentBy");
     expect(hint?.params.time).toBeTruthy();
+    expect(hint?.params.time).not.toMatch(/[\u0660-\u0669]/);
   });
 
   it("returns null when payment is captured", () => {

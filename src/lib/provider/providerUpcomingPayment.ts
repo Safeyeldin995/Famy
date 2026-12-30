@@ -1,10 +1,11 @@
-import { paymentCapturedForJoin } from "@/lib/livekit/sessionAccess";
+import { paymentCapturedForJoin } from "../livekit/sessionAccess";
 import {
   onlineLessonPaymentDeadline,
   parseOnlinePaymentDeadlineSettings,
   type OnlinePaymentDeadlineSettings,
-} from "@/lib/online/onlineLessonPaymentDeadline";
-import type { BookingExpirySettings } from "@/lib/booking/pending-expiry";
+} from "../online/onlineLessonPaymentDeadline";
+import type { BookingExpirySettings } from "../booking/pending-expiry";
+import { cairoTimeLabel, famyDateLocale } from "../format/cairoTime";
 
 type UpcomingBooking = {
   status?: string | null;
@@ -40,11 +41,10 @@ export function providerUpcomingBookingSubtitle(
     parseOnlinePaymentDeadlineSettings(expirySettings),
     payment?.status === "rejected" ? payment.reviewed_at : null,
   );
-  const time = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
-    timeZone: "Africa/Cairo",
+  const time = cairoTimeLabel(deadline, famyDateLocale(locale), {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-  }).format(deadline);
+  });
   return { key: "proHome.upcomingAwaitingPaymentBy", params: { time } };
 }

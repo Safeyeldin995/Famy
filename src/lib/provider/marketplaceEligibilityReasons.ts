@@ -138,7 +138,9 @@ export function mapMarketplaceEligibilityFailureReason(
     return {
       owner: "provider",
       i18nKey: "pro.profile.eligibilityReasons.requirementsIncomplete",
-      action: serviceId ? { kind: "requirements", serviceId } : { kind: "link", path: "/pro/profile", hash: "requirements" },
+      action: serviceId
+        ? { kind: "requirements", serviceId }
+        : { kind: "link", path: "/pro/profile", hash: "requirements" },
     };
   }
   if (reason === "No approved teaching subject with a valid session price" && teachingPending) {
@@ -153,10 +155,7 @@ export function mapMarketplaceEligibilityFailureReason(
   }
   const exact = EXACT_REASON_MAP[reason];
   if (exact) {
-    if (
-      exact.i18nKey === "pro.profile.eligibilityReasons.invalidPrice" &&
-      serviceId
-    ) {
+    if (exact.i18nKey === "pro.profile.eligibilityReasons.invalidPrice" && serviceId) {
       return { ...exact, action: { kind: "service", serviceId } };
     }
     if (exact.i18nKey === "pro.profile.eligibilityReasons.serviceRejected" && serviceId) {
@@ -206,7 +205,9 @@ export function dedupeEligibilityReasons(
           ? `${mapped.action.path}#${mapped.action.hash ?? ""}`
           : mapped.action.kind === "service"
             ? "service"
-            : mapped.action.kind === "requirements" ? "requirements" : "info"
+            : mapped.action.kind === "requirements"
+              ? "requirements"
+              : "info"
       }`;
       const existing = byKey.get(key);
       if (existing) {
@@ -236,6 +237,10 @@ export function marketplaceEligibilityStatus(
   return {
     visible,
     i18nKey: visible ? "pro.profile.visibleToCustomers" : "pro.profile.notVisibleToCustomers",
-    stepsLeft: visible ? 0 : dedupeEligibilityReasons(rows, providerZoneCount, pendingTeachingServices).filter((entry) => entry.mapped.owner === "provider").length,
+    stepsLeft: visible
+      ? 0
+      : dedupeEligibilityReasons(rows, providerZoneCount, pendingTeachingServices).filter(
+          (entry) => entry.mapped.owner === "provider",
+        ).length,
   };
 }

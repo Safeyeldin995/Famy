@@ -30,7 +30,7 @@ function ProDashboard() {
   const expiryQ = useBookingExpirySettings();
   const state = proState(provider?.onboarding_status);
 
-  if ((state === "review" || state === "changes")) {
+  if (state === "review" || state === "changes") {
     return (
       <ProviderShell>
         <ProviderPendingHome
@@ -45,10 +45,16 @@ function ProDashboard() {
 
   const all = (bookingsQ.data ?? []) as any[];
   const today = new Date();
-  const upcoming = dashboardUpcomingBookings(all.filter((x) => BOOKING_ACTIVE_STATUSES.includes(x.status)), today, 2);
+  const upcoming = dashboardUpcomingBookings(
+    all.filter((x) => BOOKING_ACTIVE_STATUSES.includes(x.status)),
+    today,
+    2,
+  );
   const request = all
     .filter((b) => b.status === "pending")
-    .sort((a, b) => +new Date(b.created_at ?? b.start_at) - +new Date(a.created_at ?? a.start_at))[0];
+    .sort(
+      (a, b) => +new Date(b.created_at ?? b.start_at) - +new Date(a.created_at ?? a.start_at),
+    )[0];
   const model = visibilityModel((eligibilityQ.data ?? []) as any[], {
     zoneCount: zonesQ.data?.length ?? 0,
     vacation: !!provider?.vacation_mode,
@@ -61,7 +67,9 @@ function ProDashboard() {
   return (
     <ProviderShell>
       {loadError ? (
-        <div className="px-5 pt-5"><QueryError onRetry={() => void eligibilityQ.refetch()} /></div>
+        <div className="px-5 pt-5">
+          <QueryError onRetry={() => void eligibilityQ.refetch()} />
+        </div>
       ) : ready ? (
         <ProviderHomeStates
           state={state}

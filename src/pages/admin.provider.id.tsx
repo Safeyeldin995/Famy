@@ -170,7 +170,9 @@ function EligibilityDetails({
               <ul className="mt-2 space-y-1 text-[13px] text-muted-foreground">
                 {modeRows.map((row) => (
                   <li key={`${serviceId}-${row.service_mode ?? "legacy"}`}>
-                    <span className="font-medium">{row.service_mode === "online" ? "online" : "in_person"}</span>
+                    <span className="font-medium">
+                      {row.service_mode === "online" ? "online" : "in_person"}
+                    </span>
                     {": "}
                     {row.is_eligible
                       ? t("adminReview.approved")
@@ -432,7 +434,7 @@ export function AdminProvider({ id }: { id: string }) {
     <div className="mx-auto w-full max-w-[72rem] space-y-4 px-3 py-4 sm:px-6 sm:py-5">
       <header>
         <Link
-          to={"/admin/providers" as "/admin/providers"}
+          to={"/admin/providers" as const}
           className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-lg text-[13px] font-semibold text-muted-foreground"
         >
           <ChevronLeft className="rtl-flip h-4 w-4" aria-hidden="true" />
@@ -458,7 +460,9 @@ export function AdminProvider({ id }: { id: string }) {
             <p className="text-[13px]">
               {/* Approving without them is offered only when approval is possible. */}
               {t(
-                canApprove ? "adminReview.unsentChangesHintCanApprove" : "adminReview.unsentChangesHint",
+                canApprove
+                  ? "adminReview.unsentChangesHintCanApprove"
+                  : "adminReview.unsentChangesHint",
               )}
             </p>
           </div>

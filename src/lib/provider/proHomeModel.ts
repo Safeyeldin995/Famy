@@ -59,12 +59,15 @@ export function visibilityModel(
   const displayRows = opts.offeringMode
     ? collapseEligibilityForDisplay(rows, opts.offeringMode)
     : rows;
-  const summary = opts.offeringMode
-    ? providerBookableSummary(rows, opts.offeringMode)
-    : null;
+  const summary = opts.offeringMode ? providerBookableSummary(rows, opts.offeringMode) : null;
   const name = (id: string) => {
     const r = displayRows.find((x) => x.service_id === id);
-    return (opts.lang === "ar" ? r?.service_name_ar : r?.service_name_en) || r?.service_name_ar || r?.service_name_en || "";
+    return (
+      (opts.lang === "ar" ? r?.service_name_ar : r?.service_name_en) ||
+      r?.service_name_ar ||
+      r?.service_name_en ||
+      ""
+    );
   };
   const visibleCount =
     summary?.visibleServiceCount ??
@@ -79,33 +82,93 @@ export function visibilityModel(
     }
     groups.set(g.id, cur);
   };
-  for (const entry of dedupeEligibilityReasons(failing, opts.zoneCount ?? 0, opts.pendingTeaching)) {
+  for (const entry of dedupeEligibilityReasons(
+    failing,
+    opts.zoneCount ?? 0,
+    opts.pendingTeaching,
+  )) {
     const tail = entry.mapped.i18nKey.split(".").pop() as string;
     const ids = entry.serviceIds;
     const link = entry.mapped.action.kind === "link" ? entry.mapped.action.path : undefined;
     if (tail === "accountInactive" && opts.vacation)
-      add({ id: "vacation", owner: "provider", titleKey: "proHome.vac.title", button: { labelKey: "proHome.vac.btn", to: "/pro/availability" } }, ids);
+      add(
+        {
+          id: "vacation",
+          owner: "provider",
+          titleKey: "proHome.vac.title",
+          button: { labelKey: "proHome.vac.btn", to: "/pro/availability" },
+        },
+        ids,
+      );
     else if (tail === "noAvailability")
-      add({ id: "hours", owner: "provider", titleKey: "proHome.hours.title", button: { labelKey: "proHome.hours.btn", to: link ?? "/pro/setup/hours" } }, ids);
+      add(
+        {
+          id: "hours",
+          owner: "provider",
+          titleKey: "proHome.hours.title",
+          button: { labelKey: "proHome.hours.btn", to: link ?? "/pro/setup/hours" },
+        },
+        ids,
+      );
     else if (tail === "invalidPrice" || tail === "teachingPrice")
-      add({ id: "price", owner: "provider", titleKey: "proHome.price.title", button: { labelKey: "proHome.price.btn", to: link ?? "/pro/profile?page=services" } }, ids);
+      add(
+        {
+          id: "price",
+          owner: "provider",
+          titleKey: "proHome.price.title",
+          button: { labelKey: "proHome.price.btn", to: link ?? "/pro/profile?page=services" },
+        },
+        ids,
+      );
     else if (tail === "requirementsIncomplete" || tail === "babysittingUndeclared")
-      add({ id: "details", owner: "provider", titleKey: "proHome.details.title", button: { labelKey: "proHome.details.btn", to: link ?? "/pro/profile?page=services" } }, ids);
+      add(
+        {
+          id: "details",
+          owner: "provider",
+          titleKey: "proHome.details.title",
+          button: { labelKey: "proHome.details.btn", to: link ?? "/pro/profile?page=services" },
+        },
+        ids,
+      );
     else if (tail === "evidenceMissing")
-      add({ id: "doc", owner: "provider", titleKey: "proHome.doc.title", button: { labelKey: "proHome.doc.btn", to: link ?? "/pro/documents" } }, ids);
+      add(
+        {
+          id: "doc",
+          owner: "provider",
+          titleKey: "proHome.doc.title",
+          button: { labelKey: "proHome.doc.btn", to: link ?? "/pro/documents" },
+        },
+        ids,
+      );
     else if (tail === "serviceRejected")
-      add({ id: "rejected", owner: "provider", titleKey: "proHome.rejected.title", button: { labelKey: "proHome.rejected.btn", to: "/pro/profile?page=services" } }, ids);
+      add(
+        {
+          id: "rejected",
+          owner: "provider",
+          titleKey: "proHome.rejected.title",
+          button: { labelKey: "proHome.rejected.btn", to: "/pro/profile?page=services" },
+        },
+        ids,
+      );
     else if (tail === "zoneUnavailable" || tail === "coverageReview")
-      add({ id: "zone", owner: "famy", titleKey: "proHome.zone.title", bodyKey: "proHome.zone.body" }, ids);
+      add(
+        { id: "zone", owner: "famy", titleKey: "proHome.zone.title", bodyKey: "proHome.zone.body" },
+        ids,
+      );
     else if (tail === "serviceInactive")
       add({ id: "paused", owner: "famy", titleKey: "proHome.paused" }, ids);
     else if (FAMY_REVIEW.has(tail) || tail === "accountInactive" || tail === "coverageReview")
       add({ id: "review", owner: "famy", titleKey: "proHome.reviewingServices" }, ids);
     else if (tail === "unmapped")
-      add({ id: "unknown", owner: "famy", titleKey: "pro.profile.eligibilityReasons.unmapped" }, ids);
+      add(
+        { id: "unknown", owner: "famy", titleKey: "pro.profile.eligibilityReasons.unmapped" },
+        ids,
+      );
     else add({ id: tail, owner: entry.mapped.owner, titleKey: entry.mapped.i18nKey }, ids);
   }
-  const ordered = [...groups.values()].sort((a, b) => (a.owner === b.owner ? 0 : a.owner === "provider" ? -1 : 1));
+  const ordered = [...groups.values()].sort((a, b) =>
+    a.owner === b.owner ? 0 : a.owner === "provider" ? -1 : 1,
+  );
   const total = new Set(displayRows.map((r) => r.service_id)).size;
   const firstOwned = ordered.findIndex((g) => g.owner === "provider");
   return {
@@ -146,7 +209,11 @@ export function profileStateModel(status?: string | null, reasonCode?: string | 
             ? "proHome.profileSuspendedLine"
             : null;
   const editable: ProfileRowKey[] =
-    state === "review" ? ["photo", "about", "hours"] : state === "approved" ? ["photo", "about", "hours", "services"] : [];
+    state === "review"
+      ? ["photo", "about", "hours"]
+      : state === "approved"
+        ? ["photo", "about", "hours", "services"]
+        : [];
   return {
     state,
     pillKey,
