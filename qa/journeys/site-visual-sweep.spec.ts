@@ -60,6 +60,14 @@ type Role =
   | "guest" | "newcomer" | "customer" | "applicant" | "sitter" | "twoServices" | "tutor" | "quranTutor";
 
 /** Rows some screens need: ids filled in by beforeAll, placeholders while the routes are only counted. */
+async function openElderCareBookingDetails(page: import("@playwright/test").Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: /اختر الموعد|Choose/ }).click();
+  await page.locator(".booking-times button:enabled").first().click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /أكد تفاصيل الزيارة|Confirm visit/ }).click();
+  await expect(page.locator("#elder-care-details")).toBeVisible({ timeout: 60_000 });
+}
+
 type Rows = {
   babysittingId: string;
   addressId: string;
@@ -102,8 +110,13 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
       { name: "family-member-edit", path: `/family-members/${seed.childId}` },
       { name: "provider-profile", path: `/provider/${providers.sitter}` },
       { name: "provider-profile-nurse", path: `/provider/${providers.nurse}` },
+      { name: "category-elderly-care", path: "/category/elderly-care" },
       { name: "book-babysitting", path: `/book/${providers.sitter}` },
-      { name: "book-elder-care", path: `/book/${providers.nurse}` },
+      {
+        name: "book-elder-care-details",
+        path: `/book/${providers.nurse}`,
+        prepare: openElderCareBookingDetails,
+      },
       { name: "book-music", path: `/book/${providers.music}` },
       { name: "booking-visit", path: `/booking/${rows.visitId}` },
       { name: "chat", path: `/messages/${rows.chatId}` },

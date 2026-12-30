@@ -214,6 +214,8 @@ export type Screen = {
   name: string;
   /** Page to open; leave out to check the page that is open now. */
   path?: string;
+  /** Run after navigation, before settle (for example to reach a later booking step). */
+  prepare?: (page: Page) => Promise<void>;
   /**
    * This screen shows only the start of a message on purpose, one tap from the whole text
    * (a list of chats), so «…» there is not lost text.
@@ -253,6 +255,7 @@ export async function sweepScreens(
   const failures: string[] = [];
   for (const screen of screens) {
     if (screen.path) await page.goto(screen.path);
+    if (screen.prepare) await screen.prepare(page);
     try {
       await settle(page, { main: !opts.strict });
     } catch (error) {
