@@ -3531,6 +3531,7 @@ const ar: Translation = {
       saving: "جار الحفظ…",
       saved: "تم الحفظ",
       saveFailed: "تعذر الحفظ، حاول مرة أخرى",
+      loadFailed: "تعذر تحميل البيانات",
       seeAll: "عرض الكل",
     },
     support: {
