@@ -1,14 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInstance } from "i18next";
 import ar from "@shared/i18n/locales/ar";
 import en from "@shared/i18n/locales/en";
-import { contactPhoneErrorMessage } from "@/lib/auth/contactPhoneVerify";
+
+vi.mock("@/lib/supabase", () => ({
+  appConfig: {
+    webOrigin: "https://example.com",
+    supabaseUrl: "https://example.supabase.co",
+    supabaseAnonKey: "test-anon-key",
+  },
+  supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
+}));
+vi.mock("@/lib/auth/firebasePhone", () => ({}));
 
 const i18n = createInstance();
 await i18n.init({
   lng: "en",
   resources: { en: { translation: en }, ar: { translation: ar } },
 });
+
+const { contactPhoneErrorMessage } = await import("@/lib/auth/contactPhoneVerify");
 
 describe("contactPhoneErrorMessage", () => {
   it("maps Firebase -39 to the shared number-refused copy", async () => {

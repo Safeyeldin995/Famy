@@ -20,7 +20,6 @@ export default defineConfig({
         mobileRoot,
         "src/ui/__tests__/stubs/lucide-react-native.tsx",
       ),
-      "expo-router": path.join(mobileRoot, "src/ui/__tests__/stubs/expo-router.ts"),
       "react-native-url-polyfill/auto": path.join(
         mobileRoot,
         "src/ui/__tests__/stubs/url-polyfill.ts",
