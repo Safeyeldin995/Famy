@@ -48,7 +48,11 @@ export async function adminOpenProviderReview(
   const listSearch = main.getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…");
   await pwExpect(listSearch.first()).toBeVisible({ timeout: 30_000 });
   await listSearch.first().fill(providerName);
-  const row = main.getByTestId("admin-row").filter({ hasText: providerName });
+  // AdminResponsiveTable renders a hidden desktop <tr> before the visible phone card (<li>).
+  const row = main
+    .getByTestId("admin-row")
+    .filter({ hasText: providerName })
+    .filter({ visible: true });
   await pwExpect(row.first()).toBeVisible({ timeout: 45_000 });
   await row.first().getByRole("link", { name: "مراجعة الطلب" }).click();
   await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
