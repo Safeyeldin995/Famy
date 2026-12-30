@@ -18,6 +18,7 @@ import { Text } from "@/ui/Text";
 import { customerNumber } from "@/lib/customerFormat";
 import { ChevronRow, LockedRow, Pill } from "@/ui/provider/ProHome";
 import { LetterAvatar, v5Card } from "@/ui/provider/v5";
+import { providerGovernorateLabel } from "@shared/geo/providerResidence";
 import { colors, sectionGap, space } from "@/ui/theme";
 
 export default function ProviderProfile() {
@@ -69,8 +70,9 @@ export default function ProviderProfile() {
       : approved
         ? t("proHome.changeViaSupport")
         : t("proHome.editInApplication");
+  const governorateLabel = providerGovernorateLabel(provider, null, lang);
   const dataRows = [
-    { key: "areas", label: t("proHome.areasRow"), value: String(provider?.governorate ?? "") },
+    { key: "areas", label: t("proHome.areasRow"), value: governorateLabel },
     { key: "years", label: t("proHome.yearsRow"), value: years },
     { key: "lives", label: t("proHome.livesInRow"), value: String(provider?.city ?? "") },
   ];

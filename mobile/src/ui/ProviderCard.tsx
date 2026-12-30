@@ -19,6 +19,7 @@ import { Text } from "./Text";
 import { AvatarArt } from "./AvatarArt";
 import { AvatarLetter } from "./AvatarLetter";
 import { localizedPlaceLabel } from "../../../src/components/famio/customerAreaLabel";
+import { providerGovernorateLabel } from "@shared/geo/providerResidence";
 import { colors, radius, serviceColorForCategory, space } from "./theme";
 import { ui } from "./Page";
 import {
@@ -133,8 +134,10 @@ export function ProviderCard({
       .join(uiListSeparator(i18n.language)) ||
       localized(service, i18n.language));
   // Footer tags in lists: the provider's area, then the languages they speak.
+  const governorateLabel = providerGovernorateLabel(p, null, i18n.language);
   const tagChips = [
-    p.city?.trim() ? localizedPlaceLabel(p.city, i18n.language, t) : "",
+    governorateLabel ||
+      (p.city?.trim() ? localizedPlaceLabel(p.city, i18n.language, t) : ""),
     ...(p.languages ?? []).map((code) =>
       code === "ar" ? t("common.arabic") : code === "en" ? t("common.english") : "",
     ),

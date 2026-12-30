@@ -40,7 +40,7 @@ export const APPLY_REQUIREMENT_PLACES: Readonly<
   provider_price_invalid: [2, "apply-services", "services"],
   zone_required: [2, "apply-zones", "zones"],
   babysitting_details_required: [2, "apply-babysitting", "services"],
-  teaching_required: [2, "apply-teaching", "services"],
+  teaching_required: [2, "apply-teaching", "apply-teaching"],
   gender_required: [2, "apply-gender", "services"],
   elder_care_type_required: [2, "apply-care-type", "services"],
   elder_care_companion_unavailable: [2, "apply-care-type", "services"],

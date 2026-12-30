@@ -1,6 +1,7 @@
 import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { groupTeachingRows, teachingLevelDiff } from "@shared/tutoring/teachingGroups";
@@ -43,6 +44,7 @@ import { ProviderPriceStepper } from "./ProviderPriceStepper";
 import { proCard } from "./cards";
 import type { DemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { teachingSetupPrefill } from "@shared/provider/teachingSetupPrefill";
+import { teachingMissingChoice } from "@shared/tutoring/teachingEditorState";
 
 type Named = { id: string; code?: string | null; name_ar: string; name_en: string };
 type SubjectRow = { id: string; code: string; name_ar: string; name_en: string };
@@ -98,15 +100,33 @@ function AudienceChoices({ serviceId, subjectId, audience, confirmed }: {
   );
 }
 
+type TeachingDraftSnapshot = {
+  serviceId: string;
+  subjectId: string;
+  curriculumId: string;
+  levelIds: string[];
+  duration: number;
+  price: number | null;
+};
+
 export function TeachingGroupsSetup({
   providerId,
   services: offeredServices,
   initial,
+  variant = "screen",
+  draftStorageKey,
+  onUnsavedDraftChange,
+  onSaved,
 }: {
   providerId: string;
   services: TeachingService[];
   /** Prefill from «الطلبة بيدوروا على إيه» (service / subject / curriculum / level ids). */
   initial?: DemandPrefill;
+  variant?: "screen" | "embedded";
+  draftStorageKey?: string;
+  onUnsavedDraftChange?: (unsaved: boolean) => void;
+  /** Apply wizard: stay on step after save. */
+  onSaved?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -136,6 +156,8 @@ export function TeachingGroupsSetup({
   const [audience, setAudience] = useState<LearnerAudience | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [draftReady, setDraftReady] = useState(!draftStorageKey);
+  const restoredDraft = useRef<TeachingDraftSnapshot | null>(null);
 
   const queries = [rowsQ, subjectsQ, curriculaQ, levelsQ, linksQ, serviceLevelsQ];
   const allReady = queries.every(hasAnswer);
@@ -158,7 +180,35 @@ export function TeachingGroupsSetup({
     if (start.durationMin) setDuration(start.durationMin);
     if (start.price != null) setPrice(start.price);
   }, [allReady, initial, services, subjectsQ.data, curriculaQ.data, linksQ.data, rowsQ.data]);
-  if (queries.some((query) => query.isLoading)) return <Text>{t("common.loading")}</Text>;
+  useEffect(() => {
+    if (!draftStorageKey || restoredDraft.current) return;
+    let live = true;
+    void AsyncStorage.getItem(draftStorageKey)
+      .then((raw) => {
+        if (!live) return;
+        try {
+          restoredDraft.current = raw ? (JSON.parse(raw) as TeachingDraftSnapshot) : null;
+        } catch {
+          restoredDraft.current = null;
+        }
+        const d = restoredDraft.current;
+        if (d?.serviceId) setServiceId(d.serviceId);
+        if (d?.subjectId) setSubjectId(d.subjectId);
+        if (d?.curriculumId) setCurriculumId(d.curriculumId);
+        if (Array.isArray(d?.levelIds)) setLevelIds(d.levelIds);
+        if (d?.duration) setDuration(d.duration);
+        if (d?.price != null) setPrice(d.price);
+      })
+      .finally(() => {
+        if (live) setDraftReady(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [draftStorageKey]);
+  if (queries.some((query) => query.isLoading) || !draftReady) {
+    return <Text>{t("common.loading")}</Text>;
+  }
   if (queries.some(readFailed))
     return <Text tone="danger">{t("providerApply.saveError")}</Text>;
 
@@ -207,6 +257,14 @@ export function TeachingGroupsSetup({
   const effectiveAudience = isLanguage
     ? (audience ?? confirmedTeachingAudience(rows, serviceId, subjectId))
     : null;
+  const missingChoice =
+    teachingMissingChoice(
+      subjectId,
+      effectiveCurriculumId,
+      chosen,
+      isPriceInRange(effectivePrice, service?.minimum_price ?? null, service?.maximum_price ?? null),
+      requiresCurriculum,
+    ) ?? (isLanguage && !effectiveAudience ? "audience" : null);
   const valid =
     (!isLanguage || !!effectiveAudience) &&
     !!service &&
@@ -215,6 +273,28 @@ export function TeachingGroupsSetup({
     chosen.length > 0 &&
     !!effectiveDuration &&
     isPriceInRange(effectivePrice, service.minimum_price ?? null, service.maximum_price ?? null);
+
+  useEffect(() => {
+    if (!draftStorageKey) return;
+    void AsyncStorage.setItem(
+      draftStorageKey,
+      JSON.stringify({
+        serviceId,
+        subjectId,
+        curriculumId,
+        levelIds,
+        duration,
+        price,
+      } satisfies TeachingDraftSnapshot),
+    ).catch(() => undefined);
+  }, [draftStorageKey, serviceId, subjectId, curriculumId, levelIds, duration, price]);
+
+  useEffect(() => {
+    if (!onUnsavedDraftChange) return;
+    const incomplete = !!subjectId && !!missingChoice;
+    const hasNewInput = !!subjectId;
+    onUnsavedDraftChange(incomplete || hasNewInput);
+  }, [onUnsavedDraftChange, subjectId, missingChoice]);
 
   const resetChoice = () => {
     setAudience(null);
@@ -238,7 +318,10 @@ export function TeachingGroupsSetup({
         sessionPrice: effectivePrice,
         ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
-      router.back();
+      resetChoice();
+      if (draftStorageKey) void AsyncStorage.removeItem(draftStorageKey).catch(() => undefined);
+      if (variant === "embedded") onSaved?.();
+      else router.back();
     } catch (e) {
       setError(t(teachingGroupSaveErrorKey(e, "providerApply.saveError")));
     } finally {
@@ -246,9 +329,10 @@ export function TeachingGroupsSetup({
     }
   };
 
+  const embedded = variant === "embedded";
   return (
     <View style={{ gap: space.lg }}>
-      <Text tone="muted">{t("providerSetup.hints.subjects")}</Text>
+      {!embedded ? <Text tone="muted">{t("providerSetup.hints.subjects")}</Text> : null}
       {groups.map((group) => {
         const first = group.first;
         const subjectName = subjects.find((row) => row.id === first.subject_id);
@@ -442,10 +526,16 @@ export function TeachingGroupsSetup({
         disabled={!!locked}
         unitLabel={formatProviderPriceUnit(t, service ?? undefined)}
       />
+      {embedded && missingChoice ? (
+        <Text tone="muted" size="sm">
+          {t(`teaching.missing.${missingChoice}`)}
+        </Text>
+      ) : null}
       {error ? <Text tone="danger">{error}</Text> : null}
       <Button
+        testID={embedded ? "apply-teaching-save" : undefined}
         label={t("providerSetup.saveSubject")}
-        disabled={!valid}
+        disabled={!valid || !!missingChoice}
         loading={busy}
         onPress={() => void save()}
       />
