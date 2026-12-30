@@ -3,7 +3,7 @@ import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { joinUiParts } from "@/lib/format/uiJoin";
 import {
   babysittingCardFooterLines,
-  babysittingDetailsCardVisible,
+  shouldShowBabysittingDetailsCard,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -36,7 +36,7 @@ export function AdminBabysittingDetails({
   const parsed: StoredBabysittingDetails = parseStoredBabysittingDetails(details);
   const rows = [...(children ?? [])].sort((a, b) => a.position - b.position);
   if (
-    !babysittingDetailsCardVisible({
+    !shouldShowBabysittingDetailsCard({
       parsed,
       childCount,
       childrenLength: rows.length,

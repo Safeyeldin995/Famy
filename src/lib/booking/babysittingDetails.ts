@@ -4,7 +4,7 @@
 // it so the app can show the right choices and price before booking.
 
 import { ageInWholeMonthsAtCairoDate } from "./childAgeMonths";
-import type { SupervisionMode } from "./supervisionMode";
+import { isSupervisionMode, type SupervisionMode } from "./supervisionMode";
 
 export const BABYSITTING_TASKS = [
   "food",
@@ -192,8 +192,8 @@ export function babysittingHomeMatchesSupervision(
   supervision: string | null | undefined,
 ): boolean {
   if (!home || !supervision) return true;
-  const expected = babysittingSupervisionForHome(home as HomePresence);
-  return expected === supervision;
+  if (home === "alone") return supervision === "cameras";
+  return true;
 }
 
 type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
@@ -212,10 +212,8 @@ export function babysittingDetailsCardVisible(opts: {
   parsed: StoredBabysittingDetails | null;
   childCount?: number | null;
   childrenLength: number;
-  supervisionMode?: string | null;
 }): boolean {
-  const { parsed, childCount, childrenLength, supervisionMode } = opts;
-  if (supervisionMode) return true;
+  const { parsed, childCount, childrenLength } = opts;
   if (childrenLength > 0) return true;
   if ((childCount ?? 1) > 1) return true;
   if (!parsed) return false;
@@ -223,6 +221,36 @@ export function babysittingDetailsCardVisible(opts: {
     return true;
   }
   return (parsed.children?.length ?? 0) > 0;
+}
+
+/** Babysitting-only: stored supervision with no json details (legacy bookings). */
+export function babysittingLegacySupervisionOnlyCard(opts: {
+  parsed: StoredBabysittingDetails | null;
+  childCount?: number | null;
+  childrenLength: number;
+  supervisionMode?: string | null;
+}): boolean {
+  return (
+    isSupervisionMode(opts.supervisionMode) &&
+    !opts.parsed &&
+    opts.childrenLength === 0 &&
+    (opts.childCount ?? 1) <= 1
+  );
+}
+
+/** Babysitting category only (card is not rendered for lessons). */
+export function shouldShowBabysittingDetailsCard(opts: {
+  parsed: StoredBabysittingDetails | null;
+  childCount?: number | null;
+  childrenLength: number;
+  supervisionMode?: string | null;
+}): boolean {
+  const base = {
+    parsed: opts.parsed,
+    childCount: opts.childCount,
+    childrenLength: opts.childrenLength,
+  };
+  return babysittingDetailsCardVisible(base) || babysittingLegacySupervisionOnlyCard(opts);
 }
 
 /** Review / booking summary rows (short labels; optional stored supervision for mismatch). */
@@ -259,9 +287,9 @@ export function babysittingAnswerSummaryRows(
   if (supervision === "cameras" && camerasLine) {
     rows.push({ label: t("babysittingBooking.summarySupervision"), value: camerasLine });
   } else if (
-    homePresence &&
+    homePresence === "alone" &&
     storedSupervision &&
-    !babysittingHomeMatchesSupervision(homePresence, storedSupervision)
+    storedSupervision !== "cameras"
   ) {
     const value = babysittingSupervisionDisplayValue(storedSupervision, t);
     if (value) rows.push({ label: t("babysittingBooking.summarySupervision"), value });

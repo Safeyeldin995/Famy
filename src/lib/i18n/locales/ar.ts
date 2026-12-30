@@ -586,7 +586,7 @@ const ar: Translation = {
     homeTitle: "من الموجود في المنزل؟",
     home: {
       alone: "الجليسة وحدها مع الأطفال",
-      family_present: "يوجد أحد من العائلة",
+      family_present: "يوجد شخص بالغ من العائلة",
     },
     homeAloneHint: "يجب أن تعمل كاميرات المراقبة في الأماكن التي سيوجد فيها الأطفال",
     supervisionCamerasLine: "كاميرات مراقبة تعمل في أماكن الأطفال",

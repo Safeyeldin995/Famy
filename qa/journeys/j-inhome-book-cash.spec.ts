@@ -55,6 +55,7 @@ test("d-home alone. cameras show on the form, review, and provider request", asy
   const { sitter, page, context, bookingId } = await bookCash(browser, "dhome-alone", "alone");
   const cameraLine = "كاميرات مراقبة تعمل في أماكن الأطفال";
   await expect(page.getByText(cameraLine)).toBeVisible();
+  await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
   await snap(page, "dhome-alone-customer-booking");
   const pro = await openAsProvider(browser, sitter.account);
   await pro.page.goto(`/pro/booking/${bookingId}`);
@@ -72,7 +73,7 @@ test("d-home what-if. the sitter sees the parent babysitting answers before acce
   await pro.page.goto(`/pro/booking/${bookingId}`);
   await expect(pro.page.getByTestId("pro-babysitting-details")).toBeVisible({ timeout: 30_000 });
   await expect(pro.page.getByText("اللعب")).toBeVisible();
-  await expect(pro.page.getByText("يوجد أحد من العائلة")).toBeVisible();
+  await expect(pro.page.getByText("يوجد شخص بالغ من العائلة")).toBeVisible();
   await snap(pro.page, "dhome-wi-provider-pending-details");
   await pro.context.close();
   await context.close();

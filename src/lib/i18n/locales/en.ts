@@ -589,7 +589,7 @@ const en = {
     homeTitle: "Who will be home?",
     home: {
       alone: "The sitter alone with the children",
-      family_present: "A family member is home",
+      family_present: "An adult family member is home",
     },
     homeAloneHint: "Working cameras must cover the areas where the children will be",
     supervisionCamerasLine: "Working cameras cover the areas where the children will be",

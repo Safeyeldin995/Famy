@@ -148,7 +148,7 @@ export async function bookSitter(
   await page.getByRole("group", { name: "أي من أطفالك؟" }).getByRole("button", { name: new RegExp(kidName) }).click();
   await page.getByRole("group", { name: "المطلوب من الجليسة" }).getByRole("button", { name: "اللعب" }).click();
   const homeButton =
-    home === "alone" ? "الجليسة وحدها مع الأطفال" : "يوجد أحد من العائلة";
+    home === "alone" ? "الجليسة وحدها مع الأطفال" : "يوجد شخص بالغ من العائلة";
   await page.getByRole("group", { name: "من الموجود في المنزل؟" }).getByRole("button", { name: homeButton }).click();
   if (home === "alone") {
     await expect(page.getByText(/كاميرات المراقبة/).first()).toBeVisible();

@@ -544,16 +544,19 @@ export default function ProBookingDetail() {
                   </Text>
                 </KeyValueRow>
               ) : null}
-              <BabysittingDetailsCard
-                details={(b as { babysitting_details?: unknown }).babysitting_details}
-                childCount={(b as { child_count?: number | null }).child_count}
-                children={
-                  (b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] })
-                    .children
-                }
-                status={status}
-                supervisionMode={b.supervision_mode as string | null | undefined}
-              />
+              {(b as { service?: { category?: { slug?: string } } }).service?.category?.slug ===
+              "babysitting" ? (
+                <BabysittingDetailsCard
+                  details={(b as { babysitting_details?: unknown }).babysitting_details}
+                  childCount={(b as { child_count?: number | null }).child_count}
+                  children={
+                    (b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] })
+                      .children
+                  }
+                  status={status}
+                  supervisionMode={b.supervision_mode as string | null | undefined}
+                />
+              ) : null}
               <ElderCareDetailsCard
                 details={(b as { elder_care_details?: unknown }).elder_care_details}
                 caregiverGenderPreference={

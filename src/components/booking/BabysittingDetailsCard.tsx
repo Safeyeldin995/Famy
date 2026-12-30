@@ -5,7 +5,7 @@ import { joinUiParts } from "@/lib/format/uiJoin";
 import { formatEgyptPhoneInternationalDisplay } from "@/lib/otp/normalizePhone";
 import {
   babysittingCardFooterLines,
-  babysittingDetailsCardVisible,
+  shouldShowBabysittingDetailsCard,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -51,7 +51,7 @@ export function BabysittingDetailsCard({
   const summary = parsed?.children ?? [];
   const count = Math.max(childCount ?? 1, rows.length, summary.length, 1);
   if (
-    !babysittingDetailsCardVisible({
+    !shouldShowBabysittingDetailsCard({
       parsed,
       childCount,
       childrenLength: rows.length,

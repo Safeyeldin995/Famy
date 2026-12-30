@@ -5,6 +5,7 @@ import {
   babysittingAnswerSummaryRows,
   babysittingCardFooterLines,
   babysittingDetailsCardVisible,
+  babysittingLegacySupervisionOnlyCard,
   buildBabysittingDetails,
   childAgeGroupForMonths,
   childForSitter,
@@ -172,6 +173,7 @@ describe("the parent's answers", () => {
     expect(babysittingHomeMatchesSupervision("alone", "cameras")).toBe(true);
     expect(babysittingHomeMatchesSupervision("alone", "adult_present")).toBe(false);
     expect(babysittingHomeMatchesSupervision("family_present", "adult_present")).toBe(true);
+    expect(babysittingHomeMatchesSupervision("family_present", "cameras")).toBe(true);
     expect(babysittingHomeMatchesSupervision(null, "adult_present")).toBe(true);
   });
 
@@ -200,9 +202,27 @@ describe("the parent's answers", () => {
     ]);
   });
 
-  it("shows legacy supervision on the card when details are missing", () => {
+  it("does not treat lesson supervision as a babysitting card", () => {
     expect(
       babysittingDetailsCardVisible({
+        parsed: null,
+        childCount: 1,
+        childrenLength: 0,
+      }),
+    ).toBe(false);
+    expect(
+      babysittingLegacySupervisionOnlyCard({
+        parsed: null,
+        childCount: 1,
+        childrenLength: 0,
+        supervisionMode: "parent_online",
+      }),
+    ).toBe(false);
+  });
+
+  it("shows legacy supervision on the babysitting card when details are missing", () => {
+    expect(
+      babysittingLegacySupervisionOnlyCard({
         parsed: null,
         childCount: 1,
         childrenLength: 0,
