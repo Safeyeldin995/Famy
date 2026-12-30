@@ -82,9 +82,12 @@ describe("in-home confirmed after start_at (unchanged behaviour)", () => {
          WHERE key = 'cancellation_policy'`,
       ),
     );
-    const fee = await tryAsUser(db, IDS.customer, "SELECT public.booking_cancellation_fee($1) AS fee", [
-      bookingId,
-    ]);
+    const fee = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT public.booking_cancellation_fee($1) AS fee",
+      [bookingId],
+    );
     expect(fee.error).toBeUndefined();
     expect(Number(fee.rows?.[0]?.fee)).toBe(50);
   });

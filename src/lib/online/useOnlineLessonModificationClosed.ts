@@ -18,8 +18,7 @@ export function useOnlineLessonModificationClosedState(input: {
 
   const active =
     (input.enabled ?? true) &&
-    input.serviceMode === "online" &&
-    ["pending", "confirmed"].includes(String(input.status ?? ""));
+    input.serviceMode === "online" && String(input.status ?? "") === "confirmed";
 
   const serverQ = useQuery({
     enabled: active && !!input.bookingId,
@@ -34,13 +33,14 @@ export function useOnlineLessonModificationClosedState(input: {
     },
   });
 
-  const closed = onlineLessonModificationClosed({
-    serviceMode: input.serviceMode,
-    status: input.status,
-    startAt: input.startAt,
-    now,
-    bothJoined: serverQ.data,
-  });
+  const closed =
+    serverQ.data === true ||
+    onlineLessonModificationClosed({
+      serviceMode: input.serviceMode,
+      status: input.status,
+      startAt: input.startAt,
+      now,
+    });
 
   return { closed, isLoading: serverQ.isLoading && !closed };
 }

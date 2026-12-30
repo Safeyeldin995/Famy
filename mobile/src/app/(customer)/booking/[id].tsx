@@ -67,7 +67,7 @@ import { useBookingStatusHistory } from "@/lib/bookingJourneyQueries";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import { moneyHeld } from "@shared/payments/refundOwed";
-import { useOnlineLessonModificationClosedState } from "@shared/online/useOnlineLessonModificationClosed";
+import { useOnlineLessonModificationClosedState } from "@/lib/useOnlineLessonModificationClosed";
 
 export default function BookingDetail() {
   const { id, created, educationWarning, paymentWarning, review, presetRating } =

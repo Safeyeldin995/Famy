@@ -156,12 +156,10 @@ export function onlineLessonModificationClosed(input: {
   status?: string | null;
   startAt: string;
   now?: number;
-  bothJoined?: boolean;
 }): boolean {
   if (input.serviceMode !== "online") return false;
-  if (!["pending", "confirmed"].includes(String(input.status ?? ""))) return false;
+  if (String(input.status ?? "") !== "confirmed") return false;
   const startMs = +new Date(input.startAt);
   const now = input.now ?? Date.now();
-  if (Number.isFinite(startMs) && now >= startMs) return true;
-  return !!input.bothJoined;
+  return Number.isFinite(startMs) && now >= startMs;
 }

@@ -74,6 +74,9 @@ export function BookingActions({
   const cancelFee = useBookingCancellationFee(booking.id, open);
   const cancelPayment = useBookingPayment(open ? booking.id : undefined);
   const [cancelError, setCancelError] = useState("");
+  useEffect(() => {
+    if (onlineModificationClosed) setOpen(false);
+  }, [onlineModificationClosed]);
   // The fee is only deducted from money already paid (card or InstaPay receipt).
   const feeApplies =
     (cancelFee.data ?? 0) > 0 &&
@@ -106,10 +109,17 @@ export function BookingActions({
   const cancellable =
     (booking.status === "pending" || booking.status === "confirmed" || lateStage) &&
     !(booking.service_mode === "online" && onlineModificationClosed);
+  const onlineCancelClosed =
+    booking.service_mode === "online" &&
+    onlineModificationClosed &&
+    (booking.status === "pending" || booking.status === "confirmed" || lateStage);
   const shell = layout === "card" ? ui.card : { gap: space.md } as const;
   return (
     <View style={shell}>
       {error && <Text tone="danger">{error}</Text>}
+      {onlineCancelClosed ? (
+        <Text tone="muted">{t("common.rpcErrors.onlineLessonModificationClosed")}</Text>
+      ) : null}
       {booking.status === "arrived" && (
         <>
           <Text weight="bold">{t("bookingDetail.waitingArrivalConfirmTitle")}</Text>

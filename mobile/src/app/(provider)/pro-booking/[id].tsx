@@ -67,7 +67,7 @@ import {
 } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
 import { providerBookingDockHasContent } from "@/lib/provider/providerBookingDock";
-import { useOnlineLessonModificationClosedState } from "@shared/online/useOnlineLessonModificationClosed";
+import { useOnlineLessonModificationClosedState } from "@/lib/useOnlineLessonModificationClosed";
 
 export default function ProBookingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();

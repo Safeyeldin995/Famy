@@ -3,38 +3,71 @@
 -- Closing a cancelled online lesson also asks the website to delete the LiveKit room.
 --
 -- Rollback notes:
---   * Restore cancel_booking, request_reschedule and respond_reschedule from
---     20261216200000_inhome_wallet_cancel_refund.sql and 20261218000000_reschedule_slot_guard.sql.
+--   * Restore cancel_booking from 20261216200000_inhome_wallet_cancel_refund.sql.
+--   * Restore request_reschedule and respond_reschedule from 20261218000000_reschedule_slot_guard.sql.
+--   * Restore admin_set_booking_status from 20261210190000_admin_notify_counts_status.sql.
 --   * DROP FUNCTION online_lesson_modification_closed_for_party, assert_online_lesson_modification_allowed,
---     online_lesson_modification_closed, claim_online_session_room_close_ticket,
---     famy_invoke_online_session_room_close;
+--     online_lesson_modification_closed, online_session_participant_present_in_lesson_window,
+--     claim_online_session_room_close_ticket, famy_invoke_online_session_room_close;
 --   * DROP TABLE online_session_room_close_tickets;
 --   * DELETE FROM public.settings WHERE key = 'online_session_room_close';
 
-CREATE OR REPLACE FUNCTION public.online_lesson_modification_closed(p_booking_id uuid)
+CREATE OR REPLACE FUNCTION public.online_session_participant_present_in_lesson_window(
+  p_booking_id uuid,
+  p_participant text
+)
 RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE(
-    (
-      SELECT
-        COALESCE(b.service_mode, 'in_person') = 'online'
-        AND b.status IN ('pending', 'confirmed')
-        AND (
-          now() >= b.start_at
-          OR (
-            public.online_session_participant_present(p_booking_id, 'customer')
-            AND public.online_session_participant_present(p_booking_id, 'provider')
-          )
-        )
-      FROM public.bookings b
-      WHERE b.id = p_booking_id
-    ),
-    false
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.session_events se
+    JOIN public.bookings b ON b.id = se.booking_id
+    WHERE se.booking_id = p_booking_id
+      AND se.participant = p_participant
+      AND se.joined_at >= b.start_at - interval '10 minutes'
+      AND (
+        se.left_at IS NULL
+        OR se.left_at > se.joined_at + interval '1 second'
+      )
   );
+$$;
+
+REVOKE ALL ON FUNCTION public.online_session_participant_present_in_lesson_window(uuid, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.online_session_participant_present_in_lesson_window(uuid, text)
+  TO service_role;
+
+CREATE OR REPLACE FUNCTION public.online_lesson_modification_closed(p_booking_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_booking public.bookings%ROWTYPE;
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  IF COALESCE(v_booking.service_mode, 'in_person') <> 'online' THEN
+    RETURN false;
+  END IF;
+  IF v_booking.status::text <> 'confirmed' THEN
+    RETURN false;
+  END IF;
+  IF v_now >= v_booking.start_at THEN
+    RETURN true;
+  END IF;
+  RETURN public.online_session_participant_present_in_lesson_window(p_booking_id, 'customer')
+    AND public.online_session_participant_present_in_lesson_window(p_booking_id, 'provider');
+END;
 $$;
 
 REVOKE ALL ON FUNCTION public.online_lesson_modification_closed(uuid) FROM PUBLIC, anon, authenticated;
@@ -110,6 +143,9 @@ ALTER TABLE public.online_session_room_close_tickets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.online_session_room_close_tickets FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.online_session_room_close_tickets TO service_role;
 
+CREATE INDEX IF NOT EXISTS idx_online_session_room_close_tickets_booking_id
+  ON public.online_session_room_close_tickets (booking_id);
+
 INSERT INTO public.settings (key, value, updated_at)
 VALUES (
   'online_session_room_close',
@@ -174,12 +210,16 @@ BEGIN
   VALUES (p_booking_id)
   RETURNING id INTO v_ticket;
 
-  PERFORM net.http_post(
-    url := v_url,
-    headers := jsonb_build_object('Content-Type', 'application/json'),
-    body := jsonb_build_object('ticket', v_ticket, 'booking_id', p_booking_id),
-    timeout_milliseconds := 15000
-  );
+  BEGIN
+    PERFORM net.http_post(
+      url := v_url,
+      headers := jsonb_build_object('Content-Type', 'application/json'),
+      body := jsonb_build_object('ticket', v_ticket, 'booking_id', p_booking_id),
+      timeout_milliseconds := 15000
+    );
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'famy_invoke_online_session_room_close failed for booking %: %', p_booking_id, SQLERRM;
+  END;
 END;
 $$;
 
@@ -224,7 +264,7 @@ BEGIN
   END IF;
 
   v_online := COALESCE(v_booking.service_mode, 'in_person') = 'online';
-  IF v_online AND v_role <> 'admin' THEN
+  IF v_online AND v_role <> 'admin' AND v_booking.status::text = 'confirmed' THEN
     PERFORM public.assert_online_lesson_modification_allowed(p_booking_id);
   END IF;
 
@@ -296,14 +336,14 @@ DECLARE
   v_id uuid;
   v_duration interval;
 BEGIN
-  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id;
+  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.customer_id <> auth.uid() THEN
     RAISE EXCEPTION 'Booking not found.' USING ERRCODE = '42501';
   END IF;
   IF v_booking.status NOT IN ('pending', 'confirmed') THEN
     RAISE EXCEPTION 'This booking can no longer be rescheduled.' USING ERRCODE = '23514';
   END IF;
-  IF COALESCE(v_booking.service_mode, 'in_person') = 'online' THEN
+  IF COALESCE(v_booking.service_mode, 'in_person') = 'online' AND v_booking.status::text = 'confirmed' THEN
     PERFORM public.assert_online_lesson_modification_allowed(p_booking_id);
   END IF;
   IF p_proposed_end <= p_proposed_start THEN
@@ -348,7 +388,7 @@ BEGIN
     RAISE EXCEPTION 'This reschedule request is no longer open.' USING ERRCODE = '23514';
   END IF;
 
-  SELECT * INTO v_booking FROM public.bookings WHERE id = v_req.booking_id;
+  SELECT * INTO v_booking FROM public.bookings WHERE id = v_req.booking_id FOR UPDATE;
   v_is_provider := EXISTS (SELECT 1 FROM public.providers p WHERE p.id = v_booking.provider_id AND p.profile_id = auth.uid());
   v_expected_responder_is_provider := (v_req.requested_by = v_booking.customer_id);
 
@@ -368,13 +408,13 @@ BEGIN
     IF v_booking.status NOT IN ('pending', 'confirmed') THEN
       RAISE EXCEPTION 'This booking can no longer be rescheduled.' USING ERRCODE = '23514';
     END IF;
-    IF COALESCE(v_booking.service_mode, 'in_person') = 'online' THEN
+    IF COALESCE(v_booking.service_mode, 'in_person') = 'online' AND v_booking.status::text = 'confirmed' THEN
       PERFORM public.assert_online_lesson_modification_allowed(v_booking.id);
     END IF;
     IF v_req.proposed_end_at - v_req.proposed_start_at IS DISTINCT FROM v_duration THEN
       RAISE EXCEPTION 'Reschedule must keep the same session length.' USING ERRCODE = '23514';
     END IF;
-    PERFORM public.assert_reschedule_slot(v_booking.id, v_req.proposed_start_at, v_req.proposed_end_at);
+    PERFORM public.assert_reschedule_slot(v_booking.id, v_req.proposed_start_at, v_req.proposed_end_at); -- check_booking_slot_reschedule_service_id (keeps the elder care re-apply idempotent)
 
     PERFORM set_config('app.reschedule_in_progress', 'on', true);
     UPDATE public.bookings SET start_at = v_req.proposed_start_at, end_at = v_req.proposed_end_at WHERE id = v_booking.id;
@@ -401,7 +441,7 @@ BEGIN
     IF v_booking.status NOT IN ('pending', 'confirmed') THEN
       RAISE EXCEPTION 'This booking can no longer be rescheduled.' USING ERRCODE = '23514';
     END IF;
-    IF COALESCE(v_booking.service_mode, 'in_person') = 'online' THEN
+    IF COALESCE(v_booking.service_mode, 'in_person') = 'online' AND v_booking.status::text = 'confirmed' THEN
       PERFORM public.assert_online_lesson_modification_allowed(v_booking.id);
     END IF;
     PERFORM public.assert_reschedule_slot(v_booking.id, p_counter_start, p_counter_end);
@@ -425,3 +465,96 @@ REVOKE EXECUTE ON FUNCTION public.request_reschedule(uuid, timestamptz, timestam
 GRANT EXECUTE ON FUNCTION public.request_reschedule(uuid, timestamptz, timestamptz, text) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.respond_reschedule(uuid, text, text, timestamptz, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.respond_reschedule(uuid, text, text, timestamptz, timestamptz) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- admin_set_booking_status: close the LiveKit room on online cancel (#1086)
+-- Re-derived from 20261210190000_admin_notify_counts_status.sql
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_set_booking_status(p_booking_id uuid, p_status booking_status, p_reason text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_booking public.bookings;
+  v_reason RECORD;
+  v_allowed_targets CONSTANT public.booking_status[] := ARRAY[
+    'confirmed', 'on_the_way', 'arrived', 'arrival_confirmed',
+    'in_progress', 'completion_requested', 'completed', 'cancelled'
+  ]::public.booking_status[];
+  v_lifecycle CONSTANT public.booking_status[] := ARRAY[
+    'pending', 'confirmed', 'on_the_way', 'arrived', 'arrival_confirmed',
+    'in_progress', 'completion_requested', 'completed'
+  ]::public.booking_status[];
+BEGIN
+  IF v_uid IS NULL OR public.has_role(v_uid, 'admin') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Admin authorization required.' USING ERRCODE = '42501';
+  END IF;
+  IF p_booking_id IS NULL THEN
+    RAISE EXCEPTION 'Booking is required.' USING ERRCODE = '23514';
+  END IF;
+  IF p_reason IS NULL OR btrim(p_reason) = '' THEN
+    RAISE EXCEPTION 'A reason is required.' USING ERRCODE = '23514';
+  END IF;
+  IF p_status IS NULL OR NOT (p_status = ANY (v_allowed_targets)) THEN
+    RAISE EXCEPTION 'Invalid booking status.' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Booking not found.' USING ERRCODE = '42501';
+  END IF;
+  IF v_booking.status IN ('disputed', 'no_show', 'completed', 'cancelled') THEN
+    RAISE EXCEPTION 'This booking can no longer be changed.' USING ERRCODE = '23514';
+  END IF;
+
+  IF p_status IS DISTINCT FROM 'cancelled' THEN
+    IF array_position(v_lifecycle, p_status) IS NULL
+       OR array_position(v_lifecycle, v_booking.status) IS NULL
+       OR array_position(v_lifecycle, p_status) < array_position(v_lifecycle, v_booking.status)
+    THEN
+      RAISE EXCEPTION 'Booking status can only move forward or stay the same.'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  PERFORM set_config('app.admin_override_in_progress', 'on', true);
+  PERFORM set_config('app.audit_reason', btrim(p_reason), true);
+  IF p_status = 'cancelled' AND v_booking.status IN ('pending', 'confirmed') THEN
+    PERFORM set_config('app.cancellation_in_progress', 'on', true);
+  END IF;
+
+  UPDATE public.bookings
+  SET status = p_status
+  WHERE id = p_booking_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Booking not found.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_status = 'cancelled' THEN
+    SELECT * INTO v_reason FROM public.cancellation_reasons WHERE code = 'admin_other' LIMIT 1;
+    INSERT INTO public.booking_cancellations (
+      booking_id, previous_status, cancelled_by_user_id, cancelled_by_role,
+      reason_id, reason_code, reason_name_en, reason_name_ar, note, cancellation_fee
+    ) VALUES (
+      p_booking_id, v_booking.status, v_uid, 'admin',
+      v_reason.id, 'admin_other',
+      COALESCE(v_reason.name_en, 'Other (support intervention)'),
+      COALESCE(v_reason.name_ar, 'سبب آخر (الدعم)'),
+      btrim(p_reason), 0
+    )
+    ON CONFLICT (booking_id) DO NOTHING;
+
+    IF NOT public.booking_money_held(p_booking_id) THEN
+      PERFORM public.restore_customer_wallet_checkout_debit(p_booking_id);
+    END IF;
+
+    IF COALESCE(v_booking.service_mode, 'in_person') = 'online' THEN
+      PERFORM public.famy_invoke_online_session_room_close(p_booking_id);
+    END IF;
+  END IF;
+END;
+$function$;

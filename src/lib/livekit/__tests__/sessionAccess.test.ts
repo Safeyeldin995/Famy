@@ -10,9 +10,7 @@ import {
   type SessionBookingSnapshot,
 } from "@/lib/livekit/sessionAccess";
 
-const baseBooking = (
-  overrides: Partial<SessionBookingSnapshot> = {},
-): SessionBookingSnapshot => ({
+const baseBooking = (overrides: Partial<SessionBookingSnapshot> = {}): SessionBookingSnapshot => ({
   id: "00000000-0000-4000-8000-000000000001",
   service_mode: "online",
   status: "confirmed",
@@ -38,11 +36,7 @@ describe("sessionJoinWindow", () => {
 
 describe("authorizeSessionJoin", () => {
   it("allows customer inside the window when paid", () => {
-    const result = authorizeSessionJoin(
-      baseBooking(),
-      "c1",
-      new Date("2026-11-23T14:05:00Z"),
-    );
+    const result = authorizeSessionJoin(baseBooking(), "c1", new Date("2026-11-23T14:05:00Z"));
     expect(result).toEqual({ ok: true, party: "customer" });
   });
 
@@ -90,17 +84,23 @@ describe("authorizeSessionReport", () => {
     const booking = baseBooking({ status: "completed" });
     expect(authorizeSessionReport(booking, "c1")).toEqual({ ok: true, party: "customer" });
     expect(authorizeSessionReport(booking, "pr1")).toEqual({ ok: true, party: "provider" });
-    expect(authorizeSessionReport(booking, "other")).toEqual({ ok: false, code: "not_participant" });
+    expect(authorizeSessionReport(booking, "other")).toEqual({
+      ok: false,
+      code: "not_participant",
+    });
   });
 
   it("rejects in-person bookings", () => {
     const booking = baseBooking({ service_mode: "in_person" });
-    expect(authorizeSessionReport(booking, "c1")).toEqual({ ok: false, code: "not_online_booking" });
+    expect(authorizeSessionReport(booking, "c1")).toEqual({
+      ok: false,
+      code: "not_online_booking",
+    });
   });
 });
 
 describe("onlineLessonModificationClosed", () => {
-  it("closes at start_at or when both have joined before start", () => {
+  it("closes only for confirmed online lessons once start_at has passed", () => {
     const startAt = "2026-11-23T14:00:00.000Z";
     expect(
       onlineLessonModificationClosed({
@@ -108,7 +108,6 @@ describe("onlineLessonModificationClosed", () => {
         status: "confirmed",
         startAt,
         now: +new Date("2026-11-23T13:50:00Z"),
-        bothJoined: false,
       }),
     ).toBe(false);
     expect(
@@ -117,18 +116,35 @@ describe("onlineLessonModificationClosed", () => {
         status: "confirmed",
         startAt,
         now: +new Date("2026-11-23T14:00:00Z"),
-        bothJoined: false,
       }),
     ).toBe(true);
     expect(
       onlineLessonModificationClosed({
-        serviceMode: "online",
+        serviceMode: "in_person",
         status: "confirmed",
         startAt,
-        now: +new Date("2026-11-23T13:55:00Z"),
-        bothJoined: true,
+        now: +new Date("2026-11-23T14:05:00Z"),
       }),
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      onlineLessonModificationClosed({
+        serviceMode: "online",
+        status: "pending",
+        startAt,
+        now: +new Date("2026-11-23T14:05:00Z"),
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("authorizeSessionJoin after cancel", () => {
+  it("rejects a valid token window when the booking is cancelled", () => {
+    const result = authorizeSessionJoin(
+      baseBooking({ status: "cancelled" }),
+      "c1",
+      new Date("2026-11-23T14:05:00Z"),
+    );
+    expect(result).toEqual({ ok: false, code: "booking_not_active" });
   });
 });
 
