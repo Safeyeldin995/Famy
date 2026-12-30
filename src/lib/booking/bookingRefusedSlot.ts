@@ -1,4 +1,4 @@
-import { slotLookupCalendar } from "../../components/famio/customerDates";
+import { customerDayKey, slotLookupCalendar } from "../../components/famio/customerDates";
 
 export type BookingWhenSlot = { start: Date; end: Date; label?: string; available?: boolean };
 
@@ -46,7 +46,7 @@ function refusedOnChosenDay(
   cairoWallSlots: boolean,
 ): boolean {
   const dayKey = slotLookupCalendar(chosenDay, cairoWallSlots).dateStr;
-  const slotKey = slotLookupCalendar(slot.start, cairoWallSlots).dateStr;
+  const slotKey = customerDayKey(slot.start);
   return dayKey === slotKey;
 }
 

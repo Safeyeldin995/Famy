@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { slotLookupCalendar } from "../../../components/famio/customerDates";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { customerDayKey, slotLookupCalendar } from "../../../components/famio/customerDates";
 import {
   bookableBookingSlots,
   displayBookingWhenSlots,
@@ -62,6 +62,40 @@ describe("bookingRefusedSlot", () => {
     const refused = rememberRefusedBookingSlot([], ten, 1_000);
     const display = displayBookingWhenSlots([fourteen], refused, 0, day, true);
     expect(display.map((row) => row.label)).toEqual(["10:00", "14:00"]);
+  });
+
+  describe.each([
+    ["America/Los_Angeles", "09:00", "2030-06-03T07:00:00.000Z"],
+    ["America/Los_Angeles", "23:30", "2030-06-03T20:30:00.000Z"],
+    ["Asia/Dubai", "09:00", "2030-06-03T07:00:00.000Z"],
+    ["Asia/Dubai", "23:30", "2030-06-03T20:30:00.000Z"],
+  ])("device TZ %s", (timeZone, label, startIso) => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it(`keeps Monday ${label} Cairo on Monday, not Sunday, abroad`, () => {
+      vi.stubEnv("TZ", timeZone);
+      const mondayPicker = new Date(2030, 5, 3, 12, 0, 0);
+      const sundayPicker = new Date(2030, 5, 2, 12, 0, 0);
+      const start = new Date(startIso);
+      const refusedSlot = {
+        start,
+        end: new Date(+start + 3_600_000),
+        label,
+      };
+      expect(customerDayKey(start)).toBe("2030-06-03");
+      const refused = rememberRefusedBookingSlot([], refusedSlot, 1_000);
+      const tuesdaySlot = cairoDaySlot(new Date("2030-06-04T12:00:00.000Z"), 11);
+      expect(
+        displayBookingWhenSlots([], refused, 0, mondayPicker, true).map((row) => row.label),
+      ).toEqual([label]);
+      expect(
+        displayBookingWhenSlots([tuesdaySlot], refused, 0, sundayPicker, true).map(
+          (row) => row.label,
+        ),
+      ).toEqual(["11:00"]);
+    });
   });
 
   it("does not inject a Monday refusal into Tuesday's slot list", () => {

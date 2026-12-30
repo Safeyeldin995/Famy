@@ -9,6 +9,8 @@ const captured = vi.hoisted(() => ({
   root: null as CSSProperties | null,
   sheet: null as CSSProperties | null,
   scroll: null as CSSProperties | null,
+  backdrop: null as CSSProperties | null,
+  pressables: [] as Array<{ onPress?: () => void }>,
 }));
 
 vi.mock("react-native-safe-area-context", () => ({
@@ -39,11 +41,23 @@ vi.mock("react-native", () => {
       accessibilityViewIsModal?: boolean;
       children?: unknown;
     }) => {
-      if (p.accessibilityViewIsModal) captured.sheet = flat(p.style);
+      const style = flat(p.style);
+      if (p.accessibilityViewIsModal) captured.sheet = style;
+      if (style.minHeight === insets.top + 8) captured.backdrop = style;
       return createElement("div", null, p.children);
     },
-    Pressable: (p: { children?: unknown; onPress?: () => void }) =>
-      createElement("button", { type: "button", onClick: p.onPress }, p.children),
+    Pressable: (p: { children?: unknown; onPress?: () => void; accessibilityLabel?: string }) => {
+      captured.pressables.push(p);
+      return createElement(
+        "button",
+        {
+          type: "button",
+          "aria-label": p.accessibilityLabel,
+          onClick: p.onPress,
+        },
+        p.children,
+      );
+    },
     ScrollView: (p: { style?: CSSProperties }) => {
       captured.scroll = flat(p.style);
       return createElement("div", null);
@@ -58,6 +72,8 @@ beforeEach(() => {
   captured.root = null;
   captured.sheet = null;
   captured.scroll = null;
+  captured.backdrop = null;
+  captured.pressables = [];
   host = document.body.appendChild(document.createElement("div"));
 });
 afterEach(() => {
@@ -82,4 +98,42 @@ it("dims the full keyboard container and lets the sheet body shrink", async () =
   expect(captured.root?.backgroundColor).toBe("rgba(0,0,0,0.35)");
   expect(captured.sheet?.flexShrink).toBe(1);
   expect(captured.scroll?.flexShrink).toBe(1);
+});
+
+it("reserves the top inset above the sheet", async () => {
+  const { KeyboardSheetFrame } = await import("../KeyboardSheetFrame");
+  const root = createRoot(host);
+  flushSync(() =>
+    root.render(
+      createElement(KeyboardSheetFrame, {
+        title: "Title",
+        closeLabel: "Close",
+        onClose: () => {},
+        children: "body",
+      }),
+    ),
+  );
+  root.unmount();
+  expect(captured.backdrop?.minHeight).toBe(insets.top + 8);
+});
+
+it("does not close from the dimmed area when backdrop press is off", async () => {
+  const onClose = vi.fn();
+  const { KeyboardSheetFrame } = await import("../KeyboardSheetFrame");
+  const root = createRoot(host);
+  flushSync(() =>
+    root.render(
+      createElement(KeyboardSheetFrame, {
+        title: "Title",
+        closeLabel: "Close",
+        onClose,
+        closeOnBackdropPress: false,
+        children: "body",
+      }),
+    ),
+  );
+  expect(captured.pressables).toHaveLength(1);
+  captured.pressables[0]?.onPress?.();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  root.unmount();
 });
