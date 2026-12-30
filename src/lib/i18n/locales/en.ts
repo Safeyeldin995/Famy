@@ -591,6 +591,7 @@ const en = {
       alone: "The sitter alone with the children",
       family_present: "A family member is home",
     },
+    homeAloneHint: "Working cameras must cover the areas where the children will be",
     petsTitle: "Any pets?",
     pets: {
       none: "No",

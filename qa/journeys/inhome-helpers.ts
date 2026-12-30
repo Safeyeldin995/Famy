@@ -139,7 +139,6 @@ export async function bookSitter(page: Page, providerId: string, kidName: string
 
   await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
   await page.getByRole("group", { name: "أي من أطفالك؟" }).getByRole("button", { name: new RegExp(kidName) }).click();
-  await page.getByRole("button", { name: /فرد بالغ موجود/ }).click();
   await page.getByRole("group", { name: "المطلوب من الجليسة" }).getByRole("button", { name: "اللعب" }).click();
   await page.getByRole("group", { name: "من الموجود في المنزل؟" }).getByRole("button", { name: "يوجد أحد من العائلة" }).click();
   await page.getByRole("group", { name: "هل توجد حيوانات أليفة؟" }).getByRole("button", { name: "لا", exact: true }).click();

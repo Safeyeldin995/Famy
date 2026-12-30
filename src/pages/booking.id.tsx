@@ -104,6 +104,9 @@ import {
 import { PushEnablePrompt } from "@/components/famio/PushEnablePrompt";
 import { shouldOfferPushPrompt } from "@/lib/push-prompt";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@/lib/booking/supervisionMode";
+import { BabysittingDetailsCard } from "@/components/booking/BabysittingDetailsCard";
+import { isBabysittingCategorySlug } from "@/lib/booking/babysittingRecipient";
+import { babysittingAnswerSummaryRows, parseStoredBabysittingDetails } from "@/lib/booking/babysittingDetails";
 import { bookingAmountDue, carriedFees } from "@/lib/payments/amountDue";
 import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
 
@@ -177,6 +180,7 @@ export function BookingDetailContent({
   const categorySlug = (real?.service as { category?: { slug?: string } } | null | undefined)
     ?.category?.slug;
   const isElderCareBooking = categorySlug === "elderly-care";
+  const bsStored = parseStoredBabysittingDetails(real?.babysitting_details);
   const bookingElderTypesQ = useElderCareProviderTypes(
     real?.provider_id ? [real.provider_id] : [],
     isElderCareBooking,
@@ -467,12 +471,22 @@ export function BookingDetailContent({
               label={`${booking.time} · ${booking.duration}`}
             />
             <Line icon={<MapPin className="h-4 w-4" />} label={booking.address} />
-            {hasSupervisionNote(real.supervision_mode) && (
-              <Line
-                icon={<ShieldCheck className="h-4 w-4" />}
-                label={supervisionModeProviderLabel(real.supervision_mode, t) ?? ""}
-              />
-            )}
+            {isBabysittingCategorySlug(categorySlug) && bsStored
+              ? babysittingAnswerSummaryRows(bsStored, t, (parts) =>
+                  parts.join(currentLang() === "ar" ? "، " : ", "),
+                ).map((row) => (
+                  <Line
+                    key={row.label}
+                    icon={<ShieldCheck className="h-4 w-4" />}
+                    label={`${row.label}: ${row.value}`}
+                  />
+                ))
+              : hasSupervisionNote(real.supervision_mode) && (
+                  <Line
+                    icon={<ShieldCheck className="h-4 w-4" />}
+                    label={`${t("bookFlow.supervision.label")}: ${supervisionModeProviderLabel(real.supervision_mode, t) ?? ""}`}
+                  />
+                )}
           </div>
           {carriedFees(real) > 0 && (
             <div className="mt-4 flex justify-between gap-3 text-sm text-muted-foreground">
@@ -485,6 +499,14 @@ export function BookingDetailContent({
             <span>{booking.total}</span>
           </div>
         </section>
+        {isBabysittingCategorySlug(categorySlug) ? (
+          <BabysittingDetailsCard
+            details={real.babysitting_details}
+            childCount={real.child_count}
+            children={real.children}
+            status={String(status)}
+          />
+        ) : null}
       </div>
     </>
   );

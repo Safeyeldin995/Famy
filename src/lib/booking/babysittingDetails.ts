@@ -4,6 +4,7 @@
 // it so the app can show the right choices and price before booking.
 
 import { ageInWholeMonthsAtCairoDate } from "./childAgeMonths";
+import type { SupervisionMode } from "./supervisionMode";
 
 export const BABYSITTING_TASKS = [
   "food",
@@ -175,4 +176,47 @@ export type StoredBabysittingDetails = {
 export function parseStoredBabysittingDetails(value: unknown): StoredBabysittingDetails {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as StoredBabysittingDetails;
+}
+
+/** In-person babysitting: who is home decides supervision (camera vs adult). */
+export function babysittingSupervisionForHome(
+  home: HomePresence | "" | null | undefined,
+): SupervisionMode | null {
+  if (home === "alone") return "cameras";
+  if (home === "family_present") return "adult_present";
+  return null;
+}
+
+export function babysittingHomeMatchesSupervision(
+  home: string | null | undefined,
+  supervision: string | null | undefined,
+): boolean {
+  if (!home || !supervision) return true;
+  const expected = babysittingSupervisionForHome(home as HomePresence);
+  return expected === supervision;
+}
+
+type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
+
+/** Review / booking summary rows (one label each). */
+export function babysittingAnswerSummaryRows(
+  source: BabysittingAnswers | NonNullable<StoredBabysittingDetails>,
+  t: TranslateFn,
+  joinParts: (parts: string[]) => string,
+): { label: string; value: string }[] {
+  const tasks =
+    "tasks" in source && Array.isArray(source.tasks) && source.tasks.length
+      ? joinParts(source.tasks.map((k) => t(`babysittingBooking.tasks.${k}`)))
+      : "";
+  const homePresence =
+    "homePresence" in source ? source.homePresence : source.home_presence;
+  const home = homePresence ? t(`babysittingBooking.home.${homePresence}`) : "";
+  const petsRaw = "pets" in source && Array.isArray(source.pets) ? source.pets : source.pets;
+  const pets =
+    petsRaw?.length ? joinParts(petsRaw.map((k) => t(`babysittingBooking.pets.${k}`))) : "";
+  const rows: { label: string; value: string }[] = [];
+  if (tasks) rows.push({ label: t("babysittingBooking.tasksTitle"), value: tasks });
+  if (home) rows.push({ label: t("babysittingBooking.homeTitle"), value: home });
+  if (pets) rows.push({ label: t("babysittingBooking.petsTitle"), value: pets });
+  return rows;
 }

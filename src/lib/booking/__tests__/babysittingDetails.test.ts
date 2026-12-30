@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  babysittingSupervisionForHome,
+  babysittingHomeMatchesSupervision,
+  babysittingAnswerSummaryRows,
   buildBabysittingDetails,
   childAgeGroupForMonths,
   childForSitter,
@@ -160,6 +163,39 @@ describe("the parent's answers", () => {
     ).toBe(true);
   });
 
+  it("maps who is home to the server supervision mode", () => {
+    expect(babysittingSupervisionForHome("alone")).toBe("cameras");
+    expect(babysittingSupervisionForHome("family_present")).toBe("adult_present");
+    expect(babysittingSupervisionForHome("")).toBeNull();
+    expect(babysittingHomeMatchesSupervision("alone", "cameras")).toBe(true);
+    expect(babysittingHomeMatchesSupervision("alone", "adult_present")).toBe(false);
+    expect(babysittingHomeMatchesSupervision("family_present", "adult_present")).toBe(true);
+    expect(babysittingHomeMatchesSupervision(null, "adult_present")).toBe(true);
+  });
+
+  it("builds one review row per babysitting answer label", () => {
+    const rows = babysittingAnswerSummaryRows(
+      {
+        tasks: ["play"],
+        homePresence: "alone",
+        pets: ["none"],
+        specialNeeds: {},
+      },
+      (k) => k,
+      (p) => p.join(", "),
+    );
+    expect(rows.map((r) => r.label)).toEqual([
+      "babysittingBooking.tasksTitle",
+      "babysittingBooking.homeTitle",
+      "babysittingBooking.petsTitle",
+    ]);
+    expect(rows.map((r) => r.value)).toEqual([
+      "babysittingBooking.tasks.play",
+      "babysittingBooking.home.alone",
+      "babysittingBooking.pets.none",
+    ]);
+  });
+
   it("sends special needs only for chosen children, in a stable order", () => {
     const details = buildBabysittingDetails(
       {
@@ -194,6 +230,7 @@ describe("booking request", () => {
     requirementChoices: {},
     selectedCapability: null,
     supervisionMode: "adult_present" as const,
+    // Babysitting path derives supervision from home_presence in the app; tutoring uses the picker.
   };
 
   it("sends every child, first one as family_member_id", () => {

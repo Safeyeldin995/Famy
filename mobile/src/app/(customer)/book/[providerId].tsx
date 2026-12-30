@@ -142,7 +142,9 @@ import { CustomerQuestionBlock } from "@/ui/customer/Primitives";
 import { ElderCareBookingDetails } from "@/ui/customer/ElderCareBookingDetails";
 import {
   EMPTY_BABYSITTING_ANSWERS,
+  babysittingAnswerSummaryRows,
   babysittingAnswersReady,
+  babysittingSupervisionForHome,
   buildBabysittingDetails,
   childForSitter,
   sitterMaxChildren,
@@ -689,7 +691,9 @@ function BookForm({
   }, [parentConfirmationMissing]);
   const onlineRecipientReady =
     recipientReady && onlineLearnerReady(onlineLearnerAgeIssue, parentSupervised);
-  const supervisionReady = !supervisionRequired || !!supervisionMode;
+  const supervisionReady = babysitting
+    ? !!babysittingSupervisionForHome(bsAnswers.homePresence)
+    : !supervisionRequired || !!supervisionMode;
   const fieldHintContext = useMemo(
     () => ({
       recipientReady,
@@ -907,9 +911,11 @@ function BookForm({
         selectedCapability: capability,
         supervisionMode: isOnlineBooking
           ? onlineBookingSupervisionMode(onlineLearnerAgeIssue, parentSupervised)
-          : supervisionRequired && isSupervisionMode(supervisionMode)
-            ? supervisionMode
-            : null,
+          : babysitting
+            ? babysittingSupervisionForHome(bsAnswers.homePresence)
+            : supervisionRequired && isSupervisionMode(supervisionMode)
+              ? supervisionMode
+              : null,
         children: babysitting ? childIds : null,
         babysittingDetails: babysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: elderCare
@@ -1123,7 +1129,7 @@ function BookForm({
           onPress={() => setInlineForm("member")}
         />
       ) : null}
-      {supervisionRequired && !elderCare && (
+      {supervisionRequired && !elderCare && !babysitting && (
         <View ref={registerFieldAnchor("booking-supervision")} collapsable={false}>
           <SupervisionModeChoices
             value={supervisionMode}
@@ -1773,15 +1779,19 @@ function BookForm({
                     : members.data?.find((m) => m.id === recipient)?.full_name,
                 step: tutoring ? 0 : 2,
               },
-              ...(supervisionRequired && isSupervisionMode(supervisionMode)
-                ? [
-                    {
-                      label: t("bookFlow.supervision.label"),
-                      value: supervisionModeOptionLabel(supervisionMode, t),
-                      step: tutoring ? 0 : 2,
-                    },
-                  ]
-                : []),
+              ...(babysitting
+                ? babysittingAnswerSummaryRows(bsAnswers, t, (parts) =>
+                    joinUiParts(parts, lang),
+                  ).map((row) => ({ ...row, step: 2 }))
+                : supervisionRequired && isSupervisionMode(supervisionMode)
+                  ? [
+                      {
+                        label: t("bookFlow.supervision.label"),
+                        value: supervisionModeOptionLabel(supervisionMode, t),
+                        step: tutoring ? 0 : 2,
+                      },
+                    ]
+                  : []),
               ...(notes ? [{ label: t("bookFlow.rowNotes"), value: notes, step: 2 }] : []),
             ].map((row, index, rows) => (
               <View

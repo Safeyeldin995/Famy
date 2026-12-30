@@ -36,6 +36,11 @@ import { OnlineLessonIssueReport } from "@/ui/OnlineLessonIssueReport";
 import { FirstLessonGuaranteeCard } from "@/ui/FirstLessonGuarantee";
 import { LessonReportCard } from "@/ui/lessons/LessonReportCard";
 import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
+import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
+import {
+  babysittingAnswerSummaryRows,
+  parseStoredBabysittingDetails,
+} from "@shared/booking/babysittingDetails";
 import { CompanionCareNotice } from "@/ui/customer/ElderCareTypeLabel";
 import { useElderCareTerms } from "@/lib/bookingQueries";
 import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
@@ -505,14 +510,26 @@ export default function BookingDetail() {
                   label: info ? joinUiParts([info.time, info.duration], i18n.language) : "",
                 },
                 { Icon: MapPin, label: info.address },
-                ...(hasSupervisionNote(b.supervision_mode)
-                  ? [
-                      {
-                        Icon: HelpCircle,
-                        label: supervisionModeProviderLabel(b.supervision_mode, t) ?? "",
-                      },
-                    ]
-                  : []),
+                ...(categorySlug === "babysitting"
+                  ? (() => {
+                      const stored = parseStoredBabysittingDetails(b.babysitting_details);
+                      return stored
+                        ? babysittingAnswerSummaryRows(stored, t, (parts) =>
+                            joinUiParts(parts, i18n.language),
+                          )
+                        : [];
+                    })().map((row) => ({
+                      Icon: HelpCircle,
+                      label: `${row.label}: ${row.value}`,
+                    }))
+                  : hasSupervisionNote(b.supervision_mode)
+                    ? [
+                        {
+                          Icon: HelpCircle,
+                          label: `${t("bookFlow.supervision.label")}: ${supervisionModeProviderLabel(b.supervision_mode, t) ?? ""}`,
+                        },
+                      ]
+                    : []),
               ].map(({ Icon, label }, index) => (
                 <View key={index} style={ui.metaIconRow}>
                   <View
@@ -598,16 +615,25 @@ export default function BookingDetail() {
               />
             </View>
             {bookingCareType === "companion" ? <CompanionCareNotice /> : null}
-            <ElderCareDetailsCard
-              details={(b as { elder_care_details?: unknown }).elder_care_details}
-              caregiverGenderPreference={
-                (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
-              }
-              elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
-              status={String(b.status)}
-              categorySlug={categorySlug}
-              bookingNotes={typeof b.notes === "string" ? b.notes : null}
-            />
+            {categorySlug === "babysitting" ? (
+              <BabysittingDetailsCard
+                details={(b as { babysitting_details?: unknown }).babysitting_details}
+                childCount={(b as { child_count?: number }).child_count}
+                children={(b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] }).children}
+                status={String(b.status)}
+              />
+            ) : (
+              <ElderCareDetailsCard
+                details={(b as { elder_care_details?: unknown }).elder_care_details}
+                caregiverGenderPreference={
+                  (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
+                }
+                elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
+                status={String(b.status)}
+                categorySlug={categorySlug}
+                bookingNotes={typeof b.notes === "string" ? b.notes : null}
+              />
+            )}
             <LessonReportCard
               bookingId={b.id}
               bookingStatus={String(b.status)}

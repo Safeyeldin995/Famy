@@ -498,7 +498,7 @@ export function useBooking(id: string | undefined, opts?: { live?: boolean }) {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `*, service:services(*, category:categories(*)), location:booking_locations(*), elder:booking_elders(*)`,
+          `*, service:services(*, category:categories(*)), location:booking_locations(*), elder:booking_elders(*), children:booking_children(*)`,
         )
         .eq("id", id!)
         .maybeSingle();

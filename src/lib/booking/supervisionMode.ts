@@ -26,7 +26,8 @@ export function bookingNeedsSupervision(opts: {
   today?: string;
 }): boolean {
   if (!requiresSupervisionMode(opts.categorySlug)) return false;
-  if (isBabysittingCategorySlug(opts.categorySlug)) return true;
+  // Babysitting: «من الموجود في المنزل؟» sets supervision; no second question.
+  if (isBabysittingCategorySlug(opts.categorySlug)) return false;
   if (!opts.familyMemberId || opts.familyMemberId === "myself") return false;
   const age = opts.familyMemberBirthDate
     ? memberAgeFromDate(opts.familyMemberBirthDate, opts.today ?? memberToday())
