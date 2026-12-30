@@ -7,6 +7,7 @@ export { test, expect, db, openAs, waitForHydration } from "../journeys/fixtures
 import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
+import { expect as pwExpect } from "@playwright/test";
 
 export const WJ_SCREEN_ROOT = path.resolve("qa/report/whole-journeys-screens");
 
@@ -26,6 +27,13 @@ export class JourneySteps {
   get lastStep() {
     return this.n;
   }
+}
+
+/** Issue #1075: every journey runs at 390 px width. */
+export async function assertJourneyViewport(page: Page, steps: JourneySteps) {
+  const width = await page.evaluate(() => window.innerWidth);
+  pwExpect(width, "Playwright viewport must be 390 px").toBe(390);
+  await steps.snap(page, "viewport-390");
 }
 
 /** Annotate a product fault without fixing it in this pull request. */

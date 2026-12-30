@@ -2,7 +2,7 @@
  * #1075 journey 6: one cancellation with exact refund, one reschedule (online lesson).
  */
 import { test, expect } from "./wj-fixtures";
-import { JourneySteps } from "./wj-fixtures";
+import { JourneySteps, assertJourneyViewport } from "./wj-fixtures";
 import {
   adminApprove,
   providerSetAllWorkingHours,
@@ -14,21 +14,27 @@ import {
   walletAvailable,
   bookingRow,
   assertProviderHomeBookingTruth,
+  requestOnlineLessonFromTutor,
+  providerSignUpApplyTeacher,
 } from "./wj-helpers";
-import { openAsProvider } from "../journeys/fixtures";
-import { requestOnlineLessonFromTutor, providerSignUpApplyTeacher } from "./wj-helpers";
+import {
+  customerOpenBookingFromHome,
+  customerOpenOnlineLessonFromHome,
+  providerAcceptPendingOnHome,
+} from "./wj-navigation";
 
 test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browser }) => {
   const steps = new JourneySteps("wj-06a-cancel-refund");
   const provider = await providerSignUpApplyBabysitting(browser, "wj06a", steps);
-  await adminApprove(browser, provider.account, provider.providerId, steps);
-  await providerSetAllWorkingHours(browser, provider.account, steps);
+  await assertJourneyViewport(provider.page, steps);
+  const admin = await adminApprove(browser, provider, steps);
+  await providerSetAllWorkingHours(provider, steps);
   const customer = await customerSignUpWithProfile(browser, "wj06ac", steps);
   const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps);
   await card.click();
   const { bookingId, shownTotal } = await bookInHomeCard(
     customer.page,
-    provider.providerId,
+    provider.fullName,
     new RegExp(customer.childName),
     steps,
     async (page) => {
@@ -49,33 +55,26 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
     },
   );
   await assertProviderHomeBookingTruth(
-    browser,
-    provider.account,
+    provider.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-pending-booking",
     "pending_request",
   );
-  const pro = await openAsProvider(browser, provider.account);
-  await pro.page.goto(`/pro/booking/${bookingId}`);
-  await pro.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
-  await pro.context.close();
+  await providerAcceptPendingOnHome(provider.page, steps);
   await assertProviderHomeBookingTruth(
-    browser,
-    provider.account,
+    provider.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-awaiting-payment",
     "awaiting_payment",
   );
-  const proPaid = await openAsProvider(browser, provider.account);
-  await customer.page.goto(`/booking/${bookingId}`);
+  await customerOpenBookingFromHome(customer.page, steps);
   await payBookingCardIfNeeded(bookingId, shownTotal);
   await assertProviderHomeBookingTruth(
-    browser,
-    provider.account,
+    provider.page,
     bookingId,
     customer.fullName,
     steps,
@@ -103,7 +102,8 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
   await steps.snap(customer.page, "cancelled");
   const afterWallet = await walletAvailable(customer.userId);
   expect(afterWallet - beforeWallet).toBe(shownTotal);
-  await proPaid.context.close();
+  await admin.context.close();
+  await provider.context.close();
   await customer.context.close();
 });
 
@@ -113,46 +113,43 @@ test("wj-06b reschedule online lesson", async ({ browser }) => {
     serviceSlug: "language-learning",
     mode: "online",
   });
-  await adminApprove(browser, provider.account, provider.providerId, steps);
+  await assertJourneyViewport(provider.page, steps);
+  const admin = await adminApprove(browser, provider, steps);
   const customer = await customerSignUpWithProfile(browser, "wj06bc", steps);
   const bookingId = await requestOnlineLessonFromTutor(
     customer.page,
+    "languages",
     provider.fullName,
     customer.childName,
     "تعلم لغات",
     steps,
   );
   await assertProviderHomeBookingTruth(
-    browser,
-    provider.account,
+    provider.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-pending-booking",
     "pending_request",
   );
-  const tutor = await openAsProvider(browser, provider.account);
-  await tutor.page.goto(`/online/lessons/${bookingId}`);
-  await tutor.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
-  await tutor.context.close();
+  await providerAcceptPendingOnHome(provider.page, steps);
   await assertProviderHomeBookingTruth(
-    browser,
-    provider.account,
+    provider.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-awaiting-payment",
     "awaiting_payment",
   );
-  const tutor2 = await openAsProvider(browser, provider.account);
-  await customer.page.goto(`/online/lessons/${bookingId}`);
+  await customerOpenOnlineLessonFromHome(customer.page, steps);
   await customer.page.getByRole("button", { name: "طلب موعد آخر" }).click();
   await customer.page.locator("#booking-date button").nth(4).click();
   await customer.page.locator(".booking-times button:enabled").first().click();
   await customer.page.getByRole("button", { name: "إرسال الطلب" }).click();
-  await tutor2.page.reload();
-  await tutor2.page.getByRole("button", { name: "قبول", exact: true }).click();
+  await provider.page.goto("/pro");
+  await provider.page.getByRole("button", { name: "قبول", exact: true }).click();
   await steps.snap(customer.page, "rescheduled");
-  await tutor2.context.close();
+  await admin.context.close();
+  await provider.context.close();
   await customer.context.close();
 });

@@ -2,7 +2,7 @@
  * #1075 journey 3: companion — daily care and doctor escort.
  */
 import { test } from "./wj-fixtures";
-import { JourneySteps } from "./wj-fixtures";
+import { JourneySteps, assertJourneyViewport } from "./wj-fixtures";
 import {
   adminApprove,
   providerSetAllWorkingHours,
@@ -23,8 +23,9 @@ test("wj-03a companion daily care", async ({ browser }) => {
     careType: "companion",
     serviceSlugs: ["elderly-daily-assistance"],
   });
-  await adminApprove(browser, provider.account, provider.providerId, steps);
-  await providerSetAllWorkingHours(browser, provider.account, steps);
+  await assertJourneyViewport(provider.page, steps);
+  const admin = await adminApprove(browser, provider, steps);
+  await providerSetAllWorkingHours(provider, steps);
   const customer = await customerSignUpWithProfile(browser, "wj03ac", steps, { elder: true });
   const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
   const daily = await serviceBySlug("elderly-daily-assistance");
@@ -43,7 +44,7 @@ test("wj-03a companion daily care", async ({ browser }) => {
   const elder = customer.elderName ?? "نادية";
   const { bookingId, shownTotal } = await bookInHomeCard(
     customer.page,
-    provider.providerId,
+    provider.fullName,
     new RegExp(elder),
     steps,
     async (page) => {
@@ -53,7 +54,9 @@ test("wj-03a companion daily care", async ({ browser }) => {
       await chip(page, "يوجد أحد من العائلة").click();
     },
   );
-  await completeInHomeVisitCardJourney(browser, provider, customer, bookingId, shownTotal, steps);
+  await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
+  await admin.context.close();
+  await provider.context.close();
   await customer.context.close();
 });
 
@@ -63,8 +66,9 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
     careType: "companion",
     serviceSlugs: ["elderly-doctor-escort"],
   });
-  await adminApprove(browser, provider.account, provider.providerId, steps);
-  await providerSetAllWorkingHours(browser, provider.account, steps);
+  await assertJourneyViewport(provider.page, steps);
+  const admin = await adminApprove(browser, provider, steps);
+  await providerSetAllWorkingHours(provider, steps);
   const customer = await customerSignUpWithProfile(browser, "wj03bc", steps, { elder: true });
   const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
   const escort = await serviceBySlug("elderly-doctor-escort");
@@ -83,7 +87,7 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
   const elder = customer.elderName ?? "نادية";
   const { bookingId, shownTotal } = await bookInHomeCard(
     customer.page,
-    provider.providerId,
+    provider.fullName,
     new RegExp(elder),
     steps,
     async (page) => {
@@ -91,6 +95,8 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
       await chip(page, "يوجد أحد من العائلة").click();
     },
   );
-  await completeInHomeVisitCardJourney(browser, provider, customer, bookingId, shownTotal, steps);
+  await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
+  await admin.context.close();
+  await provider.context.close();
   await customer.context.close();
 });

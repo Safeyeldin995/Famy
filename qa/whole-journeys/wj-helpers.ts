@@ -7,7 +7,6 @@ import { expect as pwExpect } from "@playwright/test";
 import {
   signUpProviderViaPhone,
   signUpCustomerViaPhone,
-  openAsProvider,
   serviceBySlug,
   providerIdFor,
   customerZoneNameAr,
@@ -24,7 +23,6 @@ import {
   bookingRow,
   latestPayment,
   simulatePaymobCardCapture,
-  pickFreeLessonTime,
   shiftLessonStart,
   walletAvailable,
 } from "../journeys/payments-helpers";
@@ -32,11 +30,35 @@ import { shiftVisit } from "../journeys/inhome-helpers";
 import { db } from "../journeys/fixtures";
 import type { JourneySteps } from "./wj-fixtures";
 import { productFault } from "./wj-fixtures";
+import {
+  adminOpenProviderReview,
+  customerOpenBookingFromHome,
+  customerOpenOnlineLessonFromHome,
+  openOnlineTutorProfileFromCategory,
+  openOnlineTutorsFromHomeDoor,
+  providerAcceptPendingOnHome,
+  providerOpenBookingFromHome,
+  startInHomeBookingFromProfile,
+  startOnlineLessonRequestFromTutorPage,
+  tutorAcceptOnHomeOrLesson,
+} from "./wj-navigation";
+import {
+  checkAvailabilitySaveSurvivesReload,
+  checkBookingSlotNoticeOrGranularity,
+  checkElderGenderNotOnBookingStep,
+  checkLessonPageCustomer,
+  checkLessonRoomAndSingleReport,
+  checkNoCancelAfterLessonStarted,
+  checkPriceUnitHourlyOnApply,
+  checkTeacherSubjectPriceOnApply,
+} from "./wj-fault-checks";
 
 export type LiveProvider = {
   account: ProviderAccount;
   providerId: string;
   fullName: string;
+  page: Page;
+  context: Awaited<ReturnType<typeof signUpProviderViaPhone>>["context"];
 };
 
 export type LiveCustomer = {
@@ -46,6 +68,11 @@ export type LiveCustomer = {
   elderName?: string;
   context: Awaited<ReturnType<typeof signUpCustomerViaPhone>>["context"];
   page: Page;
+};
+
+export type LiveAdmin = {
+  page: Page;
+  context: Awaited<ReturnType<typeof openAs>>["context"];
 };
 
 const DAYS = ["سبت", "أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"];
@@ -64,17 +91,15 @@ async function marketplaceEligibleCount(providerId: string) {
 
 /** After admin approval: provider /pro visibility must match marketplace eligibility (#1081). */
 export async function assertProviderHomeMarketplaceVisibility(
-  browser: Browser,
-  account: ProviderAccount,
+  proPage: Page,
   providerId: string,
   steps: JourneySteps,
   snapLabel: string,
 ) {
   const eligible = (await marketplaceEligibleCount(providerId)) > 0;
-  const pro = await openAsProvider(browser, account);
-  await pro.page.goto("/pro");
-  await pwExpect(pro.page.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
-  const main = await pro.page.locator("[data-pro-home]").innerText();
+  await proPage.goto("/pro");
+  await pwExpect(proPage.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
+  const main = await proPage.locator("[data-pro-home]").innerText();
   const saysVisible = VISIBLE_HOME.test(main);
   const saysHidden = HIDDEN_HOME.test(main);
   if (eligible && !saysVisible) {
@@ -83,8 +108,7 @@ export async function assertProviderHomeMarketplaceVisibility(
   if (!eligible && !saysHidden) {
     productFault(1081, "provider home says visible but no marketplace-eligible services");
   }
-  await steps.snap(pro.page, snapLabel);
-  await pro.context.close();
+  await steps.snap(proPage, snapLabel);
 }
 
 export type ProviderHomeBookingPhase = "pending_request" | "awaiting_payment" | "paid";
@@ -101,8 +125,7 @@ async function bookingPhase(bookingId: string): Promise<ProviderHomeBookingPhase
 
 /** After the first booking: request card / upcoming must match payment truth (#1081). */
 export async function assertProviderHomeBookingTruth(
-  browser: Browser,
-  account: ProviderAccount,
+  proPage: Page,
   bookingId: string,
   customerName: string,
   steps: JourneySteps,
@@ -115,10 +138,9 @@ export async function assertProviderHomeBookingTruth(
       `booking ${bookingId}: expected home phase ${expected}, database has ${actual}`,
     );
   }
-  const pro = await openAsProvider(browser, account);
-  await pro.page.goto("/pro");
-  await pwExpect(pro.page.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
-  const home = pro.page.locator("[data-pro-home]");
+  await proPage.goto("/pro");
+  await pwExpect(proPage.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
+  const home = proPage.locator("[data-pro-home]");
   if (expected === "pending_request") {
     await pwExpect(home.getByRole("article").filter({ hasText: customerName })).toBeVisible({
       timeout: 30_000,
@@ -138,22 +160,16 @@ export async function assertProviderHomeBookingTruth(
       productFault(1081, "provider home still shows awaiting payment after capture");
     }
   }
-  await steps.snap(pro.page, snapLabel);
-  await pro.context.close();
+  await steps.snap(proPage, snapLabel);
 }
 
 export async function adminApprove(
   browser: Browser,
-  account: ProviderAccount,
-  providerId: string,
+  provider: LiveProvider,
   steps: JourneySteps,
-) {
+): Promise<LiveAdmin> {
   const admin = await openAs(browser, "admin");
-  await admin.page.goto(`/admin/provider/${providerId}`);
-  await pwExpect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({
-    timeout: 30_000,
-  });
-  await steps.snap(admin.page, "admin-review");
+  await adminOpenProviderReview(admin.page, provider.fullName, steps);
   await acceptAndApprove(admin.page);
   await pwExpect(
     admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد"),
@@ -161,22 +177,16 @@ export async function adminApprove(
     timeout: 30_000,
   });
   await steps.snap(admin.page, "admin-approved");
-  await admin.context.close();
   await assertProviderHomeMarketplaceVisibility(
-    browser,
-    account,
-    providerId,
+    provider.page,
+    provider.providerId,
     steps,
     "provider-home-after-approval",
   );
+  return { page: admin.page, context: admin.context };
 }
 
-export async function providerSetAllWorkingHours(
-  browser: Browser,
-  account: ProviderAccount,
-  steps: JourneySteps,
-) {
-  const pro = await openAsProvider(browser, account);
+export async function providerSetAllWorkingHours(pro: LiveProvider, steps: JourneySteps) {
   await pro.page.goto("/pro");
   const link = pro.page
     .getByRole("link", { name: "حدد مواعيد العمل" })
@@ -189,11 +199,16 @@ export async function providerSetAllWorkingHours(
     await pwExpect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
     await steps.snap(pro.page, "provider-hours-saved");
   }
-  await pro.context.close();
+  await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
 
 async function applyCommonPersonal(page: Page, fullName: string) {
-  await page.goto("/pro/apply");
+  await page.goto("/pro");
+  const apply = page
+    .getByRole("link", { name: "أكمل الطلب" })
+    .or(page.getByRole("button", { name: "أكمل الطلب" }))
+    .first();
+  await apply.click();
   await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
@@ -256,19 +271,21 @@ export async function providerSignUpApplyBabysitting(
   if ((await hourly.getAttribute("aria-checked")) !== "true") await hourly.click();
   const babysitting = page.locator("#apply-babysitting");
   await babysitting.getByRole("group").getByRole("button").first().click();
-  const unitText = await page.locator("#apply-services").innerText();
-  if (/الحصة/.test(unitText) && !/ساعة/.test(unitText)) {
-    productFault(1067, "babysitting apply shows ج.م / الحصة instead of ج.م / ساعة");
-  }
+  await checkPriceUnitHourlyOnApply(page, steps);
   await steps.snap(page, "apply-step2-babysitting");
   await page.getByRole("button", { name: "التالي" }).click();
   await applyFinishSubmit(page, steps, "babysit");
-  await context.close();
-  const account = await freshProviderSession(browser, userId, fullName);
-  return { account, providerId: await providerIdFor(userId), fullName };
+  const account = await accountFromUserId(userId, fullName);
+  return {
+    account,
+    providerId: await providerIdFor(userId),
+    fullName,
+    page,
+    context,
+  };
 }
 
-async function freshProviderSession(
+async function accountFromUserId(
   _browser: Browser,
   userId: string,
   fullName: string,
@@ -393,29 +410,22 @@ export async function findProviderOnHome(
 
 export async function bookInHomeCard(
   page: Page,
-  providerId: string,
+  providerName: string,
   recipientPattern: RegExp,
   steps: JourneySteps,
   beforeReview?: (page: Page) => Promise<void>,
 ) {
-  await page.goto(`/book/${providerId}`);
-  await pwExpect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await startInHomeBookingFromProfile(page, providerName, steps);
   await page.getByRole("button", { name: "اختر الموعد" }).click();
   const days = await loadedBookingDays(page);
   let open = 3;
   while (open < 12 && (await days.nth(open).isDisabled())) open += 1;
   await days.nth(open).click();
+  await checkBookingSlotNoticeOrGranularity(page, steps);
   await page.locator(".booking-times button:enabled").first().click();
   await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
   await pwExpect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
-  if (
-    await page
-      .getByText("جنس مقدم الرعاية")
-      .isVisible()
-      .catch(() => false)
-  ) {
-    productFault(1071, "elder care asks caregiver gender on booking step instead of search");
-  }
+  await checkElderGenderNotOnBookingStep(page, steps);
   if (beforeReview) await beforeReview(page);
   else await page.getByRole("button", { name: recipientPattern }).click();
   await page.getByRole("button", { name: "راجع وأكد" }).click();
@@ -442,7 +452,6 @@ export async function payBookingCardIfNeeded(bookingId: string, shownTotal: numb
 }
 
 export async function completeInHomeVisitCardJourney(
-  browser: Browser,
   pro: LiveProvider,
   customer: LiveCustomer,
   bookingId: string,
@@ -450,38 +459,30 @@ export async function completeInHomeVisitCardJourney(
   steps: JourneySteps,
 ) {
   await assertProviderHomeBookingTruth(
-    browser,
-    pro.account,
+    pro.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-pending-booking",
     "pending_request",
   );
-  const proCtx = await openAsProvider(browser, pro.account);
-  await proCtx.page.goto(`/pro/booking/${bookingId}`);
-  await proCtx.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
+  await providerAcceptPendingOnHome(pro.page, steps);
   await pwExpect
     .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
     .toBe("confirmed");
-  await steps.snap(proCtx.page, "provider-accepted");
-  await proCtx.context.close();
   await assertProviderHomeBookingTruth(
-    browser,
-    pro.account,
+    pro.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-awaiting-payment",
     "awaiting_payment",
   );
-  const proCtx2 = await openAsProvider(browser, pro.account);
-  await customer.page.goto(`/booking/${bookingId}`);
+  await customerOpenBookingFromHome(customer.page, steps);
   await payBookingCardIfNeeded(bookingId, shownTotal);
   await steps.snap(customer.page, "customer-paid");
   await assertProviderHomeBookingTruth(
-    browser,
-    pro.account,
+    pro.page,
     bookingId,
     customer.fullName,
     steps,
@@ -489,16 +490,15 @@ export async function completeInHomeVisitCardJourney(
     "paid",
   );
   await shiftVisit(bookingId, 10);
-  await completeInHomeLifecycle(proCtx2.page, customer.page, bookingId, steps);
+  await completeInHomeLifecycle(pro.page, customer.page, bookingId, steps, customer.fullName);
   await rateAndAssertEarnings(
-    proCtx2.page,
+    pro.page,
     customer.page,
     bookingId,
     customer.fullName,
     shownTotal,
     steps,
   );
-  await proCtx2.context.close();
 }
 
 async function confirmDialog(page: Page) {
@@ -516,16 +516,17 @@ async function completeInHomeLifecycle(
   custPage: Page,
   bookingId: string,
   steps: JourneySteps,
+  customerName: string,
 ) {
   const status = async () => (await bookingRow(bookingId)).status;
-  await proPage.goto(`/pro/booking/${bookingId}`);
+  await providerOpenBookingFromHome(proPage, customerName, steps);
   await proPage.getByRole("button", { name: "في الطريق", exact: true }).click();
   await confirmDialog(proPage);
   await pwExpect.poll(status, { timeout: 30_000 }).toBe("on_the_way");
   await proPage.getByRole("button", { name: "وصلت", exact: true }).click();
   await confirmDialog(proPage);
   await pwExpect.poll(status, { timeout: 30_000 }).toBe("arrived");
-  await custPage.goto(`/booking/${bookingId}`);
+  await customerOpenBookingFromHome(custPage, steps);
   await custPage.getByRole("button", { name: "تأكيد الوصول" }).click();
   const dlg = custPage.getByRole("dialog", { name: "هل وصل مقدم الخدمة؟" });
   if (await dlg.isVisible().catch(() => false))
@@ -536,11 +537,11 @@ async function completeInHomeLifecycle(
     session_started_at: past,
     arrival_confirmed_at: past,
   });
-  await proPage.goto(`/pro/booking/${bookingId}`);
+  await providerOpenBookingFromHome(proPage, customerName, steps);
   await proPage.getByRole("button", { name: "إنهاء", exact: true }).click();
   await confirmDialog(proPage);
   await pwExpect.poll(status, { timeout: 30_000 }).toBe("completion_requested");
-  await custPage.goto(`/booking/${bookingId}`);
+  await customerOpenBookingFromHome(custPage, steps);
   await custPage.getByRole("button", { name: "نعم، انتهت" }).click();
   await confirmDialog(custPage);
   await pwExpect.poll(status, { timeout: 30_000 }).toBe("completed");
@@ -555,7 +556,7 @@ async function rateAndAssertEarnings(
   customerTotal: number,
   steps: JourneySteps,
 ) {
-  await custPage.goto(`/booking/${bookingId}`);
+  await customerOpenBookingFromHome(custPage, steps);
   await custPage.getByRole("button", { name: "5 من 5 نجوم" }).click();
   await custPage.getByPlaceholder(/أخبرنا|رأيك/).fill("تجربة رحلة كاملة");
   await custPage.getByRole("button", { name: "إرسال التقييم" }).click();
@@ -568,7 +569,11 @@ async function rateAndAssertEarnings(
     .single();
   pwExpect(Number(b!.price_total)).toBe(customerTotal);
   pwExpect(Number(b!.price_provider_net)).toBeGreaterThan(0);
-  await proPage.goto("/pro/earnings");
+  await proPage.goto("/pro");
+  await proPage
+    .getByRole("link", { name: /أرباح|الأرباح/ })
+    .first()
+    .click();
   await pwExpect(proPage.getByText(customerName).first()).toBeVisible({ timeout: 30_000 });
   await pwExpect(proPage.getByText(money(Number(b!.price_provider_net))).first()).toBeVisible();
   await steps.snap(proPage, "provider-earnings");
@@ -607,9 +612,14 @@ export async function providerSignUpApplyElder(
   await steps.snap(page, "apply-elder-step2");
   await page.getByRole("button", { name: "التالي" }).click();
   await applyFinishSubmit(page, steps, "elder");
-  await context.close();
-  const account = await freshProviderSession(browser, userId, fullName);
-  return { account, providerId: await providerIdFor(userId), fullName };
+  const account = await accountFromUserId(userId, fullName);
+  return {
+    account,
+    providerId: await providerIdFor(userId),
+    fullName,
+    page,
+    context,
+  };
 }
 
 export async function providerSignUpApplyTeacher(
@@ -633,112 +643,96 @@ export async function providerSignUpApplyTeacher(
   const svc = await serviceBySlug(opts.serviceSlug);
   const box = page.locator("#apply-services").getByRole("checkbox", { name: svc.name_ar });
   await box.click();
-  const later = page.getByTestId("apply-price-later");
-  if (await later.isVisible().catch(() => false)) {
-    productFault(1073, "application still says teaching price is after submit");
-  }
+  await checkTeacherSubjectPriceOnApply(page, steps);
   await steps.snap(page, "apply-teacher-step2");
   await page.getByRole("button", { name: "التالي" }).click();
   await applyFinishSubmit(page, steps, "teacher");
-  await context.close();
-  const account = await freshProviderSession(browser, userId, fullName);
-  return { account, providerId: await providerIdFor(userId), fullName };
+  const account = await accountFromUserId(userId, fullName);
+  return {
+    account,
+    providerId: await providerIdFor(userId),
+    fullName,
+    page,
+    context,
+  };
 }
 
 export async function requestOnlineLessonFromTutor(
   page: Page,
+  door: "quran" | "languages",
   tutorName: string,
   childName: string,
   lessonType: string,
   steps: JourneySteps,
 ) {
-  await page.goto("/online/tutors");
-  await page
-    .getByRole("group", { name: "نوع الحصة" })
-    .getByRole("button", { name: lessonType, exact: true })
-    .click();
-  await page
-    .getByRole("group", { name: "لمن الحجز؟" })
-    .getByRole("button", { name: childName })
-    .click();
-  const card = page.getByRole("link", { name: new RegExp(tutorName) }).first();
-  await pwExpect(card).toBeVisible({ timeout: 30_000 });
-  await card.click();
-  await page.getByRole("button", { name: /60 دقيقة/ }).click();
-  await pickFreeLessonTime(page);
-  await page.getByRole("button", { name: "اطلب حصة" }).click();
-  await pwExpect(page).toHaveURL(/\/online\/lessons\/[0-9a-f-]{36}/, { timeout: 30_000 });
-  const bookingId = page.url().match(/lessons\/([0-9a-f-]{36})/)![1];
-  await steps.snap(page, "lesson-requested");
+  await openOnlineTutorsFromHomeDoor(page, door, steps);
+  await openOnlineTutorProfileFromCategory(page, tutorName, steps);
+  const bookingId = await startOnlineLessonRequestFromTutorPage(page, childName, lessonType, steps);
+  await checkLessonPageCustomer(page, steps);
   return bookingId;
 }
 
 export async function completeOnlineCardLesson(
-  browser: Browser,
   tutor: LiveProvider,
   customer: LiveCustomer,
   bookingId: string,
   steps: JourneySteps,
 ) {
   await assertProviderHomeBookingTruth(
-    browser,
-    tutor.account,
+    tutor.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-pending-booking",
     "pending_request",
   );
-  const tutorCtx = await openAsProvider(browser, tutor.account);
-  await tutorCtx.page.goto(`/online/lessons/${bookingId}`);
-  await tutorCtx.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
+  await tutorAcceptOnHomeOrLesson(tutor.page, bookingId, steps);
   await pwExpect
     .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
     .toBe("confirmed");
-  await tutorCtx.context.close();
   await assertProviderHomeBookingTruth(
-    browser,
-    tutor.account,
+    tutor.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-awaiting-payment",
     "awaiting_payment",
   );
-  const tutorCtx2 = await openAsProvider(browser, tutor.account);
-  await customer.page.goto(`/online/lessons/${bookingId}`);
+  await customerOpenOnlineLessonFromHome(customer.page, steps);
   const panel = customer.page.getByRole("heading", { name: "ادفع ثمن الحصة" }).locator("xpath=..");
   await pwExpect(panel).toBeVisible({ timeout: 30_000 });
   await panel.getByRole("button", { name: /^(تأكيد|ادفع)/ }).click();
   const total = Number((await bookingRow(bookingId)).price_total);
   await payBookingCardIfNeeded(bookingId, total);
   await assertProviderHomeBookingTruth(
-    browser,
-    tutor.account,
+    tutor.page,
     bookingId,
     customer.fullName,
     steps,
     "provider-home-paid",
     "paid",
   );
+  await checkLessonRoomAndSingleReport(customer.page, steps);
   await lessonTakesPlaceOnline(bookingId);
-  await customer.page.reload();
+  await customerOpenOnlineLessonFromHome(customer.page, steps);
+  await checkNoCancelAfterLessonStarted(customer.page, steps);
   await pwExpect(customer.page.getByText("مكتملة", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
   await steps.snap(customer.page, "lesson-completed");
-  await rateOnlineLesson(customer.page, bookingId, steps);
-  await tutorCtx2.page.goto("/pro/earnings");
+  await rateOnlineLesson(customer.page, steps);
+  await tutor.page.goto("/pro");
+  await tutor.page
+    .getByRole("link", { name: /أرباح|الأرباح/ })
+    .first()
+    .click();
   const { data: b } = await db
     .from("bookings")
     .select("price_provider_net")
     .eq("id", bookingId)
     .single();
-  await pwExpect(
-    tutorCtx2.page.getByText(money(Number(b!.price_provider_net))).first(),
-  ).toBeVisible();
-  await steps.snap(tutorCtx2.page, "tutor-earnings");
-  await tutorCtx2.context.close();
+  await pwExpect(tutor.page.getByText(money(Number(b!.price_provider_net))).first()).toBeVisible();
+  await steps.snap(tutor.page, "tutor-earnings");
 }
 
 async function lessonTakesPlaceOnline(bookingId: string) {
@@ -757,7 +751,7 @@ async function lessonTakesPlaceOnline(bookingId: string) {
       ["participant_left", end.getTime() - 60_000],
     ] as const) {
       await db.rpc("apply_livekit_session_webhook_event", {
-        p_event_id: `wj-${bookingId}-${participant}-${type}`,
+        p_event_id: `journey-f-${bookingId}-${participant}-${type}`,
         p_booking_id: bookingId,
         p_event_type: type,
         p_participant: participant,
@@ -769,8 +763,7 @@ async function lessonTakesPlaceOnline(bookingId: string) {
   if (resolved.error) throw new Error(resolved.error.message);
 }
 
-async function rateOnlineLesson(page: Page, bookingId: string, steps: JourneySteps) {
-  await page.goto(`/online/lessons/${bookingId}`);
+async function rateOnlineLesson(page: Page, steps: JourneySteps) {
   const card = page.getByTestId("lesson-rating");
   await card.getByRole("button", { name: "5 من 5 نجوم" }).click();
   await card.locator("textarea").fill("حصة ممتازة");
@@ -779,4 +772,4 @@ async function rateOnlineLesson(page: Page, bookingId: string, steps: JourneySte
   await steps.snap(page, "lesson-rated");
 }
 
-export { egp, money, bookingRow, walletAvailable, shiftLessonStart, payBookingCardIfNeeded };
+export { egp, money, bookingRow, walletAvailable, shiftLessonStart };

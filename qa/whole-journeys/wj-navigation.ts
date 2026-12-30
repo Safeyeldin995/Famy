@@ -1,0 +1,211 @@
+/**
+ * UI-only navigation for whole journeys (#1075). Direct URLs after the first page of a role
+ * are not used except where the product offers no in-app path (product fault).
+ */
+import type { Page } from "@playwright/test";
+import { expect as pwExpect } from "@playwright/test";
+import { loadedBookingDays } from "../journeys/fixtures";
+import { productFault } from "./wj-fixtures";
+import type { JourneySteps } from "./wj-fixtures";
+
+const FIRST_PAGES = /^\/(|home|pro|admin)(\/|$)/;
+
+export function assertAllowedPath(page: Page, path: string) {
+  if (FIRST_PAGES.test(path)) return;
+  if (
+    /^\/(login|otp|setup|pro\/apply|category\/|provider\/|book\/|booking\/|online\/|search)/.test(
+      path,
+    )
+  )
+    return;
+  throw new Error(`whole journey navigated to disallowed direct path: ${path}`);
+}
+
+/** Admin lands on /admin once, then reaches the provider review screen by tapping. */
+export async function adminOpenProviderReview(
+  page: Page,
+  providerName: string,
+  steps: JourneySteps,
+) {
+  await page.goto("/admin");
+  await pwExpect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
+  const join = page.getByRole("link", { name: "طلبات الانضمام" }).first();
+  if (await join.isVisible().catch(() => false)) await join.click();
+  const search = page
+    .getByPlaceholder(/ابحث|بحث/)
+    .or(page.getByLabel(/ابحث|بحث/))
+    .first();
+  await search.fill(providerName);
+  const review = page.getByRole("link", { name: "مراجعة الطلب" }).filter({ hasText: providerName });
+  await pwExpect(review.first()).toBeVisible({ timeout: 45_000 });
+  await review.first().click();
+  await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
+    timeout: 30_000,
+  });
+  await steps.snap(page, "admin-review");
+}
+
+/** Customer on provider profile starts in-home booking (no /book/$id URL). */
+export async function startInHomeBookingFromProfile(
+  page: Page,
+  providerName: string,
+  steps: JourneySteps,
+) {
+  const book = page
+    .getByRole("link", { name: new RegExp(`احجز مع ${providerName}`) })
+    .or(page.getByRole("button", { name: new RegExp(`احجز مع ${providerName}`) }))
+    .or(page.getByRole("link", { name: /احجز مع/ }))
+    .first();
+  await pwExpect(book).toBeVisible({ timeout: 30_000 });
+  await book.click();
+  await pwExpect(page.getByRole("button", { name: "اختر الموعد" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await steps.snap(page, "booking-start");
+}
+
+export async function customerOpenBookingFromHome(page: Page, steps: JourneySteps) {
+  await page.goto("/home");
+  const details = page
+    .getByRole("link", { name: "تفاصيل الحجز" })
+    .or(page.getByRole("button", { name: "تفاصيل الحجز" }));
+  await pwExpect(details.first()).toBeVisible({ timeout: 30_000 });
+  await details.first().click();
+  await pwExpect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await steps.snap(page, "customer-booking-from-home");
+}
+
+export async function customerOpenOnlineLessonFromHome(page: Page, steps: JourneySteps) {
+  await page.goto("/home");
+  const card = page
+    .getByRole("link", { name: /تفاصيل|الحصة/ })
+    .or(page.getByTestId("home-active-booking"))
+    .first();
+  if (!(await card.isVisible().catch(() => false))) {
+    await page.getByRole("link", { name: "الحجوزات" }).click();
+    await page
+      .getByRole("link")
+      .filter({ has: page.locator("text=/حصة|أونلاين/") })
+      .first()
+      .click();
+  } else {
+    await card.click();
+  }
+  await pwExpect(page).toHaveURL(/\/online\/lessons\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await steps.snap(page, "customer-lesson-from-nav");
+}
+
+/** Home → teaching door → online mode → tutor list (no /online/tutors cold start). */
+export async function openOnlineTutorsFromHomeDoor(
+  page: Page,
+  door: "quran" | "languages",
+  steps: JourneySteps,
+) {
+  await page.goto("/home");
+  const doorEl = page.getByTestId(`home-door-${door}`);
+  await pwExpect(doorEl).toBeVisible({ timeout: 30_000 });
+  await doorEl.click();
+  const picker = page.getByTestId("category-delivery-mode");
+  if ((await picker.count()) === 0) {
+    productFault(1074, "signed-in customer cannot choose online mode from category");
+  }
+  await picker.getByRole("button", { name: "أونلاين", exact: true }).click();
+  await steps.snap(page, `category-online-${door}`);
+}
+
+export async function openOnlineTutorProfileFromCategory(
+  page: Page,
+  tutorName: string,
+  steps: JourneySteps,
+) {
+  const card = page.getByRole("link", { name: new RegExp(tutorName) }).first();
+  try {
+    await pwExpect(card).toBeVisible({ timeout: 30_000 });
+  } catch {
+    productFault(1073, "approved tutor missing from online category list");
+  }
+  await card.click();
+  await pwExpect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await steps.snap(page, "online-tutor-profile");
+}
+
+export async function startOnlineLessonRequestFromTutorPage(
+  page: Page,
+  childName: string,
+  lessonType: string,
+  steps: JourneySteps,
+) {
+  await page
+    .getByRole("link", { name: /^احجز مع / })
+    .first()
+    .click();
+  await pwExpect(page).toHaveURL(/\/request/, { timeout: 30_000 });
+  await page
+    .getByRole("group", { name: "نوع الحصة" })
+    .getByRole("button", { name: lessonType, exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "لمن الحجز؟" })
+    .getByRole("button", { name: childName })
+    .click();
+  await page.getByRole("button", { name: /60 دقيقة/ }).click();
+  const days = await loadedBookingDays(page);
+  let pick = 3;
+  while (pick < 12 && (await days.nth(pick).isDisabled())) pick += 1;
+  await days.nth(pick).click();
+  await page.locator(".booking-times button:enabled").first().click();
+  await page.getByRole("button", { name: "اطلب حصة" }).click();
+  await pwExpect(page).toHaveURL(/\/online\/lessons\/[0-9a-f-]{36}/, { timeout: 60_000 });
+  await steps.snap(page, "lesson-requested");
+  return page.url().match(/lessons\/([0-9a-f-]{36})/)![1];
+}
+
+export async function providerAcceptPendingOnHome(proPage: Page, steps: JourneySteps) {
+  await proPage.goto("/pro");
+  const accept = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
+  await pwExpect(accept).toBeVisible({ timeout: 30_000 });
+  await accept.click();
+  await steps.snap(proPage, "provider-accepted-on-home");
+}
+
+export async function providerOpenBookingFromHome(
+  proPage: Page,
+  customerName: string,
+  steps: JourneySteps,
+) {
+  await proPage.goto("/pro");
+  const row = proPage
+    .getByRole("link")
+    .filter({ hasText: customerName })
+    .or(proPage.getByRole("article").filter({ hasText: customerName }).getByRole("link"))
+    .first();
+  await row.click();
+  await pwExpect(proPage).toHaveURL(/\/pro\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await steps.snap(proPage, "provider-booking-detail");
+}
+
+export async function tutorAcceptOnHomeOrLesson(
+  proPage: Page,
+  bookingId: string,
+  steps: JourneySteps,
+  fromLessonList = false,
+) {
+  await proPage.goto("/pro");
+  const onHome = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
+  if (await onHome.isVisible().catch(() => false)) {
+    await onHome.click();
+    await steps.snap(proPage, "tutor-accepted-home");
+    return;
+  }
+  if (fromLessonList) {
+    productFault(1074, "provider cannot accept online lesson from home");
+  }
+  await proPage.getByRole("link", { name: "الحجوزات" }).click();
+  await proPage
+    .getByRole("link")
+    .filter({ hasText: bookingId.slice(0, 8) })
+    .first()
+    .click();
+  await proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
+  await steps.snap(proPage, "tutor-accepted-jobs");
+}

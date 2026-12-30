@@ -2,7 +2,7 @@
  * #1075 journey 2: nurse — daily care, home nursing visit, overnight (مبيت ليلي).
  */
 import { test } from "./wj-fixtures";
-import { JourneySteps } from "./wj-fixtures";
+import { JourneySteps, assertJourneyViewport } from "./wj-fixtures";
 import {
   adminApprove,
   providerSetAllWorkingHours,
@@ -28,8 +28,9 @@ async function nurseJourney(
     careType: "nurse",
     serviceSlugs: [serviceSlug],
   });
-  await adminApprove(browser, provider.account, provider.providerId, steps);
-  await providerSetAllWorkingHours(browser, provider.account, steps);
+  await assertJourneyViewport(provider.page, steps);
+  const admin = await adminApprove(browser, provider, steps);
+  await providerSetAllWorkingHours(provider, steps);
   const customer = await customerSignUpWithProfile(browser, `${journeyId}c`, steps, {
     child: false,
     elder: true,
@@ -51,7 +52,7 @@ async function nurseJourney(
   const elder = customer.elderName ?? "نادية";
   const { bookingId, shownTotal } = await bookInHomeCard(
     customer.page,
-    provider.providerId,
+    provider.fullName,
     new RegExp(elder),
     steps,
     async (page) => {
@@ -63,7 +64,9 @@ async function nurseJourney(
       }
     },
   );
-  await completeInHomeVisitCardJourney(browser, provider, customer, bookingId, shownTotal, steps);
+  await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
+  await admin.context.close();
+  await provider.context.close();
   await customer.context.close();
 }
 
