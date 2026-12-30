@@ -8,10 +8,12 @@ import type { useAddresses, useMarketplaceServices, Provider } from "@/lib/queri
 import { localized } from "@/lib/presentation";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
+import type { ServiceDeliveryMode } from "@shared/online/serviceMode";
 import {
   type TeachingCapabilityOption,
   formatTeachingCapabilityLine,
 } from "@shared/tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "@shared/tutoring/capabilitySessionPrice";
 import { Page, QueryState } from "../Page";
 import { Text } from "../Text";
 import { Button } from "../Button";
@@ -40,6 +42,7 @@ type Props = {
   verifiedOnly: boolean;
   setVerifiedOnly: (v: boolean) => void;
   capabilities: TeachingCapabilityOption[];
+  deliveryMode: ServiceDeliveryMode;
   providers: { isLoading: boolean; isError: boolean; refetch: () => Promise<unknown> };
 };
 export function CustomerSearchView(p: Props) {
@@ -231,7 +234,7 @@ export function CustomerSearchView(p: Props) {
                       i18n.language === "ar" ? cap.curriculumNameAr : cap.curriculumNameEn,
                     level: i18n.language === "ar" ? cap.levelNameAr : cap.levelNameEn,
                     durationMin: cap.durationMin,
-                    price: cap.price,
+                    price: capabilitySessionPriceFromOption(cap, p.deliveryMode),
                   })
                 : undefined;
             return <ProviderCard key={provider.id} provider={provider} subtitle={subtitle} />;

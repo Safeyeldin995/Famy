@@ -44,10 +44,8 @@ import { formatEGP, formatDate, formatTime, formatLocale, formatNumber } from "@
 import { currentLang } from "@/lib/i18n";
 import type { CapabilityPickValue } from "@/lib/tutoring/providerCapabilityCascade";
 import type { TeachingCapabilityOption } from "@/lib/tutoring/teachingCapabilities";
-import {
-  capabilityForBookingQuote,
-  capabilitySessionPriceFromOption,
-} from "@/lib/tutoring/capabilitySessionPrice";
+import { capabilityForBookingQuote } from "@/lib/tutoring/capabilitySessionPrice";
+import { gateTutoringCapabilityRefreshBeforeSubmit } from "@/lib/tutoring/tutoringCapabilitySubmitGate";
 import { useMyProfile } from "@/lib/db/queries";
 import { useActiveFamilyMembers } from "@/lib/db/family-members-queries";
 import { useCustomerEducationProfile } from "@/lib/db/student-education-queries";
@@ -96,6 +94,9 @@ export function OnlineLessonRequestForm({
   const [slotStart, setSlotStart] = useState<Date | null>(null);
   const [notes, setNotes] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<AppliedCheckoutPromo | null>(null);
+  const [submitNotice, setSubmitNotice] = useState<
+    "load_failed" | "capability_unavailable" | "session_price_changed" | null
+  >(null);
   const idempotencyKeyRef = useRef(crypto.randomUUID());
   const cancelPolicy = useOnlineCancellationPolicySummary();
   const profileQ = useMyProfile();
@@ -247,6 +248,10 @@ export function OnlineLessonRequestForm({
     setAppliedPromo(null);
   }, [resolvedServiceId, capabilityId]);
 
+  useEffect(() => {
+    setSubmitNotice(null);
+  }, [capabilityId, slotStart?.toISOString()]);
+
   const quotedCapability = useMemo(
     () => (selectedCapability ? capabilityForBookingQuote(selectedCapability, "online") : null),
     [selectedCapability],
@@ -268,17 +273,18 @@ export function OnlineLessonRequestForm({
 
   const submit = async () => {
     if (!resolvedServiceId || !selectedSlot || !selectedCapability || create.isPending) return;
+    setSubmitNotice(null);
     try {
       const freshCaps = await capabilitiesQ.refetch();
-      const freshCap = onlineTeachingCapabilities(freshCaps.data ?? []).find(
-        (row) => row.id === selectedCapability.id,
+      const gate = gateTutoringCapabilityRefreshBeforeSubmit(
+        freshCaps,
+        selectedCapability.id,
+        selectedCapability,
+        "online",
+        onlineTeachingCapabilities,
       );
-      if (
-        freshCap &&
-        capabilitySessionPriceFromOption(freshCap, "online") !==
-          capabilitySessionPriceFromOption(selectedCapability, "online")
-      ) {
-        toast.info(t("bookFlow.feesChanged"));
+      if (!gate.ok) {
+        setSubmitNotice(gate.reason);
         return;
       }
       const payload = buildBookingRequest({
@@ -562,6 +568,16 @@ export function OnlineLessonRequestForm({
             ?.slug ?? null
         }
       />
+
+      {submitNotice ? (
+        <p className="text-pro-14 font-bold text-destructive" role="alert">
+          {submitNotice === "load_failed"
+            ? t("bookFlow.capabilityRefreshFailed")
+            : submitNotice === "capability_unavailable"
+              ? t("bookFlow.rebookDropped.capabilityUnavailable")
+              : t("bookFlow.sessionPriceChanged")}
+        </p>
+      ) : null}
 
       <PrimaryButton
         className="h-[54px] w-full"

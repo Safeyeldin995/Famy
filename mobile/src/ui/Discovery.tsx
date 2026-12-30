@@ -55,9 +55,13 @@ import {
   discoveryLessonGroupTitleKey,
 } from "@shared/catalog/discoveryLessonGroupCopy";
 import {
+  formatTeachingCapabilityLine,
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
 } from "@shared/tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "@shared/tutoring/capabilitySessionPrice";
+import { minTeachingSessionPrice } from "@shared/tutoring/tutoringCapabilitySubmitGate";
+import { customerMoney } from "@/lib/customerFormat";
 import { colors } from "./theme";
 import { InPersonComingSoonCard } from "./customer/InPersonComingSoonCard";
 import { defaultDoorServiceId } from "@shared/catalog/defaultDoorService";
@@ -573,6 +577,7 @@ export function Discovery({
         verifiedOnly={verifiedOnly}
         setVerifiedOnly={setVerifiedOnly}
         capabilities={visibleCaps}
+        deliveryMode={deliveryMode}
         providers={{
           isLoading: a.isLoading || b.isLoading || bElderly.isLoading || searchElderTermsPending,
           isError: readFailed(a) || b.isError || readFailed(bElderly) || searchElderTermsFailed,
@@ -964,6 +969,43 @@ export function Discovery({
                   variant="list"
                   last
                   provider={p}
+                  subtitle={
+                    isTutoringCategorySlug(category)
+                      ? (() => {
+                          const matched =
+                            matchCriteria != null
+                              ? matchedCapabilityFor(p.id, visibleCaps, matchCriteria)
+                              : null;
+                          if (matched) {
+                            return formatTeachingCapabilityLine({
+                              subject:
+                                i18n.language === "ar"
+                                  ? matched.subjectNameAr
+                                  : matched.subjectNameEn,
+                              curriculum:
+                                i18n.language === "ar"
+                                  ? matched.curriculumNameAr
+                                  : matched.curriculumNameEn,
+                              level:
+                                i18n.language === "ar"
+                                  ? matched.levelNameAr
+                                  : matched.levelNameEn,
+                              durationMin: matched.durationMin,
+                              price: capabilitySessionPriceFromOption(matched, deliveryMode),
+                            });
+                          }
+                          const min = minTeachingSessionPrice(
+                            visibleCaps.filter((row) => row.providerId === p.id),
+                            deliveryMode,
+                          );
+                          return min != null
+                            ? t("providerPage.perSession", {
+                                price: customerMoney(min, i18n.language),
+                              })
+                            : undefined;
+                        })()
+                      : undefined
+                  }
                   onPress={() => {
                     const cap = matchCriteria
                       ? matchedCapabilityFor(p.id, visibleCaps, matchCriteria)

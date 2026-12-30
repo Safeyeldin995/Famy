@@ -159,6 +159,7 @@ import { ElderCareBookingDetails } from "@/components/booking/ElderCareBookingDe
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "@/lib/tutoring/capabilitySessionPrice";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { markCustomerPushPromptPending } from "@/lib/push-prompt";
 import {
@@ -1326,7 +1327,9 @@ function BookContentForm({
                     (lang === "ar" ? s.service.name_ar : s.service.name_en) || s.service.name_en;
                   const approvedPrices = (capabilitiesQ.data ?? [])
                     .filter((cap) => cap.serviceId === s.service.id && cap.status === "approved")
-                    .map((cap) => cap.price);
+                    .map((cap) =>
+                      capabilitySessionPriceFromOption(cap, "in_person"),
+                    );
                   const teachingSubtitle = approvedPrices.length
                     ? t("customerBooking.tutoringFrom", {
                         price: formatNumber(Math.min(...approvedPrices)),

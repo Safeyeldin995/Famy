@@ -22,6 +22,7 @@ import {
   formatTeachingCapabilityLine,
   isTutoringCategorySlug,
 } from "@/lib/tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "@/lib/tutoring/capabilitySessionPrice";
 import { providerPriceLabel } from "@/lib/db/adapters";
 import { currentLang } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
@@ -336,7 +337,7 @@ function SearchPage() {
                         curriculum: lang === "ar" ? cap.curriculumNameAr : cap.curriculumNameEn,
                         level: lang === "ar" ? cap.levelNameAr : cap.levelNameEn,
                         durationMin: cap.durationMin,
-                        price: cap.price,
+                        price: capabilitySessionPriceFromOption(cap, "in_person"),
                       })
                     : providerPriceLabel(p, t);
                 return (

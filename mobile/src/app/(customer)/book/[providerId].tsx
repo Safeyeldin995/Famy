@@ -70,6 +70,7 @@ import {
   capabilityForBookingQuote,
   capabilitySessionPriceFromOption,
 } from "@shared/tutoring/capabilitySessionPrice";
+import { gateTutoringCapabilityRefreshBeforeSubmit } from "@shared/tutoring/tutoringCapabilitySubmitGate";
 import {
   BOOKING_SCREENS,
   bookingScreenMissingStep,
@@ -214,7 +215,10 @@ import { OwnBirthDateForm } from "@/ui/customer/OwnBirthDateForm";
 import { useCancellationPolicy } from "@/lib/caseQueries";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
-import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  onlineTeachingCapabilities,
+} from "@shared/tutoring/teachingCapabilities";
 type Slot = { start: Date; end: Date; label: string };
 const styles = StyleSheet.create({
   reviewSummary: {
@@ -897,13 +901,21 @@ function BookForm({
       }
       if (tutoring && capability && isOnlineBooking) {
         const freshCaps = await caps.refetch();
-        const freshCap = (freshCaps.data ?? []).find((row) => row.id === capability.id);
-        if (
-          freshCap &&
-          capabilitySessionPriceFromOption(freshCap, "online") !==
-            capabilitySessionPriceFromOption(capability, "online")
-        ) {
-          setError(t("bookFlow.feesChanged"));
+        const gate = gateTutoringCapabilityRefreshBeforeSubmit(
+          freshCaps,
+          capability.id,
+          capability,
+          serviceMode,
+          onlineTeachingCapabilities,
+        );
+        if (!gate.ok) {
+          setError(
+            gate.reason === "load_failed"
+              ? t("bookFlow.capabilityRefreshFailed")
+              : gate.reason === "capability_unavailable"
+                ? t("bookFlow.rebookDropped.capabilityUnavailable")
+                : t("bookFlow.sessionPriceChanged"),
+          );
           return;
         }
       }
@@ -1430,7 +1442,7 @@ function BookForm({
                 if (isTutoringCategorySlug(s.service.category?.slug)) {
                   const prices = (allCaps.data ?? [])
                     .filter((c) => c.serviceId === s.service.id)
-                    .map((c) => c.price);
+                    .map((c) => capabilitySessionPriceFromOption(c, serviceMode));
                   return prices.length
                     ? t("customerBooking.tutoringFrom", {
                         price: customerNumber(Math.min(...prices), lang),
