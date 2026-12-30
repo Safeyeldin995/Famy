@@ -108,31 +108,6 @@ const en = {
         tutoring: "School subjects and languages at home or online",
       },
     },
-    services: {
-      title: "Our services",
-      body: "Five clear services — online or at home, as you choose.",
-      cardOnlineCta: "Book online",
-      cardAppCta: "Get the app",
-      babysittingHourly: "Hourly babysitting",
-      babysittingHourlyBody: "Trusted sitters at home, by the hour.",
-      babysittingFullDay: "Full-day babysitting",
-      babysittingFullDayBody: "Coverage for your full day when you need it.",
-      babysittingOvernight: "Overnight babysitting",
-      babysittingOvernightBody: "Night coverage with verified sitters.",
-      tutoringBody:
-        "Private tutors for the subject and grade you need, with clear pricing before you book.",
-      babysittingAllBody:
-        "By the hour, full day, or overnight, with a sitter whose ID and details our team reviewed.",
-      tutoringAllBody:
-        "A private tutor for the subject and grade you need, plus homework help, with clear session prices before you book.",
-      homework: "Homework help",
-      quran: "Quran memorization",
-      music: "Music lessons",
-      homeworkBody: "Help with daily homework and school follow-up.",
-      quranBody: "Quran memorization, tajweed, and recitation with trusted teachers.",
-      musicBody: "In-home music lessons including piano, guitar, oud, and violin.",
-      cta: "Get the app",
-    },
     supervision: {
       title: "Safety in every booking",
       body: "For childcare and in-home lessons, a working camera or a responsible adult must be present for the whole visit.",
@@ -1773,14 +1748,6 @@ const en = {
       musicBody: "Piano, guitar, oud and violin, at home",
       languagesTitle: "Languages",
       languagesBody: "English, French, German and more for kids and adults",
-      landingBullets: {
-        babysitting: ["By the hour or overnight", "At your home", "ID reviewed"],
-        quran: ["Online or at home", "Memorization, tajweed and review", "ID reviewed"],
-        music: ["Piano, guitar, oud and violin", "At your home", "ID reviewed"],
-        languages: ["Online or at home", "For kids and adults", "ID reviewed"],
-        "elderly-care": ["Visit or overnight stay", "Nurse at home", "ID reviewed"],
-        tutoring: ["School subjects and languages", "At home or online", "ID reviewed"],
-      },
       babysitterTitle: "Babysitter",
       babysitterBody: "Care for your children at home, by the hour",
       tutorShort: "At home or online",
@@ -5356,6 +5323,7 @@ const en = {
       sessionEnded: "Session ended",
       arrivalConfirmedAt: "Arrival confirmed",
       saveSessionTimes: "Save session times",
+      sessionTimeRequired: "Enter a time or restore the stored time",
       sessionTimesUpdated: "Session times updated.",
       lifecycle: {
         created: "Created",
@@ -7815,6 +7783,7 @@ Object.assign(en, {
     },
     needsYou: "Needs you",
     allClear: "Nothing is waiting for you right now",
+    countsLoadError: "Some counts could not be loaded",
     restClear: "Everything else is clear ({{count}})",
     extra: {
       studentParentFlags: "Parent links to review",

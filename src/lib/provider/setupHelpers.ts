@@ -157,6 +157,44 @@ export function restorePerDayHours(rules: WorkingRule[], saved: WorkingRule[]): 
   });
 }
 
+export function workingRulesEqual(a: WorkingRule[], b: WorkingRule[]): boolean {
+  if (a.length !== b.length) return false;
+  const norm = (rows: WorkingRule[]) =>
+    [...rows]
+      .map((row) => ({
+        weekday: row.weekday,
+        start_time: row.start_time.slice(0, 5),
+        end_time: row.end_time.slice(0, 5),
+      }))
+      .sort(
+        (left, right) =>
+          left.weekday - right.weekday ||
+          left.start_time.localeCompare(right.start_time) ||
+          left.end_time.localeCompare(right.end_time),
+      );
+  const left = norm(a);
+  const right = norm(b);
+  return left.every(
+    (row, index) =>
+      row.weekday === right[index].weekday &&
+      row.start_time === right[index].start_time &&
+      row.end_time === right[index].end_time,
+  );
+}
+
+/** Unticking «same hours»: restore the old split only when shared hours were not edited. */
+export function resolveSameHoursUntick(
+  current: WorkingRule[],
+  savedBeforeShared: WorkingRule[] | null,
+  sharedBaseline: WorkingRule[] | null,
+): WorkingRule[] {
+  if (!savedBeforeShared) return current;
+  if (sharedBaseline && workingRulesEqual(current, sharedBaseline)) {
+    return restorePerDayHours(current, savedBeforeShared);
+  }
+  return current;
+}
+
 function overnightElderPackageCovered(rules: WorkingRule[], service: PackageService): boolean {
   const start = service.fixed_start_time!.slice(0, 5);
   const morningEnd = packageDisplayEnd(service);

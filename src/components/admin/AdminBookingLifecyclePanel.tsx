@@ -2,10 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { operationDate } from "./operations";
-import {
-  useAdminSetBookingSessionTimes,
-  useAdminSetBookingStatus,
-} from "@/lib/db/admin-queries";
+import { useAdminSetBookingSessionTimes, useAdminSetBookingStatus } from "@/lib/db/admin-queries";
 import { AdminConfirmModal } from "./AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { cairoDateTimeInputValue, cairoInputToIso } from "@/lib/offers/launchOffers";
@@ -69,10 +66,19 @@ export function AdminBookingLifecyclePanel({
   // Only changed fields go to the server; the others stay null (unchanged).
   const changedIso = (value: string, initial: string) =>
     value && value !== initial ? cairoInputToIso(value) : null;
+  const hadStoredStart = Boolean(initialStarted);
+  const hadStoredEnd = Boolean(initialEnded);
+  const hadStoredArrival = Boolean(initialArrival);
+  const clearedStoredStart = hadStoredStart && !sessionStarted.trim();
+  const clearedStoredEnd = hadStoredEnd && !sessionEnded.trim();
+  const clearedStoredArrival = hadStoredArrival && !arrivalConfirmed.trim();
+  const clearedStoredTime = clearedStoredStart || clearedStoredEnd || clearedStoredArrival;
   const startedIso = changedIso(sessionStarted, initialStarted);
   const endedIso = changedIso(sessionEnded, initialEnded);
   const arrivalIso = changedIso(arrivalConfirmed, initialArrival);
   const hasTimeChange = !!(startedIso || endedIso || arrivalIso);
+  const canSaveTimes =
+    sessionTimesReason.trim() && hasTimeChange && !clearedStoredTime && !setTimes.isPending;
   const statusLabel = (status: string) => t(`adminOps.status.${status}`, { defaultValue: status });
 
   const timeline = [
@@ -103,34 +109,34 @@ export function AdminBookingLifecyclePanel({
       </div>
 
       {showStatusBox && (
-      <div className="space-y-2">
-        <p className="font-bold">{t("admin.bookings.changeStatus")}</p>
-        <select
-          value={targetStatus}
-          onChange={(e) => setTargetStatus(e.target.value as TargetStatus)}
-          className="w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-        >
-          {TARGET_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`adminOps.status.${s}`, { defaultValue: s })}
-            </option>
-          ))}
-        </select>
-        <textarea
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder={t("admin.bookings.statusReasonPlaceholder")}
-          className="min-h-[72px] w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-        />
-        <button
-          type="button"
-          disabled={!reason.trim() || setStatus.isPending || targetStatus === booking.status}
-          onClick={() => setConfirmStatus(true)}
-          className="focus-ring rounded-lg bg-brand px-3 py-2 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
-        >
-          {t("admin.bookings.applyStatus")}
-        </button>
-      </div>
+        <div className="space-y-2">
+          <p className="font-bold">{t("admin.bookings.changeStatus")}</p>
+          <select
+            value={targetStatus}
+            onChange={(e) => setTargetStatus(e.target.value as TargetStatus)}
+            className="w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+          >
+            {TARGET_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`adminOps.status.${s}`, { defaultValue: s })}
+              </option>
+            ))}
+          </select>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t("admin.bookings.statusReasonPlaceholder")}
+            className="min-h-[72px] w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+          />
+          <button
+            type="button"
+            disabled={!reason.trim() || setStatus.isPending || targetStatus === booking.status}
+            onClick={() => setConfirmStatus(true)}
+            className="focus-ring rounded-lg bg-brand px-3 py-2 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
+          >
+            {t("admin.bookings.applyStatus")}
+          </button>
+        </div>
       )}
       <AdminConfirmModal
         open={confirmStatus}
@@ -167,28 +173,46 @@ export function AdminBookingLifecyclePanel({
           <span className="text-muted-foreground">{t("admin.bookings.sessionStarted")}</span>
           <input
             type="datetime-local"
+            aria-label={t("admin.bookings.sessionStarted")}
             value={sessionStarted}
             onChange={(e) => setSessionStarted(e.target.value)}
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
+          {clearedStoredStart ? (
+            <p className="mt-1 text-xs text-destructive">
+              {t("admin.bookings.sessionTimeRequired")}
+            </p>
+          ) : null}
         </label>
         <label className="block">
           <span className="text-muted-foreground">{t("admin.bookings.sessionEnded")}</span>
           <input
             type="datetime-local"
+            aria-label={t("admin.bookings.sessionEnded")}
             value={sessionEnded}
             onChange={(e) => setSessionEnded(e.target.value)}
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
+          {clearedStoredEnd ? (
+            <p className="mt-1 text-xs text-destructive">
+              {t("admin.bookings.sessionTimeRequired")}
+            </p>
+          ) : null}
         </label>
         <label className="block">
           <span className="text-muted-foreground">{t("admin.bookings.arrivalConfirmedAt")}</span>
           <input
             type="datetime-local"
+            aria-label={t("admin.bookings.arrivalConfirmedAt")}
             value={arrivalConfirmed}
             onChange={(e) => setArrivalConfirmed(e.target.value)}
             className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
           />
+          {clearedStoredArrival ? (
+            <p className="mt-1 text-xs text-destructive">
+              {t("admin.bookings.sessionTimeRequired")}
+            </p>
+          ) : null}
         </label>
         <label className="block">
           <span className="font-semibold">{t("admin.bookings.sessionTimesReasonLabel")}</span>
@@ -201,7 +225,7 @@ export function AdminBookingLifecyclePanel({
         </label>
         <button
           type="button"
-          disabled={!sessionTimesReason.trim() || setTimes.isPending || !hasTimeChange}
+          disabled={!canSaveTimes}
           onClick={() =>
             setTimes.mutate(
               {

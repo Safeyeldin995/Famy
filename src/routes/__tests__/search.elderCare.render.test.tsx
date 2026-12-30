@@ -48,9 +48,12 @@ const state = vi.hoisted(() => ({
   elderError: false,
   providerCalls: [] as Record<string, unknown>[],
   careTypesError: false,
+  careTypesLoading: false,
+  careTypeCalls: [] as string[][],
   careTypes: {} as Record<string, "nurse" | "companion" | null>,
   elderRows: [] as ReturnType<typeof elderRow>[],
   babysitterRows: [] as ReturnType<typeof babysitterRow>[],
+  teacherRows: [] as ReturnType<typeof teacherRow>[],
 }));
 
 function elderRow(id: string, name: string) {
@@ -81,6 +84,22 @@ function babysitterRow(id: string, name: string) {
     ratings: { rating_avg: 4.8, rating_count: 2 },
     services: [
       { status: "approved", service: { id: "svc-bab", category: { slug: "babysitting" } } },
+    ],
+  };
+}
+
+function teacherRow(id: string, name: string) {
+  return {
+    id,
+    profile: { full_name: name },
+    is_top_pro: false,
+    is_verified: true,
+    hourly_rate: 300,
+    bio_ar: "",
+    bio_en: "",
+    ratings: { rating_avg: 4.7, rating_count: 4 },
+    services: [
+      { status: "approved", service: { id: "svc-tutor", category: { slug: "tutoring" } } },
     ],
   };
 }
@@ -140,6 +159,9 @@ vi.mock("@/lib/db/queries", () => ({
     if (opts.categorySlug === "babysitting") {
       return query(customLists ? state.babysitterRows : [dualRow("babysitting")]);
     }
+    if (opts.categorySlug === "tutoring") {
+      return query(state.teacherRows);
+    }
     return query([]);
   },
 }));
@@ -147,10 +169,17 @@ vi.mock("@/lib/db/teaching-queries", () => ({
   useApprovedTeachingCapabilitiesForProviders: () => query([]),
 }));
 vi.mock("@/lib/db/elder-care-queries", () => ({
-  useElderCareProviderTypes: () =>
-    query(state.careTypesError ? undefined : state.careTypes, {
+  useElderCareProviderTypes: (providerIds: string[]) => {
+    state.careTypeCalls.push([...providerIds]);
+    const filtered: Record<string, "nurse" | "companion" | null> = {};
+    for (const id of providerIds) {
+      if (id in state.careTypes) filtered[id] = state.careTypes[id];
+    }
+    return query(state.careTypesError ? undefined : filtered, {
       isError: state.careTypesError,
-    }),
+      isLoading: state.careTypesLoading,
+    });
+  },
 }));
 vi.mock("@/lib/i18n", () => ({ currentLang: () => "ar" }));
 vi.mock("react-i18next", () => {
@@ -198,9 +227,12 @@ describe("search page elder care", () => {
     state.elderError = false;
     state.providerCalls = [];
     state.careTypesError = false;
+    state.careTypesLoading = false;
+    state.careTypeCalls = [];
     state.careTypes = {};
     state.elderRows = [];
     state.babysitterRows = [];
+    state.teacherRows = [];
   });
   afterEach(() => cleanup());
 
@@ -287,6 +319,63 @@ describe("search page elder care", () => {
     render(<SearchPage />);
     await waitFor(() => {
       screen.getByRole("heading", { name: "كبير بدون شارة" });
+    });
+    expect(screen.queryByTestId("elder-care-type-badge")).toBeNull();
+  });
+
+  it("does not refetch elder types when the search term changes", async () => {
+    state.elderRows = [elderRow("nurse-1", "ممرضة سارة")];
+    state.babysitterRows = [];
+    state.careTypes = { "nurse-1": "nurse" };
+    render(<SearchPage />);
+    await waitFor(() => {
+      expect(screen.getByTestId("elder-care-type-badge")).toBeTruthy();
+    });
+    const idsBefore = [...(state.careTypeCalls.at(-1) ?? [])];
+    fireEvent.change(screen.getByPlaceholderText(ar.customerSearch.placeholder), {
+      target: { value: "سارة" },
+    });
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "ممرضة سارة" });
+    });
+    expect(state.careTypeCalls.at(-1)).toEqual(idsBefore);
+    expect(screen.getByTestId("elder-care-type-badge").textContent).toContain("ممرض");
+  });
+
+  it("shows the elder badge for a dual provider under the lessons chip", async () => {
+    const dual = dualCategoryRows("dual-1", "مزدوج الدروس");
+    state.elderRows = [dual.elder];
+    state.babysitterRows = [];
+    state.teacherRows = [teacherRow("dual-1", "مزدوج الدروس")];
+    state.careTypes = { "dual-1": "nurse" };
+    render(<SearchPage />);
+    fireEvent.click(screen.getByText(ar.categories.tutorTitleQuranMusic));
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "مزدوج الدروس" });
+    });
+    expect(screen.getByTestId("elder-care-type-badge").textContent).toContain("ممرض");
+  });
+
+  it("shows no elder badge for a babysitter when the mock only answers for elder ids", async () => {
+    state.elderRows = [];
+    state.babysitterRows = [babysitterRow("baby-1", "جليسة مريم")];
+    state.careTypes = { "baby-1": "companion" };
+    render(<SearchPage />);
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "جليسة مريم" });
+    });
+    expect(state.careTypeCalls.every((ids) => !ids.includes("baby-1"))).toBe(true);
+    expect(screen.queryByTestId("elder-care-type-badge")).toBeNull();
+  });
+
+  it("shows no elder badge while care types are still loading", async () => {
+    state.elderRows = [elderRow("nurse-1", "ممرضة سارة")];
+    state.babysitterRows = [];
+    state.careTypes = { "nurse-1": "nurse" };
+    state.careTypesLoading = true;
+    render(<SearchPage />);
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "ممرضة سارة" });
     });
     expect(screen.queryByTestId("elder-care-type-badge")).toBeNull();
   });
