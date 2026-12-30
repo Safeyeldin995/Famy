@@ -28,6 +28,7 @@ export type ProviderCardBooking = {
   session_started_at?: string | null;
   arrival_confirmed_at?: string | null;
   status?: string;
+  service_mode?: string | null;
   price_subtotal?: number | null;
   price_extras_total?: number | null;
   price_travel_fee?: number | null;
@@ -41,7 +42,13 @@ export type ProviderCardBooking = {
   } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
   party?: BookingParty;
-  payments?: Array<{ status?: string | null; payment_method_type?: string | null; reviewed_at?: string | null }> | null;
+  provider_payment?: {
+    status?: string | null;
+    payment_method_type?: string | null;
+    reviewed_at?: string | null;
+    receipt_rejected_at?: string | null;
+  } | null;
+  provider_payments_loaded?: boolean;
 };
 
 /** «باقي 11 ساعة للرد»: hours only on cards (full precision stays on the detail screen). */
@@ -109,8 +116,10 @@ export function ProviderBookingCard({
   );
   const payHint = providerUpcomingBookingSubtitle(
     booking,
+    booking.provider_payment,
     expiryQ.data,
     language.startsWith("ar") ? "ar" : "en",
+    { paymentsLoaded: booking.provider_payments_loaded !== false },
   );
   const payPart = payHint ? t(payHint.key, payHint.params) : "";
   const meta = joinUiParts([service, when, duration, areaPart, payPart].filter(Boolean), language);

@@ -34,8 +34,15 @@ export function offeredServiceModes(
   return modes;
 }
 
-function rowMode(row: MarketplaceEligibilityRpcRow): "online" | "in_person" {
-  return row.service_mode === "online" ? "online" : "in_person";
+/** Legacy rows without service_mode apply to every mode the provider offers (deploy gap). */
+export function rowModesForEligibilityRow(
+  row: MarketplaceEligibilityRpcRow,
+  offeringMode: string | null | undefined,
+): Array<"online" | "in_person"> {
+  if (row.service_mode === "online" || row.service_mode === "in_person") {
+    return [row.service_mode];
+  }
+  return offeredServiceModes(offeringMode);
 }
 
 /** Rows for each mode the provider chose; drops checks for modes they do not offer. */
@@ -44,7 +51,9 @@ export function filterEligibilityRowsForOffering(
   offeringMode: string | null | undefined,
 ): MarketplaceEligibilityRpcRow[] {
   const allowed = new Set(offeredServiceModes(offeringMode));
-  return rows.filter((row) => allowed.has(rowMode(row)));
+  return rows.filter((row) =>
+    rowModesForEligibilityRow(row, offeringMode).some((m) => allowed.has(m)),
+  );
 }
 
 type ServiceModeState = {
@@ -55,7 +64,10 @@ type ServiceModeState = {
   in_person?: MarketplaceEligibilityRpcRow;
 };
 
-function byService(rows: readonly MarketplaceEligibilityRpcRow[]): Map<string, ServiceModeState> {
+function byService(
+  rows: readonly MarketplaceEligibilityRpcRow[],
+  offeringMode: string | null | undefined,
+): Map<string, ServiceModeState> {
   const map = new Map<string, ServiceModeState>();
   for (const row of rows) {
     const cur =
@@ -65,9 +77,10 @@ function byService(rows: readonly MarketplaceEligibilityRpcRow[]): Map<string, S
         service_name_ar: row.service_name_ar,
         service_name_en: row.service_name_en,
       } satisfies ServiceModeState);
-    const mode = rowMode(row);
-    if (mode === "online") cur.online = row;
-    else cur.in_person = row;
+    for (const mode of rowModesForEligibilityRow(row, offeringMode)) {
+      if (mode === "online") cur.online = row;
+      else cur.in_person = row;
+    }
     map.set(row.service_id, cur);
   }
   return map;
@@ -85,7 +98,7 @@ export function collapseEligibilityForDisplay(
   const filtered = filterEligibilityRowsForOffering(rows, offeringMode);
   const mode = normalizeOfferingMode(offeringMode);
   const out: MarketplaceEligibilityRpcRow[] = [];
-  for (const state of byService(filtered).values()) {
+  for (const state of byService(filtered, offeringMode).values()) {
     const modes = offeredServiceModes(mode);
     const eligibleModes = modes.filter((m) =>
       m === "online" ? !!state.online?.is_eligible : !!state.in_person?.is_eligible,
@@ -121,7 +134,7 @@ export function providerBookableSummary(
 ): ProviderBookableSummary {
   const mode = normalizeOfferingMode(offeringMode);
   const filtered = filterEligibilityRowsForOffering(rows, offeringMode);
-  const services = byService(filtered);
+  const services = byService(filtered, offeringMode);
   let visibleServiceCount = 0;
   let partialOnlineOnly = false;
   for (const state of services.values()) {

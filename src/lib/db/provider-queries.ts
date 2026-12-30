@@ -3,6 +3,10 @@
  */
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  attachProviderBookingPayments,
+  fetchProviderBookingsPaymentMap,
+} from "@/lib/provider/fetchProviderBookingsPayments";
 import { fetchBookingParties } from "@/lib/db/booking-parties";
 import { useAuth } from "@/lib/auth/useAuth";
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
@@ -197,13 +201,16 @@ export function useProviderBookings(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `*, service:services(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url, phone), location:booking_locations(*), payments(status, payment_method_type, reviewed_at)`,
+          `*, service:services(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url, phone), location:booking_locations(*)`,
         )
         .eq("provider_id", providerId!)
         .order("start_at", { ascending: false })
         .limit(200);
       if (error) throw error;
-      return withCustomerParties(data ?? []);
+      const base = await withCustomerParties(data ?? []);
+      const ids = base.map((row) => row.id);
+      const { loaded, byBookingId } = await fetchProviderBookingsPaymentMap(supabase, ids);
+      return attachProviderBookingPayments(base, loaded, byBookingId);
     },
   });
 }

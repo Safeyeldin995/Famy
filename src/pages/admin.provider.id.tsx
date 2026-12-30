@@ -22,11 +22,10 @@ import { useAdminTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { useAdminProviderCredentials } from "@/lib/db/credential-queries";
 import { groupTeachingRows } from "@/lib/tutoring/teachingGroups";
 import {
-  collapseEligibilityForDisplay,
   filterEligibilityRowsForOffering,
   providerBookableSummary,
 } from "@/lib/provider/providerMarketplaceVisibility";
-import { dedupeEligibilityReasons } from "@/lib/provider/marketplaceEligibilityReasons";
+import { mapMarketplaceEligibilityFailureReason } from "@/lib/provider/marketplaceEligibilityReasons";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminProviderCredentials } from "@/components/admin/AdminProviderCredentials";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
@@ -106,6 +105,12 @@ type ReviewPayload = {
   }>;
 };
 
+function eligibilityServiceModeLabel(mode: string | null | undefined, lang: "ar" | "en") {
+  if (mode === "online") return lang === "ar" ? "أونلاين" : "Online";
+  if (mode === "in_person") return lang === "ar" ? "في المنزل" : "At home";
+  return lang === "ar" ? "الوضع الافتراضي" : "Default mode";
+}
+
 function EligibilityDetails({
   providerId,
   offeringMode,
@@ -135,7 +140,6 @@ function EligibilityDetails({
   }>;
   const filtered = filterEligibilityRowsForOffering(raw, offeringMode);
   const summary = providerBookableSummary(raw, offeringMode);
-  const collapsed = collapseEligibilityForDisplay(raw, offeringMode);
   const byService = new Map<string, typeof filtered>();
   for (const row of filtered) {
     const list = byService.get(row.service_id) ?? [];
@@ -168,29 +172,31 @@ function EligibilityDetails({
                 {visible ? t("adminReview.approved") : t("adminReview.blocked")}
               </span>
               <ul className="mt-2 space-y-1 text-[13px] text-muted-foreground">
-                {modeRows.map((row) => (
-                  <li key={`${serviceId}-${row.service_mode ?? "legacy"}`}>
-                    <span className="font-medium">
-                      {row.service_mode === "online" ? "online" : "in_person"}
-                    </span>
-                    {": "}
-                    {row.is_eligible
-                      ? t("adminReview.approved")
-                      : (row.failure_reasons ?? []).join("; ") || t("adminReview.blocked")}
-                  </li>
-                ))}
+                {modeRows.map((row) => {
+                  const reasonKeys = row.is_eligible
+                    ? []
+                    : (row.failure_reasons ?? []).map(
+                        (reason) =>
+                          mapMarketplaceEligibilityFailureReason(reason, row.service_id).i18nKey,
+                      );
+                  const reasonText = row.is_eligible
+                    ? t("adminReview.approved")
+                    : reasonKeys.map((key) => t(key)).join(" · ") || t("adminReview.blocked");
+                  return (
+                    <li key={`${serviceId}-${row.service_mode ?? "legacy"}`}>
+                      <span className="font-medium">
+                        {eligibilityServiceModeLabel(row.service_mode, lang)}
+                      </span>
+                      {": "}
+                      {reasonText}
+                    </li>
+                  );
+                })}
               </ul>
             </li>
           );
         })}
       </ul>
-      {collapsed.some((r) => !r.is_eligible) ? (
-        <ul className="space-y-1">
-          {dedupeEligibilityReasons(collapsed.filter((r) => !r.is_eligible)).map((entry) => (
-            <li key={entry.mapped.i18nKey}>{t(entry.mapped.i18nKey)}</li>
-          ))}
-        </ul>
-      ) : null}
     </div>
   );
 }

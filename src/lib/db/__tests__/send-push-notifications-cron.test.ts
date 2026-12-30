@@ -152,11 +152,13 @@ describe("full migration replay", () => {
           has_function_privilege('anon', 'public.marketplace_eligibility_internal(uuid,uuid,uuid,text)', 'EXECUTE') AS anon,
           has_function_privilege('authenticated', 'public.marketplace_eligibility_internal(uuid,uuid,uuid,text)', 'EXECUTE') AS authenticated`,
       );
-      expect(eligibilitySignatures[0]?.wrapper).toContain("service_mode text");
+      const { internal, wrapper } = eligibilitySignatures[0] ?? {};
+      expect(wrapper).toBe(`${internal.slice(0, -1)}, service_mode text)`);
+      expect(internal).not.toContain("service_mode");
       expect(eligibilitySignatures[0]?.anon).toBe(false);
       expect(eligibilitySignatures[0]?.authenticated).toBe(false);
     } finally {
       await db.close();
     }
-  });
+  }, 180_000);
 });

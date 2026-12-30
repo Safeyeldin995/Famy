@@ -32,12 +32,26 @@ describe("providerMarketplaceVisibility", () => {
     });
   });
 
-  it("online-only with only in_person RPC rows is treated as not visible (legacy path)", () => {
+  it("online-only with only in_person RPC rows is treated as not visible", () => {
     const rpc = [
       row("quran", "in_person", false, ["Active Provider and Service zone coverage is missing"]),
     ];
     expect(filterEligibilityRowsForOffering(rpc, "online")).toEqual([]);
     expect(providerBookableSummary(rpc, "online").bookable).toBe(false);
+  });
+
+  it("legacy row without service_mode counts for the provider offering_mode", () => {
+    const legacy = {
+      service_id: "quran",
+      is_eligible: true,
+      failure_reasons: [],
+      service_name_ar: "قرآن",
+      service_name_en: "Quran",
+    };
+    expect(providerBookableSummary([legacy], "online")).toMatchObject({
+      bookable: true,
+      visibleServiceCount: 1,
+    });
   });
 
   it("both modes: visible online only shows partial headline and in_person gaps", () => {

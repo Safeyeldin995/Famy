@@ -24,11 +24,14 @@ type Booking = {
   status_changed_at?: string | null;
   customer?: { full_name?: string; avatar_url?: string } | null;
   service?: { name_ar?: string; name_en?: string } | null;
-  payments?: Array<{
+  service_mode?: string | null;
+  provider_payment?: {
     status?: string | null;
     payment_method_type?: string | null;
     reviewed_at?: string | null;
-  }> | null;
+    receipt_rejected_at?: string | null;
+  } | null;
+  provider_payments_loaded?: boolean;
 };
 
 export type ApprovedHomeProps = {
@@ -160,8 +163,10 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
                     : (b.service?.name_en ?? b.service?.name_ar);
                 const payHint = providerUpcomingBookingSubtitle(
                   b,
+                  b.provider_payment,
                   p.paymentDeadlineSettings,
                   p.lang,
+                  { paymentsLoaded: b.provider_payments_loaded !== false },
                 );
                 return (
                   <li key={b.id} className="border-t border-border first:border-t-0">
@@ -188,7 +193,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
                           {payHint ? (
                             <>
                               {" · "}
-                              <span className="font-bold text-brand">
+                              <span className="font-bold text-warning-text">
                                 {t(payHint.key, payHint.params)}
                               </span>
                             </>

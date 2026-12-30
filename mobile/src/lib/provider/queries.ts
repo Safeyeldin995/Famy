@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { aggregateProviderEarnings } from "@shared/earnings/aggregateProviderEarnings";
 import { withCustomerParties } from "./parties";
+import {
+  attachProviderBookingPayments,
+  fetchProviderBookingsPaymentMap,
+} from "@shared/provider/fetchProviderBookingsPayments";
 
 export function useMyProvider() {
   return useQuery({
@@ -78,13 +82,16 @@ export function useProviderBookings(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `*, service:services(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url, phone), location:booking_locations(*), payments(status, payment_method_type, reviewed_at)`,
+          `*, service:services(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url, phone), location:booking_locations(*)`,
         )
         .eq("provider_id", providerId!)
         .order("start_at", { ascending: false })
         .limit(200);
       if (error) throw error;
-      return withCustomerParties(data ?? []);
+      const base = await withCustomerParties(data ?? []);
+      const ids = base.map((row) => row.id);
+      const { loaded, byBookingId } = await fetchProviderBookingsPaymentMap(supabase, ids);
+      return attachProviderBookingPayments(base, loaded, byBookingId);
     },
   });
 }
