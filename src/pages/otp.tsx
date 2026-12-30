@@ -150,11 +150,11 @@ export function OtpScreen({
           res.retryAfter,
           res.firebaseAuthCode,
         );
-        toast.error(msg);
         if (res.flowAbandoned) {
           if (res.intentCleared === false) {
             setErrorMsg(msg);
           }
+          toast.error(msg);
           nav({
             to: otpContext.purpose === "reset" ? forgotPath : loginPath,
             replace: true,
@@ -220,7 +220,11 @@ export function OtpScreen({
         />
 
         {errorMsg && (
-          <p className="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-center text-pro-13 font-bold text-destructive">
+          <p
+            role="alert"
+            data-testid="otp-inline-error"
+            className="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-center text-pro-13 font-bold text-destructive"
+          >
             {errorMsg}
           </p>
         )}

@@ -6,6 +6,7 @@ import { OtpScreen, type OtpContextData } from "@/pages/otp";
 
 const mockNav = vi.hoisted(() => vi.fn());
 const mockResendPhoneOtpFlow = vi.hoisted(() => vi.fn());
+const OTP_TEST_REFUSED = "OTP-UI-TEST-REFUSED-39";
 const mockVerifyPhoneOtpCode = vi.hoisted(() => vi.fn());
 const mockToast = vi.hoisted(() => ({
   error: vi.fn(),
@@ -14,7 +15,11 @@ const mockToast = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
-  getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
+  getRouteApi: () => ({
+    useParams: () => ({}),
+    useSearch: () => ({}),
+    useRouteContext: () => ({}),
+  }),
   useNavigate: () => mockNav,
   // Used by AuthLayout (frame only).
   useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => unknown }) =>
@@ -36,6 +41,17 @@ vi.mock("@/lib/otp/phoneOtpFlow", async (importOriginal) => {
     ...actual,
     resendPhoneOtpFlow: (...args: unknown[]) => mockResendPhoneOtpFlow(...args),
     verifyPhoneOtpCode: (...args: unknown[]) => mockVerifyPhoneOtpCode(...args),
+    phoneOtpFlowErrorMessage: (
+      error: Parameters<typeof actual.phoneOtpFlowErrorMessage>[0],
+      t: Parameters<typeof actual.phoneOtpFlowErrorMessage>[1],
+      retryAfter?: number,
+      firebaseAuthCode?: string,
+    ) => {
+      if (error === "firebase_send_failed" && firebaseAuthCode === "auth/error-code:-39") {
+        return OTP_TEST_REFUSED;
+      }
+      return actual.phoneOtpFlowErrorMessage(error, t, retryAfter, firebaseAuthCode);
+    },
   };
 });
 
@@ -207,7 +223,7 @@ describe("OtpScreen Firebase resend failures", () => {
     expect(mockToast.error).not.toHaveBeenCalled();
   });
 
-  it("does not show code sent on resend failure without abandon (rate limit)", async () => {
+  it("shows one in-form alert without toast when resend fails without abandon (rate limit)", async () => {
     await i18n.changeLanguage("en");
     mockResendPhoneOtpFlow.mockResolvedValue({
       ok: false,
@@ -219,9 +235,40 @@ describe("OtpScreen Firebase resend failures", () => {
     render(<OtpScreen otpContext={firebaseContext} />);
     await user.click(screen.getByRole("button", { name: /Resend code/i }));
 
-    await waitFor(() => expect(mockToast.error).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByTestId("otp-inline-error").textContent?.length).toBeGreaterThan(0),
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(mockToast.error).not.toHaveBeenCalled();
     expect(mockToast.success).not.toHaveBeenCalled();
     expect(mockNav).not.toHaveBeenCalled();
+  });
+
+  it("shows one in-form alert for Firebase -39 resend without abandon, including on repeat", async () => {
+    await i18n.changeLanguage("en");
+    mockResendPhoneOtpFlow.mockResolvedValue({
+      ok: false,
+      error: "firebase_send_failed",
+      firebaseAuthCode: "auth/error-code:-39",
+    });
+
+    const user = userEvent.setup();
+    render(<OtpScreen otpContext={firebaseContext} />);
+    await user.click(screen.getByRole("button", { name: /Resend code/i }));
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("otp-inline-error")).toHaveLength(1);
+      expect(screen.getByTestId("otp-inline-error").textContent).toBe(OTP_TEST_REFUSED);
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+    });
+    expect(mockToast.error).not.toHaveBeenCalled();
+    expect(mockNav).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Resend code/i }));
+    await waitFor(() => expect(mockResendPhoneOtpFlow).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByTestId("otp-inline-error")).toHaveLength(1);
+    expect(screen.getByTestId("otp-inline-error").textContent).toBe(OTP_TEST_REFUSED);
+    expect(mockToast.error).not.toHaveBeenCalled();
   });
 
   it("still leaves OTP screen when abandon could not be confirmed (intentCleared false)", async () => {
