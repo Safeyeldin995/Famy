@@ -2,7 +2,9 @@
 
 **Branch state:** product code matches `main` (no `src/` / `mobile/` diff). Harness only in `qa/whole-journeys/`, Playwright config, CI job, prep script, LiveKit test env.
 
-**After the push that resolves the `main` conflict:** Whole journeys (1/3–3/3) should run. Replace this table from CI logs and `whole-journeys-screenshots-*` artifacts only.
+**Harness note (commit after `68f9a420`):** The earlier «أكمل الطلب» detach on `/pro` was mostly a test bug: sign-up auto-redirects to `/pro/apply` while the harness polled the URL on `/pro` and then waited for the button. No product detach was proven. `ensureProviderApplyStep1` now waits for `step1.or(apply)` together.
+
+**Replace rows below from the latest CI shards** (`whole-journeys-screenshots-*`). **Passed** = reached provider earnings.
 
 | Journey | Last good step | Error | Picture | Issue | Result |
 | --- | --- | --- | --- | --- | --- |

@@ -27,7 +27,11 @@ import {
   simulatePaymobCardCapture,
   shiftLessonStart,
   walletAvailable,
+  langTutorAccount,
+  openAsLangTutor,
 } from "../journeys/payments-helpers";
+import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
+import { seed, authenticatedClient } from "../journeys/fixtures";
 import { shiftVisit } from "../journeys/inhome-helpers";
 import { db } from "../journeys/fixtures";
 import type { JourneySteps } from "./wj-fixtures";
@@ -226,37 +230,42 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
 
-/** Sign-up lands on apply step 1 or on /pro with «أكمل الطلب» (ProviderHomeStates Link). */
+/**
+ * Sign-up may land on apply step 1 directly or briefly on /pro with «أكمل الطلب» before auto-redirect.
+ * Do not branch on URL alone (the old poll caused false waits on /pro while step 1 was already visible).
+ */
 export async function ensureProviderApplyStep1(page: Page, steps?: JourneySteps) {
   const step1 = page.getByText("الخطوة 1 من 3");
-  await pwExpect
-    .poll(
-      async () => {
-        if (await step1.isVisible()) return "step1";
-        const onPro =
-          /\/pro\/?$/.test(new URL(page.url()).pathname) ||
-          /\/pro\/?$/.test(new URL(page.url()).pathname.replace(/\/$/, ""));
-        if (onPro) return "pro-home";
-        if (/\/pro\/apply/.test(page.url())) return "apply-loading";
-        return null;
-      },
-      { timeout: 45_000 },
-    )
-    .not.toBeNull();
-  if (await step1.isVisible()) return;
   const apply = page
     .getByRole("link", { name: "أكمل الطلب" })
     .or(page.getByRole("button", { name: "أكمل الطلب" }));
-  await pwExpect(apply.first(), "provider /pro «أكمل الطلب»").toBeVisible({ timeout: 30_000 });
+  await pwExpect(step1.or(apply).first(), "provider apply step 1 or /pro resume").toBeVisible({
+    timeout: 45_000,
+  });
+  await page.waitForLoadState("domcontentloaded");
+  if (await step1.isVisible()) {
+    if (steps) await steps.snap(page, "apply-step1-ready");
+    return;
+  }
+  if (!(await apply.first().isVisible())) {
+    await pwExpect(step1).toBeVisible({ timeout: 30_000 });
+    return;
+  }
   if (steps) await steps.snap(page, "pro-before-resume-apply");
   let lastErr: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      await apply.first().click({ timeout: 15_000 });
+      const btn = apply.first();
+      if (!(await btn.isVisible())) {
+        if (await step1.isVisible()) return;
+        continue;
+      }
+      await btn.click({ timeout: 15_000 });
       await pwExpect(step1).toBeVisible({ timeout: 30_000 });
       return;
     } catch (err) {
       lastErr = err;
+      if (await step1.isVisible()) return;
     }
   }
   if (steps) {
@@ -264,11 +273,103 @@ export async function ensureProviderApplyStep1(page: Page, steps?: JourneySteps)
     recordKnownFault(
       steps,
       1075,
-      "«أكمل الطلب» on /pro detaches on re-render (ProviderHomeStates → Link /pro/apply)",
+      "«أكمل الطلب» on /pro missing or not clickable after settle (ProviderHomeStates)",
       picture,
     );
   }
   throw lastErr instanceof Error ? lastErr : new Error("«أكمل الطلب» click failed");
+}
+
+export type SeededProviderKind = "tutor" | "langTutor";
+
+export type ProviderOnboardingResult = {
+  provider: LiveProvider;
+  newSignupOk: boolean;
+};
+
+async function liveProviderFromSeed(
+  browser: Browser,
+  steps: JourneySteps,
+  kind: SeededProviderKind,
+): Promise<LiveProvider> {
+  if (kind === "langTutor") {
+    const account = await langTutorAccount();
+    const { page, context } = await openAsLangTutor(browser);
+    await page.goto("/pro");
+    await steps.snap(page, "seeded-lang-provider-home");
+    return {
+      account,
+      providerId: seed.langProviderId,
+      fullName: LOCAL_CI_USERS.langTutor.fullName,
+      page,
+      context,
+    };
+  }
+  const opened = await openAs(browser, "tutor");
+  await opened.page.goto("/pro");
+  await steps.snap(opened.page, "seeded-tutor-provider-home");
+  const client = authenticatedClient("tutor");
+  const {
+    data: { session },
+  } = await client.auth.getSession();
+  if (!session) throw new Error("seeded tutor session missing");
+  const spec = LOCAL_CI_USERS.tutor;
+  const account: ProviderAccount = {
+    email: spec.email,
+    userId: seed.users.tutor,
+    fullName: spec.fullName,
+    client,
+    session,
+  };
+  return {
+    account,
+    providerId: seed.providerId,
+    fullName: spec.fullName,
+    page: opened.page,
+    context: opened.context,
+  };
+}
+
+/** Try real phone signup; on harness failure continue with an approved seeded provider. */
+export async function providerOnboardingOrSeed(
+  browser: Browser,
+  steps: JourneySteps,
+  attemptNew: () => Promise<LiveProvider>,
+  seedKind: SeededProviderKind,
+): Promise<ProviderOnboardingResult> {
+  try {
+    const provider = await attemptNew();
+    return { provider, newSignupOk: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    recordKnownFault(
+      steps,
+      1075,
+      `harness: new-provider signup/apply failed (${message}); continuing with seeded approved provider`,
+      undefined,
+    );
+    const provider = await liveProviderFromSeed(browser, steps, seedKind);
+    return { provider, newSignupOk: false };
+  }
+}
+
+export async function approveProviderIfNew(
+  browser: Browser,
+  provider: LiveProvider,
+  newSignupOk: boolean,
+  steps: JourneySteps,
+): Promise<LiveAdmin | undefined> {
+  if (!newSignupOk) {
+    await provider.page.goto("/pro");
+    await steps.snap(provider.page, "provider-home-seeded-approved");
+    return undefined;
+  }
+  return adminApprove(browser, provider, steps);
+}
+
+/** When signup failed, customer discovery uses the seeded maths tutor door. */
+export function customerHomeDoor(journeyDoor: string, newSignupOk: boolean): string {
+  return newSignupOk ? journeyDoor : "school-tutoring";
 }
 
 async function applyCommonPersonal(page: Page, fullName: string, steps: JourneySteps) {

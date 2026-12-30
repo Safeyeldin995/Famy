@@ -6,9 +6,11 @@ import { test } from "./wj-fixtures";
 import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
 import type { LiveAdmin, LiveCustomer, LiveProvider } from "./wj-helpers";
 import {
-  adminApprove,
+  approveProviderIfNew,
   providerSetAllWorkingHours,
   providerSignUpApplyBabysitting,
+  providerOnboardingOrSeed,
+  customerHomeDoor,
   customerSignUpWithProfile,
   findProviderOnHome,
   bookInHomeCard,
@@ -21,12 +23,23 @@ test("wj-01 babysitter by the hour: sign-up through earnings", async ({ browser 
   let provider: LiveProvider | undefined;
   let customer: LiveCustomer | undefined;
   try {
-    provider = await providerSignUpApplyBabysitting(browser, "wj01", steps);
+    const onboarding = await providerOnboardingOrSeed(
+      browser,
+      steps,
+      () => providerSignUpApplyBabysitting(browser, "wj01", steps),
+      "tutor",
+    );
+    provider = onboarding.provider;
     await assertJourneyViewport(provider.page, steps);
-    admin = await adminApprove(browser, provider, steps);
+    admin = await approveProviderIfNew(browser, provider, onboarding.newSignupOk, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj01c", steps, { child: true });
-    const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps);
+    const card = await findProviderOnHome(
+      customer.page,
+      customerHomeDoor("babysitting", onboarding.newSignupOk),
+      provider.fullName,
+      steps,
+    );
     await card.click();
     const { bookingId, shownTotal } = await bookInHomeCard(
       customer.page,

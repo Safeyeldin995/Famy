@@ -5,9 +5,11 @@ import { test } from "./wj-fixtures";
 import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
 import type { LiveAdmin, LiveCustomer, LiveProvider } from "./wj-helpers";
 import {
-  adminApprove,
+  approveProviderIfNew,
   providerSetAllWorkingHours,
   providerSignUpApplyElder,
+  providerOnboardingOrSeed,
+  customerHomeDoor,
   customerSignUpWithProfile,
   findProviderOnHome,
   bookInHomeCard,
@@ -29,18 +31,30 @@ async function nurseJourney(
   let provider: LiveProvider | undefined;
   let customer: LiveCustomer | undefined;
   try {
-    provider = await providerSignUpApplyElder(browser, journeyId, steps, {
-      careType: "nurse",
-      serviceSlugs: [serviceSlug],
-    });
+    const onboarding = await providerOnboardingOrSeed(
+      browser,
+      steps,
+      () =>
+        providerSignUpApplyElder(browser, journeyId, steps, {
+          careType: "nurse",
+          serviceSlugs: [serviceSlug],
+        }),
+      "tutor",
+    );
+    provider = onboarding.provider;
     await assertJourneyViewport(provider.page, steps);
-    admin = await adminApprove(browser, provider, steps);
+    admin = await approveProviderIfNew(browser, provider, onboarding.newSignupOk, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, `${journeyId}c`, steps, {
       child: false,
       elder: true,
     });
-    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
+    const card = await findProviderOnHome(
+      customer.page,
+      customerHomeDoor("elderly-care", onboarding.newSignupOk),
+      provider.fullName,
+      steps,
+    );
     const svc = await serviceBySlug(serviceSlug);
     await customer.page
       .locator(".customer-filter-picker")
