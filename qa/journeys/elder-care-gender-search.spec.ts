@@ -21,7 +21,7 @@ import { approveWithWorkingHours, newInHomeCustomer } from "./inhome-helpers";
 
 const VISIT = "elderly-companionship";
 const FEMALE_NURSE = "سناء الممرضة";
-const MALE_NURSE = "ممرض ذكر تجربة";
+const ELDER = "والد التجربة";
 
 const emulator = (seed as { emulator?: { providers: { nurse: string } } }).emulator;
 
@@ -47,9 +47,8 @@ async function onboardMaleNurse() {
     rpc("provider_save_onboarding_section", { p_section, p_payload });
   await rpc("provider_start_onboarding");
   const providerId = await providerIdFor(account.userId);
-  await db.from("profiles").update({ full_name: MALE_NURSE }).eq("id", account.userId);
   await section("personal", {
-    legal_name: MALE_NURSE,
+    legal_name: account.fullName,
     date_of_birth: "1988-03-01",
     gender: "male",
   });
@@ -83,23 +82,37 @@ async function onboardMaleNurse() {
   return { account, providerId };
 }
 
-const chip = (page: Page, name: string) =>
-  page.locator("#elder-care-details").getByRole("button", { name, exact: true });
+/** Service → time → «العنوان والمستفيد» on /book/<providerId>. */
+async function openRecipientStep(page: Page, providerId: string) {
+  await page.goto(`/book/${providerId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "اختر الموعد" }).click();
+  await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
+  const days = await loadedBookingDays(page);
+  let open = 2;
+  while (await days.nth(open).isDisabled()) open += 1;
+  await days.nth(open).click();
+  await expect(days.nth(open)).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".booking-times button:enabled").first().click();
+  await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
+  await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
+}
 
-async function finishMaleNurseBooking(page: Page) {
+const chip = (page: Page, name: string) => page.locator("#elder-care-details").getByRole("button", { name, exact: true });
+
+async function finishBooking(page: Page) {
   await expect(page.locator("#elder-care-details").getByText(/جنس مقدم الرعاية/)).toHaveCount(0);
-  await chip(page, "لا").click();
-  await chip(page, "قياس ضغط الدم").click();
   await chip(page, "يوجد أحد من العائلة").click();
   await page.getByRole("button", { name: "راجع وأكد" }).click();
+  await expect(page.getByRole("heading", { name: "راجع وأكد", level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /الدفع نقدا عند الزيارة/ }).click();
   await page.getByRole("button", { name: /^(تأكيد الحجز|ادفع)/ }).click();
   await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
 }
 
-test("r3. search filters by gender; male nurse books without a gender question", async ({
-  browser,
-}) => {
+test("r3. search filters by gender; male nurse books without a gender question", async ({ browser }) => {
   test.skip(!emulator?.providers?.nurse, "run node qa/local-ci/emulator-seed.mjs first");
   test.setTimeout(360_000);
   await linkElderVisitToZones();
@@ -109,7 +122,7 @@ test("r3. search filters by gender; male nurse books without a gender question",
   const customer = await newInHomeCustomer("rgender2");
   const elder = await db.from("family_members").insert({
     customer_id: customer.userId,
-    full_name: "والد التجربة",
+    full_name: ELDER,
     relationship: "father",
     date_of_birth: "1950-01-01",
     is_active: true,
@@ -123,23 +136,17 @@ test("r3. search filters by gender; male nurse books without a gender question",
   const genderGroup = page.getByTestId("elder-caregiver-gender");
   await genderGroup.getByRole("button", { name: "أنثى" }).click();
   await expect(page.getByText(FEMALE_NURSE)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(MALE_NURSE)).toHaveCount(0);
+  await expect(page.getByText(maleAccount.fullName)).toHaveCount(0);
 
   await genderGroup.getByRole("button", { name: "ذكر" }).click();
-  await expect(page.getByText(MALE_NURSE)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(maleAccount.fullName)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(FEMALE_NURSE)).toHaveCount(0);
 
-  await page.goto(`/book/${maleProviderId}`);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "اختر الموعد" }).click();
-  const days = await loadedBookingDays(page);
-  let open = 2;
-  while (await days.nth(open).isDisabled()) open += 1;
-  await days.nth(open).click();
-  await page.locator(".booking-times button:enabled").first().click();
-  await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
-  await page.getByRole("button", { name: new RegExp("والد التجربة") }).click();
-  await finishMaleNurseBooking(page);
+  await openRecipientStep(page, maleProviderId);
+  await page.getByRole("button", { name: new RegExp(ELDER) }).click();
+  await chip(page, "لا").click();
+  await chip(page, "قياس ضغط الدم").click();
+  await finishBooking(page);
 
   const id = page.url().match(/booking\/([0-9a-f-]{36})/)![1];
   const { data: booking, error } = await db
