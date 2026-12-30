@@ -221,17 +221,42 @@ export async function adminApprove(
   return { page: admin.page, context: admin.context };
 }
 
+/** Apply saves default hours; approved providers open hours via /pro prompts or حسابي → مواعيد العمل. */
+async function providerOpenHoursScreen(page: Page) {
+  await page.goto("/pro");
+  await pwExpect(page.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
+  const direct = page
+    .getByTestId("apply-hours-set")
+    .or(page.getByRole("link", { name: /حدد مواعيد العمل/ }))
+    .or(page.getByRole("button", { name: /حدد مواعيد العمل/ }));
+  if (
+    await direct
+      .first()
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await direct.first().click();
+    return;
+  }
+  const hiddenHours = page.getByText("حدد مواعيد عملك لتظهر للعملاء");
+  if (await hiddenHours.isVisible().catch(() => false)) {
+    await hiddenHours.locator("xpath=ancestor::li[1]").getByRole("link").first().click();
+    return;
+  }
+  await page.getByRole("link", { name: "حسابي" }).click();
+  await pwExpect(page).toHaveURL(/\/pro\/profile/, { timeout: 30_000 });
+  const hoursRow = page.getByRole("link", { name: "مواعيد العمل" });
+  await pwExpect(hoursRow, "profile مواعيد العمل").toBeVisible({ timeout: 30_000 });
+  await hoursRow.click();
+}
+
 export async function providerSetAllWorkingHours(pro: LiveProvider, steps: JourneySteps) {
-  await pro.page.goto("/pro");
-  const link = pro.page
-    .getByRole("link", { name: "حدد مواعيد العمل" })
-    .or(pro.page.getByRole("button", { name: "حدد مواعيد العمل" }))
-    .first();
-  await pwExpect(link, "provider home حدد مواعيد العمل").toBeVisible({ timeout: 30_000 });
-  await link.click();
+  await providerOpenHoursScreen(pro.page);
   for (const day of DAYS) await pro.page.getByRole("button", { name: day, exact: true }).click();
   await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
-  await pwExpect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
+  await pwExpect(
+    pro.page.getByText("تم الحفظ").or(pro.page.locator("[data-pro-home]")),
+  ).toBeVisible({ timeout: 30_000 });
   await steps.snap(pro.page, "provider-hours-saved");
   await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
@@ -435,12 +460,20 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
   await pwExpect(page.getByRole("heading", { name: "أكمل بياناتك" })).toBeVisible({
     timeout: 30_000,
   });
-  const areaBtn = page.getByRole("button", { name: /منطقة|Sheikh|التجربة/ }).first();
-  await pwExpect(areaBtn).toBeVisible({ timeout: 30_000 });
+  const areaLabel = (await customerZoneNameAr()) ?? "الشيخ زايد";
+  let areaBtn = page.getByRole("button", { name: areaLabel, exact: true });
+  if ((await areaBtn.count()) === 0) {
+    areaBtn = page.getByRole("button", { name: /الشيخ زايد|6 أكتوبر/ }).first();
+  }
+  await pwExpect(areaBtn, `setup area «${areaLabel}»`).toBeVisible({ timeout: 30_000 });
   await areaBtn.click();
+  const nameInput = page.getByPlaceholder("اكتب اسمك الكامل");
+  if (await nameInput.isVisible().catch(() => false)) {
+    await nameInput.fill("عميلة تجربة");
+  }
   await page.getByPlaceholder("اسم الشارع وأقرب علامة مميزة").fill("منزل التجربة 12");
   await page.getByPlaceholder("رقم الفيلا أو العمارة").fill("3");
-  const mapBtn = page.getByRole("button", { name: /موقعي الحالي|تحديد/ }).first();
+  const mapBtn = page.getByRole("button", { name: /موقعي|تحديد/ }).first();
   try {
     await pwExpect(mapBtn).toBeVisible({ timeout: 3_000 });
     await mapBtn.click();

@@ -1,6 +1,6 @@
 # Whole journeys — run results
 
-**CI commit:** `4f35abef` (run 52849287651). **Passed** = reached provider earnings without a harness break or recorded open issue.
+**CI commit:** `858ec7b3` (run 52853681816). **Passed** = reached provider earnings without a harness break or recorded open issue.
 
 | Journey                 | Last good step                              | Error                                                                       | Picture                            | Issue          | Result                |
 | ----------------------- | ------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------- | -------------- | --------------------- |
