@@ -9,9 +9,14 @@ import { consumeNeedsNursing, writeNeedsNursing } from "@/lib/booking/elderCareD
 const calls = vi.hoisted(() => ({
   providers: [] as Record<string, unknown>[],
   categoryId: "quran",
-  services: [
-    { id: "svc-quran", slug: "quran-lessons", name_en: "Quran", name_ar: "قرآن" },
-  ] as { id: string; slug: string; name_en: string; name_ar: string; pricing_model?: string; duration_min?: number }[],
+  services: [{ id: "svc-quran", slug: "quran-lessons", name_en: "Quran", name_ar: "قرآن" }] as {
+    id: string;
+    slug: string;
+    name_en: string;
+    name_ar: string;
+    pricing_model?: string;
+    duration_min?: number;
+  }[],
   isGuest: true,
   guestZoneId: "z1" as string | null,
 }));
@@ -105,9 +110,9 @@ describe("category page browsing", () => {
   it("re-runs default service pick when the guest area changes", async () => {
     const { rerender } = render(<CategoryPageContent categoryId="quran" />);
     await vi.waitFor(() =>
-      expect(calls.providers.some((c) => c.guestZoneId === "z1" && c.serviceId === "svc-quran")).toBe(
-        true,
-      ),
+      expect(
+        calls.providers.some((c) => c.guestZoneId === "z1" && c.serviceId === "svc-quran"),
+      ).toBe(true),
     );
     const before = calls.providers.length;
     calls.guestZoneId = "z2";
@@ -115,7 +120,11 @@ describe("category page browsing", () => {
     await vi.waitFor(() =>
       expect(
         calls.providers.some(
-          (c, i) => i >= before && c.guestZoneId === "z2" && c.categorySlug === "quran",
+          (c, i) =>
+            i >= before &&
+            c.guestZoneId === "z2" &&
+            c.categorySlug === "quran" &&
+            c.serviceId === "svc-quran",
         ),
       ).toBe(true),
     );

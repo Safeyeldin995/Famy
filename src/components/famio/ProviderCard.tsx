@@ -32,6 +32,7 @@ export function ProviderCard({
     to: "/provider/$id",
     params: { id: p.id },
   };
+  const roleLine = categoryLabel || customerRoleLabel(p.categorySlugs ?? [p.category], t);
   return (
     <Link
       to={destination.to}
@@ -57,10 +58,10 @@ export function ProviderCard({
               />
             )}
           </div>
-          <p className="mt-1 text-pro-13 text-muted-foreground">
-            {categoryLabel || customerRoleLabel(p.categorySlugs ?? [p.category], t)}
-          </p>
-          {careType ? <ElderCareTypeBadge careType={careType} gender={p.gender} className="mt-1" /> : null}
+          {roleLine ? <p className="mt-1 text-pro-13 text-muted-foreground">{roleLine}</p> : null}
+          {careType ? (
+            <ElderCareTypeBadge careType={careType} gender={p.gender} className="mt-1" />
+          ) : null}
           <div className="mt-2 flex flex-wrap items-center gap-1 text-pro-12 text-muted-foreground">
             <ProviderRatingMeta rating={p.rating} reviews={p.reviews} />
           </div>

@@ -14,7 +14,7 @@ export type HomeCategoryId =
   | "languages"
   | "elderly-care";
 
-/** Door order on web home and landing (matches approved marketing layout; app grid uses TILE_ORDER). */
+/** Door order on web home and landing (matches approved marketing layout; app grid uses HOME_TILE_ORDER). */
 export const HOME_CATEGORY_IDS: readonly HomeCategoryId[] = [
   "babysitting",
   "quran",
