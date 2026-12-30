@@ -42,52 +42,13 @@ export async function adminOpenProviderReview(
   steps: JourneySteps,
 ) {
   await adminOpenJoinApplications(page);
-  const listSearch = page
-    .getByRole("main")
-    .getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…")
-    .or(page.getByRole("main").getByLabel("ابحث بالاسم أو الهاتف أو المدينة…"));
-  const mobileGlobal = page.getByRole("button", { name: "بحث", exact: true });
-  if (
-    await listSearch
-      .first()
-      .isVisible()
-      .catch(() => false)
-  ) {
-    await listSearch.first().fill(providerName);
-  } else if (await mobileGlobal.isVisible().catch(() => false)) {
-    await mobileGlobal.click();
-    const sheetSearch = page.getByPlaceholder("ابحث برقم الهاتف أو الاسم أو رقم الحجز");
-    await pwExpect(sheetSearch).toBeVisible({ timeout: 15_000 });
-    await sheetSearch.fill(providerName);
-    const providerHit = page.getByRole("link", { name: providerName }).first();
-    if (await providerHit.isVisible().catch(() => false)) {
-      await providerHit.click();
-      await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
-        timeout: 30_000,
-      });
-      await steps.snap(page, "admin-review");
-      return;
-    }
-    recordKnownFault(
-      steps,
-      1075,
-      "admin mobile global search had no provider hit; opening مراجعة الطلب from join list",
-      await steps.snap(page, "fault-admin-mobile-search-miss"),
-    );
-  } else {
-    recordKnownFault(
-      steps,
-      1075,
-      "admin join list has no visible search at 390 px; opening مراجعة الطلب from list rows",
-      await steps.snap(page, "fault-admin-no-list-search"),
-    );
-  }
-  const review = page
-    .getByRole("main")
-    .getByRole("link", { name: "مراجعة الطلب" })
-    .filter({ hasText: providerName });
-  await pwExpect(review.first()).toBeVisible({ timeout: 45_000 });
-  await review.first().click();
+  const main = page.getByRole("main");
+  const listSearch = main.getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…");
+  await pwExpect(listSearch).toBeVisible({ timeout: 30_000 });
+  await listSearch.fill(providerName);
+  const providerLink = main.getByRole("link", { name: providerName });
+  await pwExpect(providerLink.first()).toBeVisible({ timeout: 45_000 });
+  await providerLink.first().click();
   await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
     timeout: 30_000,
   });
