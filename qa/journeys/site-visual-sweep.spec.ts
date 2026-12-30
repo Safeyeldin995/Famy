@@ -418,4 +418,30 @@ test.describe("every screen", () => {
       report(failures);
     });
   }
+
+  test("provider apply overnight elder price stepper fits 390px in ar", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const failures: string[] = [];
+    const { context, page, errors } = await openSite(browser, sessions.applicant, "ar", 390);
+    await page.goto("/pro/apply?step=2");
+    await waitForHydration(page);
+    const elderType = page.getByRole("button", { name: /رعاية كبار السن/ }).first();
+    if (await elderType.isVisible()) await elderType.click();
+    const overnight = page
+      .locator("#apply-services")
+      .getByRole("checkbox", { name: /ليلي|overnight/i })
+      .first();
+    await overnight.click();
+    const card = page.locator(".apply-service-card.on");
+    await expect(card.getByText(/ليلة/)).toBeVisible({ timeout: 30_000 });
+    const cardWidth = await card.evaluate((node) => node.scrollWidth);
+    const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+    if (cardWidth > viewport) {
+      failures.push(`apply card horizontal overflow: ${cardWidth}px > ${viewport}px`);
+    }
+    failures.push(...(await layoutProblems(page, { strict: true })).map((f) => `layout:${f}`));
+    failures.push(...errors.readErrors().consoleErrors.map((e) => `console:${e}`));
+    await context.close();
+    report(failures);
+  });
 });

@@ -1,5 +1,15 @@
+import type { TFunction } from "i18next";
+import { formatMoneyNumber } from "../format/egp";
+import { packageClockLabel } from "../provider/applyServiceSubtitle";
 import { isTutoringServiceSlug } from "../tutoring/teachingCapabilities";
-import { type PackageService, isFixedPackage, servicePriceUnit } from "./servicePackages";
+import {
+  type PackageService,
+  isEveningToMorningPackage,
+  isFixedPackage,
+  packageCrossesMidnight,
+  packageDisplayEnd,
+  servicePriceUnit,
+} from "./servicePackages";
 
 export type ProviderPriceService = PackageService & {
   slug?: string | null;
@@ -22,6 +32,9 @@ export function providerPriceUnit(service: ProviderPriceService | null | undefin
   }
 
   if (service && isFixedPackage(service)) {
+    if (isEveningToMorningPackage(service)) {
+      return { key: "packages.nightUnit", values: {} };
+    }
     return servicePriceUnit(service);
   }
 
@@ -37,9 +50,31 @@ export function providerPriceUnit(service: ProviderPriceService | null | undefin
 }
 
 export function formatProviderPriceUnit(
-  t: (key: string, values?: Record<string, unknown>) => string,
+  t: TFunction,
   service: ProviderPriceService | null | undefined,
 ): string {
   const spec = providerPriceUnit(service);
+  if (service?.fixed_start_time && isFixedPackage(service)) {
+    const start = packageClockLabel(service.fixed_start_time.slice(0, 5), t);
+    const end = packageClockLabel(packageDisplayEnd(service), t);
+    if (isEveningToMorningPackage(service)) {
+      return t("packages.nightUnit", { start, end });
+    }
+    if (packageCrossesMidnight(service)) {
+      return t(spec.key, { ...spec.values, start, end });
+    }
+    if (spec.values.start != null || spec.values.end != null) {
+      return t(spec.key, { ...spec.values, start, end });
+    }
+  }
   return t(spec.key, spec.values);
+}
+
+export function formatProviderPriceWithAmount(
+  t: TFunction,
+  amount: number,
+  service: ProviderPriceService | null | undefined,
+  language = "en",
+): string {
+  return `${formatMoneyNumber(Number(amount), language)} ${formatProviderPriceUnit(t, service)}`;
 }

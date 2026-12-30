@@ -70,6 +70,33 @@ afterEach(() => {
   host.remove();
 });
 
+it.each([
+  ["ar", "ساعة", "الحصة"],
+  ["en", "hour", "session"],
+] as const)(
+  "renders the hourly babysitting unit on the mobile apply stepper (%s)",
+  async (language, needle, avoid) => {
+    const pack =
+      language === "ar"
+        ? (await import("@shared/i18n/locales/ar")).default
+        : (await import("@shared/i18n/locales/en")).default;
+    const unitLabel = String((pack as { pricePicker: { hourUnit: string } }).pricePicker.hourUnit);
+    await act(async () => {
+      root.render(
+        createElement(ProviderPriceStepper, {
+          min: 100,
+          max: 500,
+          value: 150,
+          unitLabel,
+          onChange: () => {},
+        }),
+      );
+    });
+    expect(host.textContent?.toLowerCase()).toContain(needle);
+    expect(host.textContent ?? "").not.toContain(avoid);
+  },
+);
+
 it("shows the unit label and exposes it on the price picker button", () => {
   act(() => {
     root.render(

@@ -7,7 +7,7 @@ import {
 } from "@/lib/pricing/servicePackages";
 import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
 
-function clockLabel(value: string, t: TFunction): string {
+export function packageClockLabel(value: string, t: TFunction): string {
   const [hours, minutes] = value.split(":").map(Number);
   const hour = hours % 24;
   if (hour === 0 && minutes === 0) return t("providerApply.subtitles.midnight");
@@ -23,8 +23,8 @@ export function applyServiceSubtitle(
   if (!isFixedPackage(service)) return t("providerApply.subtitles.hourly");
   if (service.fixed_start_time) {
     return t("providerApply.subtitles.timed", {
-      start: clockLabel(service.fixed_start_time, t),
-      end: clockLabel(packageDisplayEnd(service), t),
+      start: packageClockLabel(service.fixed_start_time, t),
+      end: packageClockLabel(packageDisplayEnd(service), t),
     });
   }
   return t(

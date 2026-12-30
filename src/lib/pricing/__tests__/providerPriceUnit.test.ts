@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import ar from "@/lib/i18n/locales/ar";
 import en from "@/lib/i18n/locales/en";
-import { LAUNCH_PROVIDER_SERVICES } from "../launchProviderServices";
+import i18n from "@/lib/i18n";
+import { LAUNCH_PROVIDER_SERVICES } from "./launchProviderServices.fixture";
 import { formatProviderPriceUnit, providerPriceUnit } from "../providerPriceUnit";
 
 function translateUnit(
@@ -66,16 +67,24 @@ describe("providerPriceUnit", () => {
     );
   });
 
-  it("uses the next-day package unit for 12-hour overnight elder care", () => {
-    const unit = providerPriceUnit({
+  it("uses the night package unit for 12-hour overnight elder care with clock labels", async () => {
+    const service = {
       slug: "elderly-overnight-assistance",
       pricing_model: "fixed",
       duration_min: 720,
       fixed_start_time: "18:00:00",
-    });
-    expect(unit.key).toBe("packages.timedNextDayUnit");
-    expect(translateUnit("ar", unit)).toContain("18:00");
-    expect(translateUnit("ar", unit)).toContain("06:00");
-    expect(translateUnit("ar", unit)).toContain("ليلة");
+    };
+    expect(providerPriceUnit(service).key).toBe("packages.nightUnit");
+    await i18n.init({ lng: "ar", resources: { ar: { translation: ar }, en: { translation: en } } });
+    const arText = formatProviderPriceUnit(i18n.t.bind(i18n), service);
+    expect(arText).toContain("ليلة");
+    expect(arText).toContain("6 م");
+    expect(arText).toContain("6 ص");
+    expect(arText).not.toContain("18:00");
+    await i18n.changeLanguage("en");
+    const enText = formatProviderPriceUnit(i18n.t.bind(i18n), service);
+    expect(enText).toContain("night");
+    expect(enText).toMatch(/6\s*PM/i);
+    expect(enText).toMatch(/6\s*AM/i);
   });
 });

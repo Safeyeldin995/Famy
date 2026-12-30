@@ -1,4 +1,4 @@
-import type { ProviderPriceService } from "./providerPriceUnit";
+import type { ProviderPriceService } from "../providerPriceUnit";
 
 /**
  * Closed-beta provider-selectable services and pricing fields after migrations.
@@ -101,7 +101,7 @@ export const LAUNCH_PROVIDER_SERVICES: Array<
     pricing_model: "fixed",
     duration_min: 720,
     fixed_start_time: "18:00:00",
-    expectedUnitKey: "packages.timedNextDayUnit",
+    expectedUnitKey: "packages.nightUnit",
   },
   {
     slug: "elderly-doctor-escort",
