@@ -57,7 +57,7 @@ export type MyProvider = MyProviderScalars & {
 
 export type MyProviderMobileScalars = Pick<
   ProvidersRow,
-  (typeof MY_PROVIDER_MOBILE_SCALAR_COLUMNS)[number]
+  (typeof MY_PROVIDER_SCALAR_COLUMNS)[number]
 > & {
   care_type: "nurse" | "companion" | null;
 };

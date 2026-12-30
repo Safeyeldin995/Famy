@@ -10,7 +10,13 @@ import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { ProviderCard } from "@/components/famio/ProviderCard";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
-import { filterProvidersByNursingNeed, writeNeedsNursing } from "@/lib/booking/elderCareDetails";
+import {
+  CAREGIVER_GENDER_PREFERENCE,
+  elderCareGenderEmptyOffer,
+  filterProvidersByNursingNeed,
+  writeNeedsNursing,
+  type CaregiverGenderPreference,
+} from "@/lib/booking/elderCareDetails";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
@@ -103,11 +109,15 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   )?.slug;
   // Quran and music match on a skill level picked at booking time (#536 PR 2), not on the school profile.
   const schoolMatching = id === "tutoring" && tutoringServiceKind(selectedServiceSlug) !== "skill";
+  const [caregiverGenderPreference, setCaregiverGenderPreference] =
+    useState<CaregiverGenderPreference>("any");
   const provsQ = useProviders({
     categorySlug: id,
     serviceId: serviceId || undefined,
     limit: 50,
     guestZoneId: guestZone,
+    caregiverGenderPreference:
+      id === "elderly-care" && !isGuest ? caregiverGenderPreference : undefined,
   });
   // In-home search needs the customer's area: when search_marketplace_providers says there is
   // no customer-owned address, the customer is asked to add one. Other errors show QueryError.
@@ -193,6 +203,14 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const showServicePicker = shouldShowCategoryServicePicker(
     (servicesQ.data ?? []) as ({ id: string } & PackageService)[],
   );
+  const elderGenderEmpty = elderCareGenderEmptyOffer({
+    genderPreference: caregiverGenderPreference,
+    searchCount: (provsQ.data ?? []).length,
+    listCount: list.length,
+    sortedCount: sorted.length,
+    searchSettled: provsQ.isSuccess,
+    needsNursing,
+  });
   const showServiceSummaryCard =
     !(isGuest && !guestZoneId) &&
     (sorted.length > 0 || servicesQ.isLoading || readFailed(servicesQ) || showServicePicker);
@@ -338,6 +356,24 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
                 {t("elderCareBooking.nursesOnlyNote")}
               </p>
             ) : null}
+            {!isGuest ? (
+              <div className="mt-4" data-testid="elder-caregiver-gender">
+                <p className="text-pro-14 font-bold">
+                  {t("elderCareBooking.caregiverGenderTitle")}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  {CAREGIVER_GENDER_PREFERENCE.map((g) => (
+                    <Chip
+                      key={g}
+                      active={caregiverGenderPreference === g}
+                      onClick={() => setCaregiverGenderPreference(g)}
+                    >
+                      {t(`elderCareBooking.caregiverGender.${g}`)}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </section>
         ) : null}
 
@@ -390,22 +426,36 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           <EmptyState
             icon="search"
             title={
-              strictMatching && studentEducation.studentFirstName
-                ? t("studentEducation.noMatchTitle", { name: studentEducation.studentFirstName })
-                : t("customerRound2.noProviders")
+              isElderCategory && elderGenderEmpty
+                ? t("elderCareBooking.noProvidersGenderTitle")
+                : strictMatching && studentEducation.studentFirstName
+                  ? t("studentEducation.noMatchTitle", { name: studentEducation.studentFirstName })
+                  : t("customerRound2.noProviders")
             }
             body={
-              strictMatching
-                ? t("studentEducation.noMatchBody")
-                : t("customerRound2.noProvidersBody")
+              isElderCategory && elderGenderEmpty
+                ? t("elderCareBooking.noProvidersGenderBody")
+                : strictMatching
+                  ? t("studentEducation.noMatchBody")
+                  : t("customerRound2.noProvidersBody")
             }
             action={
-              <Link
-                to={"/search"}
-                className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
-              >
-                {t("category.filters")}
-              </Link>
+              isElderCategory && elderGenderEmpty ? (
+                <button
+                  type="button"
+                  className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+                  onClick={() => setCaregiverGenderPreference("any")}
+                >
+                  {t("elderCareBooking.caregiverGender.any")}
+                </button>
+              ) : (
+                <Link
+                  to={"/search"}
+                  className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+                >
+                  {t("category.filters")}
+                </Link>
+              )
             }
           />
         ) : (

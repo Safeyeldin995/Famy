@@ -113,7 +113,7 @@ async function openRecipientStep(page: Page, providerId: string) {
 const chip = (page: Page, name: string) => page.locator("#elder-care-details").getByRole("button", { name, exact: true });
 
 async function finishBooking(page: Page) {
-  await chip(page, "لا يهم").click();
+  await expect(page.locator("#elder-care-details").getByText(/جنس مقدم الرعاية/)).toHaveCount(0);
   await chip(page, "يوجد أحد من العائلة").click();
   await page.getByRole("button", { name: "راجع وأكد" }).click();
   await expect(page.getByRole("heading", { name: "راجع وأكد", level: 1 })).toBeVisible();

@@ -1,4 +1,5 @@
 import { teachingMissingChoice, taxonomyState } from "@/lib/tutoring/teachingEditorState";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { ServicePricePicker, isPriceInRange } from "./ServicePricePicker";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,10 @@ import { currentLang } from "@/lib/i18n";
 
 type TutoringService = {
   id: string;
+  slug?: string | null;
+  pricing_model?: string | null;
+  duration_min?: number | null;
+  fixed_start_time?: string | null;
   name_en?: string;
   name_ar?: string;
   allowed_session_durations?: number[] | null;
@@ -352,7 +357,7 @@ export function TeachingCapabilitiesEditor({
           max={service?.maximum_price ?? null}
           value={price}
           onChange={setPrice}
-          unitLabel={t("pricePicker.sessionUnit")}
+          unitLabel={formatProviderPriceUnit(t, service)}
         />
         <button
           type="button"

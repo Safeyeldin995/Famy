@@ -1,5 +1,5 @@
-import type { MyProviderQueryDeps } from "@/lib/provider/fetchMyProvider";
-import { MY_PROVIDER_SCALAR_COLUMNS } from "@/lib/provider/myProviderSelect";
+import type { MyProviderQueryDeps } from "../fetchMyProvider";
+import { MY_PROVIDER_SCALAR_COLUMNS } from "../myProviderSelect";
 
 /** Scalar names from a Supabase select string (ignores relation embeds). */
 export function scalarColumnsFromSelect(select: string): string[] {

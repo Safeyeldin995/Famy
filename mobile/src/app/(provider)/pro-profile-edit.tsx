@@ -28,6 +28,7 @@ import {
 import { useMyProvider, useUpdateProvider } from "@/lib/provider/queries";
 import { localized, money } from "@/lib/presentation";
 import { supabase } from "@/lib/supabase";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
 import { ProviderPriceStepper } from "@/ui/provider/ProviderPriceStepper";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { proCard } from "@/ui/provider/cards";
@@ -348,6 +349,7 @@ export default function ProProfileEditScreen() {
                     value={current}
                     disabled={pendingPrice != null || priceLocked}
                     onChange={(price) => setPriceDrafts((d) => ({ ...d, [id]: price }))}
+                    unitLabel={formatProviderPriceUnit(t, service)}
                   />
                   {!priceLocked && needsReview ? (
                     pendingPrice != null ? (

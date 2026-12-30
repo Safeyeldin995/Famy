@@ -106,6 +106,13 @@ it("choosing injections answers yes, and no cannot be chosen until it is removed
   expect(answers.needsNursing).toBe(false);
 });
 
+it("does not ask for caregiver gender at booking", async () => {
+  type = "nurse";
+  slug = VISIT;
+  await draw();
+  expect(button("caregiverGender.any")).toBeNull();
+});
+
 it("until the provider type is known, the nursing tasks stay hidden", async () => {
   type = null;
   slug = VISIT;
