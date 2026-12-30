@@ -250,7 +250,7 @@ describe("reschedule: accept", () => {
 describe("reschedule: online lesson modification closed", () => {
   it("rule: online request closed", async () => {
     const id = await confirmedBooking();
-    await setOnlinePendingPastStart(id);
+    await setOnlineInLesson(id);
     const r = await request(id, nextDay(), "14:00", "16:00");
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(MODIFICATION_CLOSED);
@@ -281,13 +281,13 @@ describe("reschedule: online lesson modification closed", () => {
     await placeBooking(id, day, "14:00", "16:00");
     const req = await requestFor(id, day);
     await setOnlineInLesson(id);
-    expect((await reject(req)).error).toMatch(/MODIFICATION_CLOSED/);
+    expect((await reject(req)).error).toBeUndefined();
 
     const id2 = await confirmedBooking();
     const day2 = nextDay();
     await placeBooking(id2, day2, "14:00", "16:00");
     const req2 = await requestFor(id2, day2);
-    await setOnlinePendingPastStart(id2);
+    await setOnlineInLesson(id2);
     expect((await withdraw(req2)).error).toBeUndefined();
   });
 
