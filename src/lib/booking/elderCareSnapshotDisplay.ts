@@ -1,13 +1,7 @@
 import { memberAgeTranslation } from "../familyMemberAge";
 import { joinUiParts } from "../format/uiJoin";
-import {
-  elderCareAddressAccessLines,
-  parseStoredElderCareDetails,
-} from "./elderCareDetails";
-import {
-  formatBookingElderConditions,
-  type BookingElderEmbed,
-} from "./elderBookingEmbed";
+import { elderCareAddressAccessLines, parseStoredElderCareDetails } from "./elderCareDetails";
+import { formatBookingElderConditions, type BookingElderEmbed } from "./elderBookingEmbed";
 
 /** Dependency-free translate hook; web and mobile pass react-i18next `t`. */
 export type ElderCareSnapshotTranslate = (
@@ -49,11 +43,11 @@ function translatedTasks(
   );
 }
 
-function contactLine(
-  parts: Array<string | null | undefined>,
-  language: string,
-): string | null {
-  const value = joinUiParts(parts.filter((p): p is string => !!p?.trim()), language);
+function contactLine(parts: Array<string | null | undefined>, language: string): string | null {
+  const value = joinUiParts(
+    parts.filter((p): p is string => !!p?.trim()),
+    language,
+  );
   return value.trim() ? value : null;
 }
 
@@ -73,10 +67,7 @@ export function buildElderCareSnapshotDisplayRows(
           count: memberAgeTranslation(elder.date_of_birth).count,
         })
       : "";
-    const title = joinUiParts(
-      [elder.full_name ?? "", agePart].filter(Boolean),
-      language,
-    );
+    const title = joinUiParts([elder.full_name ?? "", agePart].filter(Boolean), language);
     if (title) rows.push({ key: "nameAge", type: "title", text: title });
 
     if (elder.elder_mobility) {
@@ -156,9 +147,8 @@ export function buildElderCareSnapshotDisplayRows(
     });
   }
 
-  const gender = input.caregiverGenderPreference
-    ? t(`elderCareBooking.caregiverGender.${input.caregiverGenderPreference}`)
-    : "";
+  const pref = input.caregiverGenderPreference;
+  const gender = pref && pref !== "any" ? t(`elderCareBooking.caregiverGender.${pref}`) : "";
   if (gender) {
     rows.push({
       key: "caregiverGender",
@@ -178,9 +168,7 @@ export function buildElderCareSnapshotDisplayRows(
     });
   }
 
-  const home = parsed?.home_presence
-    ? t(`elderCareBooking.home.${parsed.home_presence}`)
-    : "";
+  const home = parsed?.home_presence ? t(`elderCareBooking.home.${parsed.home_presence}`) : "";
   if (home) {
     rows.push({
       key: "homePresence",

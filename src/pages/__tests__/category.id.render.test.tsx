@@ -177,4 +177,30 @@ describe("category page browsing", () => {
     fireEvent.click(screen.getByText(ar.elderCareBooking.needsNursingNo));
     expect(consumeNeedsNursing()).toBe(false);
   });
+
+  it("sends caregiver gender preference to search for signed-in customers, not guests", async () => {
+    calls.categoryId = "elderly-care";
+    calls.services = [
+      {
+        id: "s-elder",
+        slug: "elderly-companionship",
+        name_en: "Visit",
+        name_ar: "زيارة",
+        pricing_model: "hourly",
+      },
+    ];
+    calls.isGuest = false;
+    render(<CategoryPageContent categoryId="elderly-care" />);
+    await vi.waitFor(() => expect(calls.providers.length).toBeGreaterThan(0));
+    expect(calls.providers.some((c) => c.caregiverGenderPreference === "any")).toBe(true);
+    fireEvent.click(screen.getByText(ar.elderCareBooking.caregiverGender.female));
+    await vi.waitFor(() =>
+      expect(calls.providers.some((c) => c.caregiverGenderPreference === "female")).toBe(true),
+    );
+    calls.isGuest = true;
+    calls.providers = [];
+    cleanup();
+    render(<CategoryPageContent categoryId="elderly-care" />);
+    expect(screen.queryByTestId("elder-caregiver-gender")).toBeNull();
+  });
 });
