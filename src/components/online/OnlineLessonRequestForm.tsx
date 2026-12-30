@@ -13,8 +13,16 @@ import {
   useAvailableSlots,
   useBookableServiceIds,
   useCreateBooking,
+  useNearestBookableDayAfter,
+  useProviderBookingSettings,
   useProviderServices,
+  useSlotDayEmptyReason,
 } from "@/lib/db/queries";
+import {
+  nearestBookableDayLabel,
+  slotDayEmptyMessageKey,
+  slotDayEmptyMessageParams,
+} from "@/lib/booking/slotDayPresentation";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { buildBookingRequest } from "@/lib/booking/bookingRequest";
 import { useBillingSettings } from "@/lib/db/settings-queries";
@@ -216,12 +224,46 @@ export function OnlineLessonRequestForm({
   }, [learner?.curriculumId, learner?.levelId, initialCapabilityId]);
   const slotMinutes = selectedCapability?.durationMin ?? 0;
   const slotsDay = useMemo(() => localMidnightForCairoInstant(day), [day]);
-  const slotsQ = useAvailableSlots(providerId, slotsDay, slotMinutes || 60, {
+  const slotLoadOpts = useMemo(
+    () => ({
+      serviceId: resolvedServiceId,
+      addressId: null,
+      serviceMode: "online" as const,
+      cairoTime: true as const,
+    }),
+    [resolvedServiceId],
+  );
+  const onlineSettings = useProviderBookingSettings(providerId, {
     serviceId: resolvedServiceId,
-    addressId: null,
     serviceMode: "online",
-    cairoTime: true,
   });
+  const slotsQ = useAvailableSlots(providerId, slotsDay, slotMinutes || 60, slotLoadOpts);
+  const slotDayEmptyQ = useSlotDayEmptyReason(
+    providerId,
+    slotsDay,
+    slotMinutes || 60,
+    slotLoadOpts,
+    activeService?.service ?? null,
+    !!selectedCapability &&
+      !slotsQ.isLoading &&
+      !slotsQ.isFetching &&
+      !slotsQ.isError &&
+      (slotsQ.data ?? []).length === 0,
+  );
+  const nearestBookableQ = useNearestBookableDayAfter(
+    providerId,
+    slotsDay,
+    slotMinutes || 60,
+    slotLoadOpts,
+    onlineSettings.data?.max_advance_days,
+    activeService?.service ?? null,
+    !!selectedCapability &&
+      !slotsQ.isLoading &&
+      !slotsQ.isFetching &&
+      (slotsQ.data ?? []).filter((s) => s.available !== false).length === 0 &&
+      !!slotDayEmptyQ.reason &&
+      slotDayEmptyQ.reason.kind !== "has_slots",
+  );
   const availableSlots = useMemo(
     () => (slotsQ.data ?? []).filter((s) => s.available !== false),
     [slotsQ.data],
@@ -448,7 +490,29 @@ export function OnlineLessonRequestForm({
             <QueryError compact onRetry={() => void slotsQ.refetch()} />
           </div>
         ) : availableSlots.length === 0 ? (
-          <p className="mt-2 text-pro-13 text-muted-foreground">{t("onlineWeb.request.noSlots")}</p>
+          <div className="mt-2 space-y-2 text-pro-13 text-muted-foreground">
+            <p>
+              {slotDayEmptyQ.reason && slotDayEmptyMessageKey(slotDayEmptyQ.reason)
+                ? t(
+                    slotDayEmptyMessageKey(slotDayEmptyQ.reason)!,
+                    slotDayEmptyMessageParams(slotDayEmptyQ.reason, lang),
+                  )
+                : t("onlineWeb.request.noSlots")}
+            </p>
+            {nearestBookableQ.isFetching ? (
+              <p>{t("bookFlow.scanningDates")}</p>
+            ) : nearestBookableQ.data ? (
+              <button
+                type="button"
+                className="font-bold text-brand-text underline"
+                onClick={() => setDay(nearestBookableQ.data!)}
+              >
+                {nearestBookableDayLabel(nearestBookableQ.data, locale, true, t)}
+              </button>
+            ) : slotDayEmptyQ.reason && slotDayEmptyQ.reason.kind !== "has_slots" ? (
+              <p>{t("bookingSlots.noDaysInRange")}</p>
+            ) : null}
+          </div>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
             {availableSlots.map((s) => {

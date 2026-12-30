@@ -2,10 +2,13 @@ import { bookingTimeLabel, bookingWhenValues } from "@/lib/booking/bookingLabels
 import { useMemo, useState } from "react";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useAvailableSlots, useSlotDayPresentation } from "@/lib/db/queries";
-import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
-import { formatProviderNextSlotLine } from "@/lib/booking/providerNextSlot";
-import { slotDayEmptyMessageKey } from "@/lib/booking/slotDayPresentation";
+import { useAvailableSlots } from "@/lib/db/queries";
+import {
+  nearestBookableDayLabel,
+  slotDayEmptyMessageKey,
+  slotDayEmptyMessageParams,
+  type SlotDayEmptyReason,
+} from "@/lib/booking/slotDayPresentation";
 import {
   bookingDayCount,
   bookingDayPage,
@@ -54,6 +57,10 @@ type Props = {
   /** Times refused by the server until the schedule list reload succeeds. */
   refusedSlots?: readonly RefusedBookingSlot[];
   slotsDataUpdatedAt?: number;
+  slotEmptyReason?: SlotDayEmptyReason | null;
+  nearestBookableDay?: Date | null;
+  nearestDayLoading?: boolean;
+  onOpenNearestDay?: () => void;
 };
 
 function DatePill({ day, index, ...props }: Props & { day: Date; index: number }) {
@@ -108,28 +115,6 @@ export function BookingWhen(props: Props) {
   const slotsAge = props.slotsDataUpdatedAt ?? 0;
   const refused = props.refusedSlots ?? [];
   const bookable = bookableBookingSlots(props.slots, refused, slotsAge);
-  const dayPresentation = useSlotDayPresentation(
-    props.providerId,
-    props.date,
-    props.durationMinutes,
-    {
-      serviceId: props.serviceId,
-      addressId: props.addressId,
-      cairoTime: props.cairoTime,
-      fixedStartTime: props.service.fixed_start_time,
-      serviceMode: props.serviceMode,
-      rescheduleBookingId: props.rescheduleBookingId,
-      noticePolicy: props.noticePolicy,
-    },
-  );
-  const emptyKey = slotDayEmptyMessageKey(dayPresentation.reason);
-  const emptyParams =
-    dayPresentation.reason.kind === "min_notice"
-      ? bookingHoursDurationParams(dayPresentation.reason.noticeHours, i18n.language)
-      : undefined;
-  const nearestWhen =
-    dayPresentation.nearest &&
-    formatProviderNextSlotLine(dayPresentation.nearest.slot, props.locale, props.cairoTime);
 
   const displaySlots = displayBookingWhenSlots(
     candidates.isSuccess
@@ -190,32 +175,29 @@ export function BookingWhen(props: Props) {
       ) : props.error ? (
         <QueryError onRetry={props.onRetry} />
       ) : bookable.length === 0 ? (
-        <div className="apply-note">
+        <div className="apply-note" data-testid="booking-empty-day">
           <p>
-            {emptyKey
-              ? t(emptyKey, {
-                  hoursLabel:
-                    emptyParams?.hoursLabel ??
-                    String(
-                      dayPresentation.reason.kind === "min_notice"
-                        ? dayPresentation.reason.noticeHours
-                        : "",
-                    ),
-                })
+            {props.slotEmptyReason && slotDayEmptyMessageKey(props.slotEmptyReason)
+              ? t(
+                  slotDayEmptyMessageKey(props.slotEmptyReason)!,
+                  slotDayEmptyMessageParams(props.slotEmptyReason, i18n.language),
+                )
               : t("customerRound2.noSlots")}
           </p>
-          {dayPresentation.nearest && nearestWhen ? (
-            <button
-              type="button"
-              className="booking-add"
-              onClick={() => {
-                props.onDateChange(dayPresentation.nearest!.day);
-                document.getElementById("booking-date")?.focus();
-              }}
-            >
-              {t("bookingSlots.nearestAvailable", { when: nearestWhen })}
+          {props.nearestDayLoading ? (
+            <p role="status">{t("bookFlow.scanningDates")}</p>
+          ) : props.nearestBookableDay && props.onOpenNearestDay ? (
+            <button type="button" className="booking-add" onClick={props.onOpenNearestDay}>
+              {nearestBookableDayLabel(
+                props.nearestBookableDay,
+                props.locale,
+                props.cairoTime,
+                t,
+              )}
             </button>
-          ) : dayPresentation.reason.kind !== "has_slots" ? (
+          ) : props.slotEmptyReason &&
+            props.slotEmptyReason.kind !== "has_slots" &&
+            !props.nearestBookableDay ? (
             <p className="text-sm text-muted-foreground">{t("bookingSlots.noDaysInRange")}</p>
           ) : (
             <button

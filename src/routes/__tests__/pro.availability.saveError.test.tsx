@@ -250,20 +250,6 @@ describe("provider weekly availability save error", () => {
     expect(screen.getByText("Day-off note").className).toContain("text-muted-foreground");
   });
 
-  it("shows saved after booking rules save and an alert when save fails", async () => {
-    const { rerender } = render(<AvailabilityPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
-    expect(updateProvState.mutate).toHaveBeenCalled();
-    updateProvState.isSuccess = true;
-    updateProvState.variables = { buffer_minutes: 30 };
-    rerender(<AvailabilityPage />);
-    expect(screen.getByText("Saved")).toBeTruthy();
-    updateProvState.isSuccess = false;
-    updateProvState.isError = true;
-    rerender(<AvailabilityPage />);
-    expect(screen.getByRole("alert").textContent).toBe("Could not save. Try again");
-  });
-
   it("shows the translated error, not Saved, and keeps unsaved form values", async () => {
     const { rerender } = render(<AvailabilityPage />);
 

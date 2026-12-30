@@ -39,9 +39,10 @@ export type AvailableSlotsLoadOpts = {
   serviceMode?: "in_person" | "online";
   rescheduleBookingId?: string | null;
   noticePolicy?: SlotNoticePolicy;
-  /** Empty-day diagnostics: earliest instant a start may be offered (defaults from notice rules). */
-  earliestAllowedAt?: Date;
-  now?: Date;
+  /** Presentation / tests: freeze "now" for notice and advance bounds. */
+  fixedNow?: Date;
+  /** Presentation: treat minimum notice as zero on this day (still respects busy times). */
+  ignoreMinNotice?: boolean;
 };
 
 export function slotAddressKey(addressId?: string | null) {
@@ -142,15 +143,15 @@ export function providerBookingSettingsQueryKey(
   ] as const;
 }
 
-function blockedOn(exceptions: readonly ExceptionRow[], day: string) {
+export function blockedOn(exceptions: readonly ExceptionRow[], day: string) {
   return exceptions.filter((e) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day);
 }
 
-function vacationsOnDay(vacations: readonly VacationRow[], dateStr: string) {
+export function vacationsOnDay(vacations: readonly VacationRow[], dateStr: string) {
   return vacations.filter((v) => v.start_date <= dateStr && v.end_date >= dateStr);
 }
 
-function rulesForWeekday(rules: readonly AvailabilityRuleRow[], weekday: number) {
+export function rulesForWeekday(rules: readonly AvailabilityRuleRow[], weekday: number) {
   return rules.filter((r) => r.weekday === weekday);
 }
 
@@ -276,13 +277,12 @@ export function slotsForDayFromWindow(
   if (exceptions.some((e) => !e.start_time || !e.end_time)) return [];
 
   const noticePolicy: SlotNoticePolicy = opts.noticePolicy ?? "create";
-  const now = opts.now ?? new Date();
+  const now = opts.fixedNow ?? new Date();
   const expiry = parseBookingExpirySettings(bundle.expiryValue);
-  const earliestAllowed =
-    opts.earliestAllowedAt ??
-    new Date(
-      now.getTime() + slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
-    );
+  const noticeHours = opts.ignoreMinNotice
+    ? 0
+    : slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry);
+  const earliestAllowed = new Date(now.getTime() + noticeHours * 3600000);
   const latestAllowed = new Date(now.getTime() + provider.max_advance_days * 86400000);
   const bufferMs = provider.buffer_minutes * 60000;
   const atTime = slotClock(day, cairoWallSlots);

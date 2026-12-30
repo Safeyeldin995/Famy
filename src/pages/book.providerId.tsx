@@ -1,6 +1,6 @@
 import { readFailed } from "@/lib/query/readPolicy";
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
-import { bookingDayWindow, cairoPickerToday } from "@/lib/booking/bookingDayWindow";
+import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
@@ -77,7 +77,9 @@ import {
   useCreateBooking,
   useAddresses,
   useAvailableSlots,
-  useSlotDayPresentation,
+  useFirstBookableDay,
+  useNearestBookableDayAfter,
+  useSlotDayEmptyReason,
   useResolveZone,
   useProviderBookingSettings,
   useMyProfile,
@@ -303,7 +305,6 @@ function BookContentForm({
   const [inlineError, setInlineError] = useState<{ screen: BookingScreen; message: string } | null>(
     null,
   );
-  const [scanningSchedule, setScanningSchedule] = useState(false);
   const [bookingEducation, setBookingEducation] = useState<EducationProfileValue>(
     rebookInitial?.education ?? educationValueFromIds(null, null),
   );
@@ -460,32 +461,22 @@ function BookContentForm({
     serviceId: eligibilityServiceId,
     addressId: slotAddressId,
   });
-  const slotMinutes = selectedCapability?.durationMin || hours * 60 || 120;
-  const slotLoadOpts = {
-    serviceId: activeService?.service?.id ?? serviceId,
-    addressId: slotAddressId,
-    // Provider hours are Cairo wall time: always build and show slots in Africa/Cairo,
-    // whatever the device timezone (same as the mobile app).
-    cairoTime: true,
-    fixedStartTime: fixedStart,
-  } as const;
-  const slotsQ = useAvailableSlots(providerId, date, slotMinutes, slotLoadOpts);
-  const scheduleScanDay = useMemo(() => {
-    const d = cairoPickerToday();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, []);
-  const requirementsQ = useRequirementsForService(activeService?.service?.id);
   const stepKeys = BOOKING_SCREENS;
   const stepKey = requestedStep;
+  const slotMinutes = selectedCapability?.durationMin || hours * 60 || 120;
+  const slotLoadOpts = useMemo(
+    () => ({
+      serviceId: activeService?.service?.id ?? serviceId ?? undefined,
+      addressId: slotAddressId,
+      cairoTime: true as const,
+      fixedStartTime: fixedStart,
+    }),
+    [activeService?.service?.id, serviceId, slotAddressId, fixedStart],
+  );
+  const slotsQ = useAvailableSlots(providerId, date, slotMinutes, slotLoadOpts);
+  const requirementsQ = useRequirementsForService(activeService?.service?.id);
   const step = stepKeys.indexOf(stepKey);
   const scheduleStep = stepKeys.indexOf("when");
-  const slotWindowPresentation = useSlotDayPresentation(
-    step === scheduleStep ? providerId : undefined,
-    scheduleScanDay,
-    slotMinutes,
-    slotLoadOpts,
-  );
   const setStep = (index: number) => setRequestedStep(stepKeys[index] ?? "service");
 
   useEffect(() => {
@@ -518,6 +509,35 @@ function BookContentForm({
         slotsQ.dataUpdatedAt ?? 0,
       ),
     [slotsQ.data, slotsQ.dataUpdatedAt, activeService?.service, refusedSlots],
+  );
+  const firstBookableDayQ = useFirstBookableDay(
+    providerId,
+    slotMinutes,
+    slotLoadOpts,
+    bookingSettingsQ.data?.max_advance_days,
+    activeService?.service ?? null,
+    stepKey === "when" && !userPickedDateRef.current,
+  );
+  const slotDayEmptyQ = useSlotDayEmptyReason(
+    providerId,
+    date,
+    slotMinutes,
+    slotLoadOpts,
+    activeService?.service ?? null,
+    !slotsQ.isLoading && !slotsQ.isFetching && !slotsQ.isError && packageSlots.length === 0,
+  );
+  const nearestBookableQ = useNearestBookableDayAfter(
+    providerId,
+    date,
+    slotMinutes,
+    slotLoadOpts,
+    bookingSettingsQ.data?.max_advance_days,
+    activeService?.service ?? null,
+    !slotsQ.isLoading &&
+      !slotsQ.isFetching &&
+      packageSlots.length === 0 &&
+      !!slotDayEmptyQ.reason &&
+      slotDayEmptyQ.reason.kind !== "has_slots",
   );
   useEffect(() => {
     if (!fixedStart) return;
@@ -598,44 +618,17 @@ function BookContentForm({
   ]);
 
   useEffect(() => {
-    if (step !== scheduleStep) {
-      setScanningSchedule(false);
+    if (stepKey !== "when" || userPickedDateRef.current) return;
+    if (firstBookableDayQ.data) {
+      setDate(firstBookableDayQ.data);
       return;
     }
     if (!date) {
-      setDate(scheduleScanDay);
-      return;
+      const d = cairoPickerToday();
+      d.setHours(0, 0, 0, 0);
+      setDate(d);
     }
-    if (userPickedDateRef.current || packageSlots.length > 0) {
-      setScanningSchedule(false);
-      return;
-    }
-    if (slotWindowPresentation.windowQ.isLoading || slotWindowPresentation.windowQ.isFetching) {
-      setScanningSchedule(true);
-      return;
-    }
-    if (slotWindowPresentation.windowQ.isError) {
-      setScanningSchedule(false);
-      return;
-    }
-    setScanningSchedule(false);
-    const firstDay = slotWindowPresentation.nearest?.day;
-    if (firstDay && firstDay.toDateString() !== date.toDateString()) {
-      setDate(firstDay);
-      setTime(null);
-      setSelectedSlot(null);
-    }
-  }, [
-    step,
-    scheduleStep,
-    date,
-    scheduleScanDay,
-    slotWindowPresentation.windowQ.isLoading,
-    slotWindowPresentation.windowQ.isFetching,
-    slotWindowPresentation.windowQ.isError,
-    slotWindowPresentation.nearest?.day,
-    packageSlots.length,
-  ]);
+  }, [stepKey, firstBookableDayQ.data, date]);
 
   const otherProviders = (
     <Link
@@ -1513,12 +1506,27 @@ function BookContentForm({
                   date={date}
                   time={time}
                   slots={packageSlots}
-                  loading={slotsQ.isLoading || slotsQ.isFetching || scanningSchedule}
+                  loading={
+                    slotsQ.isLoading ||
+                    slotsQ.isFetching ||
+                    (firstBookableDayQ.isFetching && !userPickedDateRef.current)
+                  }
                   error={slotsQ.isError}
                   onRetry={() => void slotsQ.refetch()}
+                  slotEmptyReason={slotDayEmptyQ.reason}
+                  nearestBookableDay={nearestBookableQ.data ?? null}
+                  nearestDayLoading={nearestBookableQ.isFetching}
+                  onOpenNearestDay={
+                    nearestBookableQ.data
+                      ? () => {
+                          userPickedDateRef.current = true;
+                          setDate(nearestBookableQ.data!);
+                          clearSlot();
+                        }
+                      : undefined
+                  }
                   onDateChange={(day) => {
                     userPickedDateRef.current = true;
-                    setScanningSchedule(false);
                     setDate(day);
                     clearSlot();
                   }}

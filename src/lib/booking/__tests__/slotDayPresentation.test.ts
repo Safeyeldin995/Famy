@@ -59,7 +59,7 @@ describe("slotDayEmptyReason", () => {
         90,
         { cairoTime: true },
       ).kind,
-    ).toBe("vacation");
+    ).toBe("vacation_mode");
     expect(
       slotDayEmptyReason(
         openProviderBundle({ vacations: [{ start_date: dateStr, end_date: dateStr }] }),
@@ -85,7 +85,7 @@ describe("slotDayEmptyReason", () => {
         openProviderBundle({ rules: [{ weekday, start_time: "00:30", end_time: "23:30" }], booked }),
         day,
         90,
-        { cairoTime: true, now: atTime(8, 0) },
+        { cairoTime: true, fixedNow: atTime(8, 0) },
       ).kind,
     ).toBe("fully_booked");
   });
