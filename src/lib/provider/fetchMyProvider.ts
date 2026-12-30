@@ -1,35 +1,22 @@
 import { MY_PROVIDER_SELECT, type MyProvider } from "./myProviderSelect";
 
-export type MyProviderSupabaseClient = {
-  auth: {
-    getSession: () => Promise<{ data: { session: { user: { id: string } } | null } }>;
-  };
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (
-        column: string,
-        value: unknown,
-      ) => {
-        maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
-      };
-    };
-  };
+export type MyProviderQueryResult = {
+  data: unknown;
+  error: unknown;
 };
 
-export async function queryMyProvider(
-  supabase: MyProviderSupabaseClient,
+export type MyProviderQueryDeps = {
+  getUserId: () => Promise<string | null>;
+  load: (userId: string, select: string) => PromiseLike<MyProviderQueryResult>;
+};
+
+export async function queryMyProvider<T = MyProvider | null>(
+  deps: MyProviderQueryDeps,
   select: string = MY_PROVIDER_SELECT,
-): Promise<MyProvider | null> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const user = session?.user;
-  if (!user) return null;
-  const { data, error } = await supabase
-    .from("providers")
-    .select(select)
-    .eq("profile_id", user.id)
-    .maybeSingle();
+): Promise<T> {
+  const userId = await deps.getUserId();
+  if (!userId) return null as T;
+  const { data, error } = await deps.load(userId, select);
   if (error) throw error;
-  return data as MyProvider | null;
+  return data as T;
 }

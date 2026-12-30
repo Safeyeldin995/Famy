@@ -254,7 +254,7 @@ export default function ProviderSchedule() {
         {showRulesError ? (
           <View style={{ gap: space.sm }}>
             <Text tone="muted" size="sm">
-              {t("pro.common.saveFailed")}
+              {t("pro.common.loadFailed")}
             </Text>
             <Button label={t("common.retry")} onPress={() => void refetchProvider()} />
           </View>

@@ -3,12 +3,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { queryMyProvider } from "@/lib/provider/fetchMyProvider";
 import { readProviderBookingRules } from "@/lib/provider/providerBookingRules";
+import { MY_PROVIDER_MOBILE_SELECT, MY_PROVIDER_SELECT } from "@/lib/provider/myProviderSelect";
 import {
+  createMyProviderQueryFake,
   LEGACY_MY_PROVIDER_SELECT_WITHOUT_BOOKING_RULES,
-  MY_PROVIDER_MOBILE_SELECT,
-  MY_PROVIDER_SELECT,
-} from "@/lib/provider/myProviderSelect";
-import { createMyProviderSupabaseFake } from "@/lib/provider/__tests__/myProviderSupabaseFake";
+} from "@/lib/provider/__tests__/myProviderSupabaseFake";
 
 const FULL_PROVIDER_ROW = {
   id: "prov-1",
@@ -40,8 +39,8 @@ const FULL_PROVIDER_ROW = {
 
 describe("queryMyProvider with selective Supabase fake", () => {
   it("returns booking rules only when the select includes those columns", async () => {
-    const fake = createMyProviderSupabaseFake(FULL_PROVIDER_ROW);
-    const loaded = await queryMyProvider(fake.client, MY_PROVIDER_SELECT);
+    const fake = createMyProviderQueryFake(FULL_PROVIDER_ROW);
+    const loaded = await queryMyProvider(fake.deps, MY_PROVIDER_SELECT);
     expect(fake.lastSelect()).toBe(MY_PROVIDER_SELECT);
     expect(readProviderBookingRules(loaded)).toEqual({
       buffer_minutes: 15,
@@ -51,9 +50,9 @@ describe("queryMyProvider with selective Supabase fake", () => {
   });
 
   it("omits booking rules when the legacy select list is used", async () => {
-    const fake = createMyProviderSupabaseFake(FULL_PROVIDER_ROW);
+    const fake = createMyProviderQueryFake(FULL_PROVIDER_ROW);
     const loaded = await queryMyProvider(
-      fake.client,
+      fake.deps,
       LEGACY_MY_PROVIDER_SELECT_WITHOUT_BOOKING_RULES,
     );
     expect(readProviderBookingRules(loaded)).toBeNull();
@@ -65,13 +64,14 @@ describe("queryMyProvider with selective Supabase fake", () => {
       new URL("../../db/provider-queries.ts", import.meta.url),
     );
     const source = readFileSync(providerQueriesPath, "utf8");
-    expect(source).toContain("queryMyProvider(supabase)");
+    expect(source).toContain("queryMyProvider(myProviderQueryDeps())");
+    expect(source).toContain("myProviderQueryDeps");
     expect(source).not.toMatch(/from\("providers"\)\s*\n\s*\.select\(\s*`id, profile_id/);
   });
 
   it("loads care_type on the mobile select only", async () => {
-    const fake = createMyProviderSupabaseFake(FULL_PROVIDER_ROW);
-    const loaded = await queryMyProvider(fake.client, MY_PROVIDER_MOBILE_SELECT);
+    const fake = createMyProviderQueryFake(FULL_PROVIDER_ROW);
+    const loaded = await queryMyProvider(fake.deps, MY_PROVIDER_MOBILE_SELECT);
     expect((loaded as { care_type?: string | null } | null)?.care_type).toBe("companion");
     expect(MY_PROVIDER_MOBILE_SELECT).toContain("care_type");
   });

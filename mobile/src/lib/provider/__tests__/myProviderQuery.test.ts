@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { queryMyProvider } from "@shared/provider/fetchMyProvider";
-import {
-  LEGACY_MY_PROVIDER_SELECT_WITHOUT_BOOKING_RULES,
-  MY_PROVIDER_MOBILE_SELECT,
-} from "@shared/provider/myProviderSelect";
+import { MY_PROVIDER_MOBILE_SELECT } from "@shared/provider/myProviderSelect";
 import { readProviderBookingRules } from "@shared/provider/providerBookingRules";
-import { createMyProviderSupabaseFake } from "@shared/provider/__tests__/myProviderSupabaseFake";
+import {
+  createMyProviderQueryFake,
+  LEGACY_MY_PROVIDER_SELECT_WITHOUT_BOOKING_RULES,
+} from "@shared/provider/__tests__/myProviderSupabaseFake";
 
 const FULL_PROVIDER_ROW = {
   id: "prov-1",
@@ -41,15 +41,16 @@ describe("mobile queryMyProvider", () => {
   it("wires useMyProvider through queryMyProvider with the mobile select", () => {
     const queriesPath = fileURLToPath(new URL("../queries.ts", import.meta.url));
     const source = readFileSync(queriesPath, "utf8");
-    expect(source).toContain("queryMyProvider(supabase, MY_PROVIDER_MOBILE_SELECT)");
+    expect(source).toContain("queryMyProvider<MyProviderMobile | null>(myProviderQueryDeps()");
+    expect(source).toContain("MY_PROVIDER_MOBILE_SELECT");
     expect(source).not.toMatch(/\.select\(\s*`id, profile_id/);
   });
 
   it("uses the mobile select with care_type and booking rules", async () => {
-    const fake = createMyProviderSupabaseFake(FULL_PROVIDER_ROW);
-    const loaded = await queryMyProvider(fake.client, MY_PROVIDER_MOBILE_SELECT);
+    const fake = createMyProviderQueryFake(FULL_PROVIDER_ROW);
+    const loaded = await queryMyProvider(fake.deps, MY_PROVIDER_MOBILE_SELECT);
     expect(fake.lastSelect()).toBe(MY_PROVIDER_MOBILE_SELECT);
-    expect(loaded?.care_type).toBe("companion");
+    expect((loaded as { care_type?: string } | null)?.care_type).toBe("companion");
     expect(readProviderBookingRules(loaded)).toEqual({
       buffer_minutes: 15,
       min_notice_hours: 1,
@@ -58,9 +59,9 @@ describe("mobile queryMyProvider", () => {
   });
 
   it("drops booking rules when the legacy web select is used", async () => {
-    const fake = createMyProviderSupabaseFake(FULL_PROVIDER_ROW);
+    const fake = createMyProviderQueryFake(FULL_PROVIDER_ROW);
     const loaded = await queryMyProvider(
-      fake.client,
+      fake.deps,
       LEGACY_MY_PROVIDER_SELECT_WITHOUT_BOOKING_RULES,
     );
     expect(readProviderBookingRules(loaded)).toBeNull();
