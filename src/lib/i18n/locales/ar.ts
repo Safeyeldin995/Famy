@@ -2242,6 +2242,7 @@ const ar: Translation = {
     noneOpen: "لا يوجد طلب لتغيير الموعد",
     sameDuration: "ستبقى مدة الحجز كما هي: {{duration}}",
     errors: {
+      modificationClosed: "بدأت الحصة، لم يعد تغيير الموعد متاحا",
       notOpen: "هذا الطلب لم يعد مفتوحا، حدث الصفحة",
       sameLength: "يجب أن يحافظ التأجيل على مدة الحجز نفسها",
       notReschedulable: "لم يعد من الممكن تأجيل هذا الحجز",

@@ -2275,6 +2275,8 @@ const en = {
     noneOpen: "No open reschedule request.",
     sameDuration: "The booking keeps the same length: {{duration}}",
     errors: {
+      modificationClosed:
+        "The lesson has started, so changing the time is no longer available",
       notOpen: "This request is no longer open. Refresh the page.",
       sameLength: "A reschedule must keep the same booking length.",
       notReschedulable: "This booking can no longer be rescheduled.",

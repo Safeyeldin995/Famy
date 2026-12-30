@@ -515,6 +515,34 @@ describe("online session room close tickets (#1086)", () => {
   });
 });
 
+describe("admin_set_booking_status room close (#1086)", () => {
+  it("creates a room-close ticket when an admin cancels an online booking", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await db.exec(`
+      ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
+      UPDATE public.bookings
+      SET service_mode = 'online',
+          start_at = now() + interval '2 days',
+          end_at = now() + interval '2 days' + interval '1 hour'
+      WHERE id = '${bookingId}';
+      ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
+    `);
+    const r = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_set_booking_status($1, 'cancelled'::public.booking_status, 'contract test')`,
+      [bookingId],
+    );
+    expect(r.error).toBeUndefined();
+    const tickets = await queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.online_session_room_close_tickets WHERE booking_id = $1`,
+      [bookingId],
+    );
+    expect(Number(tickets[0]?.n)).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe("online lesson money when cancel is closed (#1086)", () => {
   async function paidLessonPastEnd(): Promise<{ bookingId: string; paymobId: string }> {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });

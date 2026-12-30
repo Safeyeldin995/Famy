@@ -189,28 +189,28 @@ DECLARE
   v_url text;
   v_ticket uuid;
 BEGIN
-  DELETE FROM public.online_session_room_close_tickets
-  WHERE created_at < now() - interval '1 day';
-
-  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_net') THEN
-    RAISE NOTICE 'famy_invoke_online_session_room_close skipped: pg_net unavailable';
-    RETURN;
-  END IF;
-
-  SELECT NULLIF(btrim(s.value->>'url'), '') INTO v_url
-  FROM public.settings s
-  WHERE s.key = 'online_session_room_close';
-
-  IF v_url IS NULL OR v_url !~ '^https://[^/?#]+/api/online-sessions/close-room$' THEN
-    RAISE NOTICE 'famy_invoke_online_session_room_close skipped: settings.online_session_room_close.url missing or invalid';
-    RETURN;
-  END IF;
-
-  INSERT INTO public.online_session_room_close_tickets (booking_id)
-  VALUES (p_booking_id)
-  RETURNING id INTO v_ticket;
-
   BEGIN
+    DELETE FROM public.online_session_room_close_tickets
+    WHERE created_at < now() - interval '1 day';
+
+    IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_net') THEN
+      RAISE NOTICE 'famy_invoke_online_session_room_close skipped: pg_net unavailable';
+      RETURN;
+    END IF;
+
+    SELECT NULLIF(btrim(s.value->>'url'), '') INTO v_url
+    FROM public.settings s
+    WHERE s.key = 'online_session_room_close';
+
+    IF v_url IS NULL OR v_url !~ '^https://[^/?#]+/api/online-sessions/close-room$' THEN
+      RAISE NOTICE 'famy_invoke_online_session_room_close skipped: settings.online_session_room_close.url missing or invalid';
+      RETURN;
+    END IF;
+
+    INSERT INTO public.online_session_room_close_tickets (booking_id)
+    VALUES (p_booking_id)
+    RETURNING id INTO v_ticket;
+
     PERFORM net.http_post(
       url := v_url,
       headers := jsonb_build_object('Content-Type', 'application/json'),
@@ -306,10 +306,17 @@ BEGIN
   ) RETURNING id INTO v_cancellation_id;
 
   IF NOT public.booking_money_held(p_booking_id) THEN
+    -- #516: nothing is held yet, so any wallet amount reserved for this
+    -- booking's checkout goes back to the customer, whoever cancels.
     PERFORM public.restore_customer_wallet_checkout_debit(p_booking_id);
   ELSIF v_role = 'provider' THEN
     PERFORM public.credit_customer_wallet_provider_cancelled(p_booking_id);
-  ELSIF v_role = 'customer' AND (v_online OR v_fee = 0) THEN
+  ELSIF v_role = 'customer' AND (
+    v_online
+    -- In-home: only a free cancellation (no fee) goes back to the wallet
+    -- automatically. A late in-home cancel stays on the admin refund path.
+    OR v_fee = 0
+  ) THEN
     PERFORM public.credit_customer_wallet_customer_cancelled(p_booking_id);
   END IF;
 
@@ -534,6 +541,11 @@ BEGIN
     RAISE EXCEPTION 'Booking not found.' USING ERRCODE = '42501';
   END IF;
 
+  -- 'completed': trg_booking_ledger_on_complete applies the ledger shares.
+  -- 'cancelled': the same admin path as cancel_booking(): record the
+  -- cancellation (admin, no fee) and, when Famy holds no money yet, return
+  -- the wallet amount reserved at checkout. Held money stays held and shows
+  -- as a refund due in the payments queue, as after the «إلغاء» button.
   IF p_status = 'cancelled' THEN
     SELECT * INTO v_reason FROM public.cancellation_reasons WHERE code = 'admin_other' LIMIT 1;
     INSERT INTO public.booking_cancellations (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rpcErrorKey, rpcErrorParams } from "../rpcErrorMessage";
+import { rescheduleErrorKey, rpcErrorKey, rpcErrorParams } from "../rpcErrorMessage";
 import ar from "../i18n/locales/ar";
 import en from "../i18n/locales/en";
 
@@ -67,6 +67,14 @@ describe("rpcErrorKey", () => {
       expect(typeof get(en, key)).toBe("string");
       expect(typeof get(ar, key)).toBe("string");
     }
+  });
+});
+
+describe("rescheduleErrorKey", () => {
+  it("maps online lesson modification closed to the reschedule copy", () => {
+    expect(rescheduleErrorKey({ message: "ONLINE_LESSON_MODIFICATION_CLOSED: locked" })).toBe(
+      "reschedule.errors.modificationClosed",
+    );
   });
 });
 

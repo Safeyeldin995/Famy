@@ -108,6 +108,10 @@ export function RescheduleSection({
       : requestedByCustomer
     : false;
   const isMine = open ? !awaitingMe : false;
+  const respondClosed =
+    onlineModificationClosed &&
+    booking.service_mode === "online" &&
+    booking.status === "confirmed";
   const eligible = canRescheduleBooking({
     status: booking.status,
     serviceMode: booking.service_mode,
@@ -160,12 +164,14 @@ export function RescheduleSection({
             {awaitingMe ? (
               <View style={{ gap: space.sm }}>
                 <View style={{ flexDirection: "row", gap: space.sm }}>
-                  <Button
-                    style={{ flex: 1 }}
-                    label={t("reschedule.accept")}
-                    disabled={action.isPending}
-                    onPress={() => perform({ type: "accept", requestId: open.id })}
-                  />
+                  {!respondClosed ? (
+                    <Button
+                      style={{ flex: 1 }}
+                      label={t("reschedule.accept")}
+                      disabled={action.isPending}
+                      onPress={() => perform({ type: "accept", requestId: open.id })}
+                    />
+                  ) : null}
                   <Button
                     style={{ flex: 1 }}
                     variant="secondary"
@@ -174,7 +180,7 @@ export function RescheduleSection({
                     onPress={() => setForm("reject")}
                   />
                 </View>
-                {viewer === "provider" ? (
+                {viewer === "provider" && !respondClosed ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("reschedule.proposeOther")}
@@ -263,7 +269,7 @@ export function RescheduleSection({
             />
           </>
         )}
-        {form === "counter" && open && viewer === "provider" && (
+        {form === "counter" && open && viewer === "provider" && !respondClosed && (
           <>
             <DateField label={t("reschedule.proposedTime")} value={date} onChange={setDate} />
             <BottomSheetSelect

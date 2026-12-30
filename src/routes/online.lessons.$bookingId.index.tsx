@@ -73,13 +73,8 @@ function LessonNotFound() {
   return (
     <div className="space-y-3 py-6" role="alert">
       <h1 className="text-pro-20 font-extrabold">{t("onlineWeb.lessonDetail.notFoundTitle")}</h1>
-      <p className="text-pro-14 text-muted-foreground">
-        {t("onlineWeb.lessonDetail.notFoundBody")}
-      </p>
-      <Link
-        to="/online/lessons"
-        className="focus-ring inline-block text-pro-14 font-bold text-brand-text"
-      >
+      <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.lessonDetail.notFoundBody")}</p>
+      <Link to="/online/lessons" className="focus-ring inline-block text-pro-14 font-bold text-brand-text">
         {t("onlineWeb.lessonDetail.backToLessons")}
       </Link>
     </div>
@@ -168,9 +163,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     return (
       <div className="space-y-3">
         <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.loadError")}</p>
-        <PrimaryButton
-          className="h-10"
-          onClick={() => {
+        <PrimaryButton className="h-10" onClick={() => {
             if (readFailed(bookingQ)) void bookingQ.refetch();
             if (viewerUnknown) void userQ.refetch();
           }}
@@ -332,31 +325,26 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         t={t}
       />
 
-      {isCustomer || isProvider
-        ? (() => {
-            // D6: the same reschedule block as the in-home booking page, in Cairo time.
-            const rescheduleProps = {
-              bookingId,
-              customerId: String(booking.customer_id),
-              status: String(booking.status),
-              currentStart: String(booking.start_at),
-              currentEnd: String(booking.end_at),
-              providerId: booking.provider_id ? String(booking.provider_id) : null,
-              serviceId: booking.service_id ? String(booking.service_id) : null,
-              serviceMode: "online",
-              service:
-                (booking.service as
-                  import("@/lib/pricing/servicePackages").PackageService | null | undefined) ??
-                null,
-              onlineModificationClosed: modificationClosed.closed,
-            };
-            return isCustomer ? (
-              <RescheduleSection {...rescheduleProps} viewer="customer" />
-            ) : (
-              <ProviderRescheduleSection {...rescheduleProps} />
-            );
-          })()
-        : null}
+      {isCustomer || isProvider ? (() => {
+        // D6: the same reschedule block as the in-home booking page, in Cairo time.
+        const rescheduleProps = {
+          bookingId,
+          customerId: String(booking.customer_id),
+          status: String(booking.status),
+          currentStart: String(booking.start_at),
+          currentEnd: String(booking.end_at),
+          providerId: booking.provider_id ? String(booking.provider_id) : null,
+          serviceId: booking.service_id ? String(booking.service_id) : null,
+          serviceMode: "online",
+          service: (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ?? null,
+          onlineModificationClosed: modificationClosed.closed,
+        };
+        return isCustomer ? (
+          <RescheduleSection {...rescheduleProps} viewer="customer" />
+        ) : (
+          <ProviderRescheduleSection {...rescheduleProps} />
+        );
+      })() : null}
 
       {userId && (isCustomer || isProvider) ? (
         <LessonReportSection
@@ -405,9 +393,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
       {readFailed(paymentQ) ? (
         <div className="space-y-2">
-          <p className="text-pro-14 text-brand-text">
-            {t("onlineWeb.lessonDetail.paymentLoadError")}
-          </p>
+          <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
           <button
             type="button"
             className="text-pro-13 font-bold text-brand-text underline"
@@ -480,9 +466,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </p>
       ) : null}
 
-      {isCustomer &&
-      ["pending", "confirmed"].includes(String(booking.status)) &&
-      !modificationClosed.closed ? (
+      {isCustomer && ["pending", "confirmed"].includes(String(booking.status)) && !modificationClosed.closed ? (
         <button
           type="button"
           className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
@@ -512,7 +496,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         bookingStatus={String(booking.status)}
         title={isProvider ? t("onlineWeb.cancel.providerTitle") : cancelDialog.title}
         // cancel_booking records no fee when the provider cancels: the customer is refunded in full.
-        body={isProvider ? t(providerCancelCopyKeys(captured || paid).body) : cancelDialog.body}
+        body={
+          isProvider
+            ? t(providerCancelCopyKeys(captured || paid).body)
+            : cancelDialog.body
+        }
         reasonLabel={t("bookingDetail.cancelReasonLabel")}
         notePlaceholder={t("bookingDetail.cancelReasonPlaceholder")}
         confirmLabel={t("bookingDetail.confirmAction")}
@@ -537,14 +525,12 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
               onSuccess: () => {
                 setCancelOpen(false);
                 toast.success(
-                  isProvider
-                    ? t(providerCancelCopyKeys(captured || paid).done)
-                    : cancelSuccessCopy({
-                        pending: isPendingRequest,
-                        fee: cancelFee ?? null,
-                        formatAmount: (n) => formatEGP(n, undefined, lang),
-                        t,
-                      }),
+                  isProvider ? t(providerCancelCopyKeys(captured || paid).done) : cancelSuccessCopy({
+                    pending: isPendingRequest,
+                    fee: cancelFee ?? null,
+                    formatAmount: (n) => formatEGP(n, undefined, lang),
+                    t,
+                  }),
                   { duration: 8000 },
                 );
                 // The cancellation record loads once the refetched booking reads cancelled
@@ -746,3 +732,4 @@ function LessonSteps({
     </ol>
   );
 }
+

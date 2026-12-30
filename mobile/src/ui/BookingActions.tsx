@@ -27,6 +27,7 @@ import { useToast } from "./Toast";
 import { customerRebookParams, shouldShowCustomerRebook } from "@shared/booking/customerRebook";
 import { hapticSuccess } from "./haptics";
 import { cancelBlockReason, cancelFeeState } from "@shared/booking/cancelConfirm";
+import { rpcErrorKey } from "@shared/rpcErrorMessage";
 export function BookingActions({
   booking,
   suppressRebook = false,
@@ -338,7 +339,7 @@ export function BookingActions({
                           : t("bookingDetail.cancelDoneFree"),
                     );
                   },
-                  onError: () => setCancelError(t("bookingDetail.cancelFailed")),
+                  onError: (e) => setCancelError(t(rpcErrorKey(e))),
                 },
               );
             }}

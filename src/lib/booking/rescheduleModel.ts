@@ -89,11 +89,7 @@ export type RescheduleCheck = "ok" | "invalid" | "same_time" | "not_free";
 /** Client-side check before sending: a real time, not the current one, one of the free slots. */
 export function checkRescheduleStart(
   start: Date | null | undefined,
-  input: {
-    currentStartAt: string;
-    sessionMs: number;
-    freeSlots: readonly Pick<FreeSlot, "start">[];
-  },
+  input: { currentStartAt: string; sessionMs: number; freeSlots: readonly Pick<FreeSlot, "start">[] },
 ): RescheduleCheck {
   if (!start || !Number.isFinite(+start) || !(input.sessionMs > 0)) return "invalid";
   if (+start === +new Date(input.currentStartAt)) return "same_time";
@@ -129,8 +125,7 @@ export function rescheduleSlotRule(input: {
     sessionMs,
     slotMinutes: rescheduleSlotMinutes(sessionMs),
     online: input.serviceMode === "online",
-    serviceMode: (input.serviceMode === "online" ? "online" : "in_person") as
-      "online" | "in_person",
+    serviceMode: (input.serviceMode === "online" ? "online" : "in_person") as "online" | "in_person",
     fixedStartTime,
     service,
   };
@@ -150,7 +145,6 @@ export function rescheduleCounterTimes(
   current: string,
   service: PackageService | null | undefined,
 ): string[] {
-  if (isFixedPackage(service) && service?.fixed_start_time)
-    return [service.fixed_start_time.slice(0, 5)];
+  if (isFixedPackage(service) && service?.fixed_start_time) return [service.fixed_start_time.slice(0, 5)];
   return scheduleTimeChoices(current, false);
 }
