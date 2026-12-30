@@ -7,7 +7,10 @@ import { ArrowLeft, ArrowRight, Clock, MessageSquare } from "lucide-react-native
 import { shouldAbandonOtpOnExpiry } from "@/lib/cacheInvalidation";
 import { formatOtpExpiryClock, formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 import { fetchMobileOtpContext } from "@/lib/auth/mobileOtpApi";
-import { setPendingLoginNoticeKey } from "@/lib/auth/bannedAccountSession";
+import {
+  setPendingLoginNoticeKey,
+  setPendingLoginNoticeLiteral,
+} from "@/lib/auth/bannedAccountSession";
 import { readOtpFlowPhone } from "@/lib/auth/mobileOtpFlowPhone";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
 import {
@@ -271,6 +274,13 @@ export default function OtpScreen() {
           ),
         );
         if (recovered.flowAbandoned) {
+          const recoverMsg = phoneOtpFlowErrorMessage(
+            recovered.error as PhoneOtpFlowError,
+            t,
+            recovered.retryAfter,
+            recovered.firebaseAuthCode,
+          );
+          setPendingLoginNoticeLiteral(recoverMsg);
           router.replace(context.purpose === "reset" ? "/forgot-password" : "/login");
         }
         if (recovered.retryAfter) setResendAvailableIn(recovered.retryAfter);
@@ -317,11 +327,12 @@ export default function OtpScreen() {
         res.retryAfter,
         res.firebaseAuthCode,
       );
-      setError(msg);
       if (res.flowAbandoned) {
-        setPendingLoginNoticeKey("auth.sessionExpired");
+        setPendingLoginNoticeLiteral(msg);
         router.replace(context.purpose === "reset" ? "/forgot-password" : "/login");
+        return;
       }
+      setError(msg);
       if (res.retryAfter) setResendAvailableIn(res.retryAfter);
       return;
     }

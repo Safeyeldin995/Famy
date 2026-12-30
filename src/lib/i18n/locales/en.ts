@@ -1661,6 +1661,8 @@ const en = {
     waitHours: "{{hoursEn}}",
     waitHoursMinutes: "{{hoursEn}} {{minutesEn}}",
     firebaseSendFailed: "Could not send verification SMS. Try again later.",
+    firebaseSendNumberRefused:
+      "We can't send a code to this number right now. Try again later or use another number.",
     firebaseSendTooManyRequests: "Too many attempts from this device. Please wait and try again.",
     firebaseSendQuotaExceeded: "SMS service is busy right now. Please try again shortly.",
     firebaseSendDeviceVerifyFailed: "Could not verify this device. Please try again shortly.",
@@ -3610,6 +3612,7 @@ const en = {
       saving: "Saving…",
       saved: "Saved",
       saveFailed: "Could not save. Try again",
+      loadFailed: "Could not load your data",
       seeAll: "See all",
     },
     support: {
