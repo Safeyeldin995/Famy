@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PriceStepper } from "@/components/famio/PriceStepper";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { PrimaryButton } from "@/components/famio/ui";
 import {
   useCancelServiceOnlinePriceChange,
@@ -170,7 +171,7 @@ export function OnlineProviderLessonSettings({
               min={min}
               max={max}
               value={current}
-              unitLabel={t("pricePicker.sessionUnit")}
+              unitLabel={formatProviderPriceUnit(t, service)}
               onChange={(next) => setCapDrafts((d) => ({ ...d, [cap.id]: next }))}
             />
             <PrimaryButton
@@ -224,7 +225,7 @@ export function OnlineProviderLessonSettings({
                 min={min}
                 max={max}
                 value={current}
-                unitLabel={t("pricePicker.sessionUnit")}
+                unitLabel={formatProviderPriceUnit(t, service)}
                 onChange={(next) => setPriceDrafts((d) => ({ ...d, [id]: next }))}
               />
               <div className="flex flex-wrap gap-2">

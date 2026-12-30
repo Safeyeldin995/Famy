@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSetProviderServiceStatus } from "@/lib/db/admin-queries";
+import { PROVIDER_PRICE_SERVICE_EMBED } from "@/lib/db/providerPriceServiceSelect";
 
 export function useAdminNewServiceRequests() {
   return useQuery({
@@ -30,7 +31,18 @@ export function useAdminProviderServiceRequest(providerServiceId: string | undef
         p_provider_service_id: providerServiceId!,
       });
       if (error) throw error;
-      return data as Record<string, unknown>;
+      const payload = data as Record<string, unknown>;
+      const ps = payload.provider_service as { service_id?: string } | undefined;
+      if (ps?.service_id) {
+        const { data: svc, error: svcErr } = await supabase
+          .from("services")
+          .select(PROVIDER_PRICE_SERVICE_EMBED)
+          .eq("id", ps.service_id)
+          .single();
+        if (svcErr) throw svcErr;
+        payload.service = { ...(payload.service as Record<string, unknown>), ...svc };
+      }
+      return payload;
     },
   });
 }

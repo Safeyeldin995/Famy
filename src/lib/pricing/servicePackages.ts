@@ -18,6 +18,14 @@ export function packageCrossesMidnight(service: PackageService): boolean {
   return packageEndMinutes(service) > 1440;
 }
 
+/** Evening start through the next morning (e.g. 18:00–06:00 elder overnight). */
+export function isEveningToMorningPackage(service: PackageService): boolean {
+  if (!service.fixed_start_time || !packageCrossesMidnight(service)) return false;
+  const [startHour] = service.fixed_start_time.split(":").map(Number);
+  const [endHour] = packageDisplayEnd(service).split(":").map(Number);
+  return startHour >= 18 && endHour > 0 && endHour <= 12;
+}
+
 /** End clock time for labels and provider copy; next-calendar-day time when the package crosses midnight. */
 export function packageDisplayEnd(service: PackageService): string {
   if (!service.fixed_start_time) return packageEndTime(service);
