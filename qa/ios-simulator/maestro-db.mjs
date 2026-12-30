@@ -173,15 +173,21 @@ async function shiftLessonStart(bookingId_, minutes) {
 async function quranOnlineCreatePayload(startAtIso) {
   const quranProvider = seedJson().emulator?.providers?.quran;
   if (!quranProvider) throw new Error("emulator quran provider missing");
-  const { data: svc } = await db.from("services").select("id").eq("slug", "quran-memorization").single();
-  if (!svc) throw new Error("quran service missing");
+  const { data: svc, error: svcErr } = await db
+    .from("services")
+    .select("id")
+    .eq("slug", "quran-lessons")
+    .single();
+  if (svcErr) throw new Error(`quran service lookup: ${svcErr.message}`);
+  if (!svc) throw new Error("quran service missing (slug quran-lessons)");
   const start = new Date(startAtIso);
-  const { data: cap } = await db
+  const { data: cap, error: capErr } = await db
     .from("provider_teaching_capabilities")
     .select("id")
     .eq("provider_id", quranProvider)
     .limit(1)
     .maybeSingle();
+  if (capErr) throw new Error(`quran capability lookup: ${capErr.message}`);
   return {
     p_provider_id: quranProvider,
     p_service_id: svc.id,
@@ -260,6 +266,47 @@ async function walletAvailable(customerId) {
 async function setBookingStatus(bookingId_, status) {
   const { error } = await db.from("bookings").update({ status }).eq("id", bookingId_);
   if (error) throw new Error(`set status: ${error.message}`);
+}
+
+async function quranProviderPhone() {
+  return LOCAL_CI_EMULATOR_USERS.quranTutor?.phone ?? process.env.CI_QURAN_PROVIDER_PHONE ?? "01000000203";
+}
+
+async function providerConfirmBooking(bookingId_) {
+  const client = await customerAuthenticatedClient(await quranProviderPhone());
+  const { error } = await client.from("bookings").update({ status: "confirmed" }).eq("id", bookingId_);
+  if (error) throw new Error(`provider confirm: ${error.message}`);
+}
+
+async function cancellationReasonId(code) {
+  const { data, error } = await db.from("cancellation_reasons").select("id").eq("code", code).single();
+  if (error) throw new Error(`cancellation reason ${code}: ${error.message}`);
+  if (!data?.id) throw new Error(`cancellation reason ${code} missing`);
+  return data.id;
+}
+
+async function customerCancelBooking(nationalPhone, bookingId_, reasonCode = "customer_change_of_plans") {
+  const client = await customerAuthenticatedClient(nationalPhone);
+  const reasonId = await cancellationReasonId(reasonCode);
+  const { error } = await client.rpc("cancel_booking", {
+    p_booking_id: bookingId_,
+    p_reason_id: reasonId,
+    p_note: "ios maestro integration",
+  });
+  if (error) throw new Error(`cancel_booking: ${error.message}`);
+}
+
+async function bookingCancellationFee(nationalPhone, bookingId_) {
+  const client = await customerAuthenticatedClient(nationalPhone);
+  const { data, error } = await client.rpc("booking_cancellation_fee", { p_booking_id: bookingId_ });
+  if (error) throw new Error(`booking_cancellation_fee: ${error.message}`);
+  return Number(data ?? 0);
+}
+
+async function bookingPaymentAmount(bookingId_) {
+  const payment = await latestPayment(bookingId_);
+  if (!payment) throw new Error("no payment row");
+  return Number(payment.amount);
 }
 
 function nationalPhoneDigits(nationalPhone) {
@@ -394,9 +441,27 @@ async function main() {
       await setBookingStatus(bookingId("quran_now"), "on_the_way");
       console.log(bookingId("quran_now"));
       return;
+    case "provider-confirm-booking":
+      await providerConfirmBooking(rest[0]);
+      console.log("ok");
+      return;
+    case "customer-cancel-booking":
+      await customerCancelBooking(rest[0], rest[1]);
+      console.log("ok");
+      return;
+    case "booking-cancellation-fee": {
+      const fee = await bookingCancellationFee(rest[0], rest[1]);
+      console.log(fee);
+      return;
+    }
+    case "booking-payment-amount": {
+      const amount = await bookingPaymentAmount(rest[0]);
+      console.log(amount);
+      return;
+    }
     default:
       throw new Error(
-        `usage: maestro-db.mjs <booking-id|latest-booking|credit-customer|simulate-payment|pay-with-wallet|complete-online-lesson|shift-start|hold-peer-quran-slot|customer-quran-book|try-customer-quran-book|peek-quran-slot|wallet-available|set-status|prepare-online-no-dock> ...`,
+        `usage: maestro-db.mjs <booking-id|latest-booking|credit-customer|simulate-payment|pay-with-wallet|complete-online-lesson|shift-start|hold-peer-quran-slot|customer-quran-book|try-customer-quran-book|provider-confirm-booking|customer-cancel-booking|booking-cancellation-fee|booking-payment-amount|peek-quran-slot|wallet-available|set-status|prepare-online-no-dock> ...`,
       );
   }
 }

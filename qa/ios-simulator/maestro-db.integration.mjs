@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadLocalCiEnv } from "../local-ci/env.mjs";
-import { LOCAL_CI_USERS, LOCAL_CI_EMULATOR_USERS } from "../local-ci/fixtures.mjs";
+import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { firstQuranBookableSlotIso } from "./peek-quran-slot.mjs";
 
 loadLocalCiEnv();
@@ -49,17 +49,33 @@ console.log("[maestro-db.integration] refused-slot ok");
 const slot2 = await firstQuranBookableSlotIso();
 run("customer-quran-book", phone, slot2.start_at);
 
-const bookingId = run("latest-booking", phone);
+let bookingId = run("latest-booking", phone);
+run("provider-confirm-booking", bookingId);
 run("simulate-payment", bookingId);
 run("pay-with-wallet", bookingId);
 run("complete-online-lesson", bookingId);
 
 run("customer-quran-book", phone);
-const bookingId2 = run("latest-booking", phone);
-run("shift-start", bookingId2, "90");
-const before = run("wallet-available", phone);
-run("set-status", bookingId2, "cancelled");
-run("wallet-available", phone);
-console.log("[maestro-db.integration] wallet before cancel", before);
+bookingId = run("latest-booking", phone);
+run("provider-confirm-booking", bookingId);
+run("simulate-payment", bookingId);
+run("pay-with-wallet", bookingId);
+run("shift-start", bookingId, "90");
+
+const paid = Number(run("booking-payment-amount", bookingId));
+const fee = Number(run("booking-cancellation-fee", phone, bookingId));
+const expectedRefund = Math.round((paid - fee) * 100) / 100;
+
+const before = Number(run("wallet-available", phone));
+run("customer-cancel-booking", phone, bookingId);
+const after = Number(run("wallet-available", phone));
+const delta = Math.round((after - before) * 100) / 100;
+
+if (delta !== expectedRefund) {
+  throw new Error(
+    `wallet refund mismatch: before=${before} after=${after} delta=${delta} expected=${expectedRefund} (paid=${paid} fee=${fee})`,
+  );
+}
+console.log("[maestro-db.integration] cancel refund ok", { before, after, delta, expectedRefund });
 
 console.log("[maestro-db.integration] all checks passed");

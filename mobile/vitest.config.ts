@@ -45,6 +45,7 @@ export default defineConfig({
       "src/lib/__tests__/bookingCairoTime.test.ts",
       "src/lib/auth/__tests__/firebasePhoneTestMode.test.ts",
       "src/lib/auth/__tests__/otpCodeInputLogic.test.ts",
+      "src/ui/__tests__/OtpCodeInput.rapid.test.tsx",
       "src/lib/auth/__tests__/phoneOtpFlow.verify.test.ts",
       "src/ui/__tests__/keyboardFormLayout.test.ts",
       "src/ui/__tests__/launchGateTiming.test.ts",
