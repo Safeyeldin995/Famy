@@ -62,7 +62,7 @@ async function onboardMaleNurse() {
     .single();
   if (zoneError) throw zoneError;
   await section("coverage", { zone_ids: [zone.id] });
-  await rpc("provider_set_elder_care_terms", { p_care_type: "nurse", p_skills: ["bp"] });
+  await rpc("provider_set_elder_care_terms", { p_care_type: "nurse", p_skills: ["injections"] });
   await section("services", { service_ids: [visit.id] });
   await c.from("provider_services").update({ price_override: 280 }).eq("provider_id", providerId);
   for (const type of [
