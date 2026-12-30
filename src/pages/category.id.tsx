@@ -34,6 +34,7 @@ import {
   resolveCategoryDeliveryMode,
   writeStoredCategoryDeliveryMode,
 } from "@/lib/catalog/categoryDeliveryMode";
+import { categoryAllowsOnlineDiscovery } from "@/lib/catalog/discoveryOnlineDelivery";
 import { CategoryDeliveryModePicker } from "@/components/catalog/CategoryDeliveryModePicker";
 import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
 import { onlineTeachingCapabilities } from "@/lib/tutoring/teachingCapabilities";
@@ -150,6 +151,11 @@ export function CategoryPageContent({
     categoriesLoaded: catsQ.isSuccess,
     signedIn: !isGuest,
   });
+  const waitingOnlineCapability =
+    !isGuest &&
+    catsQ.isSuccess &&
+    categoryAllowsOnlineDiscovery(id, categoryRow?.online_allowed) &&
+    !onlineSwitchKnown;
   const deliveryMode = resolveCategoryDeliveryMode({
     categorySlug: id,
     urlMode: initialMode,
@@ -429,6 +435,7 @@ export function CategoryPageContent({
         </div>
 
         {isGuest && !guestZoneId ? null : provsQ.isLoading ||
+          waitingOnlineCapability ||
           waitingForMatch ||
           (careTypesBlocking && careTypesQ.isLoading) ? (
           <div className="space-y-2.5">

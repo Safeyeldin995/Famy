@@ -44,6 +44,7 @@ describe("categoryDeliveryMode", () => {
     expect(categoryOnlineDiscoverable(base)).toBe(true);
     expect(categoryOnlineDiscoverable({ ...base, categorySlug: "babysitting" })).toBe(false);
     expect(categoryOnlineDiscoverable({ ...base, onlineSessions: false })).toBe(false);
+    expect(categoryOnlineDiscoverable({ ...base, onlineSwitchKnown: false })).toBe(false);
     expect(categoryOnlineDiscoverable({ ...base, signedIn: false })).toBe(false);
     expect(
       categoryOnlineDiscoverable({ ...base, categorySlug: "music", categoryOnlineAllowed: false }),

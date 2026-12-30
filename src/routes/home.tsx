@@ -53,11 +53,10 @@ function Home() {
   const bookings = useMyBookings();
   const promos = useFeaturedPromoCodes();
   const onlineCaps = useOnlineSessionsAvailable();
+  const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
   const showOnlineEntry =
-    !isGuest &&
-    !auth.loading &&
-    (onlineCaps.data?.onlineSessions ?? false) &&
-    (onlineCaps.isSuccess || onlineCaps.isError);
+    !isGuest && !auth.loading && onlineSwitchKnown && Boolean(onlineCaps.data?.onlineSessions);
+  const showOnlineEntryPlaceholder = !isGuest && !auth.loading && !onlineSwitchKnown;
   const ar = currentLang() === "ar";
   let guestAreaLabel: string | null = null;
   if (isGuest && guestZoneId) {
@@ -183,6 +182,13 @@ function Home() {
           )}
         </section>
 
+        {showOnlineEntryPlaceholder ? (
+          <div
+            className="h-[5.25rem] animate-pulse rounded-3xl bg-surface-2"
+            aria-busy="true"
+            data-testid="home-online-lessons-pending"
+          />
+        ) : null}
         {showOnlineEntry ? (
           <section aria-label={t("customerHome.onlineLessonsCta")}>
             <Link

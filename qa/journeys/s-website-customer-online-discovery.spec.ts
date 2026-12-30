@@ -65,6 +65,17 @@ test("s2. babysitting shows no delivery choice; filters keep the online mode fro
   await context.close();
 });
 
+test("s4. with online sessions switch off, home and category hide online entry and delivery choice", async ({
+  browser,
+}) => {
+  const { context, page } = await openAs(browser, "customer");
+  await page.goto("/home");
+  await expect(page.getByTestId("home-online-lessons")).toHaveCount(0);
+  await page.goto("/category/languages");
+  await expect(page.getByTestId("category-delivery-mode")).toHaveCount(0);
+  await context.close();
+});
+
 test("s3. in-home empty state offers online when available", async ({ browser }) => {
   const { context, page } = await openAs(browser, "customer");
   await page.goto("/category/languages");
