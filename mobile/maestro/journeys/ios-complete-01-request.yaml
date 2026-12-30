@@ -15,9 +15,14 @@ name: Complete booking 1 — customer requests an online languages lesson
 - tapOn:
     id: "home-door-languages"
 - extendedWaitUntil:
-    visible: ".*كريم.*"
+    visible:
+      id: "category-discovery"
     timeout: 20000
-- tapOn: ".*كريم.*"
+- tapOn: "أونلاين"
+- extendedWaitUntil:
+    visible: ".*سارة.*"
+    timeout: 20000
+- tapOn: ".*سارة.*"
 - tapOn: ".*(احجز|Book).*"
 - tapOn:
     text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"

@@ -168,12 +168,12 @@ run_ios_1059_screens() {
     result "$flow" failed "prepare-online-no-dock: $err" "$DEVICE_NAME"
     return
   fi
-  maestro_test ios-1059-screens-part1 "$dir/part1" "${FLOW_LIMIT:-900}"
+  maestro_test ios-1059-screens-part1 "$dir/part1" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at part1" "$DEVICE_NAME"
     return
   fi
-  maestro_test ios-1059-screens-part2a "$dir/part2a" "${FLOW_LIMIT:-900}"
+  maestro_test ios-1059-screens-part2a "$dir/part2a" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at part2a (review pause)" "$DEVICE_NAME"
     return
@@ -188,7 +188,7 @@ run_ios_1059_screens() {
     return
   fi
   log "peer held quran slot at $err"
-  maestro_test ios-1059-screens-part2b "$dir/part2b" "${FLOW_LIMIT:-900}"
+  maestro_test ios-1059-screens-part2b "$dir/part2b" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at part2b (refused slot)" "$DEVICE_NAME"
     return
@@ -237,10 +237,12 @@ plain_start() {
 # maestro_test <flow> <dir> <limit>: one Maestro run with the app's log around it. Sets STATUS
 # (0 = passed), NOTE, CRASH and DRIVER_DIED.
 maestro_test() {
-  local flow="$1" dir="$2" pid="" name env_args=()
+  local flow="$1" dir="$2" limit="$3" pid="" name env_args=() started ended elapsed=""
   NOTE=""
   DRIVER_DIED=0
   mkdir -p "$dir"
+  started="$(date -u +%s)"
+  log "maestro start: $flow (limit ${limit}s)"
   maestro --device "$UDID" test --format NOOP "$FLOWS_DIR/_ios-dismiss-open-prompt.yaml" \
     > "$dir/dismiss-prompt.log" 2>&1 || true
   if ! flow_env_args "$1" > "$dir/maestro-env.args"; then
@@ -255,10 +257,17 @@ maestro_test() {
   log_start "$dir"
   # macOS has no `timeout`; the alarm stays with the process that replaces perl.
   # (bash 3.2 calls an empty array unset, hence the "+".)
-  perl -e 'alarm shift; exec @ARGV or die' "$3" \
+  perl -e 'alarm shift; exec @ARGV or die' "$limit" \
     maestro --device "$UDID" test ${env_args[@]+"${env_args[@]}"} --format junit --output "$dir/junit.xml" \
     --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/${flow}.yaml" > "$dir/maestro.log" 2>&1
   STATUS=$?
+  ended="$(date -u +%s)"
+  elapsed=$((ended - started))
+  if [ "$STATUS" -eq 142 ]; then
+    NOTE="timed out after ${limit}s (${elapsed}s elapsed). "
+    xcrun simctl io "$UDID" screenshot "$dir/at-failure.png" > /dev/null 2>&1 || true
+  fi
+  log "maestro end: $flow status=$STATUS elapsed=${elapsed}s"
   if [ "$STATUS" -ne 0 ]; then
     xcrun simctl io "$UDID" screenshot "$dir/at-failure.png" > /dev/null 2>&1
     pid="$(xcrun simctl spawn "$UDID" launchctl list | awk -v app="UIKitApplication:$APP_ID" 'index($3, app) == 1 && $1 != "-" { print $1 }' | head -1)"
@@ -299,18 +308,18 @@ run_complete_booking() {
     result "$flow" failed "wallet credit failed: $err" "$DEVICE_NAME"
     return
   fi
-  maestro_test ios-complete-01-request "$dir/request" "${FLOW_LIMIT:-900}"
+  maestro_test ios-complete-01-request "$dir/request" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at request" "$DEVICE_NAME"
     return
   fi
   booking_env "$phone"
-  maestro_test ios-complete-02-provider "$dir/provider" "${FLOW_LIMIT:-900}"
+  maestro_test ios-complete-02-provider "$dir/provider" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at provider accept" "$DEVICE_NAME"
     return
   fi
-  maestro_test ios-complete-03-pay-chat "$dir/pay-chat" "${FLOW_LIMIT:-900}"
+  maestro_test ios-complete-03-pay-chat "$dir/pay-chat" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at pay/chat" "$DEVICE_NAME"
     return
@@ -333,18 +342,18 @@ run_complete_booking() {
     result "$flow" failed "wallet credit (2): $err" "$DEVICE_NAME"
     return
   fi
-  maestro_test ios-complete-05-request2 "$dir/request2" "${FLOW_LIMIT:-900}"
+  maestro_test ios-complete-05-request2 "$dir/request2" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at second request" "$DEVICE_NAME"
     return
   fi
   booking_env "$phone"
-  maestro_test ios-complete-02-provider "$dir/provider2" "${FLOW_LIMIT:-900}"
+  maestro_test ios-complete-02-provider "$dir/provider2" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at second accept" "$DEVICE_NAME"
     return
   fi
-  maestro_test ios-complete-05-pay "$dir/pay2" "${FLOW_LIMIT:-900}"
+  maestro_test ios-complete-05-pay "$dir/pay2" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at second pay" "$DEVICE_NAME"
     return

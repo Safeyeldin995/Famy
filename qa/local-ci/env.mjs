@@ -127,6 +127,11 @@ export function buildLocalCiEnv(status) {
     OTP_PROVIDER: "mock",
     VITE_OTP_PROVIDER: "mock",
     VITE_EMAIL_AUTH_ENABLED: "1",
+    // Dummy LiveKit config so /api/session/capabilities reports online sessions open
+    // (matches qa/ios-simulator and #1078; no real LiveKit traffic in local CI).
+    LIVEKIT_URL: "wss://local-ci.test",
+    LIVEKIT_API_KEY: "local-ci-livekit-key",
+    LIVEKIT_API_SECRET: "local-ci-livekit-secret",
   };
   assertLocalCiEnv(env);
   return env;

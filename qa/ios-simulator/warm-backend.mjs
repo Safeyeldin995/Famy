@@ -33,6 +33,12 @@ async function warmOnce() {
   const t0 = Date.now();
   const res = await fetch(`${base}/`, { method: "GET" });
   if (!res.ok) throw new Error(`GET / -> ${res.status}`);
+  const caps = await fetch(`${base}/api/session/capabilities`, { method: "GET" });
+  if (!caps.ok) throw new Error(`GET /api/session/capabilities -> ${caps.status}`);
+  const body = /** @type {{ onlineSessions?: boolean }} */ (await caps.json());
+  if (!body.onlineSessions) {
+    throw new Error("capabilities onlineSessions=false (set LIVEKIT_* in local-ci env)");
+  }
   const { data, error } = await client.from("bookings").select("id,status").limit(5);
   if (error) throw new Error(`bookings select: ${error.message}`);
   lastMs = Date.now() - t0;

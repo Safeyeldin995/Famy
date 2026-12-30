@@ -8,8 +8,12 @@ import { fileURLToPath } from "node:url";
 import { loadLocalCiEnv } from "../local-ci/env.mjs";
 import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { firstQuranBookableSlotIso } from "./peek-quran-slot.mjs";
+import { simulatorPrecheck } from "./simulator-precheck.mjs";
 
 loadLocalCiEnv();
+
+await simulatorPrecheck();
+console.log("[maestro-db.integration] simulator precheck ok");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const helper = path.join(root, "qa/ios-simulator/maestro-db.mjs");
