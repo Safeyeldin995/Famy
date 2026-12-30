@@ -27,6 +27,7 @@ describe("BabysittingDetailsCard", () => {
         status="pending"
         childCount={1}
         children={[]}
+        supervisionMode="adult_present"
         details={{
           tasks: ["play"],
           home_presence: "family_present",
@@ -40,5 +41,51 @@ describe("BabysittingDetailsCard", () => {
     expect(screen.getByText(ar.babysittingBooking.home.family_present)).toBeTruthy();
     expect(screen.getByText(ar.babysittingBooking.pets.none)).toBeTruthy();
     expect(screen.getByText(/تظهر الأسماء والملاحظات الصحية بعد قبول الحجز/)).toBeTruthy();
+  });
+
+  it("shows the cameras line from stored supervision when alone", () => {
+    render(
+      <BabysittingDetailsCard
+        status="pending"
+        childCount={1}
+        children={[]}
+        supervisionMode="cameras"
+        details={{
+          tasks: ["play"],
+          home_presence: "alone",
+          pets: ["none"],
+          children: [{ position: 1, age_group: "infant", special_needs: false }],
+        }}
+      />,
+    );
+    expect(screen.getByText(ar.babysittingBooking.supervisionCamerasLine)).toBeTruthy();
+  });
+
+  it("shows supervision for legacy bookings without babysitting_details", () => {
+    render(
+      <BabysittingDetailsCard
+        status="confirmed"
+        childCount={1}
+        children={[]}
+        supervisionMode="cameras"
+        details={null}
+      />,
+    );
+    expect(screen.getByTestId("pro-babysitting-details")).toBeTruthy();
+    expect(screen.getByText(ar.babysittingBooking.supervisionCamerasLine)).toBeTruthy();
+  });
+
+  it("shows both home and supervision when they contradict", () => {
+    render(
+      <BabysittingDetailsCard
+        status="confirmed"
+        childCount={1}
+        children={[]}
+        supervisionMode="adult_present"
+        details={{ home_presence: "alone", pets: ["none"], tasks: [], children: [] }}
+      />,
+    );
+    expect(screen.getByText(ar.babysittingBooking.home.alone)).toBeTruthy();
+    expect(screen.getByText(ar.bookFlow.supervision.adult_present.title)).toBeTruthy();
   });
 });

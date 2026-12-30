@@ -100,6 +100,7 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
             childCount={b.child_count}
             children={b.children}
             status="pending"
+            supervisionMode={b.supervision_mode}
           />
         ) : null}
         <p className="text-pro-13 text-muted-foreground">

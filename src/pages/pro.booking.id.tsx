@@ -429,6 +429,7 @@ export function ProBookingDetail({ id }: { id: string }) {
                 .children
             }
             status={b.status}
+            supervisionMode={b.supervision_mode}
           />
         )}
 

@@ -307,14 +307,14 @@ describe("create_booking contract: service-specific inputs", () => {
     const details = { home_presence: "alone", pets: ["none"] };
     expect(
       (await book({ supervision: "adult_present", babysitting: details })).error,
-    ).toMatch(/supervision must match who is home/i);
+    ).toMatch(/BOOKING_BABYSITTING_SUPERVISION_MISMATCH/);
     expect(
       (await book({ supervision: "cameras", babysitting: details })).ok,
     ).toBe(true);
     const family = { home_presence: "family_present", pets: ["none"] };
     expect(
       (await book({ supervision: "cameras", babysitting: family })).error,
-    ).toMatch(/supervision must match who is home/i);
+    ).toMatch(/BOOKING_BABYSITTING_SUPERVISION_MISMATCH/);
     expect(
       (await book({ supervision: "adult_present", babysitting: family })).ok,
     ).toBe(true);

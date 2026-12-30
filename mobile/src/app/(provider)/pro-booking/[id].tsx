@@ -535,7 +535,9 @@ export default function ProBookingDetail() {
                   <Text weight="bold">{bookingTeachingSummary(b, i18n.language)}</Text>
                 </KeyValueRow>
               ) : null}
-              {hasSupervisionNote(b.supervision_mode as string | null | undefined) ? (
+              {(b as { service?: { category?: { slug?: string } } }).service?.category?.slug !==
+                "babysitting" &&
+              hasSupervisionNote(b.supervision_mode as string | null | undefined) ? (
                 <KeyValueRow label={t("bookFlow.supervision.label")}>
                   <Text weight="bold">
                     {supervisionModeProviderLabel(String(b.supervision_mode), t)}
@@ -550,6 +552,7 @@ export default function ProBookingDetail() {
                     .children
                 }
                 status={status}
+                supervisionMode={b.supervision_mode as string | null | undefined}
               />
               <ElderCareDetailsCard
                 details={(b as { elder_care_details?: unknown }).elder_care_details}

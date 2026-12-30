@@ -4,6 +4,8 @@ import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { joinUiParts } from "@/lib/format/uiJoin";
 import { formatEgyptPhoneInternationalDisplay } from "@/lib/otp/normalizePhone";
 import {
+  babysittingCardFooterLines,
+  babysittingDetailsCardVisible,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -35,29 +37,33 @@ export function BabysittingDetailsCard({
   childCount,
   children,
   status,
+  supervisionMode,
 }: {
   details: unknown;
   childCount: number | null | undefined;
   children: ChildRow[] | null | undefined;
   status: string;
+  supervisionMode?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const parsed: StoredBabysittingDetails = parseStoredBabysittingDetails(details);
   const rows = [...(children ?? [])].sort((a, b) => a.position - b.position);
   const summary = parsed?.children ?? [];
   const count = Math.max(childCount ?? 1, rows.length, summary.length, 1);
-  if (!parsed && count <= 1 && rows.length <= 1) return null;
+  if (
+    !babysittingDetailsCardVisible({
+      parsed,
+      childCount,
+      childrenLength: rows.length,
+      supervisionMode,
+    })
+  ) {
+    return null;
+  }
 
-  const list = (keys: string[] | null | undefined, prefix: string) =>
-    keys?.length
-      ? joinUiParts(
-          keys.map((k) => t(`${prefix}.${k}`)),
-          i18n.language,
-        )
-      : "";
-  const tasks = list(parsed?.tasks, "babysittingBooking.tasks");
-  const pets = list(parsed?.pets, "babysittingBooking.pets");
-  const home = parsed?.home_presence ? t(`babysittingBooking.home.${parsed.home_presence}`) : "";
+  const footer = babysittingCardFooterLines(parsed, supervisionMode, t, (parts) =>
+    joinUiParts(parts, i18n.language),
+  );
 
   return (
     <section
@@ -135,9 +141,9 @@ export function BabysittingDetailsCard({
       {!rows.length && status === "pending" ? (
         <p className="text-pro-12 text-muted-foreground">{t("babysittingBooking.namesAfterConfirm")}</p>
       ) : null}
-      {tasks ? <Line label={t("babysittingBooking.tasksTitle")} value={tasks} /> : null}
-      {home ? <Line label={t("babysittingBooking.homeTitle")} value={home} /> : null}
-      {pets ? <Line label={t("babysittingBooking.petsTitle")} value={pets} /> : null}
+      {footer.map((row) => (
+        <Line key={row.label} label={row.label} value={row.value} />
+      ))}
     </section>
   );
 }

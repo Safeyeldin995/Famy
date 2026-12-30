@@ -37,10 +37,6 @@ import { FirstLessonGuaranteeCard } from "@/ui/FirstLessonGuarantee";
 import { LessonReportCard } from "@/ui/lessons/LessonReportCard";
 import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
 import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
-import {
-  babysittingAnswerSummaryRows,
-  parseStoredBabysittingDetails,
-} from "@shared/booking/babysittingDetails";
 import { CompanionCareNotice } from "@/ui/customer/ElderCareTypeLabel";
 import { useElderCareTerms } from "@/lib/bookingQueries";
 import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
@@ -510,19 +506,7 @@ export default function BookingDetail() {
                   label: info ? joinUiParts([info.time, info.duration], i18n.language) : "",
                 },
                 { Icon: MapPin, label: info.address },
-                ...(categorySlug === "babysitting"
-                  ? (() => {
-                      const stored = parseStoredBabysittingDetails(b.babysitting_details);
-                      return stored
-                        ? babysittingAnswerSummaryRows(stored, t, (parts) =>
-                            joinUiParts(parts, i18n.language),
-                          )
-                        : [];
-                    })().map((row) => ({
-                      Icon: HelpCircle,
-                      label: `${row.label}: ${row.value}`,
-                    }))
-                  : hasSupervisionNote(b.supervision_mode)
+                ...(categorySlug !== "babysitting" && hasSupervisionNote(b.supervision_mode)
                     ? [
                         {
                           Icon: HelpCircle,
@@ -621,6 +605,7 @@ export default function BookingDetail() {
                 childCount={(b as { child_count?: number }).child_count}
                 children={(b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] }).children}
                 status={String(b.status)}
+                supervisionMode={b.supervision_mode}
               />
             ) : (
               <ElderCareDetailsCard

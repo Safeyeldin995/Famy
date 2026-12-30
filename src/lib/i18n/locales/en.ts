@@ -592,6 +592,11 @@ const en = {
       family_present: "A family member is home",
     },
     homeAloneHint: "Working cameras must cover the areas where the children will be",
+    supervisionCamerasLine: "Working cameras cover the areas where the children will be",
+    summaryTasks: "Sitter tasks",
+    summaryHome: "At home",
+    summaryPets: "Pets",
+    summarySupervision: "Supervision",
     petsTitle: "Any pets?",
     pets: {
       none: "No",
@@ -3107,6 +3112,8 @@ const en = {
       INVALID_PROMO: "The promo code is no longer valid for this booking.",
       INVALID_BOOKING_REQUEST:
         "We couldn't process this booking request. Please review your details.",
+      BABYSITTING_SUPERVISION_MISMATCH:
+        "Who is home does not match the supervision you chose. Please review your answer.",
       SUPERVISION_REQUIRED:
         "For your children's safety, choose how your child will be supervised before confirming.",
       DEBT_OUTSTANDING:

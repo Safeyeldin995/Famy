@@ -198,11 +198,39 @@ export function babysittingHomeMatchesSupervision(
 
 type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
 
-/** Review / booking summary rows (one label each). */
+/** Stored supervision line for cards and summaries (cameras wording is explicit). */
+export function babysittingSupervisionDisplayValue(
+  supervisionMode: string | null | undefined,
+  t: TranslateFn,
+): string | null {
+  if (supervisionMode === "cameras") return t("babysittingBooking.supervisionCamerasLine");
+  if (supervisionMode === "adult_present") return t("bookFlow.supervision.adult_present.title");
+  return null;
+}
+
+export function babysittingDetailsCardVisible(opts: {
+  parsed: StoredBabysittingDetails | null;
+  childCount?: number | null;
+  childrenLength: number;
+  supervisionMode?: string | null;
+}): boolean {
+  const { parsed, childCount, childrenLength, supervisionMode } = opts;
+  if (supervisionMode) return true;
+  if (childrenLength > 0) return true;
+  if ((childCount ?? 1) > 1) return true;
+  if (!parsed) return false;
+  if (parsed.home_presence || (parsed.tasks?.length ?? 0) > 0 || (parsed.pets?.length ?? 0) > 0) {
+    return true;
+  }
+  return (parsed.children?.length ?? 0) > 0;
+}
+
+/** Review / booking summary rows (short labels; optional stored supervision for mismatch). */
 export function babysittingAnswerSummaryRows(
   source: BabysittingAnswers | NonNullable<StoredBabysittingDetails>,
   t: TranslateFn,
   joinParts: (parts: string[]) => string,
+  opts?: { supervisionMode?: string | null },
 ): { label: string; value: string }[] {
   const tasks =
     "tasks" in source && Array.isArray(source.tasks) && source.tasks.length
@@ -215,8 +243,45 @@ export function babysittingAnswerSummaryRows(
   const pets =
     petsRaw?.length ? joinParts(petsRaw.map((k) => t(`babysittingBooking.pets.${k}`))) : "";
   const rows: { label: string; value: string }[] = [];
-  if (tasks) rows.push({ label: t("babysittingBooking.tasksTitle"), value: tasks });
-  if (home) rows.push({ label: t("babysittingBooking.homeTitle"), value: home });
-  if (pets) rows.push({ label: t("babysittingBooking.petsTitle"), value: pets });
+  if (tasks) rows.push({ label: t("babysittingBooking.summaryTasks"), value: tasks });
+  if (home) rows.push({ label: t("babysittingBooking.summaryHome"), value: home });
+  if (pets) rows.push({ label: t("babysittingBooking.summaryPets"), value: pets });
+
+  const storedSupervision = opts?.supervisionMode;
+  const derived =
+    "homePresence" in source
+      ? babysittingSupervisionForHome(source.homePresence)
+      : homePresence
+        ? babysittingSupervisionForHome(homePresence as HomePresence)
+        : null;
+  const supervision = storedSupervision ?? derived;
+  const camerasLine = babysittingSupervisionDisplayValue(supervision, t);
+  if (supervision === "cameras" && camerasLine) {
+    rows.push({ label: t("babysittingBooking.summarySupervision"), value: camerasLine });
+  } else if (
+    homePresence &&
+    storedSupervision &&
+    !babysittingHomeMatchesSupervision(homePresence, storedSupervision)
+  ) {
+    const value = babysittingSupervisionDisplayValue(storedSupervision, t);
+    if (value) rows.push({ label: t("babysittingBooking.summarySupervision"), value });
+  }
+
   return rows;
+}
+
+/** Footer lines on the provider/customer/admin card (parsed details + stored supervision). */
+export function babysittingCardFooterLines(
+  parsed: StoredBabysittingDetails | null,
+  supervisionMode: string | null | undefined,
+  t: TranslateFn,
+  joinParts: (parts: string[]) => string,
+): { label: string; value: string }[] {
+  if (parsed) {
+    return babysittingAnswerSummaryRows(parsed, t, joinParts, { supervisionMode });
+  }
+  const value = babysittingSupervisionDisplayValue(supervisionMode, t);
+  return value
+    ? [{ label: t("babysittingBooking.summarySupervision"), value }]
+    : [];
 }
