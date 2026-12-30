@@ -7,6 +7,7 @@ import {
 } from "@/lib/db/admin-queries";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
+import { formatProviderPriceWithAmount } from "@/lib/pricing/providerPriceUnit";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { currentLang } from "@/lib/i18n";
 import { ReviewCard, ReviewItem, type ItemDecision } from "./ReviewItem";
@@ -69,11 +70,11 @@ export function ServicesReview({ provider, canReview }: { provider: any; canRevi
               ? t("proHome.famyPriceNote")
               : amount == null || !(amount > 0)
                 ? t("adminReview.priceNotSet")
-                : t(
-                    service?.pricing_model === "hourly"
-                      ? "adminReview.price"
-                      : "adminReview.sessionPrice",
-                    { amount: amount.toLocaleString("en-US") },
+                : formatProviderPriceWithAmount(
+                    t,
+                    amount,
+                    service,
+                    currentLang() === "ar" ? "ar" : "en",
                   );
           const draft = preparationDrafts[row.id] ?? row.preparation_notes ?? "";
           const dirty =

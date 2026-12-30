@@ -144,6 +144,11 @@ vi.mock("@/lib/catalog/guestZone", () => ({
 }));
 vi.mock("@/lib/db/queries", () => ({
   useMarketplaceServices: () => query([elderSvc]),
+  useCategories: () =>
+    query([
+      { slug: "elderly-care", online_allowed: false },
+      { slug: "babysitting", online_allowed: false },
+    ]),
   useAddresses: () => query([{ id: "addr-1", area: "المعادي", city: "Cairo", is_default: true }]),
   useAvatarUrl: () => query(null),
   useProviders: (opts: Record<string, unknown>) => {
@@ -200,6 +205,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...rest }: { children: React.ReactNode }) => <a {...rest}>{children}</a>,
   createFileRoute: () => (opts: { component: unknown }) => opts,
   useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
 }));
 vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
 vi.mock("@/components/famio/CustomerFilterPicker", () => ({

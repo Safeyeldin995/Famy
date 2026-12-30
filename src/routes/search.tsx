@@ -2,7 +2,7 @@ import { readFailed } from "@/lib/query/readPolicy";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { PhoneFrame, Chip, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
@@ -10,7 +10,7 @@ import { ProviderCard } from "@/components/famio/ProviderCard";
 import { buildCustomerSearchResults } from "@/lib/catalog/customerSearchResults";
 import { QueryError } from "@/components/famio/QueryError";
 
-import { useAddresses, useMarketplaceServices, useProviders } from "@/lib/db/queries";
+import { useAddresses, useCategories, useMarketplaceServices, useProviders } from "@/lib/db/queries";
 import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
 import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
@@ -31,10 +31,13 @@ import { formatNumber } from "@/lib/format";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { v5Card } from "@/lib/web/v5Classes";
-import { parseCategoryDeliverySearch } from "@/lib/catalog/categoryDeliveryMode";
+import {
+  categoryOnlineDiscoverable,
+  parseCategoryDeliverySearch,
+  writeStoredCategoryDeliveryMode,
+} from "@/lib/catalog/categoryDeliveryMode";
 import { useOnlineSessionsAvailable } from "@/lib/online/useOnlineSessionsAvailable";
 import { CategoryDeliveryModePicker } from "@/components/catalog/CategoryDeliveryModePicker";
-import { writeStoredCategoryDeliveryMode } from "@/lib/catalog/categoryDeliveryMode";
 import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
 
 export function searchServiceFilter(search: Record<string, unknown>): {
@@ -60,6 +63,7 @@ type Filter = "all" | "babysitting" | "tutoring" | "elderly-care" | "top";
 function SearchPage() {
   const { t } = useTranslation();
   const lang = currentLang();
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const schoolTutoringLive = useSchoolTutoringLive();
@@ -68,16 +72,64 @@ function SearchPage() {
   const [addressId, setAddressId] = useState("");
   const servicesQ = useMarketplaceServices();
   const addressesQ = useAddresses();
+  const categoriesQ = useCategories();
   // Signed-out visitors search by the area they picked (shared with category and provider pages).
   const auth = useAuth();
   const onlineCaps = useOnlineSessionsAvailable();
-  const onlineSessions = onlineCaps.data?.onlineSessions ?? false;
   const signedIn = !auth.loading && auth.isAuthenticated;
   const [deliveryMode, setDeliveryMode] = useState<ServiceDeliveryMode>(search.mode ?? "in_person");
   const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
-  const showDeliveryPicker = signedIn && onlineSessions && onlineSwitchKnown;
+  const teachingDoorSlug = useMemo(() => {
+    if (search.door && isTutoringCategorySlug(search.door)) return search.door;
+    if (filter === "tutoring") return "tutoring";
+    return null;
+  }, [search.door, filter]);
+  const categoryRow = useMemo(
+    () =>
+      teachingDoorSlug
+        ? categoriesQ.data?.find(
+            (c: { slug: string; online_allowed?: boolean | null }) => c.slug === teachingDoorSlug,
+          )
+        : undefined,
+    [categoriesQ.data, teachingDoorSlug],
+  );
+  const onlineChoosable = categoryOnlineDiscoverable({
+    onlineSessions: Boolean(onlineCaps.data?.onlineSessions),
+    onlineSwitchKnown,
+    categorySlug: teachingDoorSlug ?? "",
+    categoryOnlineAllowed: categoryRow?.online_allowed,
+    categoriesLoaded: categoriesQ.isSuccess,
+    signedIn,
+  });
+  const showDeliveryPicker = Boolean(teachingDoorSlug && onlineChoosable);
+  const waitingDeliveryPicker =
+    Boolean(teachingDoorSlug) && signedIn && categoriesQ.isSuccess && !onlineSwitchKnown;
   const listingMode: ServiceDeliveryMode = showDeliveryPicker ? deliveryMode : "in_person";
   const teachingServiceMode = listingMode === "online" ? ("online" as const) : undefined;
+  const chooseDeliveryMode = (mode: ServiceDeliveryMode) => {
+    setDeliveryMode(mode);
+    const door = teachingDoorSlug;
+    if (door && isTutoringCategorySlug(door)) {
+      writeStoredCategoryDeliveryMode(door, mode);
+    }
+    void navigate({
+      to: "/search",
+      search: {
+        serviceId: search.serviceId || undefined,
+        mode,
+        door: door ?? undefined,
+      },
+      replace: true,
+    });
+  };
+  const clearTeachingDeliveryFromUrl = () => {
+    setDeliveryMode("in_person");
+    void navigate({
+      to: "/search",
+      search: { serviceId: search.serviceId || undefined },
+      replace: true,
+    });
+  };
   useEffect(() => {
     if (search.mode) setDeliveryMode(search.mode);
   }, [search.mode]);
@@ -251,30 +303,46 @@ function SearchPage() {
           <Chip active={filter === "all"} onClick={() => setFilter("all")}>
             {t("common.seeAll")}
           </Chip>
-          <Chip active={filter === "babysitting"} onClick={() => setFilter("babysitting")}>
+          <Chip
+            active={filter === "babysitting"}
+            onClick={() => {
+              setFilter("babysitting");
+              clearTeachingDeliveryFromUrl();
+            }}
+          >
             {t("categories.kidsTitle")}
           </Chip>
           <Chip active={filter === "tutoring"} onClick={() => setFilter("tutoring")}>
             {t(schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic")}
           </Chip>
-          <Chip active={filter === "elderly-care"} onClick={() => setFilter("elderly-care")}>
+          <Chip
+            active={filter === "elderly-care"}
+            onClick={() => {
+              setFilter("elderly-care");
+              clearTeachingDeliveryFromUrl();
+            }}
+          >
             {t("home.doors.elderCareTitle")}
           </Chip>
-          <Chip active={filter === "top"} onClick={() => setFilter("top")}>
+          <Chip
+            active={filter === "top"}
+            onClick={() => {
+              setFilter("top");
+              clearTeachingDeliveryFromUrl();
+            }}
+          >
             {t("category.sortTop")}
           </Chip>
         </div>
 
-        {showDeliveryPicker ? (
-          <CategoryDeliveryModePicker
-            value={deliveryMode}
-            onChange={(mode) => {
-              setDeliveryMode(mode);
-              if (search.door && isTutoringCategorySlug(search.door)) {
-                writeStoredCategoryDeliveryMode(search.door, mode);
-              }
-            }}
+        {waitingDeliveryPicker ? (
+          <div
+            className="mt-4 h-12 animate-pulse rounded-2xl bg-surface-2"
+            aria-busy="true"
+            data-testid="category-delivery-mode-pending"
           />
+        ) : showDeliveryPicker ? (
+          <CategoryDeliveryModePicker value={deliveryMode} onChange={chooseDeliveryMode} />
         ) : null}
 
         {filter === "tutoring" && (servicesQ.data?.length ?? 0) > 0 ? (

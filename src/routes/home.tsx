@@ -57,6 +57,7 @@ function Home() {
   const showOnlineEntry =
     !isGuest && !auth.loading && onlineSwitchKnown && Boolean(onlineCaps.data?.onlineSessions);
   const showOnlineEntryPlaceholder = !isGuest && !auth.loading && !onlineSwitchKnown;
+  const homeDoorsPending = !isGuest && !auth.loading && !onlineSwitchKnown;
   const ar = currentLang() === "ar";
   let guestAreaLabel: string | null = null;
   if (isGuest && guestZoneId) {
@@ -129,7 +130,7 @@ function Home() {
         <section aria-label={t("home.headline")}>
           {readFailed(categories) ? (
             <QueryError compact onRetry={() => categories.refetch()} />
-          ) : categories.isLoading ? (
+          ) : categories.isLoading || homeDoorsPending ? (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="h-40 animate-pulse rounded-3xl bg-surface-2" />

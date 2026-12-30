@@ -2,7 +2,8 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { localOnboardingMissing, onboardingMissingItems, type GuidanceField, type MissingItem } from "@/lib/provider/onboardingGuidance";
 import { useSearch } from "@tanstack/react-router";
 import { onboardingInitialStep } from "@/lib/provider/onboardingSection";
-import { isFixedPackage, packageLabel, servicePriceUnit } from "@/lib/pricing/servicePackages";
+import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import {
   ServicePricePicker,
   needsServicePrice,
@@ -849,7 +850,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
                       onChange={(price) =>
                         setServicePrices((prices) => ({ ...prices, [s.id]: price }))
                       }
-                      unitLabel={t(servicePriceUnit(s).key, servicePriceUnit(s).values)}
+                      unitLabel={formatProviderPriceUnit(t, s)}
                       disabled={!editable || deferred || savingPrices}
                     />
                   )}

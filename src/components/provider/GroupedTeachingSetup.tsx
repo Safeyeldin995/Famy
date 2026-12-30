@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { SetupScreen } from "@/components/famio/SetupScreen";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { CheckChip } from "@/components/famio/CheckChip";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { PriceStepper } from "@/components/famio/PriceStepper";
 import type {
   ProviderTeachingCapabilityRow,
@@ -434,7 +435,7 @@ export function GroupedTeachingSetup({
           value={effectivePrice}
           disabled={!!lockedValues}
           onChange={setPrice}
-          unitLabel={t("pricePicker.sessionUnit")}
+          unitLabel={formatProviderPriceUnit(t, service)}
         />
       </fieldset>
     </SetupScreen>
