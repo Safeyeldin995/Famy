@@ -40,9 +40,11 @@ describe("paymentBlockMessage", () => {
     expect(BOOKING_NOT_PAYABLE_YET_MESSAGE).toContain("المدرس");
   });
 
-  it("payment insert errors use the same copy", () => {
-    expect(mapPaymentInsertError({ message: "BOOKING_NOT_PAYABLE_YET" })).toBe(BOOKING_NOT_PAYABLE_YET_MESSAGE);
-    expect(mapPaymentInsertError({ message: "BOOKING_CLOSED" })).toBe(BOOKING_CLOSED_MESSAGE);
+  it("payment insert errors use matching i18n keys", () => {
+    expect(mapPaymentInsertError({ message: "BOOKING_NOT_PAYABLE_YET" })).toBe(
+      "bookFlow.paymentNotPayableYet",
+    );
+    expect(mapPaymentInsertError({ message: "BOOKING_CLOSED" })).toBe("bookFlow.paymentBookingClosed");
   });
 
   it("web Paymob checkout shows customer copy, not the raw code", async () => {

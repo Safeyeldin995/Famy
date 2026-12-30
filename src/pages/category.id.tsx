@@ -25,7 +25,6 @@ import {
   shouldAutoPickDefaultService,
   type AutoServicePick,
 } from "@/lib/catalog/defaultServicePick";
-import { useRememberProviderListReturnTo } from "@/lib/web/providerListReturnTo";
 import { useAuth } from "@/lib/auth/useAuth";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
 import {
@@ -62,7 +61,6 @@ import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookin
 const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
 export function CategoryPageContent({ categoryId }: { categoryId: string }) {
-  useRememberProviderListReturnTo();
   const id = categoryId;
   const { t } = useTranslation();
   const lang = useLang();

@@ -21,6 +21,23 @@ function errorText(error: unknown): string {
   return "";
 }
 
+/** i18n key under `bookFlow` for a payment refusal, or null when the error is something else. */
+export function paymentBlockMessageKey(error: unknown): string | null {
+  const text = errorText(error);
+  if (!text) return null;
+  if (text.includes("BOOKING_NOT_PAYABLE_YET") || text.includes("booking_not_payable_yet")) {
+    return "bookFlow.paymentNotPayableYet";
+  }
+  if (
+    text.includes("BOOKING_CLOSED") ||
+    text.includes("booking_closed") ||
+    text === "This booking is closed."
+  ) {
+    return "bookFlow.paymentBookingClosed";
+  }
+  return null;
+}
+
 /** The customer message for a payment refusal, or null when the error is something else. */
 export function paymentBlockMessage(error: unknown): string | null {
   const text = errorText(error);

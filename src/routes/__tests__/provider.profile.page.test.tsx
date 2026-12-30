@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   bookable: null as Map<string, number | null> | null,
   verified: true,
   navigate: vi.fn(),
+  historyBack: vi.fn(),
   storage: new Map<string, string>(),
 }));
 
@@ -87,6 +88,7 @@ vi.mock("@tanstack/react-router", () => ({
   useRouterState: () => false,
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => state.navigate,
+  useRouter: () => ({ history: { back: state.historyBack } }),
   Link: ({
     to,
     children,
@@ -325,21 +327,20 @@ describe("customer provider page", () => {
     expect(screen.queryByText("language-tutoring name")).toBeNull();
   });
 
-  it("returns to the remembered search list when back is pressed", () => {
-    vi.stubGlobal("sessionStorage", {
-      getItem: (k: string) => state.storage.get(k) ?? null,
-      setItem: (k: string, v: string) => state.storage.set(k, v),
-      removeItem: (k: string) => state.storage.delete(k),
-    });
-    state.storage.set(
-      "famy.providerListReturnTo",
-      JSON.stringify({ to: "/search?serviceId=s-hourly", at: Date.now() }),
-    );
+  it("uses browser history when back is pressed inside the site", () => {
+    vi.stubGlobal("window", { history: { length: 2 } });
     render(<ProviderProfileContent providerId="p1" />);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(state.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "/search?serviceId=s-hourly" }),
-    );
+    expect(state.historyBack).toHaveBeenCalledOnce();
+    expect(state.navigate).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes home when back is pressed without prior in-app history", () => {
+    vi.stubGlobal("window", { history: { length: 1 } });
+    render(<ProviderProfileContent providerId="p1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: "/home" }));
     vi.unstubAllGlobals();
   });
 

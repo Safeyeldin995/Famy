@@ -4,12 +4,12 @@ import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
 import { providerServiceCategorySlugs } from "@/lib/offers/launchOffers";
 import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
-import { Link, useNavigate, getRouteApi, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, getRouteApi, useRouter, useRouterState } from "@tanstack/react-router";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
 import { useAuth } from "@/lib/auth/useAuth";
 import { rememberCustomerReturnTo } from "@/lib/web/customerReturnTo";
-import { consumeProviderListReturnTo } from "@/lib/web/providerListReturnTo";
+import { goBackOrHome } from "@/lib/web/customerHistoryBack";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHero } from "@/components/famio/CustomerPageHero";
 import { StickyCta } from "@/components/famio/StickyCta";
@@ -168,6 +168,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const toggleFav = useToggleFavorite();
   const { t } = useTranslation();
   const nav = useNavigate();
+  const router = useRouter();
   const ar = currentLang() === "ar";
   const lang = ar ? "ar" : "en";
   const cancellationPolicy = useCancellationPolicyForMode("in_person", signedIn);
@@ -278,8 +279,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   };
 
   const goBackFromProfile = () => {
-    const target = consumeProviderListReturnTo() ?? "/home";
-    void nav({ to: target as "/home" });
+    goBackOrHome(router, nav);
   };
   const onShare = async () => {
     const shareUrl = new URL(window.location.href);

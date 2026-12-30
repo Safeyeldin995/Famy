@@ -82,7 +82,11 @@ import {
   useMyProfile,
 } from "@/lib/db/queries";
 import { useActiveFamilyMembers } from "@/lib/db/family-members-queries";
-import { useCreatePayment, mapPaymentInsertError } from "@/lib/db/payment-queries";
+import {
+  bookingHasRecordedPayment,
+  mapPaymentInsertError,
+  useCreatePayment,
+} from "@/lib/db/payment-queries";
 import { redirectToPaymobCheckout } from "@/lib/paymob/paymobRedirect";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 import { useActivePaymentMethods } from "@/lib/db/payment-methods-queries";
@@ -186,19 +190,31 @@ import type { RebookPrefillNotice } from "@/lib/booking/rebookPrefill";
 import { useRebookSeedGuard } from "@/lib/booking/rebookSeedGuard";
 import { BookRebookGate } from "@/components/booking/BookRebookGate";
 import { bookingBackAction } from "@/lib/booking/bookingBack";
+import { isBackForwardDocumentNavigation } from "@/lib/booking/bookingDocumentNavigation";
 import {
   clearBookingDraft,
+  clearCreatedBooking,
   isBookingScreen,
   peekCreatedBooking,
   readBookingDraft,
   rememberCreatedBooking,
+  shouldUseBookingDraft,
   slotFromStored,
   slotToStored,
   writeBookingDraft,
   type StoredBookingDraft,
 } from "@/lib/booking/bookingDraftStorage";
 import { isExistingBookingPaymentError } from "@/lib/booking/bookingPaymentErrors";
-import { consumeProviderListReturnTo } from "@/lib/web/providerListReturnTo";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const routeApi = getRouteApi("/book/$providerId");
 export function Book() {
@@ -265,6 +281,7 @@ function BookContentForm({
   const methodsQ = useActivePaymentMethods();
   const billingQ = useBillingSettings();
   const { user: authUser } = useAuth();
+  const customerId = authUser?.id ?? "";
   // Earlier unpaid cancellation fees are added to this booking by the server.
   const feeDebtsQ = useMyFeeDebts(authUser?.id);
   const walletBalancesQ = useCustomerWalletBalances();
@@ -337,6 +354,7 @@ function BookContentForm({
   const draftHydratedRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const [submitBusy, setSubmitBusy] = useState(false);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const rebookNotices = rebookNoticesProp;
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();
@@ -552,7 +570,15 @@ function BookContentForm({
   useEffect(() => {
     if (searchRebookFrom || draftHydratedRef.current) return;
     draftHydratedRef.current = true;
-    const draft = readBookingDraft(providerId);
+    const draft = customerId ? readBookingDraft(customerId, providerId) : null;
+    if (
+      draft &&
+      !shouldUseBookingDraft(draft, searchServiceId ?? null, searchCapabilityId ?? null)
+    ) {
+      clearBookingDraft(customerId, providerId);
+      if (!searchScreen) pushScreen("service", true);
+      return;
+    }
     if (!draft) {
       if (!searchScreen) pushScreen("service", true);
       return;
@@ -629,8 +655,9 @@ function BookContentForm({
       capabilityPick,
       saveEducationForNextTime,
     };
-    writeBookingDraft(providerId, draft);
+    if (customerId) writeBookingDraft(customerId, providerId, draft);
   }, [
+    customerId,
     providerId,
     searchRebookFrom,
     stepKey,
@@ -660,25 +687,30 @@ function BookContentForm({
   ]);
 
   useEffect(() => {
-    const existing = peekCreatedBooking(providerId);
-    if (existing) {
-      createdBookingIdRef.current = existing;
-      void nav({
-        to: "/booking/$id",
-        params: { id: existing },
-        search: { created: "1" },
-        replace: true,
-      });
+    if (!customerId) return;
+    if (isBackForwardDocumentNavigation()) {
+      const existing = peekCreatedBooking(customerId, providerId);
+      if (existing) {
+        createdBookingIdRef.current = existing;
+        void nav({
+          to: "/booking/$id",
+          params: { id: existing },
+          search: { created: "1" },
+          replace: true,
+        });
+      }
+      return;
     }
-  }, [providerId, nav]);
+    clearCreatedBooking(customerId, providerId);
+  }, [customerId, providerId, nav]);
 
   const leaveBooking = useCallback(
     (target: string) => {
       allowLeaveRef.current = true;
-      clearBookingDraft(providerId);
+      clearBookingDraft(customerId, providerId);
       void nav({ to: target as "/home", replace: true });
     },
-    [nav, providerId],
+    [customerId, nav, providerId],
   );
 
   useBlocker({
@@ -687,7 +719,6 @@ function BookContentForm({
       current.pathname.startsWith("/book/") &&
       current.pathname !== next.pathname &&
       (submitBusy || createBooking.isPending || createPayment.isPending),
-    enableBeforeUnload: () => bookingHasChoices() && !allowLeaveRef.current,
     withResolver: false,
   });
 
@@ -1077,6 +1108,14 @@ function BookContentForm({
     supervisionRequired,
     lessonService: isLessonService,
   });
+
+  useEffect(() => {
+    if (searchRebookFrom || !draftHydratedRef.current || !missingStep) return;
+    const targetScreen = bookingScreenForStep(missingStep, isTutoring);
+    if (BOOKING_SCREENS.indexOf(targetScreen) < BOOKING_SCREENS.indexOf(stepKey)) {
+      pushScreen(targetScreen, true);
+    }
+  }, [searchRebookFrom, missingStep, stepKey, isTutoring, pushScreen]);
   const clearSlot = () => {
     setTime(null);
     setSelectedSlot(null);
@@ -1215,8 +1254,10 @@ function BookContentForm({
         idempotency_key: idempotencyStateRef.current.key,
       });
       createdBookingIdRef.current = booking.id;
-      rememberCreatedBooking(providerId, booking.id);
-      clearBookingDraft(providerId);
+      if (customerId) {
+        rememberCreatedBooking(customerId, providerId, booking.id);
+        clearBookingDraft(customerId, providerId);
+      }
 
       if (
         shouldPersistEducationAfterBookingSuccess({
@@ -1277,12 +1318,30 @@ function BookContentForm({
             }
           }
         } catch (pe: unknown) {
-          if (!isExistingBookingPaymentError(pe)) {
-            const paymentMessage = mapPaymentInsertError(pe);
-            if (paymentMessage) {
-              setInlineError({ screen: "review", message: paymentMessage });
-              toast.error(paymentMessage);
+          const goToBookingWithPaymentMessage = (issueKey: string) => {
+            const message = t("bookFlow.paymentCreatedContinueOnBooking", {
+              detail: t(issueKey),
+            });
+            setInlineError({ screen: "review", message });
+            toast.error(message);
+            allowLeaveRef.current = true;
+            void nav({
+              to: "/booking/$id",
+              params: { id: booking.id },
+              search: { created: "1" },
+              replace: true,
+            });
+          };
+          if (isExistingBookingPaymentError(pe)) {
+            const verified = await bookingHasRecordedPayment(booking.id);
+            if (!verified) {
+              goToBookingWithPaymentMessage("bookFlow.paymentRecordFailed");
+              return;
             }
+          } else {
+            const issueKey = mapPaymentInsertError(pe) || "bookFlow.paymentRecordFailed";
+            goToBookingWithPaymentMessage(issueKey);
+            return;
           }
         }
       } else {
@@ -1411,18 +1470,12 @@ function BookContentForm({
     if (submitBusy || createBooking.isPending || createPayment.isPending) return;
     const action = bookingBackAction(step, bookingHasChoices());
     if (action.type === "step") {
-      window.history.back();
+      const previousScreen = BOOKING_SCREENS[action.to];
+      if (previousScreen) pushScreen(previousScreen, true);
       return;
     }
     if (action.type === "confirmExit") {
-      const leave = window.confirm(`${t("bookFlow.exitTitle")}\n${t("bookFlow.exitBody")}`);
-      if (!leave) return;
-      leaveBooking(consumeProviderListReturnTo() ?? "/home");
-      return;
-    }
-    const listBack = consumeProviderListReturnTo();
-    if (listBack) {
-      leaveBooking(listBack);
+      setExitDialogOpen(true);
       return;
     }
     allowLeaveRef.current = true;
@@ -2315,6 +2368,25 @@ function BookContentForm({
           />
         )}
       </main>
+      <AlertDialog open={exitDialogOpen} onOpenChange={setExitDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("bookFlow.exitTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("bookFlow.exitBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("bookFlow.exitKeep")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setExitDialogOpen(false);
+                leaveBooking("/home");
+              }}
+            >
+              {t("bookFlow.exitLeave")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PhoneFrame>
   );
 }

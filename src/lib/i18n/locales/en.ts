@@ -3022,6 +3022,16 @@ const en = {
     paymentFailed: "Could not record payment method",
     choosePaymentMethod: "Choose payment method",
     paymentDeferred: "Your booking was created. Payment details will load on the booking page.",
+    paymentNotPayableYet:
+      "Payment is not available until the tutor accepts the lesson. You can pay after acceptance",
+    paymentBookingClosed: "This booking is closed and no payment is required",
+    paymentAmountMismatch: "The payment amount does not match the booking total",
+    paymentCustomerMismatch: "You cannot pay for this booking",
+    paymentBookingNotFound: "We could not find this booking for payment",
+    paymentTotalUnavailable: "The booking total is not ready yet",
+    paymentRecordFailed: "We could not record your payment method",
+    paymentCreatedContinueOnBooking:
+      "Your booking was created. {{detail}} You can complete payment from the booking page",
     promoPlaceholder: "Promo code",
     promoAvailableTitle: "Available for you",
     promoSheetTitle: "Promo codes",

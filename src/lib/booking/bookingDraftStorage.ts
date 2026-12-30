@@ -7,7 +7,8 @@ import type { EducationProfileValue } from "@/components/famio/EducationProfileF
 import type { CapabilityPickValue } from "@/lib/tutoring/providerCapabilityCascade";
 import { BOOKING_SCREENS } from "@/lib/booking/bookingScreens";
 
-const PREFIX = "famy:bookingDraft:v1:";
+const DRAFT_PREFIX = "famy:bookingDraft:v1:";
+const CREATED_PREFIX = "famy:bookingCreated:v1:";
 export const BOOKING_DRAFT_TTL_MS = 30 * 60 * 1000;
 
 export type StoredBookingDraft = {
@@ -51,19 +52,37 @@ function storage(): Storage | null {
   }
 }
 
-function draftKey(providerId: string) {
-  return `${PREFIX}${providerId}`;
+function draftKey(customerId: string, providerId: string) {
+  return `${DRAFT_PREFIX}${customerId}:${providerId}`;
+}
+
+function createdKey(customerId: string, providerId: string) {
+  return `${CREATED_PREFIX}${customerId}:${providerId}`;
+}
+
+/** When URL service/capability differ from a stored draft, start a fresh form. */
+export function shouldUseBookingDraft(
+  draft: StoredBookingDraft,
+  serviceId: string | null | undefined,
+  capabilityId: string | null | undefined,
+): boolean {
+  if (serviceId != null && serviceId !== "" && draft.serviceId !== serviceId) return false;
+  if (capabilityId != null && capabilityId !== "" && draft.capabilityId !== capabilityId) {
+    return false;
+  }
+  return true;
 }
 
 export function readBookingDraft(
+  customerId: string,
   providerId: string,
   now = Date.now(),
 ): StoredBookingDraft | null {
   const store = storage();
-  if (!store) return null;
+  if (!store || !customerId) return null;
   let raw: string | null = null;
   try {
-    raw = store.getItem(draftKey(providerId));
+    raw = store.getItem(draftKey(customerId, providerId));
   } catch {
     return null;
   }
@@ -72,7 +91,7 @@ export function readBookingDraft(
     const parsed = JSON.parse(raw) as StoredBookingDraft;
     if (parsed?.v !== 1 || typeof parsed.at !== "number") return null;
     if (now - parsed.at > BOOKING_DRAFT_TTL_MS) {
-      store.removeItem(draftKey(providerId));
+      store.removeItem(draftKey(customerId, providerId));
       return null;
     }
     return isBookingScreen(parsed.screen) ? parsed : null;
@@ -81,48 +100,59 @@ export function readBookingDraft(
   }
 }
 
-export function writeBookingDraft(providerId: string, draft: StoredBookingDraft): boolean {
+export function writeBookingDraft(
+  customerId: string,
+  providerId: string,
+  draft: StoredBookingDraft,
+): boolean {
   const store = storage();
-  if (!store) return false;
+  if (!store || !customerId) return false;
   try {
-    store.setItem(draftKey(providerId), JSON.stringify(draft));
+    store.setItem(draftKey(customerId, providerId), JSON.stringify(draft));
     return true;
   } catch {
     return false;
   }
 }
 
-export function clearBookingDraft(providerId: string): void {
+export function clearBookingDraft(customerId: string, providerId: string): void {
   const store = storage();
-  if (!store) return;
+  if (!store || !customerId) return;
   try {
-    store.removeItem(draftKey(providerId));
+    store.removeItem(draftKey(customerId, providerId));
   } catch {
     /* ignore */
   }
 }
 
-const CREATED_PREFIX = "famy:bookingCreated:v1:";
-
-export function rememberCreatedBooking(providerId: string, bookingId: string, now = Date.now()) {
+export function rememberCreatedBooking(
+  customerId: string,
+  providerId: string,
+  bookingId: string,
+  now = Date.now(),
+) {
   const store = storage();
-  if (!store) return;
+  if (!store || !customerId) return;
   try {
-    store.setItem(CREATED_PREFIX + providerId, JSON.stringify({ bookingId, at: now }));
+    store.setItem(
+      createdKey(customerId, providerId),
+      JSON.stringify({ bookingId, at: now }),
+    );
   } catch {
     /* ignore */
   }
 }
 
 export function peekCreatedBooking(
+  customerId: string,
   providerId: string,
   now = Date.now(),
 ): string | null {
   const store = storage();
-  if (!store) return null;
+  if (!store || !customerId) return null;
   let raw: string | null = null;
   try {
-    raw = store.getItem(CREATED_PREFIX + providerId);
+    raw = store.getItem(createdKey(customerId, providerId));
   } catch {
     return null;
   }
@@ -130,7 +160,7 @@ export function peekCreatedBooking(
   try {
     const parsed = JSON.parse(raw) as { bookingId?: string; at?: number };
     if (typeof parsed.at !== "number" || now - parsed.at > BOOKING_DRAFT_TTL_MS) {
-      store.removeItem(CREATED_PREFIX + providerId);
+      store.removeItem(createdKey(customerId, providerId));
       return null;
     }
     return typeof parsed.bookingId === "string" ? parsed.bookingId : null;
@@ -139,11 +169,27 @@ export function peekCreatedBooking(
   }
 }
 
-export function clearCreatedBooking(providerId: string) {
+export function clearCreatedBooking(customerId: string, providerId: string) {
+  const store = storage();
+  if (!store || !customerId) return;
+  try {
+    store.removeItem(createdKey(customerId, providerId));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Remove every booking draft and post-success marker for this browser tab. */
+export function clearAllBookingDrafts() {
   const store = storage();
   if (!store) return;
+  const keys: string[] = [];
   try {
-    store.removeItem(CREATED_PREFIX + providerId);
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (key?.startsWith(DRAFT_PREFIX) || key?.startsWith(CREATED_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => store.removeItem(key));
   } catch {
     /* ignore */
   }

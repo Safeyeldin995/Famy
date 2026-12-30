@@ -30,6 +30,9 @@ const state = vi.hoisted(() => ({
   clash: false,
   storage: new Map<string, string>(),
   historyBack: vi.fn(),
+  navType: "navigate" as "navigate" | "back_forward",
+  paymentExists: true,
+  bookingRedirectId: null as string | null,
 }));
 const i18n = createInstance();
 const query = <T,>(data: T) => ({
@@ -222,7 +225,11 @@ vi.mock("@/lib/db/payment-methods-queries", () => ({
 }));
 vi.mock("@/lib/db/payment-queries", () => ({
   useCreatePayment: () => ({ mutateAsync: state.payment }),
-  mapPaymentInsertError: () => "Payment error",
+  mapPaymentInsertError: (e: unknown) =>
+    e instanceof Error && e.message.includes("amount")
+      ? "bookFlow.paymentAmountMismatch"
+      : "bookFlow.paymentRecordFailed",
+  bookingHasRecordedPayment: vi.fn(async () => state.paymentExists),
 }));
 vi.mock("@/lib/db/promo-codes-queries", () => ({
   validatePromoCode: vi.fn(),
@@ -323,6 +330,8 @@ async function toReview(serviceId = "booking-hourly") {
 }
 beforeEach(async () => {
   state.storage.clear();
+  state.navType = "navigate";
+  state.paymentExists = true;
   const session = {
     getItem: (k: string) => state.storage.get(k) ?? null,
     setItem: (k: string, v: string) => state.storage.set(k, v),
@@ -330,6 +339,9 @@ beforeEach(async () => {
   };
   vi.stubGlobal("sessionStorage", session);
   vi.stubGlobal("history", { back: state.historyBack });
+  vi.spyOn(performance, "getEntriesByType").mockImplementation(() => [
+    { type: state.navType } as PerformanceNavigationTiming,
+  ]);
   state.bsTerms = [];
   members.splice(1);
   state.lang = "en";
@@ -340,7 +352,10 @@ beforeEach(async () => {
     .mockReset()
     .mockResolvedValue({ id: "booking-fixture", created: true, price_total: 1165 });
   state.payment.mockReset().mockResolvedValue({ id: "payment-fixture" });
-  state.navigate.mockReset();
+  state.bookingRedirectId = null;
+  state.navigate.mockReset().mockImplementation((opts: { to?: string; params?: { id?: string } }) => {
+    if (opts?.to === "/booking/$id") state.bookingRedirectId = opts.params?.id ?? null;
+  });
   await i18n.init({
     lng: "en",
     resources: { en: { translation: en }, ar: { translation: ar } },
@@ -589,7 +604,7 @@ describe("four-screen booking journey", () => {
 
   it("writes booking choices to session storage while the customer edits", async () => {
     await toReview();
-    const key = "famy:bookingDraft:v1:p1";
+    const key = "famy:bookingDraft:v1:customer-1:p1";
     await waitFor(() => expect(state.storage.get(key)).toBeTruthy());
     const draft = JSON.parse(state.storage.get(key)!);
     expect(draft.notes).toBe("");
@@ -607,6 +622,50 @@ describe("four-screen booking journey", () => {
       ),
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not redirect to an old booking on a fresh visit to the same provider", async () => {
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "old-booking", at: Date.now() }),
+    );
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBeNull());
+    expect(state.storage.has("famy:bookingCreated:v1:customer-1:p1")).toBe(false);
+  });
+
+  it("redirects only when the customer returns with the browser back button", async () => {
+    state.navType = "back_forward";
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "old-booking", at: Date.now() }),
+    );
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBe("old-booking"));
+  });
+
+  it("opens the site exit dialog instead of window.confirm", async () => {
+    render(<BookContent providerId="p1" />);
+    next();
+    await selectTime();
+    const back = () => fireEvent.click(screen.getByRole("button", { name: i18n.t("common.back") }));
+    back();
+    back();
+    back();
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("bookFlow.exitLeave") }));
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: "/home" })),
+    );
+  });
+
+  it("shows Arabic payment guidance when payment insert fails", async () => {
+    state.lang = "ar";
+    await i18n.changeLanguage("ar");
+    state.payment.mockRejectedValue(new Error("Payment amount must match"));
+    await toReview();
+    fireEvent.click(screen.getByRole("button", { name: /تأكيد الحجز/ }));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain("تم إنشاء حجزك");
   });
 
   it("calls create only once when confirm is double-clicked", async () => {

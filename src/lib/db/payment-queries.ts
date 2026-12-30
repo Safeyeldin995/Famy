@@ -4,7 +4,7 @@
  * Payment method selection is validated and snapshotted server-side — see
  * tg_snapshot_payment_method in 20260714120000_configurable_payment_methods.sql.
  */
-import { paymentBlockMessage } from "@/lib/booking/paymentBlockMessage";
+import { paymentBlockMessageKey } from "@/lib/booking/paymentBlockMessage";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateAdminPaymentQueue } from "@/lib/db/admin-payment-invalidation";
 import { supabase } from "@/integrations/supabase/client";
@@ -99,36 +99,48 @@ export function useLatestRejectedReceiptAt(
   });
 }
 
-const GENERIC_PAYMENT_INSERT_ERROR = "Could not record payment method";
-
-/** Maps payment insert failures to user-safe text. Logs unknown technical details internally. */
+/** Maps payment insert failures to `bookFlow` i18n keys. Logs unknown technical details internally. */
 export function mapPaymentInsertError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
-  // BOOKING_NOT_PAYABLE_YET / BOOKING_CLOSED (booking_can_accept_payment): shared copy.
-  const blocked = paymentBlockMessage(error);
+  const blocked = paymentBlockMessageKey(error);
   if (blocked) return blocked;
   if (message.includes("Payment amount must match the booking total")) {
-    return "Payment amount does not match the booking total.";
+    return "bookFlow.paymentAmountMismatch";
   }
   if (message.includes("Payment customer does not match")) {
-    return "You cannot record payment for this booking.";
+    return "bookFlow.paymentCustomerMismatch";
   }
   if (message.includes("Booking not found for this payment")) {
-    return "Booking not found for this payment.";
+    return "bookFlow.paymentBookingNotFound";
   }
   if (message.includes("A payment already exists for this booking.")) {
     return "";
   }
-  if (
-    message === "You cannot record payment for this booking." ||
-    message === "Booking total is not available yet."
-  ) {
-    return message;
+  if (message === "You cannot record payment for this booking.") {
+    return "bookFlow.paymentCustomerMismatch";
+  }
+  if (message === "Booking total is not available yet.") {
+    return "bookFlow.paymentTotalUnavailable";
   }
   if (message) {
     console.error("[payment.insert] unmapped error:", message, error);
   }
-  return GENERIC_PAYMENT_INSERT_ERROR;
+  return "bookFlow.paymentRecordFailed";
+}
+
+/** Confirms a payment row exists for this booking (used after duplicate-insert errors). */
+export async function bookingHasRecordedPayment(bookingId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("payments")
+    .select("id")
+    .eq("booking_id", bookingId)
+    .in("status", bookingPaymentQueryStatuses({ includeRefunded: false }))
+    .limit(1);
+  if (error) {
+    console.error("[payment.insert] verify existing failed:", error);
+    return false;
+  }
+  return (data?.length ?? 0) > 0;
 }
 
 /**
