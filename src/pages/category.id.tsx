@@ -164,18 +164,19 @@ export function CategoryPageContent({
     categoriesLoaded: catsQ.isSuccess,
     signedIn: !isGuest,
   });
+  const addressSettled = isGuest || defaultAddress.isSuccess || defaultAddress.isError;
   const waitingOnlineCapability =
     !isGuest &&
     catsQ.isSuccess &&
     categoryAllowsOnlineDiscovery(id, categoryRow?.online_allowed) &&
-    !onlineSwitchKnown;
-  const addressKnown = isGuest || defaultAddress.isSuccess || defaultAddress.isError;
+    (!onlineSwitchKnown || !addressSettled);
   const deliveryMode = resolveCategoryDeliveryMode({
     categorySlug: id,
     urlMode: initialMode,
     onlineChoosable,
     hasAddress: Boolean(defaultAddress.data),
-    addressKnown,
+    addressSettled,
+    addressLoadFailed: !isGuest && defaultAddress.isError,
     modeTouched,
   });
   const chooseDeliveryMode = (mode: ServiceDeliveryMode) => {

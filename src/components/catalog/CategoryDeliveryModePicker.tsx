@@ -12,8 +12,11 @@ export function CategoryDeliveryModePicker({
   const { t } = useTranslation();
   return (
     <div data-testid="category-delivery-mode" className="mt-3">
-      <p className="mb-2 text-pro-12 font-bold text-muted-foreground">{t("category.deliveryLabel")}</p>
+      <p className="mb-2 text-pro-12 font-bold text-muted-foreground">
+        {t("category.deliveryLabel")}
+      </p>
       <SegmentedControl
+        className="w-full"
         value={value}
         onChange={onChange}
         options={[

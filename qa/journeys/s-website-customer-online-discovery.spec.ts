@@ -1,9 +1,5 @@
 /**
  * Journey (s): signed-in customers reach online lessons from the customer home (#1074).
- *
- * s1 home → languages category in online mode → online-only tutor → request page.
- * s2 babysitting category shows no في المنزل/أونلاين choice.
- * s3 screenshots at 390 px for home, category modes and empty guidance.
  */
 import { test, expect, openAs, snap } from "./fixtures";
 import { LOCAL_CI_CHILD, LOCAL_CI_LANGUAGES, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
@@ -20,32 +16,50 @@ async function delayCapabilitiesResponse(page: Page, ms = 1500) {
   });
 }
 
+async function waitForDeliveryPickerReady(page: Page) {
+  await expect(page.getByTestId("category-delivery-mode-pending")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId("category-delivery-mode")).toBeVisible();
+}
+
+async function waitForHomeOnlineEntryReady(page: Page) {
+  await expect(page.getByTestId("home-online-lessons-pending")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId("home-online-lessons")).toBeVisible();
+}
+
 test("s1. signed-in customer reaches an online-only tutor from home and opens the request form", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
   const { context, page } = await openAs(browser, "customer");
   await page.goto("/home");
-  await expect(page.getByTestId("home-online-lessons")).toBeVisible();
+  await waitForHomeOnlineEntryReady(page);
   await snap(page, "s1-home-390");
 
-  await page.goto("/category/languages");
+  await page.getByTestId("home-door-languages").click();
+  await waitForDeliveryPickerReady(page);
   await expect(
     page.getByTestId("category-delivery-mode").getByRole("button", { name: "في المنزل" }),
   ).toHaveAttribute("aria-pressed", "true");
   await snap(page, "s1-category-inperson-390");
 
   await page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }).click();
-  await snap(page, "s1-category-online-390");
-
   await expect(page.getByRole("link", { name: new RegExp(langTutor) }).first()).toBeVisible({
     timeout: 30_000,
   });
+  await snap(page, "s1-category-online-390");
+
   await page
     .getByRole("link", { name: new RegExp(langTutor) })
     .first()
     .click();
   await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}(\/)?$/);
+  await page.getByRole("button", { name: "القائمة" }).click();
+  await expect(page.getByTestId("online-web-nav-customer-home")).toBeVisible();
+  await snap(page, "s1-online-menu-home-390");
   await page
     .getByRole("link", { name: /^احجز مع / })
     .first()
@@ -90,18 +104,19 @@ test("s2. babysitting shows no delivery choice; filters keep the online mode fro
   await expect(page).not.toHaveURL(/mode=online/);
 
   await page.goto("/search?door=languages&mode=online");
+  await waitForDeliveryPickerReady(page);
   await expect(
     page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("link", { name: new RegExp(langTutor) }).first()).toBeVisible({
     timeout: 30_000,
   });
+  await snap(page, "s2-search-online-390");
   await page
     .getByRole("link", { name: new RegExp(langTutor) })
     .first()
     .click();
   await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}(\/)?$/);
-  await snap(page, "s2-search-online-390");
 
   await context.close();
 });
@@ -145,6 +160,7 @@ test("s4. with online sessions switch off, home and category hide online entry a
 test("s3. in-home empty state offers online when available", async ({ browser }) => {
   const { context, page } = await openAs(browser, "customer");
   await page.goto("/category/languages");
+  await waitForDeliveryPickerReady(page);
   await page
     .getByTestId("category-delivery-mode")
     .getByRole("button", { name: "في المنزل" })

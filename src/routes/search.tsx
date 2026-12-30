@@ -151,12 +151,14 @@ function SearchPage() {
   const guestZone = isGuest ? guestZoneId : null;
   const selectedAddressId =
     addressId || (addressesQ.data ?? []).find((a) => a.is_default)?.id || addressesQ.data?.[0]?.id;
+  const inPersonMarketplace = listingMode !== "online";
   const babysittersQ = useProviders({
     categorySlug: "babysitting",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
     guestZoneId: guestZone,
     limit: 60,
+    enabled: inPersonMarketplace,
   });
   // Teaching lives in four categories (school tutoring, Quran, music, languages); the «مدرس» filter covers them all.
   const tutorsQ = useProviders({
@@ -197,6 +199,7 @@ function SearchPage() {
     addressId: selectedAddressId,
     guestZoneId: guestZone,
     limit: 60,
+    enabled: inPersonMarketplace,
   });
   const teachersQ = {
     data:
@@ -218,9 +221,16 @@ function SearchPage() {
     (q) => q.isError && isCustomerOnlySearchError(q.error),
   );
   const provsQ = {
-    isLoading: babysittersQ.isLoading || teachersQ.isLoading || elderCareQ.isLoading,
-    isError: readFailed(babysittersQ) || teachersQ.isError || readFailed(elderCareQ),
-    refetch: () => Promise.all([babysittersQ.refetch(), teachersQ.refetch(), elderCareQ.refetch()]),
+    isLoading: inPersonMarketplace
+      ? babysittersQ.isLoading || teachersQ.isLoading || elderCareQ.isLoading
+      : teachersQ.isLoading,
+    isError: inPersonMarketplace
+      ? readFailed(babysittersQ) || teachersQ.isError || readFailed(elderCareQ)
+      : teachersQ.isError,
+    refetch: () =>
+      inPersonMarketplace
+        ? Promise.all([babysittersQ.refetch(), teachersQ.refetch(), elderCareQ.refetch()])
+        : teachersQ.refetch(),
   };
 
   const results = useMemo(
@@ -254,6 +264,7 @@ function SearchPage() {
           setQ("");
           setFilter("all");
           setServiceId("");
+          clearTeachingDeliveryFromUrl();
         }}
       >
         {t("bookingUx.clearFilters")}
@@ -418,7 +429,10 @@ function SearchPage() {
         ) : null}
 
         <div className="mt-4">
-          {isGuest && !guestZoneId ? null : !isGuest && readFailed(addressesQ) ? null : !isGuest &&
+          {isGuest && !guestZoneId ? null : !isGuest &&
+            listingMode !== "online" &&
+            readFailed(addressesQ) ? null : !isGuest &&
+            listingMode !== "online" &&
             !addressesQ.isLoading &&
             !selectedAddressId ? (
             <EmptyState
@@ -456,10 +470,14 @@ function SearchPage() {
             <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>
               {results.map((p) => {
                 const cap = (capabilityRows.data ?? []).find((row) => row.providerId === p.id);
-                const subtitle =
-                  p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)) &&
-                  filter === "tutoring" &&
-                  cap
+                const onlineTeachingResult =
+                  listingMode === "online" &&
+                  p.categorySlugs.some((slug) => isTutoringCategorySlug(slug));
+                const subtitle = onlineTeachingResult
+                  ? providerPriceLabel(p, t)
+                  : p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)) &&
+                      filter === "tutoring" &&
+                      cap
                     ? formatTeachingCapabilityLine({
                         subject: lang === "ar" ? cap.subjectNameAr : cap.subjectNameEn,
                         curriculum: lang === "ar" ? cap.curriculumNameAr : cap.curriculumNameEn,

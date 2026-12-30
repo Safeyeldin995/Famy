@@ -30,8 +30,7 @@ export function OnlineWebLayout() {
   const canRenderPage = useOnlineWebSessionGate();
   const { isAuthenticated } = useAuth();
   const bookingEntry = useBookingEntry();
-  const customerHomeHref =
-    isAuthenticated && bookingEntry.kind === "book" ? "/home" : "/";
+  const customerHomeHref = isAuthenticated && bookingEntry.kind === "book" ? "/home" : "/";
   const [compactNav, setCompactNav] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -107,6 +106,17 @@ export function OnlineWebLayout() {
                 aria-label={t("onlineWeb.nav.label")}
               >
                 <ul className="flex flex-col gap-1">
+                  {isAuthenticated && bookingEntry.kind === "book" ? (
+                    <li>
+                      <Link
+                        to={customerHomeHref}
+                        data-testid="online-web-nav-customer-home"
+                        className={`${tabLinkClass(path === "/home" || path === "/home/")} block w-full text-center`}
+                      >
+                        {t("site.nav.home")}
+                      </Link>
+                    </li>
+                  ) : null}
                   {tabs.map((tab) => {
                     const active = isTabActive(path, tab.to);
                     return (

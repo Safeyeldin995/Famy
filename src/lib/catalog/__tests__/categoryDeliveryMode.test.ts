@@ -57,7 +57,20 @@ describe("categoryDeliveryMode", () => {
         categorySlug: "languages",
         onlineChoosable: true,
         hasAddress: false,
-        addressKnown: false,
+        addressSettled: false,
+        modeTouched: false,
+      }),
+    ).toBe("in_person");
+  });
+
+  it("stays in person when the address query failed", () => {
+    expect(
+      resolveCategoryDeliveryMode({
+        categorySlug: "languages",
+        onlineChoosable: true,
+        hasAddress: false,
+        addressSettled: true,
+        addressLoadFailed: true,
         modeTouched: false,
       }),
     ).toBe("in_person");
@@ -69,7 +82,7 @@ describe("categoryDeliveryMode", () => {
         categorySlug: "languages",
         onlineChoosable: true,
         hasAddress: false,
-        addressKnown: true,
+        addressSettled: true,
         modeTouched: false,
       }),
     ).toBe("online");
@@ -78,7 +91,7 @@ describe("categoryDeliveryMode", () => {
         categorySlug: "languages",
         onlineChoosable: true,
         hasAddress: true,
-        addressKnown: true,
+        addressSettled: true,
         modeTouched: false,
       }),
     ).toBe("in_person");
@@ -88,7 +101,7 @@ describe("categoryDeliveryMode", () => {
         urlMode: "in_person",
         onlineChoosable: true,
         hasAddress: false,
-        addressKnown: true,
+        addressSettled: true,
         modeTouched: false,
       }),
     ).toBe("in_person");
