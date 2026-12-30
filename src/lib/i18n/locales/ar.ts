@@ -911,7 +911,6 @@ const ar: Translation = {
     zonesHint: "يمكنك اختيار أكثر من منطقة",
     services: "ما الخدمات التي تقدمها؟",
     servicesHint: "اختر الخدمات وحدد سعرك",
-    teachingLater: "حدد المواد وسعر الحصة قبل إرسال الطلب",
     identity: "صور البطاقة",
     identityHint: "للتأكد من أن هذا الحساب يخصك",
     front: "الوجه الأمامي للبطاقة",
@@ -2176,6 +2175,7 @@ const ar: Translation = {
     },
     tutorBanner: {
       title: "أكمل المواد والمستويات التي تدرسها ليجدك الطلاب",
+      pendingTitle: "المواد التي أرسلتها قيد مراجعة فريق فامي",
       action: "أكمل الآن",
     },
   },
@@ -4052,6 +4052,7 @@ const ar: Translation = {
         duplicate_reference_phones: "يجب أن تكون أرقام المراجع مختلفة",
         provider_price_invalid: "السعر خارج النطاق المسموح للخدمة",
         teaching_required: "أضف مادة ومرحلة وسعر حصة واحدة على الأقل",
+        teaching_unsaved: "احفظ المادة قبل الانتقال للخطوة التالية",
         governorate_required: "اختر المحافظة",
         nursing_documents_required: "ارفع كارنيه نقابة التمريض وشهادة مؤهل التمريض",
         elder_care_type_required: "اختر نوع رعاية كبار السن: ممرضة مرخصة أو مرافقة",
@@ -6220,7 +6221,8 @@ const ar: Translation = {
     approveApplication: "اعتماد الطلب",
     approveWhenAccepted: "يتاح الاعتماد بعد قبول كل بند أو رفضه، وقبول خدمة واحدة على الأقل",
     approveTitle: "اعتماد طلب {{name}}؟",
-    approveBody: "سيصبح مقدم الخدمة ظاهرا للعملاء",
+    approveBody:
+      "سنوافق على الطلب ونرسل إشعارا يوضح إن كان بإمكان العملاء الحجز فورا أو ما الخطوات المتبقية، مع ذكر الخدمات والمواد المعتمدة",
     approveWithout: "سيتم اعتماد الطلب بدون: {{items}}",
     approveWithoutHint: "تبقى هذه البنود مرفوضة، ولا تظهر للعملاء",
     unsentChanges: "لم ترسل طلب التعديل بعد",

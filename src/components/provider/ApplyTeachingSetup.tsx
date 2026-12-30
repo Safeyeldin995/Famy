@@ -22,10 +22,12 @@ export function ApplyTeachingSetup({
   providerId,
   services,
   onChanged,
+  onUnsavedDraftChange,
 }: {
   providerId: string;
   services: SetupTeachingService[];
   onChanged?: () => void;
+  onUnsavedDraftChange?: (unsaved: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const rows = useMyTeachingCapabilities(providerId);
@@ -54,6 +56,9 @@ export function ApplyTeachingSetup({
     <div id="apply-teaching" tabIndex={-1} className="apply-wizard-stack">
       <span className="apply-label">{t("pro.serviceRequest.teachingTitle")}</span>
       <GroupedTeachingSetup
+        variant="embedded"
+        draftStorageKey={`apply-teaching-draft-${providerId}`}
+        onUnsavedDraftChange={onUnsavedDraftChange}
         services={linked}
         subjects={subjects.data!}
         curricula={curricula.data!}

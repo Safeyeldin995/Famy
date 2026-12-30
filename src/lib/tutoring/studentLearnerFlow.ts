@@ -315,16 +315,17 @@ export function tutorMissingTeachingData(input: {
 export function tutorTeachingSetupAttention(input: {
   tutoringServiceIds: string[];
   capabilities: { service_id: string; status: string }[];
-}): boolean {
-  if (!input.tutoringServiceIds.length) return false;
+}): "missing" | "pending_review" | null {
+  if (!input.tutoringServiceIds.length) return null;
+  let pendingOnly = false;
   for (const serviceId of input.tutoringServiceIds) {
     const rows = input.capabilities.filter(
       (row) => row.service_id === serviceId && row.status !== "rejected",
     );
-    if (!rows.length) return true;
-    if (!rows.some((row) => row.status === "approved")) return true;
+    if (!rows.length) return "missing";
+    if (!rows.some((row) => row.status === "approved")) pendingOnly = true;
   }
-  return false;
+  return pendingOnly ? "pending_review" : null;
 }
 
 type MatchCapability = {

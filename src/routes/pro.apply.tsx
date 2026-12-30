@@ -302,6 +302,7 @@ function ProviderApplyRoute() {
   const teachingServiceRows = (serviceRows as ApplyService[]).filter(
     (s) => initial.services.includes(s.id) && isTutoringCategorySlug(s.category?.slug),
   );
+  const teachingDraftUnsaved = useRef(false);
   return (
     <ProviderApplyFlow
       key={step ?? 0}
@@ -315,12 +316,16 @@ function ProviderApplyRoute() {
       loadMissing={async () =>
         requirementCodes(await fetchProviderSubmittable(supabase, provider.data!.id))
       }
+      teachingDraftUnsaved={teachingDraftUnsaved}
       teachingSetup={
         workType === "teacher" && teachingServiceRows.length ? (
           <ApplyTeachingSetup
             providerId={provider.data!.id}
             services={teachingServiceRows}
             onChanged={() => void submittable.refetch()}
+            onUnsavedDraftChange={(unsaved) => {
+              teachingDraftUnsaved.current = unsaved;
+            }}
           />
         ) : null
       }

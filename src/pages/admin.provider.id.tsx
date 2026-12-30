@@ -319,7 +319,7 @@ export function AdminProvider({ id }: { id: string }) {
         location(details?.governorate) || location(p.governorate),
       ],
       ["zones", t("adminReview.workZones"), zoneNames],
-      ["area", t("adminReview.area"), location(details?.area ?? p.city)],
+      ["area", t("adminReview.area"), location(details?.area)],
       ["address", t("adminReview.address"), details?.full_address],
       [
         "experience",

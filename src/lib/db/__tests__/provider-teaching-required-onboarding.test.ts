@@ -206,10 +206,24 @@ describe("quran online path: apply, approve, customer discovery", () => {
       RESET ROLE; RELEASE SAVEPOINT admin_call;`);
     await db.exec(`INSERT INTO public.availability_rules(provider_id, weekday, start_time, end_time)
       SELECT '${provider}', g, '08:00', '20:00' FROM generate_series(0, 6) g;`);
-    const { rows } = await db.query<{ is_eligible: boolean }>(
-      `SELECT is_eligible FROM public.marketplace_eligibility_internal($1, $2, NULL, 'online')`,
-      [provider, quranService],
+    const customer = "00000000-0000-0000-0000-000000010734";
+    await db.exec(`INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('${customer}', '{"signup_role":"customer"}')
+      ON CONFLICT DO NOTHING;`);
+  await db.exec("SAVEPOINT cust");
+    await db.query("SELECT set_config('request.jwt.claim.sub',$1,true)", [customer]);
+    await db.exec("SET LOCAL ROLE authenticated");
+    const { rows: found } = await db.query<{ id: string }>(
+      `SELECT id FROM public.guest_search_online_tutors($1::uuid) WHERE id = $2`,
+      [quranService, provider],
     );
-    expect(rows[0].is_eligible).toBe(true);
+    await db.exec("RESET ROLE; RELEASE SAVEPOINT cust");
+    expect(found.length).toBe(1);
+    const bookable = (
+      await db.query<{ ok: boolean }>(
+        `SELECT public.provider_has_customer_bookable_service($1::uuid) AS ok`,
+        [provider],
+      )
+    ).rows[0].ok;
+    expect(bookable).toBe(true);
   });
 });

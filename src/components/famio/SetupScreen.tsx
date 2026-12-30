@@ -15,6 +15,7 @@ export function SetupScreen({
   saveLabel,
   missing,
   readOnlyNotice,
+  hideSticky,
 }: {
   title: string;
   hint: string;
@@ -28,6 +29,8 @@ export function SetupScreen({
   missing?: string;
   /** Shown as a banner; Save is disabled. Used while the application is under review. */
   readOnlyNotice?: string;
+  /** Parent supplies the only sticky bar (apply wizard). */
+  hideSticky?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -53,13 +56,15 @@ export function SetupScreen({
           </p>
         )}
       </div>
-      <StickyCta
-        disabled={disabled || busy || !!readOnlyNotice}
-        onClick={onSave}
-        hint={readOnlyNotice ? undefined : missing}
-      >
-        {busy ? t("providerApply.saving") : (saveLabel ?? t("providerSetup.save"))}
-      </StickyCta>
+      {!hideSticky ? (
+        <StickyCta
+          disabled={disabled || busy || !!readOnlyNotice}
+          onClick={onSave}
+          hint={readOnlyNotice ? undefined : missing}
+        >
+          {busy ? t("providerApply.saving") : (saveLabel ?? t("providerSetup.save"))}
+        </StickyCta>
+      ) : null}
     </main>
   );
 }

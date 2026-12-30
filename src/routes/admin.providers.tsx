@@ -139,7 +139,9 @@ function ProviderManagement() {
           ) : null}
           {isApproved(p) && p.customer_bookable === false ? (
             <p className="mt-1 text-[13px] font-bold text-amber-800">
-              {t("admin.providers.notCustomerVisible")}
+              {p.customer_visibility_reason_ar
+                ? String(p.customer_visibility_reason_ar)
+                : t("admin.providers.notCustomerVisible")}
             </p>
           ) : null}
         </div>

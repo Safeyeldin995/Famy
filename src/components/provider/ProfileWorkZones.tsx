@@ -68,7 +68,7 @@ export function ProfileWorkZones({
       <div className="apply-li flex-wrap">
         <dt className="font-bold">{t("providerLocations.worksIn")}</dt>
         <dd className="min-w-0 basis-full text-start sm:basis-0 sm:flex-1 sm:text-end">
-          {t("pro.onlineLessons.modeOnline")}
+          {t("onlineNationwide.workModeOnline")}
         </dd>
       </div>
     );

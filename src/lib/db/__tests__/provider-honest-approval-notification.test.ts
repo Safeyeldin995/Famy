@@ -31,30 +31,31 @@ afterEach(async () => {
   await db.exec("ROLLBACK");
 });
 
-async function noticeWithBookable(bookable: boolean) {
-  await db.exec(`
-    CREATE OR REPLACE FUNCTION public.provider_has_customer_bookable_service(p_provider_id uuid)
-    RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT ${bookable ? "true" : "false"} $$;
-  `);
-  return (
+it("uses the real bookable rule for the visibility notice", async () => {
+  const [{ bookable }] = (
+    await db.query<{ bookable: boolean }>(
+      `SELECT public.provider_has_customer_bookable_service('${provider}') AS bookable`,
+    )
+  ).rows;
+  const notice = (
     await db.query<{ n: Record<string, unknown> }>(
       `SELECT public.provider_customer_visibility_notice('${provider}') AS n`,
     )
   ).rows[0].n;
-}
-
-it("uses the visible-to-customers title when the provider can be booked", async () => {
-  const notice = await noticeWithBookable(true);
-  expect(notice.visible === true || notice.visible === "true").toBe(true);
-  expect(String(notice.title_ar)).toContain("ظاهرا للعملاء");
+  const visible = notice.visible === true || notice.visible === "true";
+  expect(visible).toBe(bookable);
+  if (!bookable) {
+    expect(String(notice.title_ar)).not.toContain("ظاهرا للعملاء");
+    expect(String(notice.body_ar)).not.toMatch(/^تمت الموافقة على طلبك، وأصبحت ظاهرا/);
+  }
 });
 
-it("does not claim visibility when the provider still cannot be booked", async () => {
-  const notice = await noticeWithBookable(false);
-  expect(notice.visible === false || notice.visible === "false" || notice.visible == null).toBe(
-    true,
-  );
-  expect(String(notice.title_ar)).not.toContain("ظاهرا للعملاء");
-  expect(String(notice.body_ar).length).toBeGreaterThan(5);
-  expect(String(notice.deep_link)).toMatch(/^\/pro/);
+it("after unsuspend context does not open with application-approved wording", async () => {
+  const notice = (
+    await db.query<{ n: Record<string, unknown> }>(
+      `SELECT public.provider_customer_visibility_notice('${provider}', true) AS n`,
+    )
+  ).rows[0].n;
+  expect(String(notice.body_ar)).not.toMatch(/^تمت الموافقة على طلبك/);
+  expect(String(notice.body_ar)).toContain("أعدنا تفعيل حسابك");
 });

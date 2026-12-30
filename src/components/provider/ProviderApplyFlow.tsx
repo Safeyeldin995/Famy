@@ -77,6 +77,7 @@ export function ProviderApplyFlow({
   initialMissing = [],
   loadMissing,
   teachingSetup = null,
+  teachingDraftUnsaved = null,
 }: {
   /** Child age groups (child_age_groups), asked when babysitting is chosen. */
   ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
@@ -100,6 +101,8 @@ export function ProviderApplyFlow({
   loadMissing: () => Promise<string[]>;
   /** Grouped teaching editor for lesson categories (step 2). */
   teachingSetup?: ReactNode;
+  /** Set when the grouped teaching editor still has an unsaved subject. */
+  teachingDraftUnsaved?: { current: boolean } | null;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -236,6 +239,11 @@ export function ProviderApplyFlow({
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    if (step === 2 && teachingDraftUnsaved?.current) {
+      setError(t("pro.onboardingWizard.errors.teaching_unsaved"));
+      setFocusTarget("apply-teaching");
+      return;
+    }
     if (birthInvalid) {
       setFocusTarget("apply-birth-date");
       return;

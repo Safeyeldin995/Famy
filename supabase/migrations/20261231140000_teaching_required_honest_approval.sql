@@ -58,8 +58,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.provider_has_customer_bookable_service(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.provider_has_customer_bookable_service(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.provider_has_customer_bookable_service(uuid) FROM PUBLIC, anon, authenticated;
 
 -- Plain-Arabic notice text when the provider is approved but not yet findable.
 CREATE OR REPLACE FUNCTION public.provider_customer_visibility_notice(p_provider_id uuid)
@@ -151,8 +150,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.provider_customer_visibility_notice(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.provider_customer_visibility_notice(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.provider_customer_visibility_notice(uuid) FROM PUBLIC, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. teaching_required in provider_onboarding_requirements
@@ -398,7 +396,7 @@ BEGIN
       '/pro/onboarding'
     );
   ELSIF p_action = 'unsuspend' THEN
-    v_notice := public.provider_customer_visibility_notice(p_provider_id);
+    v_notice := public.provider_customer_visibility_notice(p_provider_id, true);
     v_title_ar := CASE WHEN COALESCE((v_notice->>'visible')::boolean, false)
       THEN 'أعدنا تفعيل حسابك، وأصبحت ظاهرا للعملاء مرة أخرى'
       ELSE 'أعدنا تفعيل حسابك' END;
