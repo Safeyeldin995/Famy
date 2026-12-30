@@ -84,7 +84,7 @@ export function AdminWorkQueue({
   extra = [],
   allCountsLoaded = true,
   supplementaryCountsLoading = false,
-  supplementaryCountsUnknown = false,
+  supplementaryCountsFailed = false,
 }: {
   counts: Record<AdminWorkQueueKey, number>;
   extra?: AdminWorkQueueExtra[];
@@ -92,8 +92,8 @@ export function AdminWorkQueue({
   allCountsLoaded?: boolean;
   /** True while certificate or parent-flag counts are still loading. */
   supplementaryCountsLoading?: boolean;
-  /** True when a supplementary count failed with no answer to show. */
-  supplementaryCountsUnknown?: boolean;
+  /** True when a certificate or parent-flag refresh failed. */
+  supplementaryCountsFailed?: boolean;
 }) {
   const { t } = useTranslation();
   const open = WORK_QUEUE_ITEMS.filter((item) => (counts[item.key] ?? 0) > 0);
@@ -110,7 +110,7 @@ export function AdminWorkQueue({
           </p>
         ) : supplementaryCountsLoading ? (
           <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
-        ) : supplementaryCountsUnknown ? (
+        ) : supplementaryCountsFailed ? (
           <p className="text-sm text-muted-foreground">{t("adminHome.countsLoadError")}</p>
         ) : null
       ) : (

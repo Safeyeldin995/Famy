@@ -250,6 +250,31 @@ describe("admin home work queue (#1038)", () => {
     expect(screen.queryByText(adminHome.allClear)).toBeNull();
   });
 
+  it("does not show all clear when a failed refresh keeps a zero count", () => {
+    h.parentCount = 0;
+    const { rerender } = renderHome();
+    h.parentState.isError = true;
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <AdminHome />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(adminHome.loadError)).toBeTruthy();
+    expect(screen.getByText(adminHome.countsLoadError)).toBeTruthy();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+  });
+
+  it("shows no certificates card from the server queue count before the list has answered", () => {
+    h.queue.pending_certificates = 4;
+    h.certState.isLoading = true;
+    renderHome();
+    expect(
+      screen.queryByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) }),
+    ).toBeNull();
+  });
+
   it("does not show rest clear when a supplementary count failed but a card is open", () => {
     h.queue.provider_incidents = 1;
     h.parentState.isError = true;

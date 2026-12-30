@@ -15,6 +15,28 @@ describe("resolveSameHoursUntick", () => {
     expect(resolveSameHoursUntick(shared, monWed, shared)).toEqual(monWed);
   });
 
+  it("restores per-day rows when only a weekday was removed in shared mode", () => {
+    const shared = [
+      { weekday: 0, start_time: "09:00", end_time: "17:00" },
+      { weekday: 3, start_time: "09:00", end_time: "17:00" },
+    ];
+    const removedDay = [{ weekday: 0, start_time: "09:00", end_time: "17:00" }];
+    expect(resolveSameHoursUntick(removedDay, monWed, shared)).toEqual(monWed);
+  });
+
+  it("restores per-day rows when only a weekday was added in shared mode", () => {
+    const shared = [
+      { weekday: 0, start_time: "09:00", end_time: "17:00" },
+      { weekday: 3, start_time: "09:00", end_time: "17:00" },
+    ];
+    const addedDay = [
+      { weekday: 0, start_time: "09:00", end_time: "17:00" },
+      { weekday: 3, start_time: "09:00", end_time: "17:00" },
+      { weekday: 5, start_time: "09:00", end_time: "17:00" },
+    ];
+    expect(resolveSameHoursUntick(addedDay, monWed, shared)).toEqual(monWed);
+  });
+
   it("keeps the on-screen rows when shared hours were edited", () => {
     const shared = [
       { weekday: 0, start_time: "09:00", end_time: "17:00" },

@@ -45,7 +45,6 @@ export function AvailabilityPage() {
 
   const [rows, setRows] = useState<WorkingRule[]>([]);
   const [sameHours, setSameHours] = useState(() => hasSharedWorkingHours(availQ.data ?? []));
-  const [hoursSavedAt, setHoursSavedAt] = useState(0);
   const [dateSheet, setDateSheet] = useState<"vacation" | "holiday" | null>(null);
   const [rules, setRules] = useState({
     buffer_minutes: "30",
@@ -96,18 +95,17 @@ export function AvailabilityPage() {
     );
 
   const handleSave = () => {
-    save.mutate(
-      {
-        providerId: provider.id,
-        rules: rows.map((r) => ({
-          weekday: r.weekday,
-          start_time: r.start_time,
-          end_time: r.end_time,
-        })),
-      },
-      { onSuccess: () => setHoursSavedAt((tick) => tick + 1) },
-    );
+    save.mutate({
+      providerId: provider.id,
+      rules: rows.map((r) => ({
+        weekday: r.weekday,
+        start_time: r.start_time,
+        end_time: r.end_time,
+      })),
+    });
   };
+
+  const hoursSavedAt = save.isSuccess && save.submittedAt ? save.submittedAt : 0;
 
   const saveRules = () => {
     updateProv.mutate({

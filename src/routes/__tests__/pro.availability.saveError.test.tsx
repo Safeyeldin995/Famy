@@ -115,15 +115,6 @@ vi.mock("@/lib/db/provider-queries", () => ({
 
 import { AvailabilityPage } from "@/pages/pro.availability";
 
-function expectSaveMutate(
-  payload: { providerId: string; rules: { weekday: number; start_time: string; end_time: string }[] },
-) {
-  expect(saveState.mutate).toHaveBeenCalledWith(
-    payload,
-    expect.objectContaining({ onSuccess: expect.any(Function) }),
-  );
-}
-
 describe("provider weekly availability save error", () => {
   afterEach(async () => {
     cleanup();
@@ -150,7 +141,7 @@ describe("provider weekly availability save error", () => {
     );
     render(<AvailabilityPage />);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveSchedule") }));
-    expectSaveMutate({
+    expect(saveState.mutate).toHaveBeenCalledWith({
       providerId: "prov-1",
       rules: [
         { weekday: 1, start_time: "00:00", end_time: "06:00" },
@@ -198,7 +189,7 @@ describe("provider weekly availability save error", () => {
         .map((node) => (node as HTMLSelectElement).value),
     ).toEqual(["24:00", "24:00"]);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveSchedule") }));
-    expectSaveMutate({
+    expect(saveState.mutate).toHaveBeenCalledWith({
       providerId: "prov-1",
       rules: [
         { weekday: 1, start_time: "18:00", end_time: "24:00" },
@@ -228,7 +219,7 @@ describe("provider weekly availability save error", () => {
     expect(starts[1].options).toHaveLength(49);
     fireEvent.change(starts[0], { target: { value: "18:30" } });
     fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveSchedule") }));
-    expectSaveMutate({
+    expect(saveState.mutate).toHaveBeenCalledWith({
       providerId: "prov-1",
       rules: [
         { weekday: 1, start_time: "09:17", end_time: "17:00" },
@@ -256,7 +247,7 @@ describe("provider weekly availability save error", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
-    expectSaveMutate({
+    expect(saveState.mutate).toHaveBeenCalledWith({
       providerId: "prov-1",
       rules: [{ weekday: 1, start_time: "10:00", end_time: "17:00" }],
     });

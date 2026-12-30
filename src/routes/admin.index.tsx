@@ -15,7 +15,7 @@ import {
   useAdminOpsToday,
 } from "@/lib/db/admin-wallet-ops-queries";
 import { formatEGP } from "@/lib/format/egp";
-import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
+import { hasAnswer } from "@/lib/query/readPolicy";
 
 export const Route = createFileRoute("/admin/")({ component: AdminHome });
 
@@ -46,20 +46,18 @@ function AdminHome() {
   const supplementaryCountsLoading =
     (certificates.isLoading && !hasAnswer(certificates)) ||
     (parentFlags.isLoading && !hasAnswer(parentFlags));
-  const supplementaryCountsUnknown = readFailed(certificates) || readFailed(parentFlags);
+  const supplementaryCountsFailed = certificates.isError || parentFlags.isError;
   const supplementarySettled = !supplementaryCountsLoading;
   const allCountsLoaded =
     Boolean(queue.data) &&
     !queue.isLoading &&
     !queue.isError &&
     supplementarySettled &&
-    !supplementaryCountsUnknown;
+    !supplementaryCountsFailed;
   const workQueueCounts = queue.data
     ? {
         ...queue.data,
-        pending_certificates: hasAnswer(certificates)
-          ? (certificates.data?.length ?? 0)
-          : queue.data.pending_certificates,
+        pending_certificates: hasAnswer(certificates) ? (certificates.data?.length ?? 0) : 0,
       }
     : null;
   const parentExtra: AdminWorkQueueExtra[] = hasAnswer(parentFlags)
@@ -199,7 +197,7 @@ function AdminHome() {
                 extra={parentExtra}
                 allCountsLoaded={allCountsLoaded}
                 supplementaryCountsLoading={supplementaryCountsLoading}
-                supplementaryCountsUnknown={supplementaryCountsUnknown}
+                supplementaryCountsFailed={supplementaryCountsFailed}
               />
             ) : null}
           </div>

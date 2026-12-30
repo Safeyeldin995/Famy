@@ -182,17 +182,38 @@ export function workingRulesEqual(a: WorkingRule[], b: WorkingRule[]): boolean {
   );
 }
 
-/** Unticking «same hours»: restore the old split only when shared hours were not edited. */
+/** True when every enabled row still uses the same start/end as when shared hours began. */
+export function sharedSameHoursTimesUnchanged(
+  current: WorkingRule[],
+  sharedBaseline: WorkingRule[] | null,
+): boolean {
+  if (!sharedBaseline?.length) return true;
+  const start = sharedBaseline[0].start_time.slice(0, 5);
+  const end = sharedBaseline[0].end_time.slice(0, 5);
+  if (
+    !sharedBaseline.every(
+      (row) => row.start_time.slice(0, 5) === start && row.end_time.slice(0, 5) === end,
+    )
+  ) {
+    return false;
+  }
+  if (!current.length) return true;
+  return current.every(
+    (row) => row.start_time.slice(0, 5) === start && row.end_time.slice(0, 5) === end,
+  );
+}
+
+/** Unticking «same hours»: restore the old split unless the shared times were edited. */
 export function resolveSameHoursUntick(
   current: WorkingRule[],
   savedBeforeShared: WorkingRule[] | null,
   sharedBaseline: WorkingRule[] | null,
 ): WorkingRule[] {
   if (!savedBeforeShared) return current;
-  if (sharedBaseline && workingRulesEqual(current, sharedBaseline)) {
-    return restorePerDayHours(current, savedBeforeShared);
+  if (sharedBaseline && !sharedSameHoursTimesUnchanged(current, sharedBaseline)) {
+    return current;
   }
-  return current;
+  return savedBeforeShared.map((row) => ({ ...row }));
 }
 
 function overnightElderPackageCovered(rules: WorkingRule[], service: PackageService): boolean {

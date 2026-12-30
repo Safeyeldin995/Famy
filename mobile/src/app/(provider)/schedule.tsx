@@ -117,7 +117,6 @@ export default function ProviderSchedule() {
   const [rows, setRows] = useState<WorkingRule[]>([]);
   const [loadedRows, setLoadedRows] = useState<WorkingRule[]>([]);
   const [sameHours, setSameHours] = useState(true);
-  const [hoursSavedAt, setHoursSavedAt] = useState(0);
   const [saved, setSaved] = useState(false);
   const [confirmVacation, setConfirmVacation] = useState(false);
   const [leaveRepeat, setLeaveRepeat] = useState<null | (() => void)>(null);
@@ -181,7 +180,6 @@ export default function ProviderSchedule() {
         onSuccess: () => {
           setSaved(true);
           setLoadedRows(savedRows);
-          setHoursSavedAt((tick) => tick + 1);
           toast.show(t("pro.common.saved"));
           onDone?.();
         },
@@ -189,6 +187,7 @@ export default function ProviderSchedule() {
     );
   };
 
+  const hoursSavedAt = save.isSuccess && save.submittedAt ? save.submittedAt : 0;
   const vacation = !!provider?.vacation_mode;
   const rulesBusy = updateProv.isPending || !provider?.id;
   const persistRules = (patch: Partial<typeof rules>) => {
