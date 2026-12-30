@@ -12,7 +12,7 @@ export function ErrorBanner({
   style?: ViewStyle;
 }) {
   return (
-    <View style={[styles.banner, style]}>
+    <View accessibilityRole="alert" style={[styles.banner, style]}>
       {typeof children === "string" ? (
         <Text size="sm" weight="bold" tone="danger">
           {children}

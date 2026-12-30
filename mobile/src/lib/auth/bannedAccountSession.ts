@@ -6,17 +6,43 @@ import { supabase } from "@/lib/supabase";
 const ACCOUNT_DELETED_NOTICE_KEY = "auth.accountDeleted";
 
 let pendingLoginNoticeKey: string | null = null;
+let pendingLoginNoticeLiteral: string | null = null;
 let handlingBanned: Promise<void> | null = null;
 
 /** One-time notice for the next login / forgot-password screen (e.g. an expired code, issue 796). */
 export function setPendingLoginNoticeKey(key: string): void {
   pendingLoginNoticeKey = key;
+  pendingLoginNoticeLiteral = null;
 }
 
-export function consumePendingLoginNoticeKey(): string | null {
-  const key = pendingLoginNoticeKey;
+/** Full send-failure copy when a flow returns to login (e.g. abandoned OTP resend). */
+export function setPendingLoginNoticeLiteral(text: string): void {
+  pendingLoginNoticeLiteral = text;
   pendingLoginNoticeKey = null;
-  return key;
+}
+
+export type PendingLoginNotice =
+  | { kind: "literal"; text: string }
+  | { kind: "key"; key: string };
+
+/** Returns the pending one-time notice and clears both storage slots. */
+export function consumePendingLoginNotice(): PendingLoginNotice | null {
+  const literal = pendingLoginNoticeLiteral;
+  const key = pendingLoginNoticeKey;
+  pendingLoginNoticeLiteral = null;
+  pendingLoginNoticeKey = null;
+  if (literal) return { kind: "literal", text: literal };
+  if (key) return { kind: "key", key };
+  return null;
+}
+
+/** How login and forgot-password turn a consumed notice into banner text. */
+export function pendingLoginNoticeMessage(
+  notice: PendingLoginNotice | null,
+  t: (key: string) => string,
+): string | null {
+  if (!notice) return null;
+  return notice.kind === "literal" ? notice.text : t(notice.key);
 }
 
 export function isUserBannedAuthError(error: unknown): boolean {
@@ -33,7 +59,7 @@ export function isUserBannedAuthError(error: unknown): boolean {
 export function handleUserBannedSession(): Promise<void> {
   if (handlingBanned) return handlingBanned;
   handlingBanned = (async () => {
-    pendingLoginNoticeKey = ACCOUNT_DELETED_NOTICE_KEY;
+    setPendingLoginNoticeKey(ACCOUNT_DELETED_NOTICE_KEY);
     await clearMobileAuthCookies();
     try {
       await signOutNativeFirebaseAuth();
