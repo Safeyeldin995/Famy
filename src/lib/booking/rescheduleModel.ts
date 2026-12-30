@@ -6,6 +6,7 @@
  * Server side: request_reschedule keeps the session length and the status rule;
  * respond_reschedule('accept') checks the provider's hours and other bookings.
  */
+import { cairoDateLabel, cairoTimeLabel } from "@/lib/format/cairoTime";
 import {
   cairoWallTime,
   filterFixedStartSlots,
@@ -137,4 +138,18 @@ export function rescheduleCounterTimes(
 ): string[] {
   if (isFixedPackage(service) && service?.fixed_start_time) return [service.fixed_start_time.slice(0, 5)];
   return scheduleTimeChoices(current, false);
+}
+
+/** One Cairo day line for a proposed interval: «الاثنين 4 يناير، 5 م – 6 م». */
+export function formatRescheduleProposalInterval(
+  startIso: string,
+  endIso: string,
+  lang: string,
+): string {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  const locale = lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+  const date = cairoDateLabel(start, locale, { weekday: "long", month: "long", day: "numeric" });
+  const sep = lang === "ar" ? "، " : ", ";
+  return `${date}${sep}${cairoTimeLabel(start, locale)} – ${cairoTimeLabel(end, locale)}`;
 }

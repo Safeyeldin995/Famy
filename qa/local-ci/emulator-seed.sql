@@ -420,6 +420,8 @@ SELECT pg_temp.emu_book('quran_cancelled_customer', quran_provider, quran_servic
   8, 14, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
 SELECT pg_temp.emu_book('quran_cancelled_tutor', quran_provider, quran_service, :'quran_id'::uuid,
   9, 15, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.emu_book('quran_completed', quran_provider, quran_service, :'quran_id'::uuid,
+  6, 12, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
 
 -- Pay the first Quran lesson from the wallet, the way checkout does.
 SELECT pg_temp.act_as(:'customer_id');
@@ -466,7 +468,7 @@ WITH targets AS (
   SELECT e.label, bk.id AS booking_id, bk.price_total + COALESCE(bk.carried_fees_amount, 0) AS amount
   FROM emu_bookings e
   JOIN public.bookings bk ON bk.id = e.booking_id
-  WHERE e.label IN ('quran_paid_later', 'quran_cancelled_customer', 'quran_cancelled_tutor')
+  WHERE e.label IN ('quran_paid_later', 'quran_cancelled_customer', 'quran_cancelled_tutor', 'quran_completed')
 ), ins AS (
   INSERT INTO public.payments (booking_id, customer_id, payment_method_id, payment_method_type, amount, currency, status)
   SELECT t.booking_id, :'customer_id',
@@ -477,19 +479,40 @@ WITH targets AS (
 SELECT public.customer_apply_wallet_at_checkout(id) FROM ins;
 RESET ROLE;
 
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+SELECT public.cancel_booking(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'quran_cancelled_customer'),
+  (SELECT id FROM public.cancellation_reasons WHERE code = 'customer_change_of_plans' LIMIT 1),
+  'emulator seed'
+);
+RESET ROLE;
+
+SELECT pg_temp.act_as(:'quran_id');
+SET ROLE authenticated;
+SELECT public.cancel_booking(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'quran_cancelled_tutor'),
+  (SELECT id FROM public.cancellation_reasons WHERE code = 'provider_unavailable' LIMIT 1),
+  'emulator seed'
+);
+RESET ROLE;
+
 SELECT pg_temp.act_as_system();
 SET session_replication_role = replica;
 UPDATE public.bookings b
-SET status = 'cancelled', cancelled_at = now(), cancelled_by = :'customer_id'::uuid,
-    cancellation_reason = 'emulator seed: customer cancelled'
+SET start_at = now() - interval '4 hours',
+    end_at = now() - interval '3 hours',
+    completed_at = now() - interval '3 hours',
+    status = 'completed'
 FROM emu_bookings e
-WHERE e.label = 'quran_cancelled_customer' AND b.id = e.booking_id;
+WHERE e.label = 'quran_completed' AND b.id = e.booking_id;
 
-UPDATE public.bookings b
-SET status = 'cancelled', cancelled_at = now(), cancelled_by = :'quran_id'::uuid,
-    cancellation_reason = 'emulator seed: tutor cancelled'
+INSERT INTO public.reviews (booking_id, customer_id, provider_id, rating, comment)
+SELECT b.id, b.customer_id, b.provider_id, 5, 'حفظ ممتاز وصبور'
 FROM emu_bookings e
-WHERE e.label = 'quran_cancelled_tutor' AND b.id = e.booking_id;
+JOIN public.bookings b ON b.id = e.booking_id
+WHERE e.label = 'quran_completed'
+ON CONFLICT (booking_id) DO NOTHING;
 
 INSERT INTO public.booking_reschedule_requests (
   booking_id, original_start_at, original_end_at, proposed_start_at, proposed_end_at,

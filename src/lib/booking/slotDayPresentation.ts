@@ -3,6 +3,7 @@
  * shared by the website and the app (@shared/booking/slotDayPresentation).
  */
 import { slotLookupCalendar } from "../../components/famio/customerDates";
+import { cairoDateLabel } from "@/lib/format/cairoTime";
 import { arabicHoursBeforeLabel } from "../i18n/arabicHours";
 import { filterFixedStartSlots, type PackageService } from "../pricing/servicePackages";
 import { bookingDayWindow, BOOKING_DAYS_PAGE } from "./bookingDayWindow";
@@ -265,14 +266,12 @@ export function slotDayEmptyMessageParams(
 export function nearestBookableDayLabel(
   day: Date,
   locale: string,
-  cairoTime: boolean,
   t: (key: string, opts?: Record<string, unknown>) => string,
   when?: string,
 ): string {
-  void cairoTime;
   const label =
     when ??
-    day.toLocaleDateString(locale, {
+    cairoDateLabel(day, locale, {
       weekday: "short",
       month: "short",
       day: "numeric",

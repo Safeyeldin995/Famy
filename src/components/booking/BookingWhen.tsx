@@ -188,12 +188,7 @@ export function BookingWhen(props: Props) {
             <p role="status">{t("bookFlow.scanningDates")}</p>
           ) : props.nearestBookableDay && props.onOpenNearestDay ? (
             <button type="button" className="booking-add" onClick={props.onOpenNearestDay}>
-              {nearestBookableDayLabel(
-                props.nearestBookableDay,
-                props.locale,
-                props.cairoTime,
-                t,
-              )}
+              {nearestBookableDayLabel(props.nearestBookableDay, props.locale, t)}
             </button>
           ) : props.slotEmptyReason &&
             props.slotEmptyReason.kind !== "has_slots" &&

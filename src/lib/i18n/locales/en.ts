@@ -2252,7 +2252,8 @@ const en = {
   reschedule: {
     pickNewTime: "Pick another time",
     needsApproval: "We'll send your request to the provider, who needs to accept it",
-    title: "Rescheduling",
+    needsApprovalOnline: "We'll send your request to the tutor, who needs to accept it",
+    title: "Change time",
     requestButton: "Request a different time",
     sendRequest: "Send request",
     requested: "Reschedule requested",
@@ -7618,6 +7619,7 @@ Object.assign(en, {
       paymobFailed: "Card payment did not complete. You can try paying again.",
       paymobChecking: "Checking your payment. This takes a few moments.",
       cancelFailed: "We couldn't cancel this lesson. Try again.",
+      cancelledDetailsLoadError: "We couldn't load cancellation details. Try again.",
       payBy: "Pay by {{time}} (Cairo time) to keep this lesson.",
       joinFrom: "You can join from {{time}} (Cairo time).",
       teacherRespondsBy: "The teacher will respond before {{time}} (Cairo time).",

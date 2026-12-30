@@ -406,6 +406,8 @@ export function useProviders(opts: {
   addressId?: string;
   serviceMode?: "in_person" | "online";
   limit?: number;
+  /** Elder-care search: any (default), female, or male. Ignored for guest search. */
+  caregiverGenderPreference?: "male" | "female" | "any";
   /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
   guestZoneId?: string | null;
 } = {}) {
@@ -415,10 +417,18 @@ export function useProviders(opts: {
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
-      const args: { p_service_id?: string; p_address_id?: string; p_service_mode?: string } = {};
+      const args: {
+        p_service_id?: string;
+        p_address_id?: string;
+        p_service_mode?: string;
+        p_caregiver_gender_preference?: string;
+      } = {};
       if (opts.serviceId) args.p_service_id = opts.serviceId;
       if (opts.addressId && opts.serviceMode !== "online") args.p_address_id = opts.addressId;
       if (opts.serviceMode) args.p_service_mode = opts.serviceMode;
+      if (opts.caregiverGenderPreference && opts.caregiverGenderPreference !== "any") {
+        args.p_caregiver_gender_preference = opts.caregiverGenderPreference;
+      }
       const { data: auth } = await supabase.auth.getSession();
       if (!auth.session) {
         // Guests never call the customer-only search; without an area there is nothing to show.

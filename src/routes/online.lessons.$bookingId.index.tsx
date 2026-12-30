@@ -344,6 +344,14 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   });
   const cancelledCard = onlineLessonCancelledCard({
     cancellation: cancellationQ.data ?? null,
+    cancellationLoading:
+      String(booking.status) === "cancelled" &&
+      (cancellationQ.isLoading || cancellationQ.isFetching),
+    cancellationFailed:
+      String(booking.status) === "cancelled" &&
+      !cancellationQ.isLoading &&
+      !cancellationQ.isFetching &&
+      (cancellationQ.isError || !cancellationQ.data),
     isProviderView: isProvider,
     payment: paymentQ.data ?? null,
     bookingStatus: String(booking.status),
@@ -465,6 +473,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         totalDue={totalDue}
         lang={lang}
         t={t}
+        onRetryCancelledDetails={
+          cancelledCard?.detailsMissing ? () => void cancellationQ.refetch() : undefined
+        }
       />
 
       {paymobState === "checking" ? (
@@ -744,6 +755,7 @@ function LessonCard({
   totalDue,
   lang,
   t,
+  onRetryCancelledDetails,
 }: {
   headlineKey: string;
   cancelledCard: ReturnType<typeof onlineLessonCancelledCard>;
@@ -765,6 +777,7 @@ function LessonCard({
   totalDue: number;
   lang: string;
   t: ReturnType<typeof useTranslation>["t"];
+  onRetryCancelledDetails?: () => void;
 }) {
   const displayName = isProviderView
     ? customer?.other_name || (customerLoading ? "" : t("pro.common.customer"))
@@ -795,6 +808,15 @@ function LessonCard({
                 {line}
               </p>
             ))}
+            {onRetryCancelledDetails ? (
+              <button
+                type="button"
+                className="focus-ring mt-2 min-h-11 text-pro-13 font-bold text-brand-text underline"
+                onClick={onRetryCancelledDetails}
+              >
+                {t("common.retry")}
+              </button>
+            ) : null}
           </>
         ) : (
           <>

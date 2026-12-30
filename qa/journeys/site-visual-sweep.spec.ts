@@ -147,7 +147,7 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
         path: `/online/lessons/${bookings.quran_paid_later}`,
         prepare: openOnlineLessonReschedulePick,
       },
-      { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
+      { name: "online-lesson-done", path: `/online/lessons/${bookings.quran_completed}` },
       { name: "online-lesson-room", path: `/online/lessons/${bookings.quran_now}/room` },
       { name: "online-student", path: `/online/students/${seed.childId}` },
     ],
@@ -173,7 +173,6 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
         "/online", "/online/provider/requests", "/online/provider/lessons", "/online/provider/settings",
       ]),
       { name: "online-lesson-request", path: `/online/lessons/${bookings.tutor_request}` },
-      { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
     ],
     quranTutor: [
       { name: "online-lesson-paid", path: `/online/lessons/${bookings.quran_now}` },
@@ -182,7 +181,7 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
       { name: "online-lesson-cancelled-customer", path: `/online/lessons/${bookings.quran_cancelled_customer}` },
       { name: "online-lesson-cancelled-tutor", path: `/online/lessons/${bookings.quran_cancelled_tutor}` },
       { name: "online-lesson-reschedule-open", path: `/online/lessons/${bookings.quran_unpaid}` },
-      { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
+      { name: "online-lesson-done", path: `/online/lessons/${bookings.quran_completed}` },
       { name: "online-lesson-room", path: `/online/lessons/${bookings.quran_now}/room` },
     ],
   };

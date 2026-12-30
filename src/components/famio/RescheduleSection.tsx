@@ -32,6 +32,7 @@ import {
   rescheduleNoticePolicy,
   rescheduleProposal,
   rescheduleSlotRule,
+  formatRescheduleProposalInterval,
 } from "@/lib/booking/rescheduleModel";
 import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
@@ -247,7 +248,8 @@ export function RescheduleSection({
     );
   };
 
-  const fmt = (iso: string) => formatDateTime(new Date(iso), lang, "Africa/Cairo");
+  const fmtRange = (startIso: string, endIso: string) =>
+    formatRescheduleProposalInterval(startIso, endIso, lang);
 
   return (
     <Card className="mt-4 p-5">
@@ -259,7 +261,7 @@ export function RescheduleSection({
         <div className="rounded-2xl bg-surface-2 p-3">
           <div className="text-sm font-bold">{t("reschedule.proposedTime", "Proposed time")}</div>
           <div className="mt-0.5 text-sm">
-            {fmt(open.proposed_start_at)} — {fmt(open.proposed_end_at)}
+            {fmtRange(open.proposed_start_at, open.proposed_end_at)}
           </div>
           {open.request_reason && <div className="mt-1 text-xs text-muted-foreground">{open.request_reason}</div>}
 
@@ -353,7 +355,12 @@ export function RescheduleSection({
                 {formatDateTime(pickSlot.start, lang, "Africa/Cairo")}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">{t("reschedule.needsApproval", "The provider must approve it")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                online ? "reschedule.needsApprovalOnline" : "reschedule.needsApproval",
+                "The provider must approve it",
+              )}
+            </p>
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("reschedule.reasonOptional", "Reason (optional)")}
               className="h-10 w-full rounded-xl border border-border bg-surface px-2 text-sm" />
             <div className="flex gap-2">
@@ -378,7 +385,7 @@ export function RescheduleSection({
               <li key={r.id} className="text-pro-12 text-muted-foreground">
                 {(r.requested_by === customerId ? t("reschedule.byCustomer", "Customer") : t("reschedule.byProvider", "Provider"))}
                 <ArrowRight className="mx-0.5 inline h-3 w-3 align-text-bottom rtl-flip" aria-hidden />
-                {fmt(r.proposed_start_at)} — {fmt(r.proposed_end_at)} · {String(t(`reschedule.status.${r.status}`, { defaultValue: r.status }))}
+                {fmtRange(r.proposed_start_at, r.proposed_end_at)} · {String(t(`reschedule.status.${r.status}`, { defaultValue: r.status }))}
               </li>
             ))}
           </ul>

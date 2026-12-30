@@ -2218,7 +2218,8 @@ const ar: Translation = {
   reschedule: {
     pickNewTime: "اختر موعدا آخر",
     needsApproval: "سنرسل طلبك إلى مقدم الخدمة، ويجب أن يوافق عليه",
-    title: "إعادة الجدولة",
+    needsApprovalOnline: "سنرسل طلبك إلى المدرس، ويجب أن يوافق عليه",
+    title: "تغيير الموعد",
     requestButton: "طلب موعد آخر",
     sendRequest: "إرسال الطلب",
     requested: "تم إرسال طلب إعادة الجدولة",
@@ -7441,6 +7442,7 @@ Object.assign(ar, {
       paymobFailed: "لم يكتمل الدفع بالبطاقة، ويمكنك المحاولة مرة أخرى",
       paymobChecking: "نتحقق من الدفع، انتظر لحظات",
       cancelFailed: "تعذر إلغاء الحصة، حاول مرة أخرى",
+      cancelledDetailsLoadError: "تعذر تحميل تفاصيل الإلغاء، حاول مرة أخرى",
       payBy: "ادفع قبل {{time}} (بتوقيت القاهرة) لتبقى الحصة محجوزة",
       joinFrom: "يمكنك الدخول من {{time}} (بتوقيت القاهرة)",
       teacherRespondsBy: "يرد المدرس قبل {{time}} (بتوقيت القاهرة)",

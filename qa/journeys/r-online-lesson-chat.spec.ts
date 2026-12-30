@@ -149,10 +149,12 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   await shiftLessonStart(bookingId, 5);
   for (const width of [360, 390]) {
     await tutor.page.setViewportSize({ width, height: 740 });
-    await openLessonChat(tutor.page, bookingId);
-    await expect(composer(tutor.page)).toBeVisible({ timeout: 30_000 });
+    await tutor.page.goto(`/online/lessons/${bookingId}`);
     await expect(joinButton(tutor.page), "time and join come first").toBeInViewport();
     await expect(tutor.page.getByText(customer.fullName)).toBeInViewport();
+    await tutor.page.getByRole("button", { name: "المحادثة" }).click();
+    await expect(composer(tutor.page)).toBeVisible({ timeout: 30_000 });
+    await expect(joinButton(tutor.page), "join stays in view with the chat open").toBeInViewport();
     const join = (await joinButton(tutor.page).boundingBox())!;
     const panel = (await chat(tutor.page).boundingBox())!;
     expect(Math.round(join.width), "the join button fills the column").toBe(Math.round(panel.width));
