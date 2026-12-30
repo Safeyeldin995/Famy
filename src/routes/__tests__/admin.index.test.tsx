@@ -228,6 +228,17 @@ describe("admin home work queue (#1038)", () => {
     expect(screen.getByText(adminHome.loadError)).toBeTruthy();
   });
 
+  it("shows no certificates card and counts line when certificates failed before any answer", () => {
+    h.certState.isError = true;
+    h.certRows = [];
+    renderHome();
+    expect(
+      screen.queryByRole("link", { name: new RegExp(adminHome.queue.pending_certificates) }),
+    ).toBeNull();
+    expect(screen.queryByText(adminHome.allClear)).toBeNull();
+    expect(screen.getByText(adminHome.countsLoadError)).toBeTruthy();
+  });
+
   it("does not show all clear when the parent flag query fails", () => {
     h.parentState.isError = true;
     renderHome();

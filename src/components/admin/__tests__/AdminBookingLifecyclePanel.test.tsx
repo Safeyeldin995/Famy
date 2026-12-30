@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import React, { type ComponentType } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import en from "@/lib/i18n/locales/en";
 
 const mutations = vi.hoisted(() => ({
+  setTimesMutate: vi.fn(),
   setTimes: vi.fn(() => ({ isPending: false, mutate: vi.fn() })),
   setStatus: vi.fn(() => ({ isPending: false, mutate: vi.fn() })),
 }));
@@ -25,25 +26,29 @@ const adminBookings = (en as unknown as { admin: { bookings: Record<string, stri
 const { AdminBookingLifecyclePanel } = await import("../AdminBookingLifecyclePanel");
 const Panel = AdminBookingLifecyclePanel as ComponentType<{ booking: Record<string, unknown> }>;
 
-function renderPanel(overrides?: Record<string, unknown>) {
+const baseBooking = {
+  id: "b1",
+  status: "in_progress",
+  start_at: "2026-01-01T10:00:00Z",
+  end_at: "2026-01-01T11:00:00Z",
+  created_at: "2026-01-01T09:00:00Z",
+  session_started_at: "2026-01-01T10:05:00+02:00",
+  session_ended_at: null,
+  arrival_confirmed_at: null,
+};
+
+function renderPanel(booking: Record<string, unknown> = baseBooking) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <Panel
-        booking={{
-          id: "b1",
-          status: "in_progress",
-          start_at: "2026-01-01T10:00:00Z",
-          end_at: "2026-01-01T11:00:00Z",
-          created_at: "2026-01-01T09:00:00Z",
-          session_started_at: "2026-01-01T10:05:00+02:00",
-          session_ended_at: null,
-          arrival_confirmed_at: null,
-          ...overrides,
-        }}
-      />
+      <Panel booking={booking} />
     </I18nextProvider>,
   );
 }
+
+beforeEach(() => {
+  mutations.setTimesMutate.mockReset();
+  mutations.setTimes.mockReturnValue({ isPending: false, mutate: mutations.setTimesMutate });
+});
 
 afterEach(() => cleanup());
 
@@ -74,5 +79,78 @@ describe("AdminBookingLifecyclePanel session times", () => {
       (screen.getByRole("button", { name: adminBookings.saveSessionTimes }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
+  });
+
+  it("fills session end from a refresh when it was empty at open", () => {
+    const { rerender } = renderPanel();
+    expect((screen.getByLabelText(adminBookings.sessionEnded) as HTMLInputElement).value).toBe("");
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Panel
+          booking={{
+            ...baseBooking,
+            session_ended_at: "2026-01-01T11:05:00+02:00",
+          }}
+        />
+      </I18nextProvider>,
+    );
+    expect((screen.getByLabelText(adminBookings.sessionEnded) as HTMLInputElement).value).not.toBe(
+      "",
+    );
+    fireEvent.change(screen.getByPlaceholderText(adminBookings.sessionTimesReasonPlaceholder), {
+      target: { value: "note" },
+    });
+    expect(
+      (screen.getByRole("button", { name: adminBookings.saveSessionTimes }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("sends only the start time when the admin changes only start", () => {
+    renderPanel();
+    fireEvent.change(screen.getByLabelText(adminBookings.sessionStarted), {
+      target: { value: "2026-01-01T10:30" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(adminBookings.sessionTimesReasonPlaceholder), {
+      target: { value: "adjust start" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: adminBookings.saveSessionTimes }));
+    expect(mutations.setTimesMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookingId: "b1",
+        sessionStartedAt: expect.stringMatching(/2026/),
+        sessionEndedAt: null,
+        arrivalConfirmedAt: null,
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("does not send a refreshed start time when only end is edited", () => {
+    const { rerender } = renderPanel();
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Panel
+          booking={{
+            ...baseBooking,
+            session_started_at: "2026-01-01T10:15:00+02:00",
+          }}
+        />
+      </I18nextProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(adminBookings.sessionEnded), {
+      target: { value: "2026-01-01T11:05" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(adminBookings.sessionTimesReasonPlaceholder), {
+      target: { value: "record end" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: adminBookings.saveSessionTimes }));
+    expect(mutations.setTimesMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionStartedAt: null,
+        sessionEndedAt: expect.stringMatching(/2026/),
+      }),
+      expect.anything(),
+    );
   });
 });
