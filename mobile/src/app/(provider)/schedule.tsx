@@ -196,6 +196,7 @@ export default function ProviderSchedule() {
     setRules(next);
     if (!provider?.id || updateProv.isPending) return;
     updateProv.mutate(next, {
+      onSuccess: () => toast.show(t("pro.common.saved")),
       onError: () => {
         setRules(previous);
         toast.show(t("pro.common.saveFailed"), "error");

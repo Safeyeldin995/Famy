@@ -10,6 +10,14 @@ const saveState = vi.hoisted(() => ({
   isError: false,
 }));
 
+const updateProvState = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  isPending: false,
+  isSuccess: false,
+  isError: false,
+  variables: undefined as Record<string, unknown> | undefined,
+}));
+
 const availabilityData = vi.hoisted(() => [
   { weekday: 1, start_time: "09:00:00", end_time: "17:00:00" },
 ]);
@@ -104,7 +112,7 @@ vi.mock("@/lib/db/provider-queries", () => ({
     refetch: vi.fn(),
   }),
   useReplaceAvailability: () => saveState,
-  useUpdateProvider: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateProvider: () => updateProvState,
   useProviderVacations: () => ({ data: vacationData, isError: false, refetch: vi.fn() }),
   useAddVacation: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteVacation: () => ({ mutate: vi.fn() }),
@@ -122,6 +130,11 @@ describe("provider weekly availability save error", () => {
     saveState.isPending = false;
     saveState.isSuccess = false;
     saveState.isError = false;
+    updateProvState.mutate.mockReset();
+    updateProvState.isPending = false;
+    updateProvState.isSuccess = false;
+    updateProvState.isError = false;
+    updateProvState.variables = undefined;
     provider.vacation_mode = false;
     availabilityData.splice(0, availabilityData.length, {
       weekday: 1,
@@ -235,6 +248,20 @@ describe("provider weekly availability save error", () => {
     expect(screen.getByText("الثلاثاء 10 نوفمبر")).toBeTruthy();
     expect(screen.getByText("Vacation note").className).toContain("text-muted-foreground");
     expect(screen.getByText("Day-off note").className).toContain("text-muted-foreground");
+  });
+
+  it("shows saved after booking rules save and an alert when save fails", async () => {
+    const { rerender } = render(<AvailabilityPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+    expect(updateProvState.mutate).toHaveBeenCalled();
+    updateProvState.isSuccess = true;
+    updateProvState.variables = { buffer_minutes: 30 };
+    rerender(<AvailabilityPage />);
+    expect(screen.getByText("Saved")).toBeTruthy();
+    updateProvState.isSuccess = false;
+    updateProvState.isError = true;
+    rerender(<AvailabilityPage />);
+    expect(screen.getByRole("alert").textContent).toBe("Could not save. Try again");
   });
 
   it("shows the translated error, not Saved, and keeps unsaved form values", async () => {

@@ -1,6 +1,6 @@
 import { readFailed } from "@/lib/query/readPolicy";
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
-import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
+import { bookingDayWindow, cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
@@ -77,6 +77,7 @@ import {
   useCreateBooking,
   useAddresses,
   useAvailableSlots,
+  useSlotDayPresentation,
   useResolveZone,
   useProviderBookingSettings,
   useMyProfile,
@@ -459,24 +460,32 @@ function BookContentForm({
     serviceId: eligibilityServiceId,
     addressId: slotAddressId,
   });
-  const slotsQ = useAvailableSlots(
-    providerId,
-    date,
-    selectedCapability?.durationMin || hours * 60 || 120,
-    {
-      serviceId: activeService?.service?.id ?? serviceId,
-      addressId: slotAddressId,
-      // Provider hours are Cairo wall time: always build and show slots in Africa/Cairo,
-      // whatever the device timezone (same as the mobile app).
-      cairoTime: true,
-      fixedStartTime: fixedStart,
-    },
-  );
+  const slotMinutes = selectedCapability?.durationMin || hours * 60 || 120;
+  const slotLoadOpts = {
+    serviceId: activeService?.service?.id ?? serviceId,
+    addressId: slotAddressId,
+    // Provider hours are Cairo wall time: always build and show slots in Africa/Cairo,
+    // whatever the device timezone (same as the mobile app).
+    cairoTime: true,
+    fixedStartTime: fixedStart,
+  } as const;
+  const slotsQ = useAvailableSlots(providerId, date, slotMinutes, slotLoadOpts);
+  const scheduleScanDay = useMemo(() => {
+    const d = cairoPickerToday();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
   const requirementsQ = useRequirementsForService(activeService?.service?.id);
   const stepKeys = BOOKING_SCREENS;
   const stepKey = requestedStep;
   const step = stepKeys.indexOf(stepKey);
   const scheduleStep = stepKeys.indexOf("when");
+  const slotWindowPresentation = useSlotDayPresentation(
+    step === scheduleStep ? providerId : undefined,
+    scheduleScanDay,
+    slotMinutes,
+    slotLoadOpts,
+  );
   const setStep = (index: number) => setRequestedStep(stepKeys[index] ?? "service");
 
   useEffect(() => {
@@ -594,48 +603,38 @@ function BookContentForm({
       return;
     }
     if (!date) {
-      const d = cairoPickerToday();
-      d.setHours(0, 0, 0, 0);
-      setDate(d);
+      setDate(scheduleScanDay);
       return;
     }
-    if (slotsQ.isLoading || slotsQ.isFetching) return;
-    if (slotsQ.isError) {
+    if (userPickedDateRef.current || packageSlots.length > 0) {
       setScanningSchedule(false);
       return;
     }
-    if (userPickedDateRef.current) {
-      setScanningSchedule(false);
-      return;
-    }
-    if (packageSlots.length > 0) {
-      setScanningSchedule(false);
-      return;
-    }
-
-    const maxDays = Math.min(14, bookingSettingsQ.data?.max_advance_days ?? 12);
-    const today = cairoPickerToday();
-    today.setHours(0, 0, 0, 0);
-    const dayIndex = Math.round((date.getTime() - today.getTime()) / 86400000);
-    if (dayIndex + 1 < maxDays) {
+    if (slotWindowPresentation.windowQ.isLoading || slotWindowPresentation.windowQ.isFetching) {
       setScanningSchedule(true);
-      const next = new Date(date);
-      next.setDate(next.getDate() + 1);
-      setDate(next);
-      setTime(null);
-      setSelectedSlot(null);
+      return;
+    }
+    if (slotWindowPresentation.windowQ.isError) {
+      setScanningSchedule(false);
       return;
     }
     setScanningSchedule(false);
+    const firstDay = slotWindowPresentation.nearest?.day;
+    if (firstDay && firstDay.toDateString() !== date.toDateString()) {
+      setDate(firstDay);
+      setTime(null);
+      setSelectedSlot(null);
+    }
   }, [
     step,
     scheduleStep,
     date,
-    slotsQ.isLoading,
-    slotsQ.isFetching,
-    slotsQ.isError,
-    packageSlots,
-    bookingSettingsQ.data?.max_advance_days,
+    scheduleScanDay,
+    slotWindowPresentation.windowQ.isLoading,
+    slotWindowPresentation.windowQ.isFetching,
+    slotWindowPresentation.windowQ.isError,
+    slotWindowPresentation.nearest?.day,
+    packageSlots.length,
   ]);
 
   const otherProviders = (

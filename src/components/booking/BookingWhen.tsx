@@ -2,7 +2,10 @@ import { bookingTimeLabel, bookingWhenValues } from "@/lib/booking/bookingLabels
 import { useMemo, useState } from "react";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useAvailableSlots } from "@/lib/db/queries";
+import { useAvailableSlots, useSlotDayPresentation } from "@/lib/db/queries";
+import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
+import { formatProviderNextSlotLine } from "@/lib/booking/providerNextSlot";
+import { slotDayEmptyMessageKey } from "@/lib/booking/slotDayPresentation";
 import {
   bookingDayCount,
   bookingDayPage,
@@ -91,7 +94,7 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
 }
 
 export function BookingWhen(props: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const candidates = useAvailableSlots(props.providerId, props.date, props.durationMinutes, {
     serviceId: props.serviceId,
     addressId: props.addressId,
@@ -105,6 +108,29 @@ export function BookingWhen(props: Props) {
   const slotsAge = props.slotsDataUpdatedAt ?? 0;
   const refused = props.refusedSlots ?? [];
   const bookable = bookableBookingSlots(props.slots, refused, slotsAge);
+  const dayPresentation = useSlotDayPresentation(
+    props.providerId,
+    props.date,
+    props.durationMinutes,
+    {
+      serviceId: props.serviceId,
+      addressId: props.addressId,
+      cairoTime: props.cairoTime,
+      fixedStartTime: props.service.fixed_start_time,
+      serviceMode: props.serviceMode,
+      rescheduleBookingId: props.rescheduleBookingId,
+      noticePolicy: props.noticePolicy,
+    },
+  );
+  const emptyKey = slotDayEmptyMessageKey(dayPresentation.reason);
+  const emptyParams =
+    dayPresentation.reason.kind === "min_notice"
+      ? bookingHoursDurationParams(dayPresentation.reason.noticeHours, i18n.language)
+      : undefined;
+  const nearestWhen =
+    dayPresentation.nearest &&
+    formatProviderNextSlotLine(dayPresentation.nearest.slot, props.locale, props.cairoTime);
+
   const displaySlots = displayBookingWhenSlots(
     candidates.isSuccess
       ? filterFixedStartSlots(candidates.data ?? [], props.service)
@@ -165,14 +191,41 @@ export function BookingWhen(props: Props) {
         <QueryError onRetry={props.onRetry} />
       ) : bookable.length === 0 ? (
         <div className="apply-note">
-          <p>{t("customerRound2.noSlots")}</p>
-          <button
-            type="button"
-            className="booking-add"
-            onClick={() => document.getElementById("booking-date")?.focus()}
-          >
-            {t("bookingUx.changeDate")}
-          </button>
+          <p>
+            {emptyKey
+              ? t(emptyKey, {
+                  hoursLabel:
+                    emptyParams?.hoursLabel ??
+                    String(
+                      dayPresentation.reason.kind === "min_notice"
+                        ? dayPresentation.reason.noticeHours
+                        : "",
+                    ),
+                })
+              : t("customerRound2.noSlots")}
+          </p>
+          {dayPresentation.nearest && nearestWhen ? (
+            <button
+              type="button"
+              className="booking-add"
+              onClick={() => {
+                props.onDateChange(dayPresentation.nearest!.day);
+                document.getElementById("booking-date")?.focus();
+              }}
+            >
+              {t("bookingSlots.nearestAvailable", { when: nearestWhen })}
+            </button>
+          ) : dayPresentation.reason.kind !== "has_slots" ? (
+            <p className="text-sm text-muted-foreground">{t("bookingSlots.noDaysInRange")}</p>
+          ) : (
+            <button
+              type="button"
+              className="booking-add"
+              onClick={() => document.getElementById("booking-date")?.focus()}
+            >
+              {t("bookingUx.changeDate")}
+            </button>
+          )}
         </div>
       ) : null}
       {!props.loading && !props.error && displaySlots.length > 0 && (

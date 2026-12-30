@@ -39,6 +39,9 @@ export type AvailableSlotsLoadOpts = {
   serviceMode?: "in_person" | "online";
   rescheduleBookingId?: string | null;
   noticePolicy?: SlotNoticePolicy;
+  /** Empty-day diagnostics: earliest instant a start may be offered (defaults from notice rules). */
+  earliestAllowedAt?: Date;
+  now?: Date;
 };
 
 export function slotAddressKey(addressId?: string | null) {
@@ -273,11 +276,13 @@ export function slotsForDayFromWindow(
   if (exceptions.some((e) => !e.start_time || !e.end_time)) return [];
 
   const noticePolicy: SlotNoticePolicy = opts.noticePolicy ?? "create";
-  const now = new Date();
+  const now = opts.now ?? new Date();
   const expiry = parseBookingExpirySettings(bundle.expiryValue);
-  const earliestAllowed = new Date(
-    now.getTime() + slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
-  );
+  const earliestAllowed =
+    opts.earliestAllowedAt ??
+    new Date(
+      now.getTime() + slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
+    );
   const latestAllowed = new Date(now.getTime() + provider.max_advance_days * 86400000);
   const bufferMs = provider.buffer_minutes * 60000;
   const atTime = slotClock(day, cairoWallSlots);

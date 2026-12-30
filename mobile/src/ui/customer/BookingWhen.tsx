@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react-native";
-import { useAvailableSlots } from "@/lib/bookingQueries";
+import { useAvailableSlots, useSlotDayPresentation } from "@/lib/bookingQueries";
+import { bookingHoursDurationParams } from "@shared/i18n/arabicHours";
+import { formatProviderNextSlotLine } from "@shared/booking/providerNextSlot";
+import { slotDayEmptyMessageKey } from "@shared/booking/slotDayPresentation";
 import { filterFixedStartSlots, type PackageService } from "@shared/pricing/servicePackages";
 import {
   bookingDayCount,
@@ -109,7 +112,7 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   );
 }
 export function CustomerBookingWhen(props: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // The whole window up to max_advance_days, shown 14 days at a time (same rule as web).
   const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
   const pageCount = bookingDayPageCount(days.length);
@@ -128,6 +131,28 @@ export function CustomerBookingWhen(props: Props) {
   const slotsAge = props.slotsDataUpdatedAt ?? 0;
   const refused = props.refusedSlots ?? [];
   const bookable = bookableBookingSlots(props.slots, refused, slotsAge);
+  const dayPresentation = useSlotDayPresentation(
+    props.providerId,
+    props.date,
+    props.durationMinutes,
+    {
+      serviceId: props.serviceId,
+      addressId: props.addressId,
+      cairoTime: props.cairoTime,
+      fixedStartTime: props.service.fixed_start_time,
+      serviceMode: props.serviceMode,
+      rescheduleBookingId: props.rescheduleBookingId,
+      noticePolicy: props.noticePolicy,
+    },
+  );
+  const emptyKey = slotDayEmptyMessageKey(dayPresentation.reason);
+  const emptyParams =
+    dayPresentation.reason.kind === "min_notice"
+      ? bookingHoursDurationParams(dayPresentation.reason.noticeHours, i18n.language)
+      : undefined;
+  const nearestWhen =
+    dayPresentation.nearest &&
+    formatProviderNextSlotLine(dayPresentation.nearest.slot, props.locale, props.cairoTime);
   const display = displayBookingWhenSlots(
     candidates.isSuccess
       ? filterFixedStartSlots(candidates.data ?? [], props.service)
@@ -185,7 +210,38 @@ export function CustomerBookingWhen(props: Props) {
       <QueryState
         query={{ isLoading: props.loading, isError: props.error, refetch: props.onRetry }}
       >
-        {!bookable.length && <Text tone="muted">{t("customerRound2.noSlots")}</Text>}
+        {!bookable.length ? (
+          <View style={{ gap: space.sm }}>
+            <Text tone="muted">
+              {emptyKey
+                ? t(emptyKey, {
+                    hoursLabel:
+                      emptyParams?.hoursLabel ??
+                      String(
+                        dayPresentation.reason.kind === "min_notice"
+                          ? dayPresentation.reason.noticeHours
+                          : "",
+                      ),
+                  })
+                : t("customerRound2.noSlots")}
+            </Text>
+            {dayPresentation.nearest && nearestWhen ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => props.onDateChange(dayPresentation.nearest!.day)}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text tone="brand" weight="heavy">
+                  {t("bookingSlots.nearestAvailable", { when: nearestWhen })}
+                </Text>
+              </Pressable>
+            ) : dayPresentation.reason.kind !== "has_slots" ? (
+              <Text tone="muted" size="sm">
+                {t("bookingSlots.noDaysInRange")}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {display.map((slot) => {
             const available = bookable.find((s) => +s.start === +slot.start);

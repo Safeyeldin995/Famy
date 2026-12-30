@@ -1,6 +1,10 @@
 // Customer data operations ported from the named web data modules. Same RPCs, arguments and guards.
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  availableSlotsWindowQueryKey,
+  bookingPageDaysContaining,
+  loadAvailableSlotsWindow,
+  optsForWindowKey,
   providerBookingSettingsQueryKey,
   invalidateWindowForDay,
   normalizeSlotLoadOpts,
@@ -9,6 +13,7 @@ import {
   type AvailableSlotsLoadOpts,
   type SlotWindowDeps,
 } from "@shared/booking/availableSlotsWindow";
+import { firstBookableSlotInWindow, slotDayEmptyReason } from "@shared/booking/slotDayPresentation";
 import {
   bookingCancelInvalidationKeys,
   invalidateQueryKeyList,
@@ -277,8 +282,7 @@ export function useAvailableSlots(
       ...(opts?.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
       ...(opts?.noticePolicy === "reschedule" ? ["notice", "reschedule"] : []),
     ],
-    queryFn: async () =>
-      querySlotsForDay(qc, deps, providerId!, date!, slotMinutes, loadOpts),
+    queryFn: async () => querySlotsForDay(qc, deps, providerId!, date!, slotMinutes, loadOpts),
   });
   return {
     ...query,
@@ -290,6 +294,36 @@ export function useAvailableSlots(
       return query.refetch(options);
     },
   };
+}
+
+export function useSlotDayPresentation(
+  providerId: string | undefined,
+  day: Date | null,
+  slotMinutes: number,
+  opts?: AvailableSlotsLoadOpts,
+) {
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  const deps = bookingSlotWindowDeps();
+  const pageDays = day ? bookingPageDaysContaining(day) : [];
+  const windowQ = useQuery({
+    enabled: !!providerId && !!day && pageDays.length > 0,
+    queryKey: availableSlotsWindowQueryKey(
+      providerId!,
+      pageDays,
+      slotMinutes,
+      optsForWindowKey(loadOpts),
+    ),
+    queryFn: () => loadAvailableSlotsWindow(deps, providerId!, pageDays, slotMinutes, loadOpts),
+  });
+  const bundle = windowQ.data;
+  const reason =
+    bundle && day
+      ? slotDayEmptyReason(bundle, day, slotMinutes, loadOpts)
+      : { kind: "has_slots" as const };
+  const nearest = bundle
+    ? firstBookableSlotInWindow(bundle, pageDays, slotMinutes, loadOpts)
+    : null;
+  return { windowQ, reason, nearest, pageDays };
 }
 
 export type CreateBookingInput = {

@@ -136,6 +136,20 @@ export function AvailabilityPage() {
               </fieldset>
             </Card>
           )}
+          <div className="mt-4 space-y-2">
+            <p className="apply-label">{t("pro.schedule.minNoticeHours")}</p>
+            <p className="text-xs text-muted-foreground">{t("pro.schedule.minNoticeHelper")}</p>
+            <NumberStepper
+              value={Number(rules.min_notice_hours)}
+              min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              step={1}
+              unitLabel={t("scheduleUi.hoursUnit")}
+              onChange={(value) =>
+                setRules((current) => ({ ...current, min_notice_hours: String(value) }))
+              }
+            />
+          </div>
           <PrimaryButton
             onClick={handleSave}
             disabled={save.isPending || readFailed(availQ) || availQ.isLoading}
@@ -169,6 +183,16 @@ export function AvailabilityPage() {
             </span>
           </button>
           <p className="text-xs text-muted-foreground">{t("pro.schedule.vacationSub")}</p>
+          {updateProv.isError && updateProv.variables?.vacation_mode != null ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {t("pro.common.saveFailed")}
+            </p>
+          ) : null}
+          {updateProv.isSuccess &&
+          !updateProv.isPending &&
+          updateProv.variables?.vacation_mode != null ? (
+            <p className="mt-2 text-sm text-success">{t("pro.common.saved")}</p>
+          ) : null}
         </Card>
         {(["vacation", "holiday"] as const).map((kind) => (
           <section key={kind}>
@@ -233,7 +257,6 @@ export function AvailabilityPage() {
             {(
               [
                 ["buffer_minutes", "bufferMinutes", "minutes", 0, 5],
-                ["min_notice_hours", "minNoticeHours", "hoursUnit", 0, 1],
                 ["max_advance_days", "maxAdvanceDays", "days", 1, 1],
               ] as const
             ).map(([key, label, unit, min, step]) => (
@@ -257,6 +280,19 @@ export function AvailabilityPage() {
             <PrimaryButton onClick={saveRules} disabled={updateProv.isPending}>
               {t(updateProv.isPending ? "pro.common.saving" : "pro.schedule.saveRules")}
             </PrimaryButton>
+            {updateProv.isError &&
+            updateProv.variables &&
+            updateProv.variables.vacation_mode == null ? (
+              <p role="alert" className="mt-2 text-sm text-destructive">
+                {t("pro.common.saveFailed")}
+              </p>
+            ) : null}
+            {updateProv.isSuccess &&
+            !updateProv.isPending &&
+            updateProv.variables &&
+            updateProv.variables.vacation_mode == null ? (
+              <p className="mt-2 text-sm text-success">{t("pro.common.saved")}</p>
+            ) : null}
           </div>
         </details>
         {dateSheet && (

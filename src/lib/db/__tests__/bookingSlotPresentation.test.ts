@@ -94,10 +94,17 @@ describe("unavailable slot presentation", () => {
     });
     expect(state.key.at(-1)).toBe("include-unavailable");
     const candidates = await state.queryFn();
-    expect(candidates.map((slot) => [slot.start.getHours(), slot.available])).toEqual([
-      [9, true],
-      [11, false],
-      [13, true],
+    const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    expect(candidates.map((slot) => [hm(slot.start), slot.available])).toEqual([
+      ["9:00", true],
+      ["9:30", false],
+      ["10:00", false],
+      ["10:30", false],
+      ["11:00", false],
+      ["11:30", false],
+      ["12:00", false],
+      ["12:30", false],
+      ["13:00", true],
     ]);
     expect(
       candidates.filter((slot) => slot.available).map(({ available: _available, ...slot }) => slot),
