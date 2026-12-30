@@ -67,6 +67,10 @@ import { supabase } from "@/lib/supabase";
 import { stashPayment, clearPayment, startPaymob } from "@/lib/mobilePayments";
 import { buildBookingRequest, buildBookingQuote } from "@shared/booking/bookingRequest";
 import {
+  capabilityForBookingQuote,
+  capabilitySessionPriceFromOption,
+} from "@shared/tutoring/capabilitySessionPrice";
+import {
   BOOKING_SCREENS,
   bookingScreenMissingStep,
   bookingScreenForStep,
@@ -609,7 +613,7 @@ function BookForm({
       service?.price_override ?? (needsRate ? packageRate.data : provider.data?.hourly_rate),
     ),
     hours: duration / 60,
-    capability,
+    capability: capability ? capabilityForBookingQuote(capability, serviceMode) : null,
     fee: billing.data?.platform_fee ?? 25,
     vatPercent: billing.data?.vat_percent ?? 14,
     requirements: required,
@@ -890,6 +894,18 @@ function BookForm({
       if (fees.data.total !== carriedFees) {
         setError(t("bookFlow.feesChanged"));
         return;
+      }
+      if (tutoring && capability && isOnlineBooking) {
+        const freshCaps = await caps.refetch();
+        const freshCap = (freshCaps.data ?? []).find((row) => row.id === capability.id);
+        if (
+          freshCap &&
+          capabilitySessionPriceFromOption(freshCap, "online") !==
+            capabilitySessionPriceFromOption(capability, "online")
+        ) {
+          setError(t("bookFlow.feesChanged"));
+          return;
+        }
       }
       const payload = buildBookingRequest({
         providerId,
@@ -1503,6 +1519,7 @@ function BookForm({
                 <TutoringCapabilityCascade
                   serviceId={service.service.id}
                   serviceSlug={service.service.slug}
+                  serviceMode={serviceMode}
                   capabilities={caps.data ?? []}
                   pick={capabilityPick}
                   capabilityId={capId}

@@ -44,6 +44,10 @@ import { formatEGP, formatDate, formatTime, formatLocale, formatNumber } from "@
 import { currentLang } from "@/lib/i18n";
 import type { CapabilityPickValue } from "@/lib/tutoring/providerCapabilityCascade";
 import type { TeachingCapabilityOption } from "@/lib/tutoring/teachingCapabilities";
+import {
+  capabilityForBookingQuote,
+  capabilitySessionPriceFromOption,
+} from "@/lib/tutoring/capabilitySessionPrice";
 import { useMyProfile } from "@/lib/db/queries";
 import { useActiveFamilyMembers } from "@/lib/db/family-members-queries";
 import { useCustomerEducationProfile } from "@/lib/db/student-education-queries";
@@ -243,14 +247,18 @@ export function OnlineLessonRequestForm({
     setAppliedPromo(null);
   }, [resolvedServiceId, capabilityId]);
 
+  const quotedCapability = useMemo(
+    () => (selectedCapability ? capabilityForBookingQuote(selectedCapability, "online") : null),
+    [selectedCapability],
+  );
   const quote = useMemo(() => {
-    if (!selectedCapability || !billingQ.data) return null;
+    if (!quotedCapability || !billingQ.data) return null;
     return onlineLessonRequestQuote(
-      { durationMin: selectedCapability.durationMin, price: selectedCapability.price },
+      quotedCapability,
       billingQ.data,
       appliedPromo?.discount ?? 0,
     );
-  }, [appliedPromo?.discount, billingQ.data, selectedCapability]);
+  }, [appliedPromo?.discount, billingQ.data, quotedCapability]);
   const priceTotal = quote?.total ?? null;
 
   const selectedSlot = useMemo(() => {
@@ -261,6 +269,18 @@ export function OnlineLessonRequestForm({
   const submit = async () => {
     if (!resolvedServiceId || !selectedSlot || !selectedCapability || create.isPending) return;
     try {
+      const freshCaps = await capabilitiesQ.refetch();
+      const freshCap = onlineTeachingCapabilities(freshCaps.data ?? []).find(
+        (row) => row.id === selectedCapability.id,
+      );
+      if (
+        freshCap &&
+        capabilitySessionPriceFromOption(freshCap, "online") !==
+          capabilitySessionPriceFromOption(selectedCapability, "online")
+      ) {
+        toast.info(t("bookFlow.feesChanged"));
+        return;
+      }
       const payload = buildBookingRequest({
         providerId,
         serviceId: resolvedServiceId,
@@ -399,6 +419,7 @@ export function OnlineLessonRequestForm({
       <TutoringCapabilityCascadeFields
         serviceId={resolvedServiceId}
         serviceSlug={serviceSlug}
+        serviceMode="online"
         capabilities={capabilities}
         pick={capabilityPick}
         capabilityId={capabilityId}
@@ -484,7 +505,7 @@ export function OnlineLessonRequestForm({
         <CheckoutPromoPicker
           serviceId={resolvedServiceId}
           serviceMode="online"
-          subtotal={selectedCapability.price}
+          subtotal={quotedCapability?.price ?? selectedCapability.price}
           applied={appliedPromo}
           onApplied={setAppliedPromo}
         />
