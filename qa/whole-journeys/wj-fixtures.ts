@@ -54,14 +54,39 @@ export async function assertJourneyViewport(page: Page, steps: JourneySteps) {
   await steps.snap(page, "viewport-390");
 }
 
-/** Assert recorded known faults, then close parallel browser contexts. */
+function knownFaultsText(steps: JourneySteps): string | null {
+  if (steps.recordedFaults.length === 0) return null;
+  return steps.recordedFaults
+    .map((f) => `#${f.issue}: ${f.message}${f.picture ? ` (picture: ${f.picture})` : ""}`)
+    .join("\n");
+}
+
+/**
+ * Always closes contexts. If the journey body threw, rethrow that error with known faults appended.
+ * If the body succeeded but faults were recorded, throw KnownFaults.
+ */
 export async function finishWholeJourney(
   steps: JourneySteps,
   contexts: Array<{ close(): Promise<void> } | undefined>,
-) {
-  steps.assertJourneyEnd();
-  for (const ctx of contexts) {
-    if (ctx) await ctx.close();
+  bodyError?: unknown,
+): Promise<void> {
+  const faults = knownFaultsText(steps);
+  try {
+    for (const ctx of contexts) {
+      if (ctx) await ctx.close();
+    }
+  } finally {
+    // contexts closed even when assertions below throw
+  }
+  if (bodyError) {
+    const err = bodyError instanceof Error ? bodyError : new Error(String(bodyError));
+    if (faults) err.message = `${err.message}\n\nKnown product faults:\n${faults}`;
+    throw err;
+  }
+  if (faults) {
+    const err = new Error(`Known product faults at journey end:\n${faults}`);
+    err.name = "KnownFaults";
+    throw err;
   }
 }
 

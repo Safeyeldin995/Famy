@@ -5,11 +5,9 @@ import { test, expect } from "./wj-fixtures";
 import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
 import type { LiveAdmin, LiveCustomer, LiveProvider } from "./wj-helpers";
 import {
-  approveProviderIfNew,
+  adminApprove,
   providerSetAllWorkingHours,
   providerSignUpApplyBabysitting,
-  providerOnboardingOrSeed,
-  customerHomeDoor,
   customerSignUpWithProfile,
   findProviderOnHome,
   bookInHomeCard,
@@ -31,24 +29,14 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
   let admin: LiveAdmin | undefined;
   let provider: LiveProvider | undefined;
   let customer: LiveCustomer | undefined;
+  let journeyError: unknown;
   try {
-    const onboarding = await providerOnboardingOrSeed(
-      browser,
-      steps,
-      () => providerSignUpApplyBabysitting(browser, "wj06a", steps),
-      "tutor",
-    );
-    provider = onboarding.provider;
+    provider = await providerSignUpApplyBabysitting(browser, "wj06a", steps);
     await assertJourneyViewport(provider.page, steps);
-    admin = await approveProviderIfNew(browser, provider, onboarding.newSignupOk, steps);
+    admin = await adminApprove(browser, provider, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj06ac", steps);
-    const card = await findProviderOnHome(
-      customer.page,
-      customerHomeDoor("babysitting", onboarding.newSignupOk),
-      provider.fullName,
-      steps,
-    );
+    const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps);
     await card.click();
     const { bookingId, shownTotal } = await bookInHomeCard(
       customer.page,
@@ -120,8 +108,14 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
     await steps.snap(customer.page, "cancelled");
     const afterWallet = await walletAvailable(customer.userId);
     expect(afterWallet - beforeWallet).toBe(shownTotal);
+  } catch (e) {
+    journeyError = e;
   } finally {
-    await finishWholeJourney(steps, [admin?.context, provider?.context, customer?.context]);
+    await finishWholeJourney(
+      steps,
+      [admin?.context, provider?.context, customer?.context],
+      journeyError,
+    );
   }
 });
 
@@ -130,20 +124,14 @@ test("wj-06b reschedule online lesson", async ({ browser }) => {
   let admin: LiveAdmin | undefined;
   let provider: LiveProvider | undefined;
   let customer: LiveCustomer | undefined;
+  let journeyError: unknown;
   try {
-    const onboarding = await providerOnboardingOrSeed(
-      browser,
-      steps,
-      () =>
-        providerSignUpApplyTeacher(browser, "wj06b", steps, {
-          serviceSlug: "language-learning",
-          mode: "online",
-        }),
-      "langTutor",
-    );
-    provider = onboarding.provider;
+    provider = await providerSignUpApplyTeacher(browser, "wj06b", steps, {
+      serviceSlug: "language-learning",
+      mode: "online",
+    });
     await assertJourneyViewport(provider.page, steps);
-    admin = await approveProviderIfNew(browser, provider, onboarding.newSignupOk, steps);
+    admin = await adminApprove(browser, provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj06bc", steps);
     const bookingId = await requestOnlineLessonFromTutor(
       customer.page,
@@ -178,7 +166,13 @@ test("wj-06b reschedule online lesson", async ({ browser }) => {
     await provider.page.goto("/pro");
     await provider.page.getByRole("button", { name: "قبول", exact: true }).click();
     await steps.snap(customer.page, "rescheduled");
+  } catch (e) {
+    journeyError = e;
   } finally {
-    await finishWholeJourney(steps, [admin?.context, provider?.context, customer?.context]);
+    await finishWholeJourney(
+      steps,
+      [admin?.context, provider?.context, customer?.context],
+      journeyError,
+    );
   }
 });

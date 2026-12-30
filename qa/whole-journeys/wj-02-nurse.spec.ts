@@ -5,11 +5,9 @@ import { test } from "./wj-fixtures";
 import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
 import type { LiveAdmin, LiveCustomer, LiveProvider } from "./wj-helpers";
 import {
-  approveProviderIfNew,
+  adminApprove,
   providerSetAllWorkingHours,
   providerSignUpApplyElder,
-  providerOnboardingOrSeed,
-  customerHomeDoor,
   customerSignUpWithProfile,
   findProviderOnHome,
   bookInHomeCard,
@@ -30,31 +28,20 @@ async function nurseJourney(
   let admin: LiveAdmin | undefined;
   let provider: LiveProvider | undefined;
   let customer: LiveCustomer | undefined;
+  let journeyError: unknown;
   try {
-    const onboarding = await providerOnboardingOrSeed(
-      browser,
-      steps,
-      () =>
-        providerSignUpApplyElder(browser, journeyId, steps, {
-          careType: "nurse",
-          serviceSlugs: [serviceSlug],
-        }),
-      "tutor",
-    );
-    provider = onboarding.provider;
+    provider = await providerSignUpApplyElder(browser, journeyId, steps, {
+      careType: "nurse",
+      serviceSlugs: [serviceSlug],
+    });
     await assertJourneyViewport(provider.page, steps);
-    admin = await approveProviderIfNew(browser, provider, onboarding.newSignupOk, steps);
+    admin = await adminApprove(browser, provider, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, `${journeyId}c`, steps, {
       child: false,
       elder: true,
     });
-    const card = await findProviderOnHome(
-      customer.page,
-      customerHomeDoor("elderly-care", onboarding.newSignupOk),
-      provider.fullName,
-      steps,
-    );
+    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
     const svc = await serviceBySlug(serviceSlug);
     await customer.page
       .locator(".customer-filter-picker")
@@ -84,8 +71,14 @@ async function nurseJourney(
       },
     );
     await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
+  } catch (e) {
+    journeyError = e;
   } finally {
-    await finishWholeJourney(steps, [admin?.context, provider?.context, customer?.context]);
+    await finishWholeJourney(
+      steps,
+      [admin?.context, provider?.context, customer?.context],
+      journeyError,
+    );
   }
 }
 

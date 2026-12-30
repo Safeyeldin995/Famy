@@ -27,11 +27,7 @@ import {
   simulatePaymobCardCapture,
   shiftLessonStart,
   walletAvailable,
-  langTutorAccount,
-  openAsLangTutor,
 } from "../journeys/payments-helpers";
-import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
-import { seed, authenticatedClient } from "../journeys/fixtures";
 import { shiftVisit } from "../journeys/inhome-helpers";
 import { db } from "../journeys/fixtures";
 import type { JourneySteps } from "./wj-fixtures";
@@ -243,29 +239,28 @@ export async function ensureProviderApplyStep1(page: Page, steps?: JourneySteps)
     timeout: 45_000,
   });
   await page.waitForLoadState("domcontentloaded");
-  if (await step1.isVisible()) {
+  try {
+    await pwExpect(step1).toBeVisible({ timeout: 3_000 });
     if (steps) await steps.snap(page, "apply-step1-ready");
     return;
-  }
-  if (!(await apply.first().isVisible())) {
-    await pwExpect(step1).toBeVisible({ timeout: 30_000 });
-    return;
+  } catch {
+    // on /pro with «أكمل الطلب» — open apply when the button is still there
   }
   if (steps) await steps.snap(page, "pro-before-resume-apply");
   let lastErr: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const btn = apply.first();
-      if (!(await btn.isVisible())) {
-        if (await step1.isVisible()) return;
-        continue;
-      }
-      await btn.click({ timeout: 15_000 });
-      await pwExpect(step1).toBeVisible({ timeout: 30_000 });
+      await pwExpect(step1).toBeVisible({ timeout: 2_000 });
       return;
-    } catch (err) {
-      lastErr = err;
-      if (await step1.isVisible()) return;
+    } catch {
+      try {
+        await pwExpect(apply.first()).toBeVisible({ timeout: 10_000 });
+        await apply.first().click({ timeout: 15_000 });
+        await pwExpect(step1).toBeVisible({ timeout: 30_000 });
+        return;
+      } catch (err) {
+        lastErr = err;
+      }
     }
   }
   if (steps) {
@@ -280,101 +275,8 @@ export async function ensureProviderApplyStep1(page: Page, steps?: JourneySteps)
   throw lastErr instanceof Error ? lastErr : new Error("«أكمل الطلب» click failed");
 }
 
-export type SeededProviderKind = "tutor" | "langTutor";
-
-export type ProviderOnboardingResult = {
-  provider: LiveProvider;
-  newSignupOk: boolean;
-};
-
-async function liveProviderFromSeed(
-  browser: Browser,
-  steps: JourneySteps,
-  kind: SeededProviderKind,
-): Promise<LiveProvider> {
-  if (kind === "langTutor") {
-    const account = await langTutorAccount();
-    const { page, context } = await openAsLangTutor(browser);
-    await page.goto("/pro");
-    await steps.snap(page, "seeded-lang-provider-home");
-    return {
-      account,
-      providerId: seed.langProviderId,
-      fullName: LOCAL_CI_USERS.langTutor.fullName,
-      page,
-      context,
-    };
-  }
-  const opened = await openAs(browser, "tutor");
-  await opened.page.goto("/pro");
-  await steps.snap(opened.page, "seeded-tutor-provider-home");
-  const client = authenticatedClient("tutor");
-  const {
-    data: { session },
-  } = await client.auth.getSession();
-  if (!session) throw new Error("seeded tutor session missing");
-  const spec = LOCAL_CI_USERS.tutor;
-  const account: ProviderAccount = {
-    email: spec.email,
-    userId: seed.users.tutor,
-    fullName: spec.fullName,
-    client,
-    session,
-  };
-  return {
-    account,
-    providerId: seed.providerId,
-    fullName: spec.fullName,
-    page: opened.page,
-    context: opened.context,
-  };
-}
-
-/** Try real phone signup; on harness failure continue with an approved seeded provider. */
-export async function providerOnboardingOrSeed(
-  browser: Browser,
-  steps: JourneySteps,
-  attemptNew: () => Promise<LiveProvider>,
-  seedKind: SeededProviderKind,
-): Promise<ProviderOnboardingResult> {
-  try {
-    const provider = await attemptNew();
-    return { provider, newSignupOk: true };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    recordKnownFault(
-      steps,
-      1075,
-      `harness: new-provider signup/apply failed (${message}); continuing with seeded approved provider`,
-      undefined,
-    );
-    const provider = await liveProviderFromSeed(browser, steps, seedKind);
-    return { provider, newSignupOk: false };
-  }
-}
-
-export async function approveProviderIfNew(
-  browser: Browser,
-  provider: LiveProvider,
-  newSignupOk: boolean,
-  steps: JourneySteps,
-): Promise<LiveAdmin | undefined> {
-  if (!newSignupOk) {
-    await provider.page.goto("/pro");
-    await steps.snap(provider.page, "provider-home-seeded-approved");
-    return undefined;
-  }
-  return adminApprove(browser, provider, steps);
-}
-
-/** When signup failed, customer discovery uses the seeded maths tutor door. */
-export function customerHomeDoor(journeyDoor: string, newSignupOk: boolean): string {
-  return newSignupOk ? journeyDoor : "school-tutoring";
-}
-
-async function applyCommonPersonal(page: Page, fullName: string, _steps: JourneySteps) {
-  await page.goto("/pro/apply");
-  await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 45_000 });
+async function applyCommonPersonal(page: Page, fullName: string, steps: JourneySteps) {
+  await ensureProviderApplyStep1(page, steps);
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
   await page.getByRole("button", { name: "المحافظة" }).click();
@@ -397,10 +299,23 @@ async function pickZone(page: Page) {
     .click();
 }
 
-async function applyFinishSubmit(page: Page, steps: JourneySteps, shot: string) {
+async function applyFinishSubmit(
+  page: Page,
+  steps: JourneySteps,
+  shot: string,
+  opts?: { nursing?: boolean },
+) {
   await pwExpect(page.getByText("الخطوة 3 من 3")).toBeVisible({ timeout: 30_000 });
   await page.locator("#apply-id-front input[type=file]").setInputFiles(jpegFile("front.jpg"));
   await page.locator("#apply-id-back input[type=file]").setInputFiles(jpegFile("back.jpg"));
+  if (opts?.nursing) {
+    await page
+      .locator("#apply-nursing-nursing_syndicate_card input[type=file]")
+      .setInputFiles(jpegFile("nursing-syndicate.jpg"));
+    await page
+      .locator("#apply-nursing-nursing_qualification input[type=file]")
+      .setInputFiles(jpegFile("nursing-qualification.jpg"));
+  }
   await page
     .getByText("تأكيد صحة البيانات")
     .or(page.locator("label:has(input[type=checkbox])").last())
@@ -504,22 +419,24 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
   if (!onSetup) {
     await customerOpenProfileFromNav(page, steps);
     const edit = page.getByRole("link", { name: "تعديل الاسم والعنوان" });
-    if (await edit.isVisible()) {
-      await edit.click();
-    } else {
-      await steps.snap(page, "customer-profile-no-setup-link");
-      return;
-    }
+    await pwExpect(edit, "profile تعديل الاسم والعنوان").toBeVisible({ timeout: 30_000 });
+    await edit.click();
   }
-  const title = page.getByRole("heading", { name: "أكمل بياناتك" });
-  if (!(await title.isVisible())) return;
+  await pwExpect(page.getByRole("heading", { name: "أكمل بياناتك" })).toBeVisible({
+    timeout: 30_000,
+  });
   const areaBtn = page.getByRole("button", { name: /منطقة|Sheikh|التجربة/ }).first();
   await pwExpect(areaBtn).toBeVisible({ timeout: 30_000 });
   await areaBtn.click();
   await page.getByPlaceholder("اسم الشارع وأقرب علامة مميزة").fill("منزل التجربة 12");
   await page.getByPlaceholder("رقم الفيلا أو العمارة").fill("3");
   const mapBtn = page.getByRole("button", { name: /موقعي الحالي|تحديد/ }).first();
-  if (await mapBtn.isVisible()) await mapBtn.click();
+  try {
+    await pwExpect(mapBtn).toBeVisible({ timeout: 3_000 });
+    await mapBtn.click();
+  } catch {
+    // optional map shortcut on setup
+  }
   await steps.snap(page, "customer-setup");
   const cont = page.getByRole("button", { name: "متابعة" });
   await pwExpect(cont).toBeEnabled({ timeout: 30_000 });
@@ -717,11 +634,14 @@ export async function completeInHomeVisitCardJourney(
 
 async function confirmDialog(page: Page) {
   const dialog = page.getByRole("dialog");
-  if (await dialog.isVisible().catch(() => false)) {
+  try {
+    await pwExpect(dialog).toBeVisible({ timeout: 5_000 });
     await dialog
       .getByRole("button", { name: /^(تأكيد|نعم.*|إنهاء)$/ })
       .last()
       .click();
+  } catch {
+    // no confirmation modal
   }
 }
 
@@ -743,8 +663,12 @@ async function completeInHomeLifecycle(
   await customerOpenBookingFromHome(custPage, steps);
   await custPage.getByRole("button", { name: "تأكيد الوصول" }).click();
   const dlg = custPage.getByRole("dialog", { name: "هل وصل مقدم الخدمة؟" });
-  if (await dlg.isVisible().catch(() => false))
+  try {
+    await pwExpect(dlg).toBeVisible({ timeout: 8_000 });
     await dlg.getByRole("button", { name: "تأكيد", exact: true }).click();
+  } catch {
+    // dialog already dismissed
+  }
   await pwExpect.poll(status, { timeout: 30_000 }).toBe("in_progress");
   const past = new Date(Date.now() - (4 * 60 + 1) * 60_000).toISOString();
   await shiftVisit(bookingId, -(4 * 60 + 1), {
@@ -825,7 +749,7 @@ export async function providerSignUpApplyElder(
   await page.locator("#apply-gender").getByRole("button", { name: "أنثى" }).click();
   await steps.snap(page, "apply-elder-step2");
   await page.getByRole("button", { name: "التالي" }).click();
-  await applyFinishSubmit(page, steps, "elder");
+  await applyFinishSubmit(page, steps, "elder", { nursing: opts.careType === "nurse" });
   const account = await providerAccountFromPage(page, userId, fullName);
   return {
     account,

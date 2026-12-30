@@ -26,7 +26,9 @@ async function adminOpenJoinApplications(page: Page) {
   await page.goto("/admin");
   await pwExpect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
   const join = page.getByRole("link", { name: "طلبات الانضمام" }).first();
-  if (!(await join.isVisible().catch(() => false))) {
+  try {
+    await pwExpect(join).toBeVisible({ timeout: 5_000 });
+  } catch {
     const menu = page.getByRole("button", { name: "فتح القائمة" });
     await pwExpect(menu).toBeVisible({ timeout: 15_000 });
     await menu.click();
@@ -44,11 +46,11 @@ export async function adminOpenProviderReview(
   await adminOpenJoinApplications(page);
   const main = page.getByRole("main");
   const listSearch = main.getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…");
-  await pwExpect(listSearch).toBeVisible({ timeout: 30_000 });
-  await listSearch.fill(providerName);
-  const review = main.getByRole("link", { name: "مراجعة الطلب" }).filter({ hasText: providerName });
-  await pwExpect(review.first()).toBeVisible({ timeout: 45_000 });
-  await review.first().click();
+  await pwExpect(listSearch.first()).toBeVisible({ timeout: 30_000 });
+  await listSearch.first().fill(providerName);
+  const row = main.getByTestId("admin-row").filter({ hasText: providerName });
+  await pwExpect(row.first()).toBeVisible({ timeout: 45_000 });
+  await row.first().getByRole("link", { name: "مراجعة الطلب" }).click();
   await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
     timeout: 30_000,
   });
@@ -129,9 +131,10 @@ export async function customerOpenOnlineLessonFromHome(page: Page, steps: Journe
     .getByRole("link", { name: /تفاصيل|الحصة/ })
     .or(page.getByTestId("home-active-booking"))
     .first();
-  if (await card.isVisible()) {
+  try {
+    await pwExpect(card).toBeVisible({ timeout: 8_000 });
     await card.click();
-  } else {
+  } catch {
     const picture = await steps.snap(page, "fault-home-lesson-card-missing");
     recordKnownFault(
       steps,
@@ -260,10 +263,13 @@ export async function tutorAcceptOnHomeOrLesson(
 ) {
   await proPage.goto("/pro");
   const onHome = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
-  if (await onHome.isVisible().catch(() => false)) {
+  try {
+    await pwExpect(onHome).toBeVisible({ timeout: 8_000 });
     await onHome.click();
     await steps.snap(proPage, "tutor-accepted-home");
     return;
+  } catch {
+    // accept control not on provider home — use الحجوزات path below
   }
   if (!fromLessonList) {
     const picture = await steps.snap(proPage, "fault-1074-accept-not-on-home");
