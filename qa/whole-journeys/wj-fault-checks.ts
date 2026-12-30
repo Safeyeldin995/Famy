@@ -85,22 +85,26 @@ export async function checkBookingSlotNoticeOrGranularity(page: Page, steps: Jou
 }
 
 export async function checkAvailabilitySaveSurvivesReload(proPage: Page, steps: JourneySteps) {
-  await proPage.goto("/pro/profile");
-  const hours = proPage
-    .getByRole("link", { name: "مواعيد العمل" })
-    .or(proPage.getByRole("button", { name: "مواعيد العمل" }))
-    .first();
-  if (!(await hours.isVisible())) {
-    const picture = await steps.snap(proPage, "fault-1079-no-hours-link");
-    recordKnownFault(
-      steps,
-      1079,
-      "provider profile has no مواعيد العمل link for availability check",
-      picture,
-    );
-    return;
+  if (!/\/pro\/(availability|setup\/hours)/.test(proPage.url())) {
+    await proPage.goto("/pro/profile");
+    const hours = proPage
+      .getByRole("link", { name: "مواعيد العمل" })
+      .or(proPage.getByRole("button", { name: "مواعيد العمل" }))
+      .first();
+    const hoursVisible = await hours.isVisible({ timeout: 30_000 }).catch(() => false);
+    if (!hoursVisible) {
+      const picture = await steps.snap(proPage, "fault-1079-no-hours-link");
+      recordKnownFault(
+        steps,
+        1079,
+        "provider profile has no مواعيد العمل link for availability check",
+        picture,
+      );
+      return;
+    }
+    await hours.click();
+    await proPage.waitForURL(/\/pro\/(availability|setup\/hours)/, { timeout: 30_000 });
   }
-  await hours.click();
   const save = proPage
     .getByRole("button", { name: /حفظ الجدول|حفظ القواعد/ })
     .or(proPage.getByRole("button", { name: "حفظ", exact: true }))

@@ -269,45 +269,44 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
 async function pinCustomerSetupMap(page: Page) {
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: 30.03, longitude: 30.98 });
-  const pinned = page.getByText("تم تحديد موقعك");
-  const confirmBtn = page.getByRole("button", { name: "تأكيد الموقع" });
+  const pinned = page.getByText("تم تحديد موقعك", { exact: true });
   if (await pinned.isVisible().catch(() => false)) return;
 
-  const confirmOpenPicker = async () => {
-    await pwExpect(confirmBtn).toBeVisible({ timeout: 30_000 });
-    await confirmBtn.click();
-    await pwExpect(pinned).toBeVisible({ timeout: 30_000 });
+  const sheet = page.getByRole("dialog", { name: "حدد موقعك" });
+
+  const confirmLocationInSheet = async () => {
+    await pwExpect(sheet).toBeVisible({ timeout: 30_000 });
+    const confirm = sheet.getByRole("button", { name: "تأكيد الموقع" });
+    await pwExpect(async () => {
+      if (await confirm.isEnabled()) return;
+      const retry = sheet.getByRole("button", { name: "حاول مرة أخرى" });
+      if (await retry.isVisible()) await retry.click();
+      if (!(await confirm.isEnabled())) throw new Error("تأكيد الموقع still disabled");
+    }).toPass({ timeout: 90_000 });
+    await confirm.click();
+    await pwExpect(sheet).toHaveCount(0, { timeout: 15_000 });
+    await pwExpect(pinned).toBeVisible({ timeout: 15_000 });
   };
 
-  if (await confirmBtn.isVisible().catch(() => false)) {
-    await confirmOpenPicker();
+  if (await sheet.isVisible().catch(() => false)) {
+    await confirmLocationInSheet();
     return;
   }
 
-  const useMyLocation = page.getByRole("button", { name: "موقعي الحالي" });
-  if (await useMyLocation.isVisible().catch(() => false)) {
-    await useMyLocation.click();
-    if (await pinned.isVisible({ timeout: 10_000 }).catch(() => false)) return;
-    if (await confirmBtn.isVisible({ timeout: 20_000 }).catch(() => false)) {
-      await confirmOpenPicker();
-      return;
-    }
-  }
-
-  if (
-    await page
-      .getByRole("dialog", { name: "حدد موقعك" })
-      .isVisible()
-      .catch(() => false)
-  ) {
-    await confirmOpenPicker();
+  await page.getByRole("button", { name: "موقعي الحالي" }).click();
+  if (await pinned.isVisible({ timeout: 5_000 }).catch(() => false)) return;
+  if (await sheet.isVisible({ timeout: 25_000 }).catch(() => false)) {
+    await confirmLocationInSheet();
     return;
   }
 
-  const pickMap = page.getByRole("button", { name: "من الخريطة" });
-  await pwExpect(pickMap).toBeVisible({ timeout: 15_000 });
-  await pickMap.click();
-  await confirmOpenPicker();
+  if (await sheet.isVisible().catch(() => false)) {
+    await confirmLocationInSheet();
+    return;
+  }
+
+  await page.getByRole("button", { name: "من الخريطة" }).click();
+  await confirmLocationInSheet();
 }
 
 /**
