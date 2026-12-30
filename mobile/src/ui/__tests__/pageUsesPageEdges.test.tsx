@@ -14,7 +14,7 @@ vi.mock("react-native-safe-area-context", () => ({
     safeAreaEdges.value = e ?? [];
     return createElement("div", { "data-testid": "safe-area" }, children);
   },
-  useSafeAreaInsets: () => ({ top: 0, bottom: 20, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 20 }),
 }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: unknown }) => createElement("div", null, children),

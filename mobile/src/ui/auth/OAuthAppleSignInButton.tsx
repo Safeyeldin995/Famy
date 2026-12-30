@@ -29,6 +29,9 @@ export function OAuthAppleSignInButton({
     <Pressable
       testID="auth-apple"
       accessibilityRole="button"
+      accessibilityLabel={
+        loading ? t("oauth.redirectingApple") : t("oauth.continueWithApple")
+      }
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

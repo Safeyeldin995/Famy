@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const insets = { top: 44, bottom: 34, left: 0, right: 0 };
+const insets = { top: 44, bottom: 34 };
 const captured = vi.hoisted(() => ({
   backdrop: null as CSSProperties | null,
   sheet: null as CSSProperties | null,
