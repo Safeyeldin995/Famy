@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/admin-service-request-queries";
 import { useAdminEvidenceSignedUrl } from "@/lib/db/admin-queries";
 import { formatEGP } from "@/lib/format/egp";
+import { formatProviderPriceWithAmount } from "@/lib/pricing/providerPriceUnit";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import {
   providerServiceStatusI18nKey,
@@ -73,9 +74,13 @@ function AdminServiceRequestReview() {
     max_children_per_booking?: number | null;
   };
   const service = payload.service as {
+    slug?: string | null;
     name_en?: string;
     name_ar?: string;
     category_slug?: string;
+    pricing_model?: string | null;
+    duration_min?: number | null;
+    fixed_start_time?: string | null;
     minimum_price?: number | null;
     maximum_price?: number | null;
   };
@@ -104,7 +109,9 @@ function AdminServiceRequestReview() {
 
       {!isTutoringCategorySlug(service.category_slug) && ps.price_override != null && (
         <OpsCard title={t("adminServiceRequest.price")}>
-          <p className="text-sm font-bold tabular-nums">{money(ps.price_override)}</p>
+          <p className="text-sm font-bold tabular-nums">
+            {formatProviderPriceWithAmount(t, ps.price_override, service, lang)}
+          </p>
         </OpsCard>
       )}
 

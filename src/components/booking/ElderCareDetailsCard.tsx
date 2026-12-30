@@ -19,7 +19,11 @@ export function ElderCareDetailsCard({
 }) {
   const { t } = useTranslation();
   const parsed = parseStoredElderCareDetails(details);
-  if (!parsed && !elder && !caregiverGenderPreference && !bookingNotes?.trim()) return null;
+  const showGender =
+    caregiverGenderPreference &&
+    caregiverGenderPreference !== "any" &&
+    (caregiverGenderPreference === "male" || caregiverGenderPreference === "female");
+  if (!parsed && !elder && !showGender && !bookingNotes?.trim()) return null;
 
   return (
     <div className="space-y-2 rounded-xl border border-border/60 bg-surface p-3 text-xs">
@@ -31,7 +35,7 @@ export function ElderCareDetailsCard({
         className="space-y-0.5"
         input={{
           details,
-          caregiverGenderPreference,
+          caregiverGenderPreference: showGender ? caregiverGenderPreference : null,
           elder,
           status,
           bookingNotes,

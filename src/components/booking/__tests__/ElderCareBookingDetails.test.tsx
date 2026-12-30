@@ -75,6 +75,16 @@ it("choosing injections answers yes, and no cannot be chosen until it is removed
   expect(latest.needsNursing).toBe(false);
 });
 
+it("does not ask for caregiver gender at booking", () => {
+  render(<Form slug={VISIT} type="nurse" />);
+  expect(screen.queryByText("elderCareBooking.caregiverGenderTitle")).toBeNull();
+});
+
+it("hides the task picker when the service has only one task", () => {
+  render(<Form slug="elderly-overnight-assistance" type="nurse" />);
+  expect(screen.queryByText("elderCareBooking.tasksTitle")).toBeNull();
+});
+
 it("a nursing task left in state does not survive a change of provider or service", () => {
   const { rerender } = render(
     <Form slug={VISIT} type="nurse" start={{ tasks: ["injections", "bp"] }} />,

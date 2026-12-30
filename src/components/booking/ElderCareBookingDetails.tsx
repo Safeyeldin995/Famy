@@ -1,12 +1,12 @@
 import { CheckChip } from "@/components/famio/CheckChip";
 import { TextField } from "@/components/famio/TextField";
 import {
-  CAREGIVER_GENDER_PREFERENCE,
   HOME_PRESENCE,
   companionBlockedByNursing,
   elderTasksForProvider,
   nursingAnswerLocked,
   settleElderCareAnswers,
+  shouldShowElderCareTaskPicker,
   type ElderCareProviderType,
   toggleElderTask,
   type ElderCareAnswers,
@@ -32,6 +32,7 @@ export function ElderCareBookingDetails({
   const change = (next: ElderCareAnswers) =>
     onAnswers(settleElderCareAnswers(next, serviceSlug, providerCareType));
   const nursingLocked = nursingAnswerLocked(answers, serviceSlug, providerCareType);
+  const showTaskPicker = shouldShowElderCareTaskPicker(serviceSlug, providerCareType);
 
   return (
     <div className="space-y-5" id="elder-care-details">
@@ -78,35 +79,22 @@ export function ElderCareBookingDetails({
         ) : null}
       </section>
       {providerCareType === "companion" ? <CompanionCareNotice /> : null}
-      <section>
-        <p className="apply-label">{t("elderCareBooking.tasksTitle")}</p>
-        <div className="apply-chips">
-          {tasks.map((task) => (
-            <CheckChip
-              key={task}
-              selected={answers.tasks.includes(task)}
-              onClick={() => change({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
-            >
-              {t(`elderCareBooking.tasks.${task}`)}
-            </CheckChip>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <p className="apply-label">{t("elderCareBooking.caregiverGenderTitle")}</p>
-        <div className="apply-chips">
-          {CAREGIVER_GENDER_PREFERENCE.map((g) => (
-            <CheckChip
-              key={g}
-              selected={answers.caregiverGender === g}
-              onClick={() => onAnswers({ ...answers, caregiverGender: g })}
-            >
-              {t(`elderCareBooking.caregiverGender.${g}`)}
-            </CheckChip>
-          ))}
-        </div>
-      </section>
+      {showTaskPicker ? (
+        <section>
+          <p className="apply-label">{t("elderCareBooking.tasksTitle")}</p>
+          <div className="apply-chips">
+            {tasks.map((task) => (
+              <CheckChip
+                key={task}
+                selected={answers.tasks.includes(task)}
+                onClick={() => change({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
+              >
+                {t(`elderCareBooking.tasks.${task}`)}
+              </CheckChip>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section>
         <p className="apply-label">{t("elderCareBooking.homeTitle")}</p>
