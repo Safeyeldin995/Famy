@@ -78,6 +78,7 @@ export function onlineLessonDetailNextLine(input: {
   t: (key: string, params?: Record<string, unknown>) => string;
 }): string | null {
   const now = input.now ?? Date.now();
+  if (input.status === "cancelled") return null;
   if (input.status === "pending") {
     const deadline = pendingResponseDeadline(
       input.createdAt,

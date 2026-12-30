@@ -58,6 +58,8 @@ async function payFromWallet(page: Page, bookingId: string) {
 }
 
 async function openLessonChat(page: Page, bookingId: string) {
+  // Same URL with only a hash change does not reload booking times after shiftLessonStart.
+  await page.goto(`/online/lessons/${bookingId}`);
   await page.goto(`/online/lessons/${bookingId}#chat`);
   await expect(chat(page)).toBeVisible({ timeout: 30_000 });
 }

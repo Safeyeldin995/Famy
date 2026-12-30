@@ -2931,6 +2931,15 @@ const en = {
     campaignInApp: "In-app offers and news",
     subjectsOnWebHint: "Full subject and grade setup is available on the Famy website for now.",
   },
+  bookingSlots: {
+    minNoticeToday:
+      "This provider needs at least {{hoursLabel}} notice, and nothing fits on this day",
+    vacation: "This provider is not taking bookings on this day",
+    dayOff: "This day is off for this provider",
+    fullyBooked: "Every slot on this day is already booked",
+    nearestAvailable: "Next available: {{when}}",
+    noDaysInRange: "No available days in the booking window",
+  },
   bookingUx: {
     cashCta: "Confirm booking — pay cash on arrival",
     cashNext: "Pay the provider cash after the visit ends. No online payment is taken.",

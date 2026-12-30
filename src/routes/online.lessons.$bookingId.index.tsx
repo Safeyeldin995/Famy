@@ -53,6 +53,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePaymobReturnPaymentPoll } from "@/hooks/usePaymobReturnPaymentPoll";
 import { useNowTick } from "@/hooks/useNowTick";
+import { onlineLessonCancelledCard } from "@/lib/online/onlineLessonCancelledCard";
 import { v5Card } from "@/lib/web/v5Classes";
 import { OnlineProviderBookingSummary } from "@/components/online/OnlineProviderBookingSummary";
 import type { OnlineProviderBookingSummaryRow } from "@/components/online/OnlineProviderBookingSummary";
@@ -341,6 +342,14 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     paidHeld: paid,
     journeyIndex,
   });
+  const cancelledCard = onlineLessonCancelledCard({
+    cancellation: cancellationQ.data ?? null,
+    isProviderView: isProvider,
+    payment: paymentQ.data ?? null,
+    bookingStatus: String(booking.status),
+    formatAmount: (n) => formatEGP(n, undefined, lang),
+    t,
+  });
   const nextLine = onlineLessonDetailNextLine({
     status: String(booking.status),
     viewer,
@@ -435,17 +444,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         {t("common.back")}
       </Link>
 
-      {String(booking.status) === "cancelled" ? (
-        <CancelledBanner
-          cancellation={cancellationQ.data ?? null}
-          isProviderView={isProvider}
-          formatAmount={(n) => formatEGP(n, undefined, lang)}
-          t={t}
-        />
-      ) : null}
-
       <LessonCard
         headlineKey={headlineKey}
+        cancelledCard={cancelledCard}
         nextLine={nextLine}
         journeyIndex={journeyIndex}
         provider={provider}
@@ -540,16 +541,13 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       <OnlineWebLessonQuietActions
         ariaLabel={t("onlineWeb.lessonDetail.actionsAriaLabel")}
         items={[
-          ...(showReschedule
+          ...(showReschedule && !openRescheduleRequest
             ? [
                 {
                   key: "reschedule",
                   label: t("onlineWeb.lessonDetail.actionReschedule"),
                   icon: onlineWebLessonActionIcons.reschedule,
-                  onClick: () => {
-                    if (openRescheduleRequest) return;
-                    setRescheduleOpen((open) => !open);
-                  },
+                  onClick: () => setRescheduleOpen((open) => !open),
                 },
               ]
             : []),
@@ -729,6 +727,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
 function LessonCard({
   headlineKey,
+  cancelledCard,
   nextLine,
   journeyIndex,
   provider,
@@ -747,6 +746,7 @@ function LessonCard({
   t,
 }: {
   headlineKey: string;
+  cancelledCard: ReturnType<typeof onlineLessonCancelledCard>;
   nextLine: string | null;
   journeyIndex: number;
   provider: ReturnType<typeof toUIProvider> | null;
@@ -778,20 +778,42 @@ function LessonCard({
   return (
     <div className={`space-y-4 p-4 ${v5Card}`} data-testid="online-lesson-main-card">
       <div>
-        <h1
-          className="text-pro-20 font-extrabold text-foreground"
-          data-testid="online-lesson-headline"
-        >
-          {t(headlineKey)}
-        </h1>
-        {nextLine ? (
-          <p
-            className="mt-1 text-pro-14 text-muted-foreground"
-            data-testid="online-lesson-next-line"
-          >
-            {nextLine}
-          </p>
-        ) : null}
+        {cancelledCard ? (
+          <>
+            <h1
+              className="text-pro-20 font-extrabold text-foreground"
+              data-testid="online-lesson-headline"
+            >
+              {cancelledCard.title}
+            </h1>
+            {cancelledCard.lines.map((line, index) => (
+              <p
+                key={`${index}-${line}`}
+                className="mt-1 text-pro-14 text-muted-foreground"
+                {...(index === 0 ? { "data-testid": "online-lesson-next-line" } : {})}
+              >
+                {line}
+              </p>
+            ))}
+          </>
+        ) : (
+          <>
+            <h1
+              className="text-pro-20 font-extrabold text-foreground"
+              data-testid="online-lesson-headline"
+            >
+              {t(headlineKey)}
+            </h1>
+            {nextLine ? (
+              <p
+                className="mt-1 text-pro-14 text-muted-foreground"
+                data-testid="online-lesson-next-line"
+              >
+                {nextLine}
+              </p>
+            ) : null}
+          </>
+        )}
       </div>
       {journeyIndex >= 0 ? <OnlineLessonProgress journeyIndex={journeyIndex} /> : null}
       <div className="flex items-start gap-3">
@@ -850,48 +872,3 @@ function LessonCard({
   );
 }
 
-function CancelledBanner({
-  cancellation,
-  isProviderView,
-  formatAmount,
-  t,
-}: {
-  cancellation: {
-    cancelled_by_role?: string | null;
-    previous_status?: string | null;
-    cancellation_fee?: number | string | null;
-  } | null;
-  isProviderView: boolean;
-  formatAmount: (n: number) => string;
-  t: ReturnType<typeof useTranslation>["t"];
-}) {
-  const fee = Number(cancellation?.cancellation_fee ?? 0);
-  const byCustomer = cancellation?.cancelled_by_role === "customer";
-  const wasRequest = cancellation?.previous_status === "pending";
-  const who = byCustomer
-    ? isProviderView
-      ? t("onlineWeb.cancelled.byStudent")
-      : t("onlineWeb.cancelled.byYou")
-    : cancellation?.cancelled_by_role === "provider"
-      ? isProviderView
-        ? t("onlineWeb.cancelled.byYou")
-        : t("onlineWeb.cancelled.byTutor")
-      : cancellation?.cancelled_by_role === "admin"
-        ? t("onlineWeb.cancelled.byAdmin")
-        : t("onlineWeb.cancelled.bySystem");
-  return (
-    <div className="space-y-1 rounded-2xl border border-coral/30 bg-coral/5 p-4" role="status">
-      <p className="text-pro-16 font-bold text-foreground">
-        {wasRequest ? t("onlineWeb.cancelled.requestTitle") : t("onlineWeb.cancelled.lessonTitle")}
-      </p>
-      {cancellation ? <p className="text-pro-13 text-muted-foreground">{who}</p> : null}
-      {cancellation ? (
-        <p className="text-pro-13 font-bold text-foreground">
-          {fee > 0
-            ? t("onlineWeb.cancelled.fee", { amount: formatAmount(fee) })
-            : t("onlineWeb.cancelled.noFee")}
-        </p>
-      ) : null}
-    </div>
-  );
-}

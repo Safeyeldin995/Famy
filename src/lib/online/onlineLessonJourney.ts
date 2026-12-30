@@ -16,6 +16,7 @@ export function onlineLessonJourneyIndex(
   startAt: string,
   endAt: string,
 ): number {
+  if (status === "cancelled") return -1;
   const start = new Date(startAt).getTime();
   const end = new Date(endAt).getTime();
   if (status === "completed") return 5;

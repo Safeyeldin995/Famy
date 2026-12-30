@@ -6,16 +6,26 @@ import { containsAbusiveLanguage } from '@/lib/chat/abuseFilter';
  * All Supabase reads/writes are routed through this module so routes stay
  * unaware of the backend transport. Replace mock imports with these hooks.
  */
+import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   providerBookingSettingsQueryKey,
   invalidateWindowForDay,
+  loadAvailableSlotsWindow,
   normalizeSlotLoadOpts,
+  optsForWindowKey,
   querySlotsForDay,
   slotAddressKey,
+  windowKeyForDay,
   type AvailableSlotsLoadOpts,
   type SlotWindowDeps,
 } from '@/lib/booking/availableSlotsWindow';
+import {
+  classifySlotDayEmpty,
+  findFirstBookableDay,
+  findNextBookableDayAfter,
+} from '@/lib/booking/slotDayPresentation';
+import type { PackageService } from '@/lib/pricing/servicePackages';
 import { supabase } from '@/integrations/supabase/client';
 import { CUSTOMER_MARKETPLACE_REFETCH_MS, customerMarketplaceRefetchInterval } from '@/lib/db/marketplace-cache';
 import { mapBookingRpcError } from '@/lib/booking/errors';
@@ -396,8 +406,6 @@ export function useProviders(opts: {
   addressId?: string;
   serviceMode?: "in_person" | "online";
   limit?: number;
-  /** Elder-care search: any (default), female, or male. Ignored for guest search. */
-  caregiverGenderPreference?: "male" | "female" | "any";
   /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
   guestZoneId?: string | null;
 } = {}) {
@@ -407,18 +415,10 @@ export function useProviders(opts: {
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
-      const args: {
-        p_service_id?: string;
-        p_address_id?: string;
-        p_service_mode?: string;
-        p_caregiver_gender_preference?: string;
-      } = {};
+      const args: { p_service_id?: string; p_address_id?: string; p_service_mode?: string } = {};
       if (opts.serviceId) args.p_service_id = opts.serviceId;
       if (opts.addressId && opts.serviceMode !== "online") args.p_address_id = opts.addressId;
       if (opts.serviceMode) args.p_service_mode = opts.serviceMode;
-      if (opts.caregiverGenderPreference && opts.caregiverGenderPreference !== "any") {
-        args.p_caregiver_gender_preference = opts.caregiverGenderPreference;
-      }
       const { data: auth } = await supabase.auth.getSession();
       if (!auth.session) {
         // Guests never call the customer-only search; without an area there is nothing to show.
@@ -767,6 +767,103 @@ export function useAvailableSlots(
       return query.refetch(options);
     },
   };
+}
+
+export function useFirstBookableDay(
+  providerId: string | undefined,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts | undefined,
+  maxAdvanceDays: number | null | undefined,
+  service: PackageService | null | undefined,
+  enabled: boolean,
+) {
+  const qc = useQueryClient();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  return useQuery({
+    enabled: enabled && !!providerId,
+    queryKey: [
+      'first-bookable-day',
+      providerId,
+      slotMinutes,
+      maxAdvanceDays ?? null,
+      optsForWindowKey(loadOpts),
+    ],
+    queryFn: () =>
+      findFirstBookableDay(
+        qc,
+        bookingSlotWindowDeps(),
+        providerId!,
+        maxAdvanceDays,
+        slotMinutes,
+        loadOpts,
+        service ?? null,
+      ),
+  });
+}
+
+export function useNearestBookableDayAfter(
+  providerId: string | undefined,
+  afterDay: Date | null,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts | undefined,
+  maxAdvanceDays: number | null | undefined,
+  service: PackageService | null | undefined,
+  enabled: boolean,
+) {
+  const qc = useQueryClient();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  return useQuery({
+    enabled: enabled && !!providerId && !!afterDay,
+    queryKey: [
+      'nearest-bookable-day',
+      providerId,
+      afterDay?.toDateString(),
+      slotMinutes,
+      maxAdvanceDays ?? null,
+      optsForWindowKey(loadOpts),
+    ],
+    queryFn: () =>
+      findNextBookableDayAfter(
+        qc,
+        bookingSlotWindowDeps(),
+        providerId!,
+        afterDay!,
+        maxAdvanceDays,
+        slotMinutes,
+        loadOpts,
+        service ?? null,
+      ),
+  });
+}
+
+export function useSlotDayEmptyReason(
+  providerId: string | undefined,
+  day: Date | null,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts | undefined,
+  service: PackageService | null | undefined,
+  enabled: boolean,
+) {
+  const deps = bookingSlotWindowDeps();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  const windowKey = useMemo(
+    () => (providerId && day ? windowKeyForDay(providerId, day, slotMinutes, loadOpts) : null),
+    [providerId, day, slotMinutes, loadOpts],
+  );
+  const windowQ = useQuery({
+    enabled: enabled && !!windowKey,
+    queryKey: windowKey?.queryKey ?? ['slot-day-empty', 'off'],
+    queryFn: () =>
+      loadAvailableSlotsWindow(deps, providerId!, windowKey!.pageDays, slotMinutes, loadOpts),
+  });
+  const reason = useMemo(
+    () =>
+      windowQ.data && day
+        ? classifySlotDayEmpty(windowQ.data, day, slotMinutes, loadOpts, service)
+        : null,
+    [windowQ.data, day, slotMinutes, loadOpts, service],
+  );
+  return { ...windowQ, reason };
 }
 
 // ---------- Bookings ----------

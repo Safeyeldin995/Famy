@@ -33,7 +33,21 @@ export function OnlineLessonRatingCard({ bookingId, providerId }: { bookingId: s
     );
   }
   const existing = reviewQ.data as { rating: number; comment: string | null } | null | undefined;
-  if (existing) return null;
+  if (existing) {
+    return (
+      <section className={`p-4 ${v5Card}`} data-testid="lesson-rating">
+        <StarRatingInput value={existing.rating} readOnly />
+        {existing.comment ? (
+          <p className="mt-4 rounded-2xl bg-surface-2 p-3 text-pro-14 text-muted-foreground">
+            {existing.comment}
+          </p>
+        ) : null}
+        <p className="mt-3 text-center text-pro-12 font-semibold text-success">
+          {t("bookingDetail.reviewSubmitted")}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className={`p-4 ${v5Card}`} data-testid="lesson-rating">
       <StarRatingInput label={t("bookingDetail.yourRating")} value={rating} onChange={setRating} />

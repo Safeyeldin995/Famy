@@ -78,7 +78,7 @@ async function openElderCareBookingDetails(page: import("@playwright/test").Page
 
 async function openOnlineLessonReschedulePick(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /تغيير الموعد|Reschedule/ }).click();
-  await expect(page.getByText(/اختر موعدا آخر|Pick a new time/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/اختر موعدا آخر|Pick another time/)).toBeVisible({ timeout: 60_000 });
 }
 
 type Rows = {

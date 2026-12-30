@@ -42,10 +42,12 @@ describe("OnlineLessonRatingCard", () => {
     expect(state.review.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("shows nothing when the lesson is already rated", () => {
+  it("shows the submitted rating instead of the form", () => {
     state.review = { ...state.review, data: { rating: 4, comment: "great" } };
-    const { container } = render(<OnlineLessonRatingCard bookingId="b1" providerId="p1" />);
-    expect(container.firstChild).toBeNull();
+    render(<OnlineLessonRatingCard bookingId="b1" providerId="p1" />);
+    expect(screen.getByText(en.bookingDetail.reviewSubmitted)).toBeTruthy();
+    expect(screen.getByText("great")).toBeTruthy();
+    expect(screen.queryByText(en.bookingDetail.submitReview)).toBeNull();
   });
 
   it("offers the form when there is no review and sends the chosen rating", () => {

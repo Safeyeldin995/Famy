@@ -29,6 +29,7 @@ export function onlineLessonDetailGuidance(input: {
   now?: number;
   locale: string;
 }): OnlineLessonDetailGuidance | null {
+  if (input.status === "cancelled") return null;
   const now = input.now ?? Date.now();
   const journey = onlineLessonJourneyIndex(
     input.status,
