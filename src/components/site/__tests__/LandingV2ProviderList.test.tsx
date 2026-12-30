@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
@@ -9,10 +8,54 @@ import ar from "@/lib/i18n/locales/ar";
 import en from "@/lib/i18n/locales/en";
 import { LandingV2ProviderListFragment } from "@/components/site/LandingV2Fragments";
 
-const repoRoot = resolve(import.meta.dirname, "../../../..");
+const repoRoot = join(import.meta.dirname, "../../../..");
 
 const AR_NAMES = ["سارة أحمد", "مريم علي", "نور محمد"] as const;
 const EN_NAMES = ["Sara Ahmed", "Mariam Ali", "Nour Mohamed"] as const;
+
+const SCAN_ROOTS = ["src", "mobile", "qa"] as const;
+
+const SKIP_DIR_NAMES = new Set([
+  "node_modules",
+  "__tests__",
+  "dist",
+  "build",
+  ".next",
+  "out",
+  "coverage",
+  ".turbo",
+  ".expo",
+]);
+
+function relPath(abs: string): string {
+  return relative(repoRoot, abs).split("\\").join("/");
+}
+
+function walkScanFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIP_DIR_NAMES.has(entry.name)) return [];
+      return walkScanFiles(abs);
+    }
+    if (!entry.isFile()) return [];
+    if (/\.test\.(ts|tsx|js|mjs)$/.test(entry.name)) return [];
+    if (!/\.(ts|tsx|js|mjs|jsx|json|sql|md|css|html)$/.test(entry.name)) return [];
+    return [abs];
+  });
+}
+
+function collectScanFiles(): string[] {
+  return SCAN_ROOTS.flatMap((root) => walkScanFiles(join(repoRoot, root)));
+}
+
+function productPathsContaining(needle: string): string[] {
+  const hits: string[] = [];
+  for (const abs of collectScanFiles()) {
+    if (readFileSync(abs, "utf8").includes(needle)) hits.push(relPath(abs));
+  }
+  return hits.sort();
+}
 
 async function renderProviderList(lng: "ar" | "en") {
   const i18n = createInstance();
@@ -67,37 +110,24 @@ describe("LandingV2ProviderListFragment phone drawing", () => {
 });
 
 describe("landing example provider names scope", () => {
-  const localeAllowlist = new Set([
-    "src/lib/i18n/locales/ar.ts",
-    "src/lib/i18n/locales/en.ts",
-    "src/components/site/__tests__/LandingV2ProviderList.test.tsx",
-  ]);
+  const localeAllowlist = new Set(["src/lib/i18n/locales/ar.ts", "src/lib/i18n/locales/en.ts"]);
 
-  function productPathsContaining(needle: string): string[] {
-    try {
-      return execSync(
-        [
-          "rg -l --fixed-strings",
-          JSON.stringify(needle),
-          "src mobile qa",
-          "--glob '!**/__tests__/**'",
-          "--glob '!**/*.test.*'",
-          "--glob '!docs/**'",
-        ].join(" "),
-        { cwd: repoRoot, encoding: "utf8" },
-      )
-        .trim()
-        .split("\n")
-        .filter(Boolean);
-    } catch {
-      return [];
+  it("defines each Arabic name in ar.ts and each English name in en.ts", () => {
+    const arSource = readFileSync(join(repoRoot, "src/lib/i18n/locales/ar.ts"), "utf8");
+    const enSource = readFileSync(join(repoRoot, "src/lib/i18n/locales/en.ts"), "utf8");
+    for (const name of AR_NAMES) {
+      expect(arSource, `missing Arabic locale string: ${name}`).toContain(name);
     }
-  }
+    for (const name of EN_NAMES) {
+      expect(enSource, `missing English locale string: ${name}`).toContain(name);
+    }
+  });
 
   it.each([...AR_NAMES, ...EN_NAMES])(
     "keeps landing example name %s out of product, seed and journey code",
     (needle) => {
       const hits = productPathsContaining(needle);
+      expect(hits.length, `expected at least one locale hit for ${needle}`).toBeGreaterThan(0);
       expect(
         hits.every((p) => localeAllowlist.has(p)),
         hits.filter((p) => !localeAllowlist.has(p)).join(", ") || undefined,
@@ -106,8 +136,8 @@ describe("landing example provider names scope", () => {
   );
 
   it("does not keep the old generic providerName mock key in locales", () => {
-    const enSource = readFileSync(resolve(repoRoot, "src/lib/i18n/locales/en.ts"), "utf8");
-    const arSource = readFileSync(resolve(repoRoot, "src/lib/i18n/locales/ar.ts"), "utf8");
+    const enSource = readFileSync(join(repoRoot, "src/lib/i18n/locales/en.ts"), "utf8");
+    const arSource = readFileSync(join(repoRoot, "src/lib/i18n/locales/ar.ts"), "utf8");
     expect(enSource).not.toMatch(/providerName:\s*"Provider name"/);
     expect(arSource).not.toMatch(/providerName:\s*"اسم مقدم الخدمة"/);
   });
