@@ -42,12 +42,15 @@ export function resolveCategoryDeliveryMode(opts: {
   urlMode?: ServiceDeliveryMode;
   onlineChoosable: boolean;
   hasAddress: boolean;
+  /** When false, signed-in customers stay in person until the address query settles. */
+  addressKnown?: boolean;
   modeTouched: boolean;
 }): ServiceDeliveryMode {
   if (!opts.onlineChoosable) return "in_person";
   if (opts.urlMode) return opts.urlMode;
   const stored = readStoredCategoryDeliveryMode(opts.categorySlug);
   if (stored) return stored;
+  if (opts.addressKnown === false) return "in_person";
   if (!opts.modeTouched && !opts.hasAddress) return "online";
   return "in_person";
 }

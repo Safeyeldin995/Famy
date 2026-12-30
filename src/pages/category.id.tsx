@@ -74,9 +74,11 @@ const routeApi = getRouteApi("/category/$id");
 export function CategoryPageContent({
   categoryId,
   initialMode,
+  initialServiceId,
 }: {
   categoryId: string;
   initialMode?: ServiceDeliveryMode;
+  initialServiceId?: string;
 }) {
   const id = categoryId;
   const navigate = useNavigate({ from: "/category/$id" });
@@ -84,7 +86,7 @@ export function CategoryPageContent({
   const lang = useLang();
   const catsQ = useCategories();
   const servicesQ = useMarketplaceServices(id);
-  const [serviceId, setServiceId] = useState("");
+  const [serviceId, setServiceId] = useState(initialServiceId ?? "");
   // Open on a service someone actually offers, not the first by name (babysitting opened on
   // «ليوم كامل» with no full-day sitters). Same query as the list before a service is picked.
   const auth = useAuth();
@@ -99,6 +101,9 @@ export function CategoryPageContent({
   const offeredSettled = offeredQ.isSuccess || offeredQ.isError;
   // Wait for a guest's area and its providers; pick again when the area changes.
   const [autoPick, setAutoPick] = useState<AutoServicePick | null>(null);
+  useEffect(() => {
+    if (initialServiceId) setServiceId(initialServiceId);
+  }, [initialServiceId]);
   useEffect(() => {
     const ready = shouldAutoPickDefaultService({
       authLoading: auth.loading,
@@ -164,11 +169,13 @@ export function CategoryPageContent({
     catsQ.isSuccess &&
     categoryAllowsOnlineDiscovery(id, categoryRow?.online_allowed) &&
     !onlineSwitchKnown;
+  const addressKnown = isGuest || defaultAddress.isSuccess || defaultAddress.isError;
   const deliveryMode = resolveCategoryDeliveryMode({
     categorySlug: id,
     urlMode: initialMode,
     onlineChoosable,
     hasAddress: Boolean(defaultAddress.data),
+    addressKnown,
     modeTouched,
   });
   const chooseDeliveryMode = (mode: ServiceDeliveryMode) => {
@@ -229,9 +236,7 @@ export function CategoryPageContent({
     writeNeedsNursing(value);
   };
   const sorted = useMemo(() => {
-    let base = isElderCategory
-      ? filterProvidersByNursingNeed(list, careTypes, needsNursing)
-      : list;
+    let base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
     if (deliveryMode === "online" && isTutoring && capsQ.data?.length) {
       const onlineProviderIds = new Set(
         onlineTeachingCapabilities(capsQ.data ?? []).map((c) => c.providerId),
@@ -606,6 +611,6 @@ export function CategoryPageContent({
 
 export function CategoryPage() {
   const { id } = routeApi.useParams();
-  const { mode } = routeApi.useSearch();
-  return <CategoryPageContent categoryId={id} initialMode={mode} />;
+  const { mode, serviceId } = routeApi.useSearch();
+  return <CategoryPageContent categoryId={id} initialMode={mode} initialServiceId={serviceId} />;
 }

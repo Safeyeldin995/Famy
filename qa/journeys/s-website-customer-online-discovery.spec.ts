@@ -7,10 +7,18 @@
  */
 import { test, expect, openAs, snap } from "./fixtures";
 import { LOCAL_CI_CHILD, LOCAL_CI_LANGUAGES, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
+import type { Page } from "@playwright/test";
 
 const langTutor = LOCAL_CI_USERS.langTutor.fullName;
 
 test.use({ viewport: { width: 390, height: 844 } });
+
+async function delayCapabilitiesResponse(page: Page, ms = 1500) {
+  await page.route("**/api/session/capabilities", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await route.continue();
+  });
+}
 
 test("s1. signed-in customer reaches an online-only tutor from home and opens the request form", async ({
   browser,
@@ -21,8 +29,12 @@ test("s1. signed-in customer reaches an online-only tutor from home and opens th
   await expect(page.getByTestId("home-online-lessons")).toBeVisible();
   await snap(page, "s1-home-390");
 
-  await page.getByTestId("home-door-languages").click();
-  await expect(page.getByTestId("category-delivery-mode")).toBeVisible();
+  await page.goto("/category/languages");
+  await expect(
+    page.getByTestId("category-delivery-mode").getByRole("button", { name: "في المنزل" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await snap(page, "s1-category-inperson-390");
+
   await page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }).click();
   await snap(page, "s1-category-online-390");
 
@@ -74,18 +86,48 @@ test("s2. babysitting shows no delivery choice; filters keep the online mode fro
   await page.getByRole("button", { name: "جليسات أطفال" }).click();
   await expect(page.getByTestId("category-delivery-mode")).toHaveCount(0);
   await expect(page).not.toHaveURL(/mode=online/);
+  await page.getByRole("button", { name: "عرض الكل" }).click();
+  await expect(page).not.toHaveURL(/mode=online/);
+
+  await page.goto("/search?door=languages&mode=online");
+  await expect(
+    page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: new RegExp(langTutor) }).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await page
+    .getByRole("link", { name: new RegExp(langTutor) })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}(\/)?$/);
+  await snap(page, "s2-search-online-390");
 
   await context.close();
 });
 
-test("s5. slow online switch keeps ?mode=online until capabilities resolve", async ({ browser }) => {
+test("s5. slow online switch keeps ?mode=online until capabilities resolve", async ({
+  browser,
+}) => {
   const { context, page } = await openAs(browser, "customer");
+  await delayCapabilitiesResponse(page);
   await page.goto("/category/quran?mode=online");
   await expect(page.getByTestId("category-delivery-mode-pending")).toBeVisible();
   await expect(page).toHaveURL(/mode=online/);
   await expect(
     page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }),
   ).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
+  await context.close();
+});
+
+test("s6. home service doors stay visible while capabilities load", async ({ browser }) => {
+  const { context, page } = await openAs(browser, "customer");
+  await delayCapabilitiesResponse(page);
+  await page.goto("/home");
+  await expect(page.getByTestId("home-door-languages")).toBeVisible();
+  await expect(page.getByTestId("home-online-lessons-pending")).toBeVisible();
+  await expect(page.getByTestId("home-online-lessons")).toHaveCount(0);
+  await expect(page.getByTestId("home-online-lessons")).toBeVisible({ timeout: 20_000 });
   await context.close();
 });
 

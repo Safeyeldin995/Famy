@@ -51,12 +51,25 @@ describe("categoryDeliveryMode", () => {
     ).toBe(false);
   });
 
+  it("stays in person until the default address query settles", () => {
+    expect(
+      resolveCategoryDeliveryMode({
+        categorySlug: "languages",
+        onlineChoosable: true,
+        hasAddress: false,
+        addressKnown: false,
+        modeTouched: false,
+      }),
+    ).toBe("in_person");
+  });
+
   it("defaults to online when the customer has no address and has not chosen yet", () => {
     expect(
       resolveCategoryDeliveryMode({
         categorySlug: "languages",
         onlineChoosable: true,
         hasAddress: false,
+        addressKnown: true,
         modeTouched: false,
       }),
     ).toBe("online");
@@ -65,6 +78,7 @@ describe("categoryDeliveryMode", () => {
         categorySlug: "languages",
         onlineChoosable: true,
         hasAddress: true,
+        addressKnown: true,
         modeTouched: false,
       }),
     ).toBe("in_person");
@@ -74,6 +88,7 @@ describe("categoryDeliveryMode", () => {
         urlMode: "in_person",
         onlineChoosable: true,
         hasAddress: false,
+        addressKnown: true,
         modeTouched: false,
       }),
     ).toBe("in_person");

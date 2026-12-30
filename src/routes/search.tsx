@@ -10,7 +10,12 @@ import { ProviderCard } from "@/components/famio/ProviderCard";
 import { buildCustomerSearchResults } from "@/lib/catalog/customerSearchResults";
 import { QueryError } from "@/components/famio/QueryError";
 
-import { useAddresses, useCategories, useMarketplaceServices, useProviders } from "@/lib/db/queries";
+import {
+  useAddresses,
+  useCategories,
+  useMarketplaceServices,
+  useProviders,
+} from "@/lib/db/queries";
 import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
 import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
@@ -300,7 +305,13 @@ function SearchPage() {
 
       <div className="px-5 pb-10 pt-5">
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-          <Chip active={filter === "all"} onClick={() => setFilter("all")}>
+          <Chip
+            active={filter === "all"}
+            onClick={() => {
+              setFilter("all");
+              clearTeachingDeliveryFromUrl();
+            }}
+          >
             {t("common.seeAll")}
           </Chip>
           <Chip
@@ -457,6 +468,10 @@ function SearchPage() {
                         price: cap.price,
                       })
                     : providerPriceLabel(p, t);
+                const onlineLessonLink =
+                  showDeliveryPicker &&
+                  listingMode === "online" &&
+                  p.categorySlugs.some((slug) => isTutoringCategorySlug(slug));
                 return (
                   <ProviderCard
                     key={p.id}
@@ -464,6 +479,11 @@ function SearchPage() {
                     subtitle={subtitle}
                     grouped
                     careType={careTypeForCard(p.id)}
+                    linkTo={
+                      onlineLessonLink
+                        ? { to: "/online/tutors/$providerId", params: { providerId: p.id } }
+                        : undefined
+                    }
                   />
                 );
               })}
