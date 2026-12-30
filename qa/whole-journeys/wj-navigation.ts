@@ -48,9 +48,12 @@ export async function adminOpenProviderReview(
   const listSearch = main.getByPlaceholder("ابحث بالاسم أو الهاتف أو المدينة…");
   await pwExpect(listSearch.first()).toBeVisible({ timeout: 30_000 });
   await listSearch.first().fill(providerName);
-  const row = main.getByTestId("admin-row").filter({ hasText: providerName });
+  // At 390 px the table rows are `hidden md:block`; pending providers are phone cards (`li`).
+  const row = main.locator('li[data-testid="admin-row"]').filter({ hasText: providerName });
   await pwExpect(row.first()).toBeVisible({ timeout: 45_000 });
-  await row.first().getByRole("link", { name: "مراجعة الطلب" }).click();
+  const review = row.first().getByRole("link", { name: "مراجعة الطلب" });
+  if (await review.isVisible().catch(() => false)) await review.click();
+  else await row.first().getByRole("link", { name: providerName }).first().click();
   await pwExpect(page.getByRole("heading", { name: providerName })).toBeVisible({
     timeout: 30_000,
   });
