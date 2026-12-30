@@ -181,7 +181,7 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
     return (
       <View accessibilityRole="summary" testID="pro-home-visible">
         <Text weight="heavy" tone="success" size="lg">
-          {t("proHome.visibleTitle")}
+          {t(model.headlineKey ?? "proHome.visibleTitle")}
         </Text>
         <Text tone="muted" size="sm">
           {t("proHome.visibleCount", { count: model.visibleCount })}

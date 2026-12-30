@@ -9,6 +9,7 @@ import {
 
 export type EligibilityRow = {
   service_id: string;
+  service_mode?: string | null;
   is_eligible: boolean;
   failure_reasons?: string[] | null;
   service_name_ar?: string | null;

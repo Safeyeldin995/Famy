@@ -80,6 +80,32 @@ it("nav items per state", () => {
   expect(proNavKeys("APPROVED")).toHaveLength(4);
 });
 
+it("partial online visibility uses the online headline", () => {
+  const m = visibilityModel(
+    [
+      {
+        service_id: "q",
+        service_mode: "online",
+        is_eligible: true,
+        failure_reasons: [],
+        service_name_ar: "قرآن",
+        service_name_en: "quran",
+      },
+      {
+        service_id: "q",
+        service_mode: "in_person",
+        is_eligible: false,
+        failure_reasons: ["Active Provider and Service zone coverage is missing"],
+        service_name_ar: "قرآن",
+        service_name_en: "quran",
+      },
+    ],
+    { lang: "ar", offeringMode: "both" },
+  );
+  expect(m.headlineKey).toBe("proHome.visibleTitleOnline");
+  expect(m.visible).toBe(true);
+});
+
 it("every proHome key exists in ar and en", () => {
   const keys = (o: any, p = ""): string[] => [...new Set(Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, p + k + ".") : [p + k.replace(/_(zero|one|two|few|many|other)$/, "")])))];
   expect(keys((en as any).proHome).sort()).toEqual(keys((ar as any).proHome).sort());

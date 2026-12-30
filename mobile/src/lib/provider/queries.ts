@@ -78,7 +78,7 @@ export function useProviderBookings(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `*, service:services(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url, phone), location:booking_locations(*)`,
+          `*, service:services(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url, phone), location:booking_locations(*), payments(status, payment_method_type, reviewed_at)`,
         )
         .eq("provider_id", providerId!)
         .order("start_at", { ascending: false })

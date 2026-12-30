@@ -21,6 +21,12 @@ import { useAdminReviewSection } from "@/lib/db/admin-section-reviews";
 import { useAdminTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { useAdminProviderCredentials } from "@/lib/db/credential-queries";
 import { groupTeachingRows } from "@/lib/tutoring/teachingGroups";
+import {
+  collapseEligibilityForDisplay,
+  filterEligibilityRowsForOffering,
+  providerBookableSummary,
+} from "@/lib/provider/providerMarketplaceVisibility";
+import { dedupeEligibilityReasons } from "@/lib/provider/marketplaceEligibilityReasons";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminProviderCredentials } from "@/components/admin/AdminProviderCredentials";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
@@ -100,7 +106,13 @@ type ReviewPayload = {
   }>;
 };
 
-function EligibilityDetails({ providerId }: { providerId: string }) {
+function EligibilityDetails({
+  providerId,
+  offeringMode,
+}: {
+  providerId: string;
+  offeringMode?: string | null;
+}) {
   const { t } = useTranslation();
   const q = useProviderEligibility(providerId);
   const lang = currentLang() === "ar" ? "ar" : "en";
@@ -113,21 +125,71 @@ function EligibilityDetails({ providerId }: { providerId: string }) {
         onRetry={() => q.refetch()}
       />
     );
+  const raw = (q.data ?? []) as Array<{
+    service_id: string;
+    service_mode?: string | null;
+    is_eligible: boolean;
+    failure_reasons?: string[] | null;
+    service_name_ar?: string | null;
+    service_name_en?: string | null;
+  }>;
+  const filtered = filterEligibilityRowsForOffering(raw, offeringMode);
+  const summary = providerBookableSummary(raw, offeringMode);
+  const collapsed = collapseEligibilityForDisplay(raw, offeringMode);
+  const byService = new Map<string, typeof filtered>();
+  for (const row of filtered) {
+    const list = byService.get(row.service_id) ?? [];
+    list.push(row);
+    byService.set(row.service_id, list);
+  }
   return (
-    <ul className="space-y-2">
-      {(q.data ?? []).map((service: any) => (
-        <li key={service.service_id} className="rounded-xl border border-border p-3 text-[15px]">
-          <span className="font-semibold">
-            {lang === "ar"
-              ? service.service_name_ar || service.service_name_en
-              : service.service_name_en}
-          </span>
-          <span className="ms-2 text-[13px]">
-            {service.is_eligible ? t("adminReview.approved") : t("adminReview.blocked")}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3 text-[13px]">
+      <p>
+        {summary.bookable
+          ? t(
+              summary.headlineKey === "proHome.visibleTitleOnline"
+                ? "proHome.visibleTitleOnline"
+                : "proHome.visibleTitle",
+            )
+          : t("proHome.notVisibleTitle")}
+      </p>
+      <ul className="space-y-2">
+        {[...byService.entries()].map(([serviceId, modeRows]) => {
+          const nameRow = modeRows[0];
+          const name =
+            lang === "ar"
+              ? nameRow?.service_name_ar || nameRow?.service_name_en
+              : nameRow?.service_name_en;
+          const visible = modeRows.some((r) => r.is_eligible);
+          return (
+            <li key={serviceId} className="rounded-xl border border-border p-3 text-[15px]">
+              <span className="font-semibold">{name}</span>
+              <span className="ms-2 text-[13px]">
+                {visible ? t("adminReview.approved") : t("adminReview.blocked")}
+              </span>
+              <ul className="mt-2 space-y-1 text-[13px] text-muted-foreground">
+                {modeRows.map((row) => (
+                  <li key={`${serviceId}-${row.service_mode ?? "legacy"}`}>
+                    <span className="font-medium">{row.service_mode === "online" ? "online" : "in_person"}</span>
+                    {": "}
+                    {row.is_eligible
+                      ? t("adminReview.approved")
+                      : (row.failure_reasons ?? []).join("; ") || t("adminReview.blocked")}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+      {collapsed.some((r) => !r.is_eligible) ? (
+        <ul className="space-y-1">
+          {dedupeEligibilityReasons(collapsed.filter((r) => !r.is_eligible)).map((entry) => (
+            <li key={entry.mapped.i18nKey}>{t(entry.mapped.i18nKey)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -507,7 +569,7 @@ export function AdminProvider({ id }: { id: string }) {
             <summary className="min-h-11 cursor-pointer text-[15px] font-bold">
               {t("admin.provider.approvalReview.technicalEligibility")}
             </summary>
-            <EligibilityDetails providerId={id} />
+            <EligibilityDetails providerId={id} offeringMode={p?.offering_mode} />
           </details>
           {payload.events?.length ? (
             <details className="rounded-[18px] bg-surface p-4">

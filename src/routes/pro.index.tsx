@@ -15,6 +15,7 @@ import {
 } from "@/lib/db/provider-queries";
 import { dashboardUpcomingBookings } from "@/lib/provider/providerWorkHelpers";
 import { BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
+import { useBookingExpirySettings } from "@/lib/db/settings-queries";
 
 export const Route = createFileRoute("/pro/")({ component: ProDashboard });
 
@@ -26,6 +27,7 @@ function ProDashboard() {
   const earningsQ = useProviderEarnings(provider?.id);
   const eligibilityQ = useMyMarketplaceEligibility(provider?.id);
   const zonesQ = useMyProviderZones(provider?.id);
+  const expiryQ = useBookingExpirySettings();
   const state = proState(provider?.onboarding_status);
 
   if ((state === "review" || state === "changes")) {
@@ -51,6 +53,7 @@ function ProDashboard() {
     zoneCount: zonesQ.data?.length ?? 0,
     vacation: !!provider?.vacation_mode,
     lang,
+    offeringMode: provider?.offering_mode,
   });
   const name = provider?.profile?.full_name || provider?.name || "";
   const loadError = state === "approved" && readFailed(eligibilityQ);
@@ -65,7 +68,9 @@ function ProDashboard() {
           name={name}
           avatarUrl={provider?.profile?.avatar_url}
           visibleCount={model.visibleCount}
+          headlineKey={model.headlineKey}
           groups={model.groups}
+          paymentDeadlineSettings={expiryQ.data}
           request={request}
           upcoming={upcoming}
           bookingsError={readFailed(bookingsQ)}

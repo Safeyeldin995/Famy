@@ -81,6 +81,7 @@ import {
   marketplaceEligibilityStatus,
   type MappedEligibilityReason,
 } from "@/lib/provider/marketplaceEligibilityReasons";
+import { collapseEligibilityForDisplay } from "@/lib/provider/providerMarketplaceVisibility";
 import { providerProfileSaveErrorKey } from "@/lib/provider/providerProfileSaveErrors";
 import { ProviderServiceLifecycleActions } from "@/components/provider/ProviderServiceLifecycleActions";
 import {
@@ -187,14 +188,14 @@ function ProProfile() {
   const dedupedReasons = useMemo(
     () =>
       dedupeEligibilityReasons(
-        (eligibilityQ.data ?? []) as Array<{
+        collapseEligibilityForDisplay(eligibilityQ.data ?? [], provider?.offering_mode) as Array<{
           service_id: string;
           failure_reasons?: string[] | null;
         }>,
         providerZonesQ.data?.length ?? 0,
         pendingTeachingServices,
       ),
-    [eligibilityQ.data, providerZonesQ.data, pendingTeachingServices],
+    [eligibilityQ.data, provider?.offering_mode, providerZonesQ.data, pendingTeachingServices],
   );
 
   const [bioEn, setBioEn] = useState("");
@@ -310,7 +311,10 @@ function ProProfile() {
       },
     );
 
-  const eligibilityRows = eligibilityQ.data ?? [];
+  const eligibilityRows = collapseEligibilityForDisplay(
+    eligibilityQ.data ?? [],
+    provider.offering_mode,
+  );
   const eligibilityStatus = marketplaceEligibilityStatus(
     eligibilityRows,
     providerZonesQ.data?.length ?? 0,

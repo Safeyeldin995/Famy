@@ -17,10 +17,12 @@ import { supervisionModeProviderLabel } from "@shared/booking/supervisionMode";
 import { providerHomeActiveBookingStatusKey } from "@shared/home/activeHomeBookings";
 import { requestCountdown } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
+import { providerUpcomingBookingSubtitle } from "@shared/provider/providerUpcomingPayment";
 
 export type ProviderCardBooking = {
   id: string;
   created_at?: string | null;
+  status_changed_at?: string | null;
   start_at: string;
   end_at?: string;
   session_started_at?: string | null;
@@ -39,6 +41,7 @@ export type ProviderCardBooking = {
   } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
   party?: BookingParty;
+  payments?: Array<{ status?: string | null; payment_method_type?: string | null; reviewed_at?: string | null }> | null;
 };
 
 /** «باقي 11 ساعة للرد»: hours only on cards (full precision stays on the detail screen). */
@@ -104,7 +107,13 @@ export function ProviderBookingCard({
     ].filter((part): part is string => Boolean(part)),
     language,
   );
-  const meta = joinUiParts([service, when, duration, areaPart].filter(Boolean), language);
+  const payHint = providerUpcomingBookingSubtitle(
+    booking,
+    expiryQ.data,
+    language.startsWith("ar") ? "ar" : "en",
+  );
+  const payPart = payHint ? t(payHint.key, payHint.params) : "";
+  const meta = joinUiParts([service, when, duration, areaPart, payPart].filter(Boolean), language);
   const net = providerNetValue(booking);
   const openBooking = () =>
     router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } });

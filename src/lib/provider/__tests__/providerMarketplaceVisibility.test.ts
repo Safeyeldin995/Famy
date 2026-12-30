@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import {
+  collapseEligibilityForDisplay,
+  filterEligibilityRowsForOffering,
+  providerBookableSummary,
+} from "../providerMarketplaceVisibility";
+
+const row = (
+  service_id: string,
+  service_mode: "online" | "in_person",
+  is_eligible: boolean,
+  failure_reasons: string[] = [],
+) => ({
+  service_id,
+  service_mode,
+  is_eligible,
+  failure_reasons,
+  service_name_ar: service_id,
+  service_name_en: service_id,
+});
+
+describe("providerMarketplaceVisibility", () => {
+  it("online-only tutor: online eligible rows count as visible; in_person checks are absent", () => {
+    const rpc = [row("quran", "online", true)];
+    expect(filterEligibilityRowsForOffering(rpc, "online")).toEqual(rpc);
+    const collapsed = collapseEligibilityForDisplay(rpc, "online");
+    expect(collapsed).toEqual([{ ...row("quran", "online", true), service_mode: "online" }]);
+    expect(providerBookableSummary(rpc, "online")).toMatchObject({
+      bookable: true,
+      visibleServiceCount: 1,
+      headlineKey: "proHome.visibleTitle",
+    });
+  });
+
+  it("online-only with only in_person RPC rows is treated as not visible (legacy path)", () => {
+    const rpc = [
+      row("quran", "in_person", false, ["Active Provider and Service zone coverage is missing"]),
+    ];
+    expect(filterEligibilityRowsForOffering(rpc, "online")).toEqual([]);
+    expect(providerBookableSummary(rpc, "online").bookable).toBe(false);
+  });
+
+  it("both modes: visible online only shows partial headline and in_person gaps", () => {
+    const rpc = [
+      row("quran", "online", true),
+      row("quran", "in_person", false, ["Active Provider and Service zone coverage is missing"]),
+    ];
+    const summary = providerBookableSummary(rpc, "both");
+    expect(summary).toMatchObject({
+      bookable: true,
+      partialOnlineOnly: true,
+      headlineKey: "proHome.visibleTitleOnline",
+    });
+    const collapsed = collapseEligibilityForDisplay(rpc, "both");
+    expect(collapsed.filter((r) => r.is_eligible)).toHaveLength(1);
+    expect(collapsed.some((r) => !r.is_eligible && r.service_mode === "in_person")).toBe(true);
+  });
+
+  it("in_person babysitter: unchanged single-mode collapse", () => {
+    const rpc = [row("sit", "in_person", true)];
+    expect(providerBookableSummary(rpc, "in_person").headlineKey).toBe("proHome.visibleTitle");
+    expect(collapseEligibilityForDisplay(rpc, "in_person")).toEqual([
+      { ...row("sit", "in_person", true), service_mode: "in_person" },
+    ]);
+  });
+
+  it("fully hidden when every offered mode fails", () => {
+    const rpc = [
+      row("a", "online", false, ["Provider has no valid availability"]),
+      row("a", "in_person", false, ["Provider has no valid availability"]),
+    ];
+    expect(providerBookableSummary(rpc, "both").bookable).toBe(false);
+    expect(collapseEligibilityForDisplay(rpc, "both")).toHaveLength(2);
+  });
+});

@@ -1,4 +1,9 @@
 import { dedupeEligibilityReasons } from "./marketplaceEligibilityReasons";
+import {
+  collapseEligibilityForDisplay,
+  providerBookableSummary,
+  type MarketplaceEligibilityRpcRow,
+} from "./providerMarketplaceVisibility";
 
 export type ProState = "draft" | "review" | "changes" | "approved" | "suspended" | "rejected";
 
@@ -21,13 +26,7 @@ export function proNavKeys(status?: string | null): ProNavKey[] {
     : ["dashboard", "profile"];
 }
 
-type EligibilityRow = {
-  service_id: string;
-  is_eligible: boolean;
-  failure_reasons?: string[] | null;
-  service_name_ar?: string | null;
-  service_name_en?: string | null;
-};
+type EligibilityRow = MarketplaceEligibilityRpcRow;
 
 export type VisibilityGroup = {
   id: string;
@@ -38,19 +37,39 @@ export type VisibilityGroup = {
   button?: { labelKey: string; to: string };
 };
 
-const FAMY_REVIEW = new Set(["servicePending", "serviceNotApproved", "subjectPending", "notApproved", "notVerified", "generic"]);
+const FAMY_REVIEW = new Set([
+  "servicePending",
+  "serviceNotApproved",
+  "subjectPending",
+  "notApproved",
+  "notVerified",
+]);
 
 /** Collapses per-service failures into one sentence per reason. Unmapped reasons fold into "we are reviewing". */
 export function visibilityModel(
   rows: EligibilityRow[],
-  opts: { zoneCount?: number; pendingTeaching?: ReadonlySet<string>; vacation?: boolean; lang: "ar" | "en" },
+  opts: {
+    zoneCount?: number;
+    pendingTeaching?: ReadonlySet<string>;
+    vacation?: boolean;
+    lang: "ar" | "en";
+    offeringMode?: string | null;
+  },
 ) {
+  const displayRows = opts.offeringMode
+    ? collapseEligibilityForDisplay(rows, opts.offeringMode)
+    : rows;
+  const summary = opts.offeringMode
+    ? providerBookableSummary(rows, opts.offeringMode)
+    : null;
   const name = (id: string) => {
-    const r = rows.find((x) => x.service_id === id);
+    const r = displayRows.find((x) => x.service_id === id);
     return (opts.lang === "ar" ? r?.service_name_ar : r?.service_name_en) || r?.service_name_ar || r?.service_name_en || "";
   };
-  const visibleCount = new Set(rows.filter((r) => r.is_eligible).map((r) => r.service_id)).size;
-  const failing = rows.filter((r) => !r.is_eligible);
+  const visibleCount =
+    summary?.visibleServiceCount ??
+    new Set(displayRows.filter((r) => r.is_eligible).map((r) => r.service_id)).size;
+  const failing = displayRows.filter((r) => !r.is_eligible);
   const groups = new Map<string, VisibilityGroup>();
   const add = (g: Omit<VisibilityGroup, "services">, ids: string[]) => {
     const cur = groups.get(g.id) ?? { ...g, services: [] };
@@ -82,14 +101,17 @@ export function visibilityModel(
       add({ id: "paused", owner: "famy", titleKey: "proHome.paused" }, ids);
     else if (FAMY_REVIEW.has(tail) || tail === "accountInactive" || tail === "coverageReview")
       add({ id: "review", owner: "famy", titleKey: "proHome.reviewingServices" }, ids);
-    else add({ id: "review", owner: "famy", titleKey: "proHome.reviewingServices" }, ids);
+    else if (tail === "unmapped")
+      add({ id: "unknown", owner: "famy", titleKey: "pro.profile.eligibilityReasons.unmapped" }, ids);
+    else add({ id: tail, owner: entry.mapped.owner, titleKey: entry.mapped.i18nKey }, ids);
   }
   const ordered = [...groups.values()].sort((a, b) => (a.owner === b.owner ? 0 : a.owner === "provider" ? -1 : 1));
-  const total = new Set(rows.map((r) => r.service_id)).size;
+  const total = new Set(displayRows.map((r) => r.service_id)).size;
   const firstOwned = ordered.findIndex((g) => g.owner === "provider");
   return {
     visibleCount,
-    visible: visibleCount > 0,
+    visible: summary ? summary.bookable : visibleCount > 0,
+    headlineKey: summary?.headlineKey,
     groups: ordered.map((g, i) => ({
       ...g,
       services: g.services.length >= total && total > 1 ? [] : g.services,

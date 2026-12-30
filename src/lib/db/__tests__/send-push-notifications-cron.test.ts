@@ -152,7 +152,7 @@ describe("full migration replay", () => {
           has_function_privilege('anon', 'public.marketplace_eligibility_internal(uuid,uuid,uuid,text)', 'EXECUTE') AS anon,
           has_function_privilege('authenticated', 'public.marketplace_eligibility_internal(uuid,uuid,uuid,text)', 'EXECUTE') AS authenticated`,
       );
-      expect(eligibilitySignatures[0]?.internal).toBe(eligibilitySignatures[0]?.wrapper);
+      expect(eligibilitySignatures[0]?.wrapper).toContain("service_mode text");
       expect(eligibilitySignatures[0]?.anon).toBe(false);
       expect(eligibilitySignatures[0]?.authenticated).toBe(false);
     } finally {

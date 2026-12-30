@@ -81,6 +81,51 @@ const EXACT_REASON_MAP: Record<string, MappedEligibilityReason> = {
     i18nKey: "pro.profile.eligibilityReasons.babysittingUndeclared",
     action: { kind: "link", path: "/pro/setup/babysitting" },
   },
+  "Identity conflict or missing Provider role": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.identityConflict",
+    action: { kind: "info" },
+  },
+  "Provider is suspended": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.suspended",
+    action: { kind: "info" },
+  },
+  "This category is not enabled for online sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.categoryOnlineOff",
+    action: { kind: "info" },
+  },
+  "This service is not enabled for online sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.serviceOnlineOff",
+    action: { kind: "info" },
+  },
+  "Provider does not offer online sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.noOnlineSessions",
+    action: { kind: "info" },
+  },
+  "Provider does not offer in-person sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.noInPersonSessions",
+    action: { kind: "info" },
+  },
+  "Customer address is outside applicable active coverage": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.addressOutOfCoverage",
+    action: { kind: "info" },
+  },
+  "Working hours do not cover this package's fixed time": {
+    owner: "provider",
+    i18nKey: "pro.profile.eligibilityReasons.fixedPackageHours",
+    action: { kind: "link", path: "/pro/setup/hours" },
+  },
+  "Provider has a blocking operational incident": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.operationalIncident",
+    action: { kind: "info" },
+  },
 };
 
 export function mapMarketplaceEligibilityFailureReason(
@@ -134,7 +179,7 @@ export function mapMarketplaceEligibilityFailureReason(
   }
   return {
     owner: "famy",
-    i18nKey: "pro.profile.eligibilityReasons.generic",
+    i18nKey: "pro.profile.eligibilityReasons.unmapped",
     action: { kind: "info" },
   };
 }

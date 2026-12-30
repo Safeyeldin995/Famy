@@ -7,15 +7,26 @@ import { HelpRow, HomeCard, ProHomeHello, VisibilityGroups, homeBtn } from "@/co
 import { proPath } from "@/lib/provider/proPath";
 import { formatDate, formatTime } from "@/lib/format";
 import { formatEGP } from "@/lib/utils";
+import { providerUpcomingBookingSubtitle } from "@/lib/provider/providerUpcomingPayment";
+import type { BookingExpirySettings } from "@/lib/booking/pending-expiry";
 import type { ProState, VisibilityGroup } from "@/lib/provider/proHomeModel";
 
-type Booking = { id: string; start_at: string; customer?: { full_name?: string; avatar_url?: string } | null; service?: { name_ar?: string; name_en?: string } | null };
+type Booking = {
+  id: string;
+  start_at: string;
+  status?: string | null;
+  status_changed_at?: string | null;
+  customer?: { full_name?: string; avatar_url?: string } | null;
+  service?: { name_ar?: string; name_en?: string } | null;
+  payments?: Array<{ status?: string | null; payment_method_type?: string | null; reviewed_at?: string | null }> | null;
+};
 
 export type ApprovedHomeProps = {
   state: Exclude<ProState, "review" | "changes">;
   name: string;
   avatarUrl?: string;
   visibleCount: number;
+  headlineKey?: string | null;
   groups: Array<VisibilityGroup & { primary?: boolean }>;
   bookingsError?: boolean;
   onRetry?: () => void;
@@ -26,6 +37,7 @@ export type ApprovedHomeProps = {
   /** Admin reason (review_reason_public) for rejected and suspended accounts. */
   reason?: string | null;
   vacation?: boolean;
+  paymentDeadlineSettings?: BookingExpirySettings;
 };
 
 /** Home for draft, approved (visible or not) and suspended providers. At most 3 cards, one pink button. */
@@ -83,7 +95,9 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
         </HomeCard>
       ) : (
         <div role="status">
-          <h2 className="text-pro-18 font-extrabold text-success">{t("proHome.visibleTitle")}</h2>
+          <h2 className="text-pro-18 font-extrabold text-success">
+            {t(p.headlineKey ?? "proHome.visibleTitle")}
+          </h2>
           <p className="mt-1 text-pro-13 text-muted-foreground">{t("proHome.visibleCount", { count: p.visibleCount })}</p>
         </div>
       )}
@@ -97,6 +111,11 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
               {p.upcoming.map((b) => {
                 const n = b.customer?.full_name || t("pro.common.customer");
                 const s = p.lang === "ar" ? (b.service?.name_ar ?? b.service?.name_en) : (b.service?.name_en ?? b.service?.name_ar);
+                const payHint = providerUpcomingBookingSubtitle(
+                  b,
+                  p.paymentDeadlineSettings,
+                  p.lang,
+                );
                 return (
                   <li key={b.id} className="border-t border-border first:border-t-0">
                     <Link to={proPath("/pro/booking/$id") as "/pro/booking/$id"} params={{ id: b.id }} className="focus-ring flex min-h-14 items-center gap-3 py-2">
@@ -105,6 +124,14 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
                         <span className="block break-words text-base font-bold">{n}</span>
                         <span className="block text-pro-13 text-muted-foreground">
                           {s} · {formatDate(new Date(b.start_at), { weekday: "short", day: "numeric", month: "short" }, p.lang)} · {formatTime(new Date(b.start_at), p.lang)}
+                          {payHint ? (
+                            <>
+                              {" · "}
+                              <span className="font-bold text-brand">
+                                {t(payHint.key, payHint.params)}
+                              </span>
+                            </>
+                          ) : null}
                         </span>
                       </span>
                     </Link>

@@ -54,6 +54,7 @@ function ApprovedDashboard() {
     zoneCount: zonesQ.data?.length ?? 0,
     vacation: !!provider?.vacation_mode,
     lang: i18n.language.startsWith("ar") ? "ar" : "en",
+    offeringMode: provider?.offering_mode as string | undefined,
   });
   const messageUnread = unreadConversationCount(conversationsQ.data);
   const profile = provider?.profile as
