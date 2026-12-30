@@ -15,6 +15,7 @@ import {
   lifecycleBookingDates,
   queryRows,
   seedDraftProvider,
+  seedLessonTeachingForService,
   submitOnboarding,
   tryAsUser,
 } from "./provider-lifecycle.harness";
@@ -411,6 +412,7 @@ describe("overnight elder search patch does not change other services", () => {
   it("keeps online lessons availability with full-week hours", async () => {
     const seed = await seedDraftProvider(db);
     await fillOnboardingSections(db, IDS.zone, seed.tutoringServiceId);
+    await seedLessonTeachingForService(db, seed.tutoringServiceId);
     const submitted = await submitOnboarding(db);
     if (!submitted.ok) throw new Error(`submit failed: ${JSON.stringify(submitted.errors ?? {})}`);
     await approveProviderApplication(db);

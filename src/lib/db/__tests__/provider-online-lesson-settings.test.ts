@@ -9,6 +9,7 @@ import {
   IDS,
   queryRows,
   seedDraftProvider,
+  seedLessonTeachingForService,
   submitOnboarding,
   tryAsUser,
 } from "./provider-lifecycle.harness";
@@ -46,6 +47,7 @@ describe("provider online lesson settings (#403)", () => {
       ]);
     });
     await fillOnboardingSections(db, IDS.zone, seed.serviceId);
+    await seedLessonTeachingForService(db, seed.tutoringServiceId);
     await submitOnboarding(db);
     await approveProviderApplication(db);
     await asServiceRole(db, async () => {
@@ -125,6 +127,7 @@ describe("provider online lesson settings (#403)", () => {
       ]);
     });
     await fillOnboardingSections(db, IDS.zone, seed.serviceId);
+    await seedLessonTeachingForService(db, seed.tutoringServiceId);
     await submitOnboarding(db);
     await approveProviderApplication(db);
     await asServiceRole(db, async () => {

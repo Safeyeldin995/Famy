@@ -52,7 +52,7 @@ export function ApplyTeachingSetup({
   if (!linked.length) return null;
   return (
     <div id="apply-teaching" tabIndex={-1} className="apply-wizard-stack">
-      <span className="apply-label">{t("proHome.serviceRequest.teachingTitle")}</span>
+      <span className="apply-label">{t("pro.serviceRequest.teachingTitle")}</span>
       <GroupedTeachingSetup
         services={linked}
         subjects={subjects.data!}
