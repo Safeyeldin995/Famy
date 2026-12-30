@@ -25,6 +25,7 @@ import {
   useTeachingServiceLevels,
 } from "@/lib/provider/teachingQueries";
 import { BottomSheetSelect } from "./BottomSheetSelect";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
 import { ProviderPriceStepper } from "./ProviderPriceStepper";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
@@ -242,6 +243,7 @@ export function ServiceRequestTeachingDraft({
         max={service.maximum_price ?? null}
         value={price}
         onChange={setPrice}
+        unitLabel={formatProviderPriceUnit(t, service)}
       />
       <Button variant="secondary" label={t("pro.serviceRequest.addTeachingGroup")} onPress={addGroup} />
     </View>

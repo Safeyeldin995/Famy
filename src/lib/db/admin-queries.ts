@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { withoutQaCatalogServices } from '@/lib/catalog/qaCatalog';
 import { supabase } from '@/integrations/supabase/client';
+import { PROVIDER_PRICE_SERVICE_EMBED } from '@/lib/db/providerPriceServiceSelect';
 import { invalidateCustomerMarketplaceQueries } from '@/lib/db/marketplace-cache';
 import { normalizeAdminWorkQueueCounts } from '@/lib/db/admin-work-queue';
 import { invalidateAdminPaymentQueue } from '@/lib/db/admin-payment-invalidation';
@@ -238,7 +239,9 @@ export function useAdminProvider(id: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('providers')
-        .select('*, profile:profiles(*), documents:provider_documents(*), services:provider_services(id, status, price_override, online_price_override, rejection_reason, reviewed_at, preparation_notes, service:services(id, name_en, name_ar, base_price, pricing_model, provider_pricing_allowed, category:categories(slug, name_en, name_ar)))')
+        .select(
+          `*, profile:profiles(*), documents:provider_documents(*), services:provider_services(id, status, price_override, online_price_override, rejection_reason, reviewed_at, preparation_notes, service:services(id, name_en, name_ar, base_price, slug, pricing_model, duration_min, fixed_start_time, provider_pricing_allowed, category:categories(slug, name_en, name_ar)))`,
+        )
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;
@@ -767,7 +770,9 @@ export function useFlaggedProviderServices(serviceId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('provider_services')
-        .select('id, provider_id, price_override, provider:providers(profile:profiles(full_name))')
+        .select(
+          `id, provider_id, price_override, provider:providers(profile:profiles(full_name)), service:services(${PROVIDER_PRICE_SERVICE_EMBED})`,
+        )
         .eq('service_id', serviceId!)
         .eq('flagged_for_review', true);
       if (error) throw error;

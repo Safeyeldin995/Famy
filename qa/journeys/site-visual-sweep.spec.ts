@@ -31,7 +31,7 @@ import { setKnownOtp, storageStateFor } from "../local-ci/tests/fixtures";
 import { captureErrors } from "../tests/helpers";
 import { test, expect, db, seed, serviceBySlug, waitForHydration, SCREENSHOT_DIR } from "./fixtures";
 import { approvedProvider, LONG_NAME_SUFFIX } from "./admin-helpers";
-import { layoutProblems, sweepScreens, withLanguage, type Screen } from "./visual-sweep";
+import { layoutProblems, sweepScreens, unreportedErrors, withLanguage, type Screen } from "./visual-sweep";
 
 const SHOTS_ONLY = process.env.SITE_SWEEP_SHOTS_ONLY === "1";
 const WIDTHS = [360, 390, 768, 1440];
@@ -60,6 +60,14 @@ type Role =
   | "guest" | "newcomer" | "customer" | "applicant" | "sitter" | "twoServices" | "tutor" | "quranTutor";
 
 /** Rows some screens need: ids filled in by beforeAll, placeholders while the routes are only counted. */
+async function openElderCareBookingDetails(page: import("@playwright/test").Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: /اختر الموعد|Choose/ }).click();
+  await page.locator(".booking-times button:enabled").first().click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /أكد تفاصيل الزيارة|Confirm visit/ }).click();
+  await expect(page.locator("#elder-care-details")).toBeVisible({ timeout: 60_000 });
+}
+
 type Rows = {
   babysittingId: string;
   addressId: string;
@@ -102,8 +110,13 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
       { name: "family-member-edit", path: `/family-members/${seed.childId}` },
       { name: "provider-profile", path: `/provider/${providers.sitter}` },
       { name: "provider-profile-nurse", path: `/provider/${providers.nurse}` },
+      { name: "category-elderly-care", path: "/category/elderly-care" },
       { name: "book-babysitting", path: `/book/${providers.sitter}` },
-      { name: "book-elder-care", path: `/book/${providers.nurse}` },
+      {
+        name: "book-elder-care-details",
+        path: `/book/${providers.nurse}`,
+        prepare: openElderCareBookingDetails,
+      },
       { name: "book-music", path: `/book/${providers.music}` },
       { name: "booking-visit", path: `/booking/${rows.visitId}` },
       { name: "chat", path: `/messages/${rows.chatId}` },
@@ -421,4 +434,37 @@ test.describe("every screen", () => {
       report(failures);
     });
   }
+
+  test("provider apply overnight elder price stepper fits 390px in ar", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const overnightService = await serviceBySlug("elderly-overnight-assistance");
+    const failures: string[] = [];
+    const { context, page, errors } = await openSite(browser, sessions.applicant, "ar", 390);
+    await page.goto("/pro/apply?step=2");
+    await waitForHydration(page);
+    await page.getByRole("radio", { name: /رعاية كبار السن|كبار السن/ }).first().click();
+    await page.locator("#apply-zones").getByRole("button").first().click();
+    const nurseRole = page.getByRole("radio", { name: /ممرض|تمريض/ });
+    if (await nurseRole.count()) await nurseRole.first().click();
+    const services = page.locator("#apply-services");
+    await expect(services).toBeVisible({ timeout: 30_000 });
+    await services.getByRole("checkbox", { name: overnightService.name_ar }).click();
+    const card = page.locator(".apply-service-card.on");
+    await expect(card.getByText(/ليلة/)).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText(/مساء/)).toBeVisible();
+    const shotDir = path.join(SCREENSHOT_DIR, "site-sweep", "ar-390", "apply-overnight-elder");
+    fs.mkdirSync(shotDir, { recursive: true });
+    await card.screenshot({
+      path: path.join(shotDir, "provider-apply-overnight-elder-price-card.png"),
+    });
+    const cardWidth = await card.evaluate((node) => node.scrollWidth);
+    const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+    if (cardWidth > viewport) {
+      failures.push(`apply card horizontal overflow: ${cardWidth}px > ${viewport}px`);
+    }
+    failures.push(...(await layoutProblems(page, { strict: true })).map((f) => `layout:${f}`));
+    failures.push(...unreportedErrors(errors).map((e) => `apply-overnight-elder: console: ${e.slice(0, 200)}`));
+    await context.close();
+    report(failures);
+  });
 });
