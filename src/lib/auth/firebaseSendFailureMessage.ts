@@ -10,6 +10,9 @@ export function firebaseSendFailureMessage(
       return t("auth.firebaseSendQuotaExceeded");
     case "auth/invalid-phone-number":
       return t("validation.invalidPhone");
+    case "auth/error-code:-39":
+    case "auth/error-code:39":
+      return t("auth.firebaseSendNumberRefused");
     case "auth/famy-send-timeout":
       return t("auth.firebaseSendTimeout");
     case "auth/app-not-authorized":
