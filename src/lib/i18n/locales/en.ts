@@ -3055,7 +3055,7 @@ const en = {
     feesChanged: "Your earlier cancellation fees changed. Check the new total and confirm again",
     sessionPriceChanged:
       "The session price changed. Check the new total and confirm again",
-    capabilityRefreshFailed: "We couldn't load the details",
+    capabilityRefreshFailed: "We couldn't load the price. Please try again",
     promoApplied: "Promo applied — {{amount}} off",
     promoAppliedNote: "Code applied — {{amount}} off your total",
     payCash: "Cash",

@@ -55,13 +55,10 @@ import {
   discoveryLessonGroupTitleKey,
 } from "@shared/catalog/discoveryLessonGroupCopy";
 import {
-  formatTeachingCapabilityLine,
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
 } from "@shared/tutoring/teachingCapabilities";
-import { capabilitySessionPriceFromOption } from "@shared/tutoring/capabilitySessionPrice";
-import { minTeachingSessionPrice } from "@shared/tutoring/tutoringCapabilitySubmitGate";
-import { customerMoney } from "@/lib/customerFormat";
+import { minTeachingSessionPriceForServices } from "@shared/tutoring/tutoringCapabilitySubmitGate";
 import { colors } from "./theme";
 import { InPersonComingSoonCard } from "./customer/InPersonComingSoonCard";
 import { defaultDoorServiceId } from "@shared/catalog/defaultDoorService";
@@ -341,6 +338,10 @@ export function Discovery({
   // Online browsing shows and matches only what can be taught online (issue 641).
   const visibleCaps =
     deliveryMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
+  const categoryServiceIds = useMemo(
+    () => new Set((services.data ?? []).map((row) => row.id)),
+    [services.data],
+  );
   const items = all
     .filter((p) => {
       const categoryMatches =
@@ -969,41 +970,13 @@ export function Discovery({
                   variant="list"
                   last
                   provider={p}
-                  subtitle={
+                  listSessionPriceEgp={
                     isTutoringCategorySlug(category)
-                      ? (() => {
-                          const matched =
-                            matchCriteria != null
-                              ? matchedCapabilityFor(p.id, visibleCaps, matchCriteria)
-                              : null;
-                          if (matched) {
-                            return formatTeachingCapabilityLine({
-                              subject:
-                                i18n.language === "ar"
-                                  ? matched.subjectNameAr
-                                  : matched.subjectNameEn,
-                              curriculum:
-                                i18n.language === "ar"
-                                  ? matched.curriculumNameAr
-                                  : matched.curriculumNameEn,
-                              level:
-                                i18n.language === "ar"
-                                  ? matched.levelNameAr
-                                  : matched.levelNameEn,
-                              durationMin: matched.durationMin,
-                              price: capabilitySessionPriceFromOption(matched, deliveryMode),
-                            });
-                          }
-                          const min = minTeachingSessionPrice(
-                            visibleCaps.filter((row) => row.providerId === p.id),
-                            deliveryMode,
-                          );
-                          return min != null
-                            ? t("providerPage.perSession", {
-                                price: customerMoney(min, i18n.language),
-                              })
-                            : undefined;
-                        })()
+                      ? minTeachingSessionPriceForServices(
+                          visibleCaps.filter((row) => row.providerId === p.id),
+                          deliveryMode,
+                          categoryServiceIds,
+                        )
                       : undefined
                   }
                   onPress={() => {

@@ -237,7 +237,24 @@ export function CustomerSearchView(p: Props) {
                     price: capabilitySessionPriceFromOption(cap, p.deliveryMode),
                   })
                 : undefined;
-            return <ProviderCard key={provider.id} provider={provider} subtitle={subtitle} />;
+            return (
+              <ProviderCard
+                key={provider.id}
+                provider={provider}
+                subtitle={subtitle}
+                onPress={() =>
+                  router.push({
+                    pathname: "/provider/[id]",
+                    params:
+                      p.deliveryMode === "online"
+                        ? { id: provider.id, serviceMode: "online" }
+                        : provider.services[0]?.service?.id
+                          ? { id: provider.id, serviceId: provider.services[0].service.id }
+                          : { id: provider.id },
+                  })
+                }
+              />
+            );
           })}
         </View>
       )}

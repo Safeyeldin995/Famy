@@ -70,7 +70,8 @@ import {
   capabilityForBookingQuote,
   capabilitySessionPriceFromOption,
 } from "@shared/tutoring/capabilitySessionPrice";
-import { gateTutoringCapabilityRefreshBeforeSubmit } from "@shared/tutoring/tutoringCapabilitySubmitGate";
+import { resolveOnlineLessonRefreshBeforeSubmit } from "@shared/tutoring/onlineLessonRefreshSubmit";
+import { validatePromoCode } from "@/lib/bookingQueries";
 import {
   BOOKING_SCREENS,
   bookingScreenMissingStep,
@@ -834,7 +835,7 @@ function BookForm({
     hasService: !!service,
     needsRate,
     packageRate,
-    capsError: tutoring && caps.isError,
+    capsError: tutoring && caps.isError && !(caps.data?.length ?? 0),
     addressId: isOnlineBooking ? null : addressId || null,
     serviceId: eligibilityServiceId,
   });
@@ -899,25 +900,35 @@ function BookForm({
         setError(t("bookFlow.feesChanged"));
         return;
       }
-      if (tutoring && capability && isOnlineBooking) {
+      let promoToUse = applied;
+      if (tutoring && capability && isOnlineBooking && service) {
         const freshCaps = await caps.refetch();
-        const gate = gateTutoringCapabilityRefreshBeforeSubmit(
-          freshCaps,
-          capability.id,
-          capability,
-          serviceMode,
-          onlineTeachingCapabilities,
-        );
-        if (!gate.ok) {
+        const resolved = await resolveOnlineLessonRefreshBeforeSubmit({
+          refetch: freshCaps,
+          capabilityId: capability.id,
+          previousCapability: capability,
+          mode: serviceMode,
+          eligibleCaps: onlineTeachingCapabilities,
+          appliedPromo: applied,
+          validatePromo: (code, subtotal) =>
+            validatePromoCode(code, service.service.id, subtotal, serviceMode),
+        });
+        if (!resolved.proceed) {
+          setApplied(resolved.promo);
+          promoToUse = resolved.promo;
           setError(
-            gate.reason === "load_failed"
+            resolved.notice === "load_failed"
               ? t("bookFlow.capabilityRefreshFailed")
-              : gate.reason === "capability_unavailable"
+              : resolved.notice === "capability_unavailable"
                 ? t("bookFlow.rebookDropped.capabilityUnavailable")
-                : t("bookFlow.sessionPriceChanged"),
+                : resolved.notice === "promo_invalidated"
+                  ? t("bookFlow.promoError.min_total")
+                  : t("bookFlow.sessionPriceChanged"),
           );
           return;
         }
+        promoToUse = resolved.promo;
+        setApplied(resolved.promo);
       }
       const payload = buildBookingRequest({
         providerId,
@@ -927,8 +938,8 @@ function BookForm({
         forWhom: recipient,
         start: currentSlot.start,
         end: currentSlot.end,
-        promoStatus: applied ? "applied" : "idle",
-        appliedPromoId: applied?.id ?? null,
+        promoStatus: promoToUse ? "applied" : "idle",
+        appliedPromoId: promoToUse?.id ?? null,
         notes,
         eitherRequirements: either,
         requirementChoices: choices,

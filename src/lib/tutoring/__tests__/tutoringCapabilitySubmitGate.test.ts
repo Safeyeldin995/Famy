@@ -4,6 +4,7 @@ import { onlineTeachingCapabilities } from "../teachingCapabilities";
 import {
   gateTutoringCapabilityRefreshBeforeSubmit,
   minTeachingSessionPrice,
+  minTeachingSessionPriceForServices,
 } from "../tutoringCapabilitySubmitGate";
 
 const cap = (overrides: Partial<TeachingCapabilityOption> = {}): TeachingCapabilityOption => ({
@@ -68,7 +69,7 @@ describe("gateTutoringCapabilityRefreshBeforeSubmit", () => {
         "online",
         onlineTeachingCapabilities,
       ),
-    ).toEqual({ ok: false, reason: "session_price_changed" });
+    ).toEqual({ ok: false, reason: "session_price_changed", capability: raised });
   });
 
   it("allows submit when price still matches", () => {
@@ -90,5 +91,13 @@ describe("minTeachingSessionPrice", () => {
     const rows = [cap({ serviceId: "a", onlineSessionPrice: 250 }), cap({ serviceId: "a", price: 500, onlineSessionPrice: 300 })];
     expect(minTeachingSessionPrice(rows, "online", "a")).toBe(250);
     expect(minTeachingSessionPrice(rows, "in_person", "a")).toBe(400);
+  });
+
+  it("scopes discovery floor price to services in the active category door", () => {
+    const quran = cap({ serviceId: "quran-svc", price: 150, onlineSessionPrice: 150 });
+    const lang = cap({ serviceId: "lang-svc", price: 400, onlineSessionPrice: 300 });
+    expect(minTeachingSessionPriceForServices([quran, lang], "online", new Set(["lang-svc"]))).toBe(
+      300,
+    );
   });
 });

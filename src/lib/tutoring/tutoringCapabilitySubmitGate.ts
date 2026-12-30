@@ -9,7 +9,12 @@ export type TutoringCapabilitySubmitBlockReason =
 
 export type TutoringCapabilitySubmitGateResult =
   | { ok: true; capability: TeachingCapabilityOption }
-  | { ok: false; reason: TutoringCapabilitySubmitBlockReason };
+  | {
+      ok: false;
+      reason: TutoringCapabilitySubmitBlockReason;
+      /** Present when the capability still exists but something else blocked submit. */
+      capability?: TeachingCapabilityOption;
+    };
 
 type RefetchOutcome = {
   isError: boolean;
@@ -32,7 +37,7 @@ export function gateTutoringCapabilityRefreshBeforeSubmit(
     capabilitySessionPriceFromOption(freshCap, mode) !==
     capabilitySessionPriceFromOption(previous, mode)
   ) {
-    return { ok: false, reason: "session_price_changed" };
+    return { ok: false, reason: "session_price_changed", capability: freshCap };
   }
   return { ok: true, capability: freshCap };
 }
@@ -44,6 +49,15 @@ export function minTeachingSessionPrice(
   serviceId?: string,
 ): number | null {
   const rows = serviceId ? caps.filter((cap) => cap.serviceId === serviceId) : caps;
+  return minTeachingSessionPriceForServices(rows, mode);
+}
+
+export function minTeachingSessionPriceForServices(
+  caps: readonly Pick<TeachingCapabilityOption, "serviceId" | "price" | "onlineSessionPrice">[],
+  mode: ServiceDeliveryMode,
+  serviceIds?: ReadonlySet<string>,
+): number | null {
+  const rows = serviceIds ? caps.filter((cap) => serviceIds.has(cap.serviceId)) : caps;
   const prices = rows
     .map((cap) => capabilitySessionPriceFromOption(cap, mode))
     .filter((price) => Number.isFinite(price) && price > 0);
