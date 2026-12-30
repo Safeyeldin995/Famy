@@ -1,4 +1,4 @@
-import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
+import type { ServiceDeliveryMode } from "../online/serviceMode";
 import type { TeachingCapabilityOption } from "./teachingCapabilities";
 
 export type CapabilitySessionPriceInput = {
