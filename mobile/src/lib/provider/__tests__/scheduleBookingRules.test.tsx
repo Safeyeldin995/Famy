@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement, useEffect, type ReactNode } from "react";
+import { createElement, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { act } from "react-dom/test-utils";
@@ -9,8 +9,11 @@ import { useScheduleBookingRules } from "@/lib/provider/useScheduleBookingRules"
 
 const updateMutate = vi.fn();
 const onSaveFailed = vi.fn();
+const invalidateQueries = vi.fn();
 
-let providerRow: {
+let client: QueryClient;
+
+type ProviderRow = {
   id: string;
   vacation_mode: boolean;
   buffer_minutes?: number;
@@ -18,51 +21,63 @@ let providerRow: {
   max_advance_days?: number;
 };
 
-let providerQueryState: {
-  data: typeof providerRow | null;
-  isLoading: boolean;
-  isError: boolean;
-  refetch: ReturnType<typeof vi.fn>;
-};
-
-function HookProbe({
+function TestHarness({
+  initialRow,
   onReady,
 }: {
-  onReady: (value: ReturnType<typeof useScheduleBookingRules>) => void;
+  initialRow: ProviderRow;
+  onReady: (api: {
+    latest: () => ReturnType<typeof useScheduleBookingRules> | null;
+    setProviderRow: (row: ProviderRow) => void;
+    setLoadError: (failed: boolean) => void;
+  }) => void;
 }) {
-  const value = useScheduleBookingRules(
-    providerQueryState,
-    { mutate: updateMutate, isPending: false },
-    onSaveFailed,
+  const [row, setRow] = useState(initialRow);
+  const [loadError, setLoadError] = useState(false);
+  const providerQ = useMemo(
+    () => ({
+      data: loadError ? null : row,
+      isLoading: false,
+      isError: loadError,
+      refetch: vi.fn(),
+    }),
+    [loadError, row],
   );
+  const value = useScheduleBookingRules(
+    providerQ,
+    { mutate: updateMutate, isPending: false },
+    () => {
+      onSaveFailed();
+      void invalidateQueries({ queryKey: ["my-provider"] });
+    },
+  );
+  const latestRef = { current: value as ReturnType<typeof useScheduleBookingRules> | null };
+  latestRef.current = value;
+
   useEffect(() => {
-    onReady(value);
-  }, [onReady, value]);
+    onReady({
+      latest: () => latestRef.current,
+      setProviderRow: setRow,
+      setLoadError,
+    });
+  }, [onReady, value, row, loadError]);
+
   return null;
 }
 
 let root: Root;
 let host: HTMLElement;
-let latest: ReturnType<typeof useScheduleBookingRules> | null = null;
-let client: QueryClient;
+let api: {
+  latest: () => ReturnType<typeof useScheduleBookingRules> | null;
+  setProviderRow: (row: ProviderRow) => void;
+  setLoadError: (failed: boolean) => void;
+} | null = null;
 
 beforeEach(() => {
   updateMutate.mockReset();
   onSaveFailed.mockReset();
-  providerRow = {
-    id: "prov-1",
-    vacation_mode: false,
-    buffer_minutes: 15,
-    min_notice_hours: 1,
-    max_advance_days: 30,
-  };
-  providerQueryState = {
-    data: providerRow,
-    isLoading: false,
-    isError: false,
-    refetch: vi.fn(),
-  };
-  latest = null;
+  invalidateQueries.mockReset();
+  api = null;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -73,13 +88,13 @@ afterEach(() => {
   host.remove();
 });
 
-async function renderHookProbe() {
+async function mountHarness(initialRow: ProviderRow) {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client }, children);
   await act(async () => {
     flushSync(() =>
       root.render(
-        createElement(wrapper, null, createElement(HookProbe, { onReady: (v) => (latest = v) })),
+        createElement(wrapper, null, createElement(TestHarness, { initialRow, onReady: (a) => (api = a) })),
       ),
     );
   });
@@ -87,62 +102,101 @@ async function renderHookProbe() {
 
 describe("useScheduleBookingRules", () => {
   it("keeps rules null and busy until booking columns are loaded", async () => {
-    providerQueryState.data = { id: "prov-1", vacation_mode: false };
-    await renderHookProbe();
-    expect(latest?.rules).toBeNull();
-    expect(latest?.rulesBusy).toBe(true);
+    await mountHarness({ id: "prov-1", vacation_mode: false });
+    expect(api?.latest()?.rules).toBeNull();
+    expect(api?.latest()?.rulesBusy).toBe(true);
   });
 
   it("does not call update when the tapped value is unchanged", async () => {
-    await renderHookProbe();
-    latest?.persistRules({ min_notice_hours: 1 });
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 1,
+      max_advance_days: 30,
+    });
+    api?.latest()?.persistRules({ min_notice_hours: 1 });
     expect(updateMutate).not.toHaveBeenCalled();
   });
 
   it("sends only the changed booking rule", async () => {
-    await renderHookProbe();
-    latest?.persistRules({ min_notice_hours: 2 });
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 1,
+      max_advance_days: 30,
+    });
+    api?.latest()?.persistRules({ min_notice_hours: 2 });
     expect(updateMutate).toHaveBeenCalledWith({ min_notice_hours: 2 }, expect.any(Object));
     expect(updateMutate.mock.calls[0]?.[0]).not.toHaveProperty("buffer_minutes");
   });
 
-  it("follows the server after a failed save when the provider refetches", async () => {
+  it("refetches my-provider and follows the server after a failed save without remounting", async () => {
     updateMutate.mockImplementation((_patch, options) => {
-      options?.onError?.(new Error("fail"));
+      options?.onError?.(new Error("timeout"));
     });
-    await renderHookProbe();
-    latest?.persistRules({ min_notice_hours: 2 });
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 1,
+      max_advance_days: 30,
+    });
+    api?.latest()?.persistRules({ min_notice_hours: 2 });
     expect(onSaveFailed).toHaveBeenCalled();
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["my-provider"] });
+    expect(api?.latest()?.rules?.min_notice_hours).toBe(1);
 
-    providerRow = { ...providerRow, buffer_minutes: 60, min_notice_hours: 1 };
-    providerQueryState = { ...providerQueryState, data: providerRow };
-    await renderHookProbe();
-    expect(latest?.rules?.buffer_minutes).toBe(60);
-    expect(latest?.rules?.min_notice_hours).toBe(1);
+    await act(async () => {
+      api?.setProviderRow({
+        id: "prov-1",
+        vacation_mode: false,
+        buffer_minutes: 15,
+        min_notice_hours: 2,
+        max_advance_days: 30,
+      });
+    });
+    expect(api?.latest()?.rules?.min_notice_hours).toBe(2);
   });
 
   it("updates baseline after a successful save and refetch", async () => {
     updateMutate.mockImplementation((_patch, options) => {
       options?.onSuccess?.();
     });
-    await renderHookProbe();
-    latest?.persistRules({ buffer_minutes: 30 });
-    providerRow = { ...providerRow, buffer_minutes: 30 };
-    providerQueryState = { ...providerQueryState, data: providerRow };
-    await renderHookProbe();
-    expect(latest?.rules?.buffer_minutes).toBe(30);
-    latest?.persistRules({ buffer_minutes: 30 });
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 1,
+      max_advance_days: 30,
+    });
+    api?.latest()?.persistRules({ buffer_minutes: 30 });
+    await act(async () => {
+      api?.setProviderRow({
+        id: "prov-1",
+        vacation_mode: false,
+        buffer_minutes: 30,
+        min_notice_hours: 1,
+        max_advance_days: 30,
+      });
+    });
+    expect(api?.latest()?.rules?.buffer_minutes).toBe(30);
+    api?.latest()?.persistRules({ buffer_minutes: 30 });
     expect(updateMutate).toHaveBeenCalledTimes(1);
   });
 
   it("surfaces provider load failure for retry", async () => {
-    providerQueryState = {
-      data: null,
-      isLoading: false,
-      isError: true,
-      refetch: vi.fn(),
-    };
-    await renderHookProbe();
-    expect(latest?.showRulesError).toBe(true);
+    await mountHarness({
+      id: "prov-1",
+      vacation_mode: false,
+      buffer_minutes: 15,
+      min_notice_hours: 1,
+      max_advance_days: 30,
+    });
+    await act(async () => {
+      api?.setLoadError(true);
+    });
+    expect(api?.latest()?.showRulesError).toBe(true);
   });
 });

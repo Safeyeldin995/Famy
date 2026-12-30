@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18n from "@/lib/i18n";
 
@@ -91,6 +92,17 @@ vi.mock("@/lib/db/provider-queries", () => ({
 
 import { AvailabilityPage } from "@/pages/pro.availability";
 
+function renderAvailabilityPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
+  const view = render(
+    <QueryClientProvider client={qc}>
+      <AvailabilityPage />
+    </QueryClientProvider>,
+  );
+  return { ...view, invalidateSpy };
+}
+
 async function openAdvanced() {
   const summary = screen.getByText(i18n.t("pro.schedule.advanced"));
   fireEvent.click(summary);
@@ -117,7 +129,7 @@ describe("provider booking rules on pro.availability", () => {
   });
 
   it("shows saved 1 / 15 / 30 after reload and saves only the changed rule", async () => {
-    const { rerender } = render(<AvailabilityPage />);
+    const { rerender } = renderAvailabilityPage();
     await openAdvanced();
     expect(screen.getByText("15")).toBeTruthy();
     expect(screen.getByText("1")).toBeTruthy();
@@ -146,7 +158,11 @@ describe("provider booking rules on pro.availability", () => {
       min_notice_hours: 0,
       max_advance_days: 30,
     };
-    rerender(<AvailabilityPage />);
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AvailabilityPage />
+      </QueryClientProvider>,
+    );
     await openAdvanced();
     expect(updateProvState.mutate).toHaveBeenCalledTimes(1);
   });
@@ -154,13 +170,13 @@ describe("provider booking rules on pro.availability", () => {
   it("keeps save rules disabled while the provider query is still loading", () => {
     providerQuery.isLoading = true;
     providerQuery.data = null;
-    render(<AvailabilityPage />);
+    renderAvailabilityPage();
     expect(screen.queryByRole("button", { name: i18n.t("pro.schedule.saveRules") })).toBeNull();
   });
 
   it("never enables save rules when booking columns were not loaded", async () => {
     providerQuery.data = { id: "prov-1", vacation_mode: false };
-    render(<AvailabilityPage />);
+    renderAvailabilityPage();
     await openAdvanced();
     expect(screen.queryByRole("button", { name: i18n.t("pro.schedule.saveRules") })).toBeNull();
     expect(screen.getByRole("button", { name: "retry" })).toBeTruthy();
@@ -169,13 +185,44 @@ describe("provider booking rules on pro.availability", () => {
   it("shows provider load error with retry instead of editable rules", () => {
     providerQuery.isError = true;
     providerQuery.data = null;
-    render(<AvailabilityPage />);
+    renderAvailabilityPage();
     expect(screen.getByRole("button", { name: "retry" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: i18n.t("pro.schedule.saveRules") })).toBeNull();
   });
 
+  it("refetches my-provider after save error and shows the server value", async () => {
+    const { rerender, invalidateSpy } = renderAvailabilityPage();
+    await openAdvanced();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: i18n.t("providerSetup.increase", { unit: i18n.t("scheduleUi.hoursUnit") }),
+      }),
+    );
+    updateProvState.mutate.mockImplementationOnce((_patch, options) => {
+      options?.onError?.(new Error("timeout"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.saveRules") }));
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["my-provider"] });
+
+    providerQuery.data = {
+      ...(providerQuery.data as object),
+      buffer_minutes: 15,
+      min_notice_hours: 2,
+      max_advance_days: 30,
+    };
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AvailabilityPage />
+      </QueryClientProvider>,
+    );
+    await openAdvanced();
+    expect(screen.getByText("2")).toBeTruthy();
+    const saveRules = screen.getByRole("button", { name: i18n.t("pro.schedule.saveRules") });
+    expect(saveRules.hasAttribute("disabled")).toBe(true);
+  });
+
   it("shows saved message or error after saving rules", async () => {
-    const { rerender } = render(<AvailabilityPage />);
+    renderAvailabilityPage();
     await openAdvanced();
     fireEvent.click(
       screen.getByRole("button", {

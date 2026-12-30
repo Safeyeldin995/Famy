@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { usePreventRemove } from "expo-router";
@@ -95,6 +96,7 @@ function RuleChipRow({
 export default function ProviderSchedule() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const qc = useQueryClient();
   const p = useMyProvider();
   const provider = p.data;
   const availQ = useProviderAvailability(provider?.id as string | undefined);
@@ -146,7 +148,10 @@ export default function ProviderSchedule() {
   }, [availQ.data]);
 
   const { rules, rulesBusy, persistRules, showRulesError, refetchProvider } =
-    useScheduleBookingRules(p, updateProv, () => toast.show(t("pro.common.saveFailed"), "error"));
+    useScheduleBookingRules(p, updateProv, () => {
+      toast.show(t("pro.common.saveFailed"), "error");
+      void qc.invalidateQueries({ queryKey: ["my-provider"] });
+    });
 
   const handleSave = (onDone?: () => void) => {
     if (!provider?.id || availQ.isPending || availQ.isError || save.isPending) return;

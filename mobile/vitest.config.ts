@@ -15,7 +15,6 @@ export default defineConfig({
       "@/assets": path.join(mobileRoot, "assets"),
       "@": path.join(mobileRoot, "src"),
       "@shared": path.join(repoRoot, "src/lib"),
-      "expo-router": path.join(mobileRoot, "src/ui/__tests__/stubs/expo-router.ts"),
       "react-native": path.join(mobileRoot, "src/ui/__tests__/stubs/react-native.tsx"),
       "lucide-react-native": path.join(
         mobileRoot,
@@ -124,6 +123,7 @@ export default defineConfig({
       "src/lib/provider/__tests__/gates.test.ts",
       "src/lib/provider/__tests__/myProviderQuery.test.ts",
       "src/lib/provider/__tests__/scheduleBookingRules.test.tsx",
+      "src/lib/provider/__tests__/scheduleRulesScreen.test.tsx",
       "src/lib/provider/__tests__/f5ProviderFixes.test.ts",
       "src/lib/provider/__tests__/onboardingErrors.test.ts",
       "src/lib/provider/__tests__/reviewLock.test.ts",

@@ -15,6 +15,7 @@ import {
   type ProviderBookingRulesForm,
 } from "@/lib/provider/providerBookingRules";
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { PageHeader } from "@/components/famio/PageHeader";
@@ -42,6 +43,7 @@ const RULE_FIELDS = [
 
 export function AvailabilityPage() {
   const { t, i18n } = useTranslation();
+  const qc = useQueryClient();
   const p = useMyProvider();
   const provider = p.data;
   const availQ = useProviderAvailability(provider?.id);
@@ -138,8 +140,10 @@ export function AvailabilityPage() {
         setRulesSaveError(false);
       },
       onError: () => {
+        rulesTouchedRef.current = false;
         setRulesSaveError(true);
         setRulesSaved(false);
+        void qc.invalidateQueries({ queryKey: ["my-provider"] });
       },
     });
   };
