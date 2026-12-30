@@ -21,18 +21,21 @@ export function ProviderPriceStepper({
   max,
   value,
   onChange,
+  unitLabel,
   disabled,
 }: {
   min: number | null;
   max: number | null;
   value: number | null;
   onChange: (v: number) => void;
+  unitLabel: string;
   disabled?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const current = value ?? min ?? 50;
   const inRange = isPriceInRange(current, min, max);
   const bump = (dir: -1 | 1) => onChange(stepperPrice(current, dir, min, max));
+  const amount = money(current, i18n.language);
 
   return (
     <View style={{ gap: space.sm }}>
@@ -54,9 +57,19 @@ export function ProviderPriceStepper({
         >
           <Minus size={20} color={colors.foreground} />
         </Pressable>
-        <Text weight="heavy" size="lg" style={{ flex: 1, textAlign: "center" }}>
-          {money(current, i18n.language)}
-        </Text>
+        <View
+          accessible
+          accessibilityRole="text"
+          accessibilityLabel={t("pricePicker.chooseWithUnit", { price: amount, unit: unitLabel })}
+          style={{ flex: 1, alignItems: "center", gap: 2 }}
+        >
+          <Text weight="heavy" size="lg" style={{ textAlign: "center" }}>
+            {amount}
+          </Text>
+          <Text tone="muted" size="sm" style={{ textAlign: "center" }}>
+            {unitLabel}
+          </Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("pricePicker.increase")}

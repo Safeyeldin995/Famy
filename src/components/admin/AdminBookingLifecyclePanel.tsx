@@ -215,10 +215,12 @@ export function AdminBookingLifecyclePanel({
             aria-label={t("admin.bookings.sessionStarted")}
             value={sessionStarted}
             onChange={(e) => {
-              dirtyRef.current.started = true;
-              setSessionStarted(e.target.value);
+              const value = e.target.value;
+              setSessionStarted(value);
+              dirtyRef.current.started = value !== baselineRef.current.started;
             }}
-            className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
+            disabled={setTimes.isPending}
+            className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1 disabled:opacity-50"
           />
           {clearedStoredStart ? (
             <p className="mt-1 text-xs text-destructive">
@@ -233,10 +235,12 @@ export function AdminBookingLifecyclePanel({
             aria-label={t("admin.bookings.sessionEnded")}
             value={sessionEnded}
             onChange={(e) => {
-              dirtyRef.current.ended = true;
-              setSessionEnded(e.target.value);
+              const value = e.target.value;
+              setSessionEnded(value);
+              dirtyRef.current.ended = value !== baselineRef.current.ended;
             }}
-            className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
+            disabled={setTimes.isPending}
+            className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1 disabled:opacity-50"
           />
           {clearedStoredEnd ? (
             <p className="mt-1 text-xs text-destructive">
@@ -251,10 +255,12 @@ export function AdminBookingLifecyclePanel({
             aria-label={t("admin.bookings.arrivalConfirmedAt")}
             value={arrivalConfirmed}
             onChange={(e) => {
-              dirtyRef.current.arrival = true;
-              setArrivalConfirmed(e.target.value);
+              const value = e.target.value;
+              setArrivalConfirmed(value);
+              dirtyRef.current.arrival = value !== baselineRef.current.arrival;
             }}
-            className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1"
+            disabled={setTimes.isPending}
+            className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1 disabled:opacity-50"
           />
           {clearedStoredArrival ? (
             <p className="mt-1 text-xs text-destructive">

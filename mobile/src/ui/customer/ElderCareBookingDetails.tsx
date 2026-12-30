@@ -6,11 +6,11 @@ import { Text } from "../Text";
 import { Field, ui } from "../Page";
 import { colors, radius, selectionControl, space } from "../theme";
 import {
-  CAREGIVER_GENDER_PREFERENCE,
   HOME_PRESENCE,
   elderTasksForProvider,
   nursingAnswerLocked,
   settleElderCareAnswers,
+  shouldShowElderCareTaskPicker,
   toggleElderTask,
   companionBlockedByNursing,
   type ElderCareAnswers,
@@ -76,6 +76,7 @@ export function ElderCareBookingDetails({
   const change = (next: ElderCareAnswers) =>
     onAnswers(settleElderCareAnswers(next, serviceSlug, providerCareType));
   const nursingLocked = nursingAnswerLocked(answers, serviceSlug, providerCareType);
+  const showTaskPicker = shouldShowElderCareTaskPicker(serviceSlug, providerCareType);
 
   return (
     <View style={{ gap: space.lg }} nativeID="elder-care-details">
@@ -132,35 +133,22 @@ export function ElderCareBookingDetails({
         ) : null}
       </View>
       {providerCareType === "companion" ? <CompanionCareNotice /> : null}
-      <View style={{ gap: space.sm }}>
-        <Text weight="bold">{t("elderCareBooking.tasksTitle")}</Text>
-        <View style={ui.wrap}>
-          {tasks.map((task) => (
-            <Chip
-              key={task}
-              role="checkbox"
-              label={t(`elderCareBooking.tasks.${task}`)}
-              selected={answers.tasks.includes(task)}
-              onPress={() => change({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
-            />
-          ))}
+      {showTaskPicker ? (
+        <View style={{ gap: space.sm }}>
+          <Text weight="bold">{t("elderCareBooking.tasksTitle")}</Text>
+          <View style={ui.wrap}>
+            {tasks.map((task) => (
+              <Chip
+                key={task}
+                role="checkbox"
+                label={t(`elderCareBooking.tasks.${task}`)}
+                selected={answers.tasks.includes(task)}
+                onPress={() => change({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
+              />
+            ))}
+          </View>
         </View>
-      </View>
-
-      <View style={{ gap: space.sm }}>
-        <Text weight="bold">{t("elderCareBooking.caregiverGenderTitle")}</Text>
-        <View style={ui.wrap}>
-          {CAREGIVER_GENDER_PREFERENCE.map((g) => (
-            <Chip
-              key={g}
-              role="radio"
-              label={t(`elderCareBooking.caregiverGender.${g}`)}
-              selected={answers.caregiverGender === g}
-              onPress={() => onAnswers({ ...answers, caregiverGender: g })}
-            />
-          ))}
-        </View>
-      </View>
+      ) : null}
 
       <View style={{ gap: space.sm }}>
         <Text weight="bold">{t("elderCareBooking.homeTitle")}</Text>

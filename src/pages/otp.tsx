@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
-import { ArrowRight, Clock, MessageSquareText } from "lucide-react";
+import { ArrowLeft, Clock, MessageSquareText } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import type { AuthFlowPurpose, OtpScreenContext } from "@/lib/auth/authIntent.types";
@@ -195,7 +195,7 @@ export function OtpScreen({
           aria-label={t("common.back", "Back")}
           className="focus-ring tap-scale -ms-1 mb-5 grid h-11 w-11 place-items-center rounded-full bg-[var(--site-soft)] text-[var(--site-ink)] ring-1 ring-[var(--site-line)]"
         >
-          <ArrowRight className="h-5 w-5 ltr:rotate-180" aria-hidden="true" />
+          <ArrowLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />
         </button>
 
         <AuthHeading

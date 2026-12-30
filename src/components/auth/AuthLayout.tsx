@@ -110,7 +110,7 @@ export function AuthLayout({
             to="/"
             className="focus-ring hidden min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-[var(--site-text-2)] hover:text-brand-text lg:inline-flex"
           >
-            <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            <ChevronLeft className="h-4 w-4 rtl-flip" aria-hidden="true" />
             {t("auth.backHome")}
           </Link>
           <LanguageToggle variant="inline" />

@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
-  ArrowRight,
+  ArrowLeft,
   Check,
   LocateFixed,
   Loader2,
@@ -367,7 +367,7 @@ function LocationPickerSheet({
             aria-label={t("common.back", "Back")}
             className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-foreground shadow-card"
           >
-            <ArrowRight className="h-5 w-5 ltr:rotate-180" aria-hidden="true" />
+            <ArrowLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />
           </button>
           <div className="min-w-0 rounded-full bg-white px-4 py-2.5 text-pro-14 font-extrabold text-foreground shadow-card">
             {t("locationPicker.sheetTitle")}

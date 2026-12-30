@@ -6,7 +6,8 @@ import { ProfileWorkZones } from "@/components/provider/ProfileWorkZones";
 import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
-import { isFixedPackage, packageLabel, servicePriceUnit } from "@/lib/pricing/servicePackages";
+import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { profileStateModel, type ProfileRowKey } from "@/lib/provider/proHomeModel";
 import { ProviderServicePricePanel } from "@/components/provider/ProviderServicePricePanel";
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
@@ -56,7 +57,7 @@ import {
   User,
   Plane,
   LifeBuoy,
-  ArrowRight,
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
@@ -625,7 +626,7 @@ function ProProfile() {
                       id: x.id,
                       name: lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar),
                       price: myPriceOverride.get(x.id) as number | null | undefined,
-                      unit: t(servicePriceUnit(x).key, servicePriceUnit(x).values),
+                      unit: formatProviderPriceUnit(t, x),
                       status: (myStatus.get(x.id) ?? "pending") as string,
                     }))}
                   />
@@ -787,7 +788,7 @@ function ProProfile() {
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
                                 rejectionReason={myPriceChangeReason.get(s.id) ?? null}
                                 draft={priceDrafts[s.id]}
-                                unitLabel={t(servicePriceUnit(s).key, servicePriceUnit(s).values)}
+                                unitLabel={formatProviderPriceUnit(t, s)}
                                 onDraftChange={(price) =>
                                   setPriceDrafts((drafts) => ({ ...drafts, [s.id]: price }))
                                 }
@@ -1204,7 +1205,7 @@ type Tfn = (key: string, opts?: Record<string, unknown>) => string;
 function BackRow({ t, proPath }: { t: Tfn; proPath: (p: string) => string }) {
   return (
     <Link to={proPath("/pro/profile") as any} search={{} as any} className="focus-ring inline-flex min-h-12 items-center gap-2 px-1 text-base font-bold">
-      <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+      <ArrowLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />
       {t("proHome.back")}
     </Link>
   );

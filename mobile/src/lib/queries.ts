@@ -252,6 +252,7 @@ export function useProviders(
     addressId?: string;
     serviceMode?: "in_person" | "online";
     limit?: number;
+    caregiverGenderPreference?: "male" | "female" | "any";
   } = {},
 ) {
   return useQuery({
@@ -259,10 +260,18 @@ export function useProviders(
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
-      const args: { p_service_id?: string; p_address_id?: string; p_service_mode?: string } = {};
+      const args: {
+        p_service_id?: string;
+        p_address_id?: string;
+        p_service_mode?: string;
+        p_caregiver_gender_preference?: string;
+      } = {};
       if (opts.serviceId) args.p_service_id = opts.serviceId;
       if (opts.addressId && opts.serviceMode !== "online") args.p_address_id = opts.addressId;
       if (opts.serviceMode) args.p_service_mode = opts.serviceMode;
+      if (opts.caregiverGenderPreference && opts.caregiverGenderPreference !== "any") {
+        args.p_caregiver_gender_preference = opts.caregiverGenderPreference;
+      }
       const { data, error } = await supabase.rpc("search_marketplace_providers", args);
       if (error) throw error;
       return marketplaceRowsWithPackages(selectMarketplaceProviderRows(data ?? [], opts));

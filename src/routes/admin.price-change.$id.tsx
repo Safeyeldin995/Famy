@@ -10,7 +10,8 @@ import {
 import { useReviewProviderPriceChange } from "@/lib/db/admin-price-change-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { currentLang } from "@/lib/i18n";
-import { formatEGP } from "@/lib/format/egp";
+import { formatProviderPriceWithAmount } from "@/lib/pricing/providerPriceUnit";
+import { PROVIDER_PRICE_SERVICE_EMBED } from "@/lib/db/providerPriceServiceSelect";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -34,8 +35,6 @@ function AdminPriceChangeReview() {
   const review = useReviewProviderPriceChange(id, kind);
   const [reason, setReason] = useState("");
   const nav = useNavigate();
-  const money = (n: number | null | undefined) =>
-    n == null ? "—" : formatEGP(Number(n), undefined, lang);
 
   const q = useQuery({
     queryKey: ["admin", "price-change", id],
@@ -43,7 +42,7 @@ function AdminPriceChangeReview() {
       const { data, error } = await supabase
         .from("provider_services")
         .select(
-          "id, price_override, pending_price_override, online_price_override, pending_online_price_override, price_change_requested_at, online_price_change_requested_at, provider:providers(profile:profiles(full_name, phone)), service:services(name_en, name_ar, minimum_price, maximum_price)",
+          `id, price_override, pending_price_override, online_price_override, pending_online_price_override, price_change_requested_at, online_price_change_requested_at, provider:providers(profile:profiles(full_name, phone)), service:services(name_en, name_ar, minimum_price, maximum_price, ${PROVIDER_PRICE_SERVICE_EMBED})`,
         )
         .eq("id", id)
         .maybeSingle();
@@ -83,11 +82,22 @@ function AdminPriceChangeReview() {
   const requestedLabel =
     kind === "online" ? t("adminPriceChange.requestedOnline") : t("adminPriceChange.requested");
 
-  const service = q.data?.service as { name_en?: string; name_ar?: string } | null;
+  const service = q.data?.service as {
+    name_en?: string;
+    name_ar?: string;
+    slug?: string | null;
+    pricing_model?: string | null;
+    duration_min?: number | null;
+    fixed_start_time?: string | null;
+  } | null;
   const profile = (q.data?.provider as { profile?: { full_name?: string; phone?: string } } | null)
     ?.profile;
   const serviceName =
     lang === "ar" ? (service?.name_ar ?? service?.name_en) : (service?.name_en ?? service?.name_ar);
+  const money = (n: number | null | undefined) =>
+    n == null
+      ? "—"
+      : formatProviderPriceWithAmount(t, Number(n), service ?? undefined, lang);
 
   return (
     <AdminPage>

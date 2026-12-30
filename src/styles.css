@@ -607,13 +607,6 @@ html[dir="rtl"] .rtl-flip {
   transform: scaleX(-1);
 }
 
-/* Auto-mirror common directional lucide icons inside back buttons / nav */
-html[dir="rtl"] [data-rtl-flip="true"] svg,
-html[dir="rtl"] [aria-label="Back"] svg,
-html[dir="rtl"] [aria-label="رجوع"] svg {
-  transform: scaleX(-1);
-}
-
 /* Bidirectional text utilities */
 .text-start {
   text-align: start;

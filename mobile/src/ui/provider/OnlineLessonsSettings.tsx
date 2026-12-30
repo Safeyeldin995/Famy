@@ -18,6 +18,7 @@ import {
   useUpdateOfferingMode,
   useUpdateTeachingOnlinePrice,
 } from "@/lib/provider/onlineLessonQueries";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
 import { ProviderPriceStepper } from "./ProviderPriceStepper";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { proCard } from "./cards";
@@ -241,6 +242,7 @@ export function OnlineLessonsSettings({
               min={service?.minimum_price ?? null}
               max={service?.maximum_price ?? null}
               onChange={(next) => setCapDrafts((d) => ({ ...d, [cap.id]: next }))}
+              unitLabel={formatProviderPriceUnit(t, service)}
             />
             <Button
               label={t("pro.common.save")}
@@ -280,6 +282,7 @@ export function OnlineLessonsSettings({
                 min={min}
                 max={max}
                 onChange={(next) => setPriceDrafts((d) => ({ ...d, [id]: next }))}
+                unitLabel={formatProviderPriceUnit(t, service)}
               />
               <View style={{ gap: space.sm }}>
                 <Button
