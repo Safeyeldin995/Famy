@@ -59,6 +59,21 @@ beforeAll(async () => {
 });
 
 describe("buildElderCareSnapshotDisplayRows", () => {
+  it("omits caregiver gender from snapshots when the preference is any", async () => {
+    await i18n.changeLanguage("ar");
+    const rows = buildElderCareSnapshotDisplayRows(
+      {
+        details: FULL_DETAILS,
+        caregiverGenderPreference: "any",
+        elder: FULL_ELDER,
+        status: "confirmed",
+        bookingNotes: null,
+        showPendingPlaceholder: true,
+      },
+      { t: i18n.t.bind(i18n), language: "ar", formatPhone: (p) => p },
+    );
+    expect(rows.some((r) => r.key === "caregiverGender")).toBe(false);
+  });
   const baseInput = {
     details: FULL_DETAILS,
     caregiverGenderPreference: "female",

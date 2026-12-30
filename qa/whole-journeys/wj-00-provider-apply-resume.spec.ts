@@ -11,9 +11,10 @@ test("wj-00 provider resumes apply from /pro after leaving step 1", async ({ bro
   const { context, page } = await signUpProviderViaPhone(browser);
   const partialName = "مقدمة نصف تجربة";
   try {
-    await ensureProviderApplyStep1(page);
+    await ensureProviderApplyStep1(page, steps);
     await page.getByLabel("الاسم كما في البطاقة").fill(partialName);
     await page.goto("/pro");
+    await steps.snap(page, "pro-after-partial-step1");
     const resume = page
       .getByRole("link", { name: "أكمل الطلب" })
       .or(page.getByRole("button", { name: "أكمل الطلب" }));

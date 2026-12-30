@@ -90,10 +90,23 @@ export async function checkAvailabilitySaveSurvivesReload(proPage: Page, steps: 
     .getByRole("link", { name: "مواعيد العمل" })
     .or(proPage.getByRole("button", { name: "مواعيد العمل" }))
     .first();
-  if (!(await hours.isVisible().catch(() => false))) return;
+  if (!(await hours.isVisible())) {
+    const picture = await steps.snap(proPage, "fault-1079-no-hours-link");
+    recordKnownFault(
+      steps,
+      1079,
+      "provider profile has no مواعيد العمل link for availability check",
+      picture,
+    );
+    return;
+  }
   await hours.click();
   const save = proPage.getByRole("button", { name: "حفظ", exact: true });
-  if (!(await save.isVisible().catch(() => false))) return;
+  if (!(await save.isVisible())) {
+    const picture = await steps.snap(proPage, "fault-1079-no-save-button");
+    recordKnownFault(steps, 1079, "availability screen missing حفظ button", picture);
+    return;
+  }
   const before = await proPage.locator("button[aria-pressed=true]").count();
   await save.click();
   const saved = await proPage

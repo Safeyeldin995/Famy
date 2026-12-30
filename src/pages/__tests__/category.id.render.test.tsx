@@ -55,7 +55,6 @@ vi.mock("@/lib/db/queries", () => ({
         name_ar: "فئة",
         description_en: "",
         description_ar: "",
-        online_allowed: true,
       },
     ]),
   useMarketplaceServices: () => query(calls.services),
@@ -64,10 +63,6 @@ vi.mock("@/lib/db/queries", () => ({
     return query([]);
   },
   useMyProfile: () => query({ full_name: "Guest" }),
-  useDefaultAddress: () => query({ area: "زايد" }),
-}));
-vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
-  useOnlineSessionsAvailable: () => query({ onlineSessions: false }),
 }));
 vi.mock("@/lib/db/family-members-queries", () => ({ useActiveFamilyMembers: () => query([]) }));
 vi.mock("@/lib/db/student-education-queries", () => ({
@@ -85,11 +80,7 @@ vi.mock("react-i18next", () => {
 });
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...rest }: { children: React.ReactNode }) => <a {...rest}>{children}</a>,
-  getRouteApi: () => ({
-    useParams: () => ({ id: calls.categoryId }),
-    useSearch: () => ({}),
-  }),
-  useNavigate: () => vi.fn(),
+  getRouteApi: () => ({ useParams: () => ({ id: calls.categoryId }) }),
 }));
 vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
 
@@ -185,5 +176,31 @@ describe("category page browsing", () => {
     expect(consumeNeedsNursing()).toBeNull();
     fireEvent.click(screen.getByText(ar.elderCareBooking.needsNursingNo));
     expect(consumeNeedsNursing()).toBe(false);
+  });
+
+  it("sends caregiver gender preference to search for signed-in customers, not guests", async () => {
+    calls.categoryId = "elderly-care";
+    calls.services = [
+      {
+        id: "s-elder",
+        slug: "elderly-companionship",
+        name_en: "Visit",
+        name_ar: "زيارة",
+        pricing_model: "hourly",
+      },
+    ];
+    calls.isGuest = false;
+    render(<CategoryPageContent categoryId="elderly-care" />);
+    await vi.waitFor(() => expect(calls.providers.length).toBeGreaterThan(0));
+    expect(calls.providers.some((c) => c.caregiverGenderPreference === "any")).toBe(true);
+    fireEvent.click(screen.getByText(ar.elderCareBooking.caregiverGender.female));
+    await vi.waitFor(() =>
+      expect(calls.providers.some((c) => c.caregiverGenderPreference === "female")).toBe(true),
+    );
+    calls.isGuest = true;
+    calls.providers = [];
+    cleanup();
+    render(<CategoryPageContent categoryId="elderly-care" />);
+    expect(screen.queryByTestId("elder-caregiver-gender")).toBeNull();
   });
 });

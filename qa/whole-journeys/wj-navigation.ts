@@ -64,8 +64,46 @@ export async function startInHomeBookingFromProfile(
   await steps.snap(page, "booking-start");
 }
 
+/** Customer role home via bottom nav («الرئيسية»), not a typed URL mid-journey. */
+export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
+  if (/\/home(\?|$|\/)/.test(new URL(page.url()).pathname)) {
+    await steps.snap(page, "customer-home");
+    return;
+  }
+  const homeTab = page.getByRole("link", { name: "الرئيسية", exact: true });
+  await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
+  await homeTab.click();
+  await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+  await steps.snap(page, "customer-home");
+}
+
+export async function customerOpenProfileFromNav(page: Page, steps: JourneySteps) {
+  await customerGoRoleHome(page, steps);
+  const profileTab = page.getByRole("link", { name: "حسابي", exact: true });
+  await pwExpect(profileTab, "bottom nav حسابي leads to /profile").toBeVisible({
+    timeout: 30_000,
+  });
+  await profileTab.click();
+  await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
+  await steps.snap(page, "customer-profile");
+}
+
+/** Public online surface when signed-in home/category has no online path (#1074 fallback). */
+export async function openOnlineTutorsViaPublicSite(page: Page, steps: JourneySteps) {
+  const siteOnline = page.getByRole("link", { name: "حصص أونلاين" }).first();
+  await pwExpect(siteOnline, "site nav حصص أونلاين").toBeVisible({ timeout: 30_000 });
+  await siteOnline.click();
+  await pwExpect(page).toHaveURL(/\/online\/?$/, { timeout: 30_000 });
+  await steps.snap(page, "online-public-home");
+  const browse = page.getByRole("link", { name: "تصفح المدرسين" });
+  await pwExpect(browse, "online home تصفح المدرسين").toBeVisible({ timeout: 30_000 });
+  await browse.click();
+  await pwExpect(page).toHaveURL(/\/online\/tutors/, { timeout: 30_000 });
+  await steps.snap(page, "online-tutors-public");
+}
+
 export async function customerOpenBookingFromHome(page: Page, steps: JourneySteps) {
-  await page.goto("/home");
+  await customerGoRoleHome(page, steps);
   const details = page
     .getByRole("link", { name: "تفاصيل الحجز" })
     .or(page.getByRole("button", { name: "تفاصيل الحجز" }));
@@ -76,20 +114,30 @@ export async function customerOpenBookingFromHome(page: Page, steps: JourneyStep
 }
 
 export async function customerOpenOnlineLessonFromHome(page: Page, steps: JourneySteps) {
-  await page.goto("/home");
+  await customerGoRoleHome(page, steps);
   const card = page
     .getByRole("link", { name: /تفاصيل|الحصة/ })
     .or(page.getByTestId("home-active-booking"))
     .first();
-  if (!(await card.isVisible().catch(() => false))) {
-    await page.getByRole("link", { name: "الحجوزات" }).click();
-    await page
+  if (await card.isVisible()) {
+    await card.click();
+  } else {
+    const picture = await steps.snap(page, "fault-home-lesson-card-missing");
+    recordKnownFault(
+      steps,
+      1074,
+      "signed-in home has no active online lesson card; opening via الحجوزات tab",
+      picture,
+    );
+    const bookingsTab = page.getByRole("link", { name: "الحجوزات", exact: true });
+    await pwExpect(bookingsTab, "bottom nav الحجوزات").toBeVisible({ timeout: 30_000 });
+    await bookingsTab.click();
+    const lessonRow = page
       .getByRole("link")
       .filter({ has: page.locator("text=/حصة|أونلاين/") })
-      .first()
-      .click();
-  } else {
-    await card.click();
+      .first();
+    await pwExpect(lessonRow, "bookings list online lesson row").toBeVisible({ timeout: 30_000 });
+    await lessonRow.click();
   }
   await pwExpect(page).toHaveURL(/\/online\/lessons\/[0-9a-f-]{36}/, { timeout: 30_000 });
   await steps.snap(page, "customer-lesson-from-nav");
@@ -101,9 +149,9 @@ export async function openOnlineTutorsFromHomeDoor(
   door: "quran" | "languages",
   steps: JourneySteps,
 ) {
-  await page.goto("/home");
+  await customerGoRoleHome(page, steps);
   const doorEl = page.getByTestId(`home-door-${door}`);
-  await pwExpect(doorEl).toBeVisible({ timeout: 30_000 });
+  await pwExpect(doorEl, `home door ${door}`).toBeVisible({ timeout: 30_000 });
   await doorEl.click();
   const picker = page.getByTestId("category-delivery-mode");
   if ((await picker.count()) === 0) {
@@ -111,10 +159,11 @@ export async function openOnlineTutorsFromHomeDoor(
     recordKnownFault(
       steps,
       1074,
-      "signed-in customer cannot choose online mode from category",
+      "signed-in customer cannot choose online mode from category; using public /online",
       picture,
     );
-    throw new Error("blocking: no online delivery mode on category");
+    await openOnlineTutorsViaPublicSite(page, steps);
+    return;
   }
   await picker.getByRole("button", { name: "أونلاين", exact: true }).click();
   await steps.snap(page, `category-online-${door}`);

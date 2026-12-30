@@ -34,8 +34,10 @@ import type { JourneySteps } from "./wj-fixtures";
 import { recordKnownFault } from "./wj-known-faults";
 import {
   adminOpenProviderReview,
+  customerGoRoleHome,
   customerOpenBookingFromHome,
   customerOpenOnlineLessonFromHome,
+  customerOpenProfileFromNav,
   openOnlineTutorProfileFromCategory,
   openOnlineTutorsFromHomeDoor,
   providerAcceptPendingOnHome,
@@ -215,56 +217,62 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
     .getByRole("link", { name: "حدد مواعيد العمل" })
     .or(pro.page.getByRole("button", { name: "حدد مواعيد العمل" }))
     .first();
-  if (await link.isVisible().catch(() => false)) {
-    await link.click();
-    for (const day of DAYS) await pro.page.getByRole("button", { name: day, exact: true }).click();
-    await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
-    await pwExpect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
-    await steps.snap(pro.page, "provider-hours-saved");
-  }
+  await pwExpect(link, "provider home حدد مواعيد العمل").toBeVisible({ timeout: 30_000 });
+  await link.click();
+  for (const day of DAYS) await pro.page.getByRole("button", { name: day, exact: true }).click();
+  await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await pwExpect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
+  await steps.snap(pro.page, "provider-hours-saved");
   await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
 
-/** Sign-up may land on step 1 already, or on /pro with «أكمل الطلب». */
-export async function ensureProviderApplyStep1(page: Page) {
+/** Sign-up lands on apply step 1 or on /pro with «أكمل الطلب» (ProviderHomeStates Link). */
+export async function ensureProviderApplyStep1(page: Page, steps?: JourneySteps) {
   const step1 = page.getByText("الخطوة 1 من 3");
   await pwExpect
     .poll(
       async () => {
-        if (await step1.isVisible().catch(() => false)) return "step1";
-        const btn = page
-          .getByRole("link", { name: "أكمل الطلب" })
-          .or(page.getByRole("button", { name: "أكمل الطلب" }));
-        if (
-          await btn
-            .first()
-            .isVisible()
-            .catch(() => false)
-        )
-          return "button";
-        if (/\/pro\/apply/.test(page.url())) return "apply-url";
+        if (await step1.isVisible()) return "step1";
+        const onPro =
+          /\/pro\/?$/.test(new URL(page.url()).pathname) ||
+          /\/pro\/?$/.test(new URL(page.url()).pathname.replace(/\/$/, ""));
+        if (onPro) return "pro-home";
+        if (/\/pro\/apply/.test(page.url())) return "apply-loading";
         return null;
       },
       { timeout: 45_000 },
     )
     .not.toBeNull();
-  if (await step1.isVisible().catch(() => false)) return;
-  if (!/\/pro\/apply/.test(page.url())) await page.goto("/pro");
+  if (await step1.isVisible()) return;
   const apply = page
     .getByRole("link", { name: "أكمل الطلب" })
     .or(page.getByRole("button", { name: "أكمل الطلب" }));
-  if (
-    await apply
-      .first()
-      .isVisible()
-      .catch(() => false)
-  )
-    await apply.first().click();
-  await pwExpect(step1).toBeVisible({ timeout: 30_000 });
+  await pwExpect(apply.first(), "provider /pro «أكمل الطلب»").toBeVisible({ timeout: 30_000 });
+  if (steps) await steps.snap(page, "pro-before-resume-apply");
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await apply.first().click({ timeout: 15_000 });
+      await pwExpect(step1).toBeVisible({ timeout: 30_000 });
+      return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (steps) {
+    const picture = await steps.snap(page, "fault-pro-apply-button-detach");
+    recordKnownFault(
+      steps,
+      1075,
+      "«أكمل الطلب» on /pro detaches on re-render (ProviderHomeStates → Link /pro/apply)",
+      picture,
+    );
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("«أكمل الطلب» click failed");
 }
 
-async function applyCommonPersonal(page: Page, fullName: string) {
-  await ensureProviderApplyStep1(page);
+async function applyCommonPersonal(page: Page, fullName: string, steps: JourneySteps) {
+  await ensureProviderApplyStep1(page, steps);
   await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
   await page.locator("#apply-birth-date").fill("1990-05-01");
   await page.getByRole("button", { name: "المحافظة" }).click();
@@ -313,7 +321,7 @@ export async function providerSignUpApplyBabysitting(
   const { context, page, userId } = await signUpProviderViaPhone(browser);
   const fullName = `مقدمة ${label} تجربة`;
   await steps.snap(page, "provider-signed-up");
-  await applyCommonPersonal(page, fullName);
+  await applyCommonPersonal(page, fullName, steps);
   await steps.snap(page, "apply-step1");
   await pwExpect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
   await page
@@ -385,31 +393,47 @@ export async function customerSignUpWithProfile(
   const childName = opts.child !== false ? await addChildViaUi(page, steps, "ليلى") : "سليم";
   let elderName: string | undefined;
   if (opts.elder) elderName = await addAdultFamilyMember(page, steps, "نادية التجربة");
-  await page.goto("/home");
-  await steps.snap(page, "customer-home");
+  await customerGoRoleHome(page, steps);
   return { userId, fullName, childName, elderName, context, page };
 }
 
 async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
-  await page.goto("/setup");
+  const onSetup = /\/setup/.test(page.url());
+  if (!onSetup) {
+    await customerOpenProfileFromNav(page, steps);
+    const edit = page.getByRole("link", { name: "تعديل الاسم والعنوان" });
+    if (await edit.isVisible()) {
+      await edit.click();
+    } else {
+      await steps.snap(page, "customer-profile-no-setup-link");
+      return;
+    }
+  }
   const title = page.getByRole("heading", { name: "أكمل بياناتك" });
-  if (!(await title.isVisible().catch(() => false))) return;
+  if (!(await title.isVisible())) return;
   const areaBtn = page.getByRole("button", { name: /منطقة|Sheikh|التجربة/ }).first();
-  if (await areaBtn.isVisible().catch(() => false)) await areaBtn.click();
+  await pwExpect(areaBtn).toBeVisible({ timeout: 30_000 });
+  await areaBtn.click();
   await page.getByPlaceholder("اسم الشارع وأقرب علامة مميزة").fill("منزل التجربة 12");
   await page.getByPlaceholder("رقم الفيلا أو العمارة").fill("3");
   const mapBtn = page.getByRole("button", { name: /موقعي الحالي|تحديد/ }).first();
-  if (await mapBtn.isVisible().catch(() => false)) await mapBtn.click();
+  if (await mapBtn.isVisible()) await mapBtn.click();
   await steps.snap(page, "customer-setup");
   const cont = page.getByRole("button", { name: "متابعة" });
-  if (await cont.isEnabled().catch(() => false)) {
-    await cont.click();
-    await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
-  }
+  await pwExpect(cont).toBeEnabled({ timeout: 30_000 });
+  await cont.click();
+  await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
 }
 
 async function addChildViaUi(page: Page, steps: JourneySteps, firstName: string) {
-  await page.goto("/online/students");
+  await customerOpenProfileFromNav(page, steps);
+  const studentsRow = page.getByRole("link", { name: "أطفالي", exact: true });
+  await pwExpect(studentsRow, "profile link أطفالي → /account/students").toBeVisible({
+    timeout: 30_000,
+  });
+  await studentsRow.click();
+  await pwExpect(page).toHaveURL(/\/account\/students/, { timeout: 30_000 });
+  await steps.snap(page, "customer-students-page");
   await page
     .getByRole("button", { name: /أضف طفلا/ })
     .first()
@@ -428,7 +452,18 @@ async function addChildViaUi(page: Page, steps: JourneySteps, firstName: string)
 }
 
 async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: string) {
-  await page.goto("/family-members/new");
+  await customerOpenProfileFromNav(page, steps);
+  const familyRow = page.getByRole("link", { name: "أطفالي وأفراد العائلة" });
+  await pwExpect(familyRow, "profile link أطفالي وأفراد العائلة").toBeVisible({ timeout: 30_000 });
+  await familyRow.click();
+  await pwExpect(page).toHaveURL(/\/family-members/, { timeout: 30_000 });
+  const addMember = page.getByRole("link", { name: /أضف فردا من العائلة/ });
+  await pwExpect(addMember.first(), "family-members أضف فردا من العائلة").toBeVisible({
+    timeout: 30_000,
+  });
+  await addMember.first().click();
+  await pwExpect(page).toHaveURL(/\/family-members\/new/, { timeout: 30_000 });
+  await steps.snap(page, "customer-family-new");
   await page.getByPlaceholder(/الاسم|اكتب الاسم/).fill(name);
   await page
     .getByRole("button", { name: /الأم|أم/ })
@@ -447,7 +482,7 @@ export async function findProviderOnHome(
   providerName: string,
   steps: JourneySteps,
 ) {
-  await page.goto("/home");
+  await customerGoRoleHome(page, steps);
   const doorEl = page.getByTestId(`home-door-${door}`);
   await pwExpect(doorEl, `signed-in home shows ${door}`).toBeVisible({ timeout: 30_000 });
   await steps.snap(page, `home-before-${door}`);
@@ -668,7 +703,7 @@ export async function providerSignUpApplyElder(
 ): Promise<LiveProvider> {
   const { context, page, userId } = await signUpProviderViaPhone(browser);
   const fullName = `مقدم ${label} تجربة`;
-  await applyCommonPersonal(page, fullName);
+  await applyCommonPersonal(page, fullName, steps);
   await pwExpect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
   await page
     .getByRole("radio", { name: /كبار السن/ })
@@ -707,7 +742,7 @@ export async function providerSignUpApplyTeacher(
 ): Promise<LiveProvider> {
   const { context, page, userId } = await signUpProviderViaPhone(browser);
   const fullName = `مدرس ${label} تجربة`;
-  await applyCommonPersonal(page, fullName);
+  await applyCommonPersonal(page, fullName, steps);
   await pwExpect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
   await page
     .getByRole("radio", { name: /مدرس خصوصي/ })

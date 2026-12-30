@@ -3,7 +3,7 @@ import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PhoneFrame, Chip, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
 import { ProviderCard } from "@/components/famio/ProviderCard";
@@ -31,24 +31,9 @@ import { formatNumber } from "@/lib/format";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { v5Card } from "@/lib/web/v5Classes";
-import { parseCategoryDeliverySearch } from "@/lib/catalog/categoryDeliveryMode";
-import { useOnlineSessionsAvailable } from "@/lib/online/useOnlineSessionsAvailable";
-import { CategoryDeliveryModePicker } from "@/components/catalog/CategoryDeliveryModePicker";
-import { writeStoredCategoryDeliveryMode } from "@/lib/catalog/categoryDeliveryMode";
-import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
 
-export function searchServiceFilter(search: Record<string, unknown>): {
-  serviceId?: string;
-  mode?: ServiceDeliveryMode;
-  door?: string;
-} {
-  return {
-    ...(typeof search.serviceId === "string" ? { serviceId: search.serviceId } : {}),
-    ...(parseCategoryDeliverySearch(search.mode)
-      ? { mode: parseCategoryDeliverySearch(search.mode) }
-      : {}),
-    ...(typeof search.door === "string" ? { door: search.door } : {}),
-  };
+export function searchServiceFilter(search: Record<string, unknown>): { serviceId?: string } {
+  return typeof search.serviceId === "string" ? { serviceId: search.serviceId } : {};
 }
 export const Route = createFileRoute("/search")({
   validateSearch: searchServiceFilter,
@@ -70,25 +55,6 @@ function SearchPage() {
   const addressesQ = useAddresses();
   // Signed-out visitors search by the area they picked (shared with category and provider pages).
   const auth = useAuth();
-  const onlineCaps = useOnlineSessionsAvailable();
-  const onlineSessions = onlineCaps.data?.onlineSessions ?? false;
-  const signedIn = !auth.loading && auth.isAuthenticated;
-  const [deliveryMode, setDeliveryMode] = useState<ServiceDeliveryMode>(search.mode ?? "in_person");
-  const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
-  const showDeliveryPicker = signedIn && onlineSessions && onlineSwitchKnown;
-  const listingMode: ServiceDeliveryMode = showDeliveryPicker ? deliveryMode : "in_person";
-  const teachingServiceMode = listingMode === "online" ? ("online" as const) : undefined;
-  useEffect(() => {
-    if (search.mode) setDeliveryMode(search.mode);
-  }, [search.mode]);
-  useEffect(() => {
-    const door = search.door;
-    if (door === "babysitting" || door === "elderly-care" || door === "tutoring") {
-      setFilter(door);
-    } else if (door && isTutoringCategorySlug(door)) {
-      setFilter("tutoring");
-    }
-  }, [search.door]);
   const isGuest = !auth.loading && !auth.isAuthenticated;
   const [guestZoneId, setGuestZoneId] = useGuestZoneId();
   const guestZone = isGuest ? guestZoneId : null;
@@ -106,7 +72,6 @@ function SearchPage() {
     categorySlug: "tutoring",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
-    serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
   });
@@ -114,7 +79,6 @@ function SearchPage() {
     categorySlug: "quran",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
-    serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
   });
@@ -122,7 +86,6 @@ function SearchPage() {
     categorySlug: "music",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
-    serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
   });
@@ -130,7 +93,6 @@ function SearchPage() {
     categorySlug: "languages",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
-    serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
   });
@@ -264,18 +226,6 @@ function SearchPage() {
             {t("category.sortTop")}
           </Chip>
         </div>
-
-        {showDeliveryPicker ? (
-          <CategoryDeliveryModePicker
-            value={deliveryMode}
-            onChange={(mode) => {
-              setDeliveryMode(mode);
-              if (search.door && isTutoringCategorySlug(search.door)) {
-                writeStoredCategoryDeliveryMode(search.door, mode);
-              }
-            }}
-          />
-        ) : null}
 
         {filter === "tutoring" && (servicesQ.data?.length ?? 0) > 0 ? (
           <div className="mt-5">
