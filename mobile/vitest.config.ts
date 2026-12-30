@@ -20,6 +20,20 @@ export default defineConfig({
         mobileRoot,
         "src/ui/__tests__/stubs/lucide-react-native.tsx",
       ),
+      "expo-router": path.join(mobileRoot, "src/ui/__tests__/stubs/expo-router.ts"),
+      "react-native-url-polyfill/auto": path.join(
+        mobileRoot,
+        "src/ui/__tests__/stubs/url-polyfill.ts",
+      ),
+      "@react-native-async-storage/async-storage": path.join(
+        mobileRoot,
+        "src/ui/__tests__/stubs/async-storage.ts",
+      ),
+      "expo-constants": path.join(mobileRoot, "src/ui/__tests__/stubs/expo-constants.ts"),
+      "react-native-safe-area-context": path.join(
+        mobileRoot,
+        "src/ui/__tests__/stubs/safe-area-context.tsx",
+      ),
     },
   },
   // The root is mobile/, but the setup file (qa/) and @shared (src/lib) sit in the repo root.
@@ -46,6 +60,9 @@ export default defineConfig({
       "src/lib/auth/__tests__/firebasePhoneTestMode.test.ts",
       "src/lib/auth/__tests__/otpCodeInputLogic.test.ts",
       "src/lib/auth/__tests__/phoneOtpFlow.verify.test.ts",
+      "src/lib/auth/__tests__/contactPhoneVerify.message.test.ts",
+      "src/lib/auth/__tests__/pendingLoginNotice.test.ts",
+      "src/ui/__tests__/contactPhoneSendFailure.test.tsx",
       "src/ui/__tests__/keyboardFormLayout.test.ts",
       "src/ui/__tests__/launchGateTiming.test.ts",
       "src/ui/__tests__/parityFoundation.test.ts",

@@ -6,11 +6,25 @@ import { supabase } from "@/lib/supabase";
 const ACCOUNT_DELETED_NOTICE_KEY = "auth.accountDeleted";
 
 let pendingLoginNoticeKey: string | null = null;
+let pendingLoginNoticeLiteral: string | null = null;
 let handlingBanned: Promise<void> | null = null;
 
 /** One-time notice for the next login / forgot-password screen (e.g. an expired code, issue 796). */
 export function setPendingLoginNoticeKey(key: string): void {
   pendingLoginNoticeKey = key;
+  pendingLoginNoticeLiteral = null;
+}
+
+/** Full send-failure copy when a flow returns to login (e.g. abandoned OTP resend). */
+export function setPendingLoginNoticeLiteral(text: string): void {
+  pendingLoginNoticeLiteral = text;
+  pendingLoginNoticeKey = null;
+}
+
+export function consumePendingLoginNoticeLiteral(): string | null {
+  const text = pendingLoginNoticeLiteral;
+  pendingLoginNoticeLiteral = null;
+  return text;
 }
 
 export function consumePendingLoginNoticeKey(): string | null {

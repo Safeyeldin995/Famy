@@ -14,7 +14,11 @@ import { useApp } from "@/lib/store";
 import { otpService, normalizePhone, type Role } from "@/lib/otp/OtpService";
 import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
-import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
+import {
+  startPhoneOtpFlow,
+  phoneOtpFlowErrorMessage,
+  type PhoneOtpFlowError,
+} from "@/lib/otp/phoneOtpFlow";
 import { interpretLoginSend, providerSignupExistingAccount } from "@/lib/auth/loginPhoneContinue";
 import {
   resolvePostPasswordLoginTarget,
@@ -147,14 +151,16 @@ export function Login() {
       nav({ to: "/otp" });
       return;
     }
-    setErrorMsg(
-      phoneOtpFlowErrorMessage(
-        interpreted.error as Parameters<typeof phoneOtpFlowErrorMessage>[0],
-        t,
-        interpreted.retryAfter,
-        interpreted.firebaseAuthCode,
-      ),
-    );
+    if (interpreted.kind === "error") {
+      setErrorMsg(
+        phoneOtpFlowErrorMessage(
+          interpreted.error as PhoneOtpFlowError,
+          t,
+          interpreted.retryAfter,
+          interpreted.firebaseAuthCode,
+        ),
+      );
+    }
   };
 
   const submit = async () => {
@@ -269,7 +275,11 @@ export function Login() {
         ) : null}
 
         {errorMsg ? (
-          <div className="rounded-2xl bg-destructive/10 px-4 py-3" role="alert">
+          <div
+            className="rounded-2xl bg-destructive/10 px-4 py-3"
+            role="alert"
+            data-testid="auth-phone-send-error"
+          >
             <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
           </div>
         ) : null}

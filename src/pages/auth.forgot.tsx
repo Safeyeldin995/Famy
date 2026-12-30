@@ -88,7 +88,11 @@ export function Forgot({
         />
       </div>
       {errorMsg ? (
-        <div className="mt-5 space-y-3 rounded-2xl bg-destructive/10 px-4 py-3" role="alert">
+        <div
+          className="mt-5 space-y-3 rounded-2xl bg-destructive/10 px-4 py-3"
+          role="alert"
+          data-testid="auth-phone-send-error"
+        >
           <p className="text-sm font-bold text-destructive">{errorMsg}</p>
           {flowMismatchSignup ? (
             <button

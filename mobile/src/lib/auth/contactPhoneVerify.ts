@@ -3,6 +3,7 @@
  * The website server checks the OTP and saves the phone; the app only relays it.
  */
 import type { TFunction } from "i18next";
+import { firebaseSendFailureMessage } from "@shared/auth/firebaseSendFailureMessage";
 import { appConfig, supabase } from "@/lib/supabase";
 import { formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 import {
@@ -23,7 +24,10 @@ export type ContactPhoneFlowError =
   | "session_lost"
   | "failed";
 
-async function authedPost(path: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> | null }> {
+async function authedPost(
+  path: string,
+  body: unknown,
+): Promise<{ status: number; data: Record<string, unknown> | null }> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -53,7 +57,9 @@ function readError(data: Record<string, unknown> | null, fallback: ContactPhoneF
   return (KNOWN_ERRORS as string[]).includes(error) ? (error as ContactPhoneFlowError) : fallback;
 }
 
-export async function startContactPhoneVerification(phoneE164: string): Promise<
+export async function startContactPhoneVerification(
+  phoneE164: string,
+): Promise<
   | { ok: true; delivery: ContactPhoneDelivery; retryAfter: number }
   | { ok: false; error: ContactPhoneFlowError; retryAfter?: number }
 > {
@@ -71,7 +77,7 @@ export async function startContactPhoneVerification(phoneE164: string): Promise<
   const retryAfter = typeof res.data.retryAfter === "number" ? res.data.retryAfter : 30;
   if (delivery === "firebase") {
     const sent = await sendNativeFirebasePhoneOtp(phoneE164);
-    if (!sent.ok) return { ok: false, error: "send_failed" };
+    if (!sent.ok) return { ok: false, error: "send_failed", firebaseAuthCode: sent.code };
   }
   return { ok: true, delivery, retryAfter };
 }
@@ -114,6 +120,7 @@ export function contactPhoneErrorMessage(
   t: TFunction,
   error: ContactPhoneFlowError,
   retryAfter?: number,
+  firebaseAuthCode?: string,
 ): string {
   switch (error) {
     case "invalid_phone":
@@ -127,7 +134,9 @@ export function contactPhoneErrorMessage(
         ? t("auth.rateLimited", { time: formatOtpSecondsDuration(retryAfter, t) })
         : t("auth.sendFailed");
     case "send_failed":
-      return t("auth.sendFailed");
+      return firebaseAuthCode
+        ? firebaseSendFailureMessage(t, firebaseAuthCode)
+        : t("auth.sendFailed");
     case "invalid_code":
       return t("phoneVerify.errors.invalidCode");
     case "session_lost":

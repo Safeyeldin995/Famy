@@ -9,7 +9,11 @@ import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { useApp } from "@/lib/store";
 import { otpService } from "@/lib/otp/OtpService";
 import { egyptMobileE164, egyptPhoneInputDigits } from "@/lib/otp/normalizePhone";
-import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
+import {
+  startPhoneOtpFlow,
+  phoneOtpFlowErrorMessage,
+  type PhoneOtpFlowError,
+} from "@/lib/otp/phoneOtpFlow";
 import { interpretSignupSendForLoginPhoneContinue } from "@/lib/auth/loginPhoneContinue";
 import {
   emailAuthErrorKey,
@@ -134,14 +138,16 @@ export function OnlineWebSignIn({
       setErrorMsg(t("auth.noAccount"));
       return;
     }
-    setErrorMsg(
-      phoneOtpFlowErrorMessage(
-        interpreted.error as Parameters<typeof phoneOtpFlowErrorMessage>[0],
-        t,
-        interpreted.retryAfter,
-        interpreted.firebaseAuthCode,
-      ),
-    );
+    if (interpreted.kind === "error") {
+      setErrorMsg(
+        phoneOtpFlowErrorMessage(
+          interpreted.error as PhoneOtpFlowError,
+          t,
+          interpreted.retryAfter,
+          interpreted.firebaseAuthCode,
+        ),
+      );
+    }
   };
 
   const signInWithEmail = async () => {
@@ -274,7 +280,11 @@ export function OnlineWebSignIn({
       ) : null}
 
       {errorMsg ? (
-        <div className="space-y-2 rounded-2xl bg-destructive/10 px-4 py-3" role="alert">
+        <div
+          className="space-y-2 rounded-2xl bg-destructive/10 px-4 py-3"
+          role="alert"
+          data-testid="auth-phone-send-error"
+        >
           <p className="text-pro-13 font-semibold text-destructive">{errorMsg}</p>
           {tutorNotRegistered ? (
             <a
