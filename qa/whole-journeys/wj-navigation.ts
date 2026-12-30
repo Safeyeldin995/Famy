@@ -5,8 +5,8 @@
 import type { Page } from "@playwright/test";
 import { expect as pwExpect } from "@playwright/test";
 import { loadedBookingDays } from "../journeys/fixtures";
-import { productFault } from "./wj-fixtures";
 import type { JourneySteps } from "./wj-fixtures";
+import { recordKnownFault } from "./wj-known-faults";
 
 const FIRST_PAGES = /^\/(|home|pro|admin)(\/|$)/;
 
@@ -107,7 +107,14 @@ export async function openOnlineTutorsFromHomeDoor(
   await doorEl.click();
   const picker = page.getByTestId("category-delivery-mode");
   if ((await picker.count()) === 0) {
-    productFault(1074, "signed-in customer cannot choose online mode from category");
+    const picture = await steps.snap(page, "fault-1074-no-online-picker");
+    recordKnownFault(
+      steps,
+      1074,
+      "signed-in customer cannot choose online mode from category",
+      picture,
+    );
+    throw new Error("blocking: no online delivery mode on category");
   }
   await picker.getByRole("button", { name: "أونلاين", exact: true }).click();
   await steps.snap(page, `category-online-${door}`);
@@ -122,7 +129,9 @@ export async function openOnlineTutorProfileFromCategory(
   try {
     await pwExpect(card).toBeVisible({ timeout: 30_000 });
   } catch {
-    productFault(1073, "approved tutor missing from online category list");
+    const picture = await steps.snap(page, "fault-1073-missing-tutor");
+    recordKnownFault(steps, 1073, "approved tutor missing from online category list", picture);
+    throw new Error("blocking: tutor not listed in online category");
   }
   await card.click();
   await pwExpect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}/, { timeout: 30_000 });
@@ -197,8 +206,14 @@ export async function tutorAcceptOnHomeOrLesson(
     await steps.snap(proPage, "tutor-accepted-home");
     return;
   }
-  if (fromLessonList) {
-    productFault(1074, "provider cannot accept online lesson from home");
+  if (!fromLessonList) {
+    const picture = await steps.snap(proPage, "fault-1074-accept-not-on-home");
+    recordKnownFault(
+      steps,
+      1074,
+      "provider cannot accept online lesson from home; using الحجوزات instead",
+      picture,
+    );
   }
   await proPage.getByRole("link", { name: "الحجوزات" }).click();
   await proPage

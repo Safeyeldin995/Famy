@@ -2,7 +2,8 @@
  * #1075 journey 2: nurse — daily care, home nursing visit, overnight (مبيت ليلي).
  */
 import { test } from "./wj-fixtures";
-import { JourneySteps, assertJourneyViewport } from "./wj-fixtures";
+import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
+import type { LiveAdmin, LiveCustomer, LiveProvider } from "./wj-helpers";
 import {
   adminApprove,
   providerSetAllWorkingHours,
@@ -24,50 +25,54 @@ async function nurseJourney(
   beforeReview?: (page: import("@playwright/test").Page) => Promise<void>,
 ) {
   const steps = new JourneySteps(journeyId);
-  const provider = await providerSignUpApplyElder(browser, journeyId, steps, {
-    careType: "nurse",
-    serviceSlugs: [serviceSlug],
-  });
-  await assertJourneyViewport(provider.page, steps);
-  const admin = await adminApprove(browser, provider, steps);
-  await providerSetAllWorkingHours(provider, steps);
-  const customer = await customerSignUpWithProfile(browser, `${journeyId}c`, steps, {
-    child: false,
-    elder: true,
-  });
-  const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
-  const svc = await serviceBySlug(serviceSlug);
-  await customer.page
-    .locator(".customer-filter-picker")
-    .first()
-    .getByRole("button")
-    .first()
-    .click();
-  await customer.page
-    .getByRole("option", { name: svc.name_ar })
-    .or(customer.page.getByRole("button", { name: svc.name_ar }))
-    .first()
-    .click();
-  await card.click();
-  const elder = customer.elderName ?? "نادية";
-  const { bookingId, shownTotal } = await bookInHomeCard(
-    customer.page,
-    provider.fullName,
-    new RegExp(elder),
-    steps,
-    async (page) => {
-      await page.getByRole("button", { name: new RegExp(elder) }).click();
-      if (beforeReview) await beforeReview(page);
-      else {
-        await chip(page, "لا يهم").click();
-        await chip(page, "يوجد أحد من العائلة").click();
-      }
-    },
-  );
-  await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
-  await admin.context.close();
-  await provider.context.close();
-  await customer.context.close();
+  let admin: LiveAdmin | undefined;
+  let provider: LiveProvider | undefined;
+  let customer: LiveCustomer | undefined;
+  try {
+    provider = await providerSignUpApplyElder(browser, journeyId, steps, {
+      careType: "nurse",
+      serviceSlugs: [serviceSlug],
+    });
+    await assertJourneyViewport(provider.page, steps);
+    admin = await adminApprove(browser, provider, steps);
+    await providerSetAllWorkingHours(provider, steps);
+    customer = await customerSignUpWithProfile(browser, `${journeyId}c`, steps, {
+      child: false,
+      elder: true,
+    });
+    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
+    const svc = await serviceBySlug(serviceSlug);
+    await customer.page
+      .locator(".customer-filter-picker")
+      .first()
+      .getByRole("button")
+      .first()
+      .click();
+    await customer.page
+      .getByRole("option", { name: svc.name_ar })
+      .or(customer.page.getByRole("button", { name: svc.name_ar }))
+      .first()
+      .click();
+    await card.click();
+    const elder = customer.elderName ?? "نادية";
+    const { bookingId, shownTotal } = await bookInHomeCard(
+      customer.page,
+      provider.fullName,
+      new RegExp(elder),
+      steps,
+      async (page) => {
+        await page.getByRole("button", { name: new RegExp(elder) }).click();
+        if (beforeReview) await beforeReview(page);
+        else {
+          await chip(page, "لا يهم").click();
+          await chip(page, "يوجد أحد من العائلة").click();
+        }
+      },
+    );
+    await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
+  } finally {
+    await finishWholeJourney(steps, [admin?.context, provider?.context, customer?.context]);
+  }
 }
 
 test("wj-02a nurse daily care", async ({ browser }) => {

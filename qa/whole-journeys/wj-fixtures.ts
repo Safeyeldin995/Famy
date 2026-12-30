@@ -11,9 +11,27 @@ import { expect as pwExpect } from "@playwright/test";
 
 export const WJ_SCREEN_ROOT = path.resolve("qa/report/whole-journeys-screens");
 
+export type RecordedKnownFault = { issue: number; message: string; picture?: string };
+
 export class JourneySteps {
   private n = 0;
+  readonly recordedFaults: RecordedKnownFault[] = [];
   constructor(readonly journeyId: string) {}
+
+  recordKnownFault(issue: number, message: string, picture?: string) {
+    this.recordedFaults.push({ issue, message, picture });
+  }
+
+  /** Call at journey end: fails only when known faults were recorded during the run. */
+  assertJourneyEnd() {
+    if (this.recordedFaults.length === 0) return;
+    const lines = this.recordedFaults.map(
+      (f) => `#${f.issue}: ${f.message}${f.picture ? ` (picture: ${f.picture})` : ""}`,
+    );
+    const err = new Error(`Known product faults at journey end:\n${lines.join("\n")}`);
+    err.name = "KnownFaults";
+    throw err;
+  }
 
   async snap(page: Page, label: string) {
     this.n += 1;
@@ -36,7 +54,18 @@ export async function assertJourneyViewport(page: Page, steps: JourneySteps) {
   await steps.snap(page, "viewport-390");
 }
 
-/** Annotate a product fault without fixing it in this pull request. */
+/** Assert recorded known faults, then close parallel browser contexts. */
+export async function finishWholeJourney(
+  steps: JourneySteps,
+  contexts: Array<{ close(): Promise<void> } | undefined>,
+) {
+  steps.assertJourneyEnd();
+  for (const ctx of contexts) {
+    if (ctx) await ctx.close();
+  }
+}
+
+/** Hard stop for an unexpected fault (not a tracked open issue). */
 export function productFault(issue: number, message: string): never {
   const err = new Error(`PRODUCT FAULT #${issue}: ${message}`);
   err.name = `Issue${issue}`;
