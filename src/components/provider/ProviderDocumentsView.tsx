@@ -40,13 +40,11 @@ export function canUploadDocument(
   ) {
     return false;
   }
-  const nursing =
-    type === "nursing_syndicate_card" || type === "nursing_qualification";
+  const nursing = type === "nursing_syndicate_card" || type === "nursing_qualification";
   return (
     onboardingEditable(status) ||
     (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW")) ||
-    (nursing &&
-      (status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED"))
+    (nursing && (status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED"))
   );
 }
 
@@ -150,7 +148,9 @@ export function ProviderDocumentsView({
                   {rejectedReason(doc)}
                 </section>
               ))}
-              {(["certificate", "other", "nursing_syndicate_card", "nursing_qualification"] as const)
+              {(
+                ["certificate", "other", "nursing_syndicate_card", "nursing_qualification"] as const
+              )
                 .filter(
                   (type) =>
                     !otherDocs.some((doc) => doc.type === type) && canUploadDocument(status, type),

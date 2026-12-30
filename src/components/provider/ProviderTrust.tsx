@@ -27,7 +27,6 @@ function badgeIcon(key: TrustBadge["key"]) {
   }
 }
 
-
 /** Trust facts under the profile header. Renders nothing when there is no real fact to show. */
 export function ProviderTrustBadges({
   providerId,

@@ -100,7 +100,14 @@ function cashPlatformDue(b: WalletBooking, ledgerAmount: number): WalletPlatform
       showBreakdown: true,
     };
   }
-  return { commission: null, serviceFee: null, vat: null, famySubsidy: null, total, showBreakdown: false };
+  return {
+    commission: null,
+    serviceFee: null,
+    vat: null,
+    famySubsidy: null,
+    total,
+    showBreakdown: false,
+  };
 }
 
 export function signedAmount(row: Pick<WalletLedgerRow, "direction" | "amount">) {
@@ -157,7 +164,9 @@ export function walletBookingRows(
     const snapCommission =
       b?.price_commission_amount == null ? null : num(b.price_commission_amount);
     const commission = isCash
-      ? (platformDue?.showBreakdown ? platformDue.commission : null)
+      ? platformDue?.showBreakdown
+        ? platformDue.commission
+        : null
       : snapCommission;
     rows.push({
       bookingId: e.booking_id,

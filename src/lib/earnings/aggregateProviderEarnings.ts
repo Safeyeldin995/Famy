@@ -1,4 +1,5 @@
 import { cairoDatePlusDays, cairoYmd } from "../online/onlineWebCairoTime";
+import type { ProviderEarningsSlice } from "./providerEarningsSlice";
 
 /**
  * Provider-facing amounts. Never treat the customer total (platform fee + VAT
@@ -31,10 +32,11 @@ export type ProviderEarningsBooking = {
   price_provider_net?: number | null;
   price_commission_percent?: number | null;
   price_commission_amount?: number | null;
-  provider_ledger_debits?: number | null;
+  completed_at?: string | null;
   start_at: string;
   status: string;
   payments?: ProviderEarningsPayment[] | null;
+  earnings?: ProviderEarningsSlice | null;
 };
 
 export type EarningsBucket = {
@@ -55,8 +57,6 @@ export type ProviderEarningsTotals = {
   truncated?: boolean;
   bookingCount?: number;
 };
-
-const UPCOMING_STATUSES = new Set(["confirmed", "in_progress", "pending"]);
 
 export function providerBookingValue(row: {
   price_subtotal?: number | null;
@@ -101,16 +101,12 @@ export function fundingPaymentForEarnings(
   return undefined;
 }
 
+/** @deprecated Server `earnings` slice is authoritative; use earningsRowAmount from providerEarningsSlice. */
 export function providerEarnedNet(row: ProviderEarningsBooking): number {
+  if (row.earnings) return row.earnings.amount;
   if (!isCommissionSnapshotted(row)) return 0;
-  const debits = Number(row.provider_ledger_debits ?? 0);
   const base = Number(row.price_provider_net);
-  return Math.max(0, Math.round((base - debits) * 100) / 100);
-}
-
-function addToBucket(bucket: EarningsBucket, snapshotted: boolean, row: ProviderEarningsBooking) {
-  if (snapshotted) bucket.net += providerEarnedNet(row);
-  else bucket.bookingValue += providerBookingValue(row);
+  return Math.max(0, Math.round(base * 100) / 100);
 }
 
 function cairoMonthKey(d: Date): string {
@@ -121,10 +117,10 @@ function onOrAfterCairoYmd(instant: string | Date, earliestYmd: string): boolean
   return cairoYmd(new Date(instant)) >= earliestYmd;
 }
 
-function contributesToCompleted(snapshotted: boolean, row: ProviderEarningsBooking): boolean {
-  return snapshotted ? providerEarnedNet(row) > 0.005 : providerBookingValue(row) > 0.005;
-}
-
+/**
+ * Rolls up totals from server-provided `earnings` slices only.
+ * Production totals come from `summary` on `provider_earnings_bookings`.
+ */
 export function aggregateProviderEarnings(
   rows: ProviderEarningsBooking[],
   now: Date = new Date(),
@@ -142,22 +138,41 @@ export function aggregateProviderEarnings(
   let hasUnsnapshottedUpcoming = false;
 
   for (const row of rows) {
-    const snapshotted = isCommissionSnapshotted(row);
-    const payment = fundingPaymentForEarnings(row);
-    if (payment) {
-      const capturedAt = payment.captured_at ?? row.start_at;
-      addToBucket(captured, snapshotted, row);
-      if (snapshotted && providerEarnedNet(row) > 0.005) hasSnapshottedCaptured = true;
-      else if (!snapshotted && providerBookingValue(row) > 0.005) hasUnsnapshottedCaptured = true;
-      if (row.status === "completed" && contributesToCompleted(snapshotted, row)) {
-        completedCount += 1;
+    const e = row.earnings;
+    if (!e || e.amount <= 0.005) continue;
+    const netLike = e.amount_kind === "net";
+    const period = e.period_at;
+
+    if (e.slice === "earned") {
+      if (netLike) {
+        captured.net += e.amount;
+        hasSnapshottedCaptured = true;
+      } else {
+        captured.bookingValue += e.amount;
+        hasUnsnapshottedCaptured = true;
       }
-      if (cairoMonthKey(new Date(capturedAt)) === mtdMonth) addToBucket(mtd, snapshotted, row);
-      if (onOrAfterCairoYmd(capturedAt, last7FromYmd)) addToBucket(last7, snapshotted, row);
-    } else if (UPCOMING_STATUSES.has(row.status)) {
-      addToBucket(upcoming, snapshotted, row);
-      if (snapshotted) hasSnapshottedUpcoming = true;
-      else hasUnsnapshottedUpcoming = true;
+      completedCount += 1;
+      if (period && cairoMonthKey(new Date(period)) === mtdMonth) {
+        if (netLike) mtd.net += e.amount;
+        else mtd.bookingValue += e.amount;
+      }
+      if (period && onOrAfterCairoYmd(period, last7FromYmd)) {
+        if (netLike) last7.net += e.amount;
+        else last7.bookingValue += e.amount;
+      }
+    } else if (e.slice === "cancellation_fee") {
+      captured.net += e.amount;
+      hasSnapshottedCaptured = true;
+      if (period && cairoMonthKey(new Date(period)) === mtdMonth) mtd.net += e.amount;
+      if (period && onOrAfterCairoYmd(period, last7FromYmd)) last7.net += e.amount;
+    } else if (e.slice === "upcoming") {
+      if (netLike) {
+        upcoming.net += e.amount;
+        hasSnapshottedUpcoming = true;
+      } else {
+        upcoming.bookingValue += e.amount;
+        hasUnsnapshottedUpcoming = true;
+      }
     }
   }
 

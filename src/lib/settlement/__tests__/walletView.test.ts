@@ -117,7 +117,12 @@ describe("walletView", () => {
       famySubsidy: 42,
       showBreakdown: true,
     });
-    expect(rows[0].platformDue!.commission! + rows[0].platformDue!.serviceFee! + rows[0].platformDue!.vat! - rows[0].platformDue!.famySubsidy!).toBe(70);
+    expect(
+      rows[0].platformDue!.commission! +
+        rows[0].platformDue!.serviceFee! +
+        rows[0].platformDue!.vat! -
+        rows[0].platformDue!.famySubsidy!,
+    ).toBe(70);
   });
 
   it("booking rows fall back to the ledger amount when the booking is not loaded", () => {
@@ -142,7 +147,14 @@ describe("walletView", () => {
 
   it("reads the client-safe columns only (no admin note)", () => {
     expect(PROVIDER_LEDGER_SELECT.split(",").map((c) => c.trim())).toEqual([
-      "id", "kind", "direction", "amount", "payment_method", "booking_id", "reference", "created_at",
+      "id",
+      "kind",
+      "direction",
+      "amount",
+      "payment_method",
+      "booking_id",
+      "reference",
+      "created_at",
     ]);
     expect(PROVIDER_LEDGER_SELECT).not.toMatch(/\bnote\b/);
   });

@@ -85,6 +85,130 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.provider_booking_earnings_slice(p_booking_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $slice$
+DECLARE
+  b public.bookings%ROWTYPE;
+  v_lesson_debits numeric;
+  v_online_share numeric;
+  v_cancel_fee numeric;
+  v_snapshotted boolean;
+  v_booking_value numeric;
+  v_amount numeric := 0;
+  v_amount_kind text := 'net';
+  v_slice text := 'excluded';
+  v_period_at timestamptz;
+  v_under_review boolean;
+  v_provisional numeric;
+BEGIN
+  SELECT * INTO b FROM public.bookings WHERE id = p_booking_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object(
+      'slice', 'excluded', 'amount', 0, 'amount_kind', 'net', 'period_at', NULL, 'ledger_amount', 0
+    );
+  END IF;
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_lesson_debits
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = b.id
+    AND e.direction = 'debit'
+    AND e.kind = 'adjustment'
+    AND e.note LIKE 'lesson_report_upheld:%';
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_online_share
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = b.id
+    AND e.kind = 'online_provider_share'
+    AND e.direction = 'credit';
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_cancel_fee
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = b.id
+    AND e.kind = 'cancellation_fee_provider_share'
+    AND e.direction = 'credit';
+
+  v_snapshotted := b.price_provider_net IS NOT NULL;
+  v_booking_value :=
+    COALESCE(b.price_subtotal, 0) + COALESCE(b.price_extras_total, 0) + COALESCE(b.price_travel_fee, 0);
+  v_provisional := CASE
+    WHEN v_snapshotted THEN GREATEST(0, COALESCE(b.price_provider_net, 0) - v_lesson_debits)
+    ELSE v_booking_value
+  END;
+
+  SELECT
+    EXISTS (
+      SELECT 1 FROM public.online_lesson_issue_reports r
+      WHERE r.booking_id = b.id AND r.status = 'open'
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.online_session_admin_reviews rc
+      WHERE rc.booking_id = b.id AND rc.status = 'open'
+    )
+  INTO v_under_review;
+
+  IF v_under_review THEN
+    v_slice := 'under_review';
+    v_amount := v_provisional;
+    v_amount_kind := CASE WHEN v_snapshotted THEN 'net' ELSE 'booking_value' END;
+    v_period_at := NULL;
+  ELSIF b.status IN ('cancelled', 'no_show') THEN
+    IF v_cancel_fee > 0.005 THEN
+      v_slice := 'cancellation_fee';
+      v_amount := v_cancel_fee;
+      v_amount_kind := 'net';
+      v_period_at := COALESCE(b.cancelled_at, b.status_changed_at, b.start_at);
+    ELSE
+      v_slice := 'excluded';
+      v_amount := 0;
+      v_period_at := NULL;
+    END IF;
+  ELSIF b.status IN ('pending', 'confirmed', 'in_progress') THEN
+    v_slice := 'upcoming';
+    v_amount := v_provisional;
+    v_amount_kind := CASE WHEN v_snapshotted THEN 'net' ELSE 'booking_value' END;
+    v_period_at := NULL;
+  ELSIF b.status = 'completed' THEN
+    v_slice := 'earned';
+    IF v_online_share > 0.005 THEN
+      v_amount := GREATEST(0, v_online_share - v_lesson_debits);
+    ELSE
+      v_amount := GREATEST(0, COALESCE(b.price_provider_net, 0) - v_lesson_debits);
+    END IF;
+    v_amount_kind := 'net';
+    v_period_at := b.completed_at;
+  ELSE
+    v_slice := 'excluded';
+    v_amount := 0;
+    v_period_at := NULL;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'slice', v_slice,
+    'amount', round(v_amount, 2),
+    'amount_kind', v_amount_kind,
+    'period_at', v_period_at,
+    'ledger_amount', round(
+      v_cancel_fee
+      + GREATEST(0, v_online_share - v_lesson_debits)
+      + CASE
+          WHEN v_slice = 'earned' AND v_online_share <= 0.005
+          THEN GREATEST(0, COALESCE(b.price_provider_net, 0) - v_lesson_debits)
+          ELSE 0
+        END,
+      2
+    )
+  );
+END;
+$slice$;
+
+REVOKE ALL ON FUNCTION public.provider_booking_earnings_slice(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.provider_booking_earnings_slice(uuid) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.provider_earnings_bookings(
   p_provider_id uuid,
   p_limit integer DEFAULT 1000
@@ -102,13 +226,11 @@ DECLARE
   v_now_cairo_ym text := to_char(timezone('Africa/Cairo', now()), 'YYYY-MM');
   v_last7_from date := (timezone('Africa/Cairo', now()))::date - 6;
   r record;
-  p public.payments%ROWTYPE;
-  v_net_captured numeric;
-  v_ledger_debits numeric;
-  v_earned_net numeric;
-  v_snapshotted boolean;
-  v_booking_value numeric;
-  v_capture_day date;
+  v_slice jsonb;
+  v_slice_name text;
+  v_amount numeric;
+  v_kind text;
+  v_period date;
   v_cap_net numeric := 0;
   v_cap_bv numeric := 0;
   v_mtd_net numeric := 0;
@@ -141,65 +263,46 @@ BEGIN
   WHERE b.provider_id = p_provider_id;
 
   FOR r IN
-    SELECT
-      b.*,
-      (
-        SELECT COALESCE(SUM(e.amount), 0)
-        FROM public.provider_ledger_entries e
-        WHERE e.booking_id = b.id
-          AND e.direction = 'debit'
-          AND e.kind = 'adjustment'
-          AND e.note LIKE 'lesson_report_upheld:%'
-      ) AS lesson_ledger_debits
+    SELECT b.id AS booking_id
     FROM public.bookings b
     WHERE b.provider_id = p_provider_id
     ORDER BY b.start_at DESC
   LOOP
-    v_ledger_debits := COALESCE(r.lesson_ledger_debits, 0);
-    v_snapshotted := r.price_provider_net IS NOT NULL;
-    v_booking_value := COALESCE(r.price_subtotal, 0) + COALESCE(r.price_extras_total, 0) + COALESCE(r.price_travel_fee, 0);
-    v_earned_net := GREATEST(0, COALESCE(r.price_provider_net, 0) - v_ledger_debits);
+    v_slice := public.provider_booking_earnings_slice(r.booking_id);
+    v_slice_name := v_slice->>'slice';
+    v_amount := COALESCE((v_slice->>'amount')::numeric, 0);
+    v_kind := COALESCE(v_slice->>'amount_kind', 'net');
+    v_period := CASE
+      WHEN v_slice->>'period_at' IS NULL THEN NULL
+      ELSE (timezone('Africa/Cairo', (v_slice->>'period_at')::timestamptz))::date
+    END;
 
-    SELECT * INTO p FROM public.provider_booking_funding_payment(r.id);
-    v_net_captured := NULL;
-    IF FOUND AND p.status IN ('captured', 'partially_refunded') THEN
-      v_net_captured := p.amount - COALESCE((p.metadata->'refund'->>'amount_refunded')::numeric, 0);
-    END IF;
-
-    IF FOUND AND p.status IN ('captured', 'partially_refunded') AND COALESCE(v_net_captured, 0) > 0 THEN
-      v_capture_day := (timezone('Africa/Cairo', COALESCE(p.captured_at, r.start_at)))::date;
-      IF v_snapshotted THEN
-        v_cap_net := v_cap_net + v_earned_net;
-        IF v_earned_net > 0.005 THEN v_has_snap_cap := true; END IF;
-        IF to_char(v_capture_day, 'YYYY-MM') = v_now_cairo_ym THEN
-          v_mtd_net := v_mtd_net + v_earned_net;
-        END IF;
-        IF v_capture_day >= v_last7_from THEN
-          v_l7_net := v_l7_net + v_earned_net;
-        END IF;
-        IF r.status = 'completed' AND v_earned_net > 0.005 THEN
-          v_completed := v_completed + 1;
-        END IF;
-      ELSE
-        v_cap_bv := v_cap_bv + v_booking_value;
-        v_has_unsnap_cap := true;
-        IF to_char(v_capture_day, 'YYYY-MM') = v_now_cairo_ym THEN
-          v_mtd_bv := v_mtd_bv + v_booking_value;
-        END IF;
-        IF v_capture_day >= v_last7_from THEN
-          v_l7_bv := v_l7_bv + v_booking_value;
-        END IF;
-        IF r.status = 'completed' AND v_booking_value > 0.005 THEN
-          v_completed := v_completed + 1;
-        END IF;
+    IF v_slice_name = 'earned' AND v_amount > 0.005 THEN
+      v_cap_net := v_cap_net + v_amount;
+      v_has_snap_cap := true;
+      IF v_period IS NOT NULL AND to_char(v_period, 'YYYY-MM') = v_now_cairo_ym THEN
+        v_mtd_net := v_mtd_net + v_amount;
       END IF;
-    ELSIF r.status IN ('confirmed', 'in_progress', 'pending') THEN
-      IF v_snapshotted THEN
-        v_up_net := v_up_net + COALESCE(r.price_provider_net, 0);
-        v_has_snap_up := true;
-      ELSE
-        v_up_bv := v_up_bv + v_booking_value;
+      IF v_period IS NOT NULL AND v_period >= v_last7_from THEN
+        v_l7_net := v_l7_net + v_amount;
+      END IF;
+      v_completed := v_completed + 1;
+    ELSIF v_slice_name = 'cancellation_fee' AND v_amount > 0.005 THEN
+      v_cap_net := v_cap_net + v_amount;
+      v_has_snap_cap := true;
+      IF v_period IS NOT NULL AND to_char(v_period, 'YYYY-MM') = v_now_cairo_ym THEN
+        v_mtd_net := v_mtd_net + v_amount;
+      END IF;
+      IF v_period IS NOT NULL AND v_period >= v_last7_from THEN
+        v_l7_net := v_l7_net + v_amount;
+      END IF;
+    ELSIF v_slice_name = 'upcoming' AND v_amount > 0.005 THEN
+      IF v_kind = 'booking_value' THEN
+        v_up_bv := v_up_bv + v_amount;
         v_has_unsnap_up := true;
+      ELSE
+        v_up_net := v_up_net + v_amount;
+        v_has_snap_up := true;
       END IF;
     END IF;
   END LOOP;
@@ -217,14 +320,8 @@ BEGIN
       'price_commission_amount', b.price_commission_amount,
       'start_at', b.start_at,
       'status', b.status,
-      'provider_ledger_debits', (
-        SELECT COALESCE(SUM(e.amount), 0)
-        FROM public.provider_ledger_entries e
-        WHERE e.booking_id = b.id
-          AND e.direction = 'debit'
-          AND e.kind = 'adjustment'
-          AND e.note LIKE 'lesson_report_upheld:%'
-      ),
+      'completed_at', b.completed_at,
+      'earnings', public.provider_booking_earnings_slice(b.id),
       'payment', (
         SELECT jsonb_build_object(
           'status', fp.status,

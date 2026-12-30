@@ -12,11 +12,12 @@ import { useLang } from "@/components/famio/LanguageToggle";
 import { useMyProvider, useProviderBookings, useProviderEarnings } from "@/lib/db/provider-queries";
 import {
   earningsHeadlineKind,
-  isCommissionSnapshotted,
-  providerBookingValue,
-  providerEarnedNet,
   type EarningsBucket,
 } from "@/lib/earnings/aggregateProviderEarnings";
+import {
+  earningsRowAmount,
+  earningsRowLabelKey,
+} from "@/lib/earnings/providerEarningsSlice";
 import { formatEGP } from "@/lib/utils";
 import { ProviderWalletPanel } from "@/components/provider/ProviderWalletPanel";
 import { LaunchCommissionBanner } from "@/components/provider/LaunchCommissionBanner";
@@ -67,9 +68,17 @@ function EarningsPage() {
   const provider = p.data as any;
   const e = useProviderEarnings(provider?.id);
   const bookingsQ = useProviderBookings(provider?.id);
-  const completed = (bookingsQ.data ?? [])
-    .filter((b: any) => b.status === "completed")
-    .sort((a: any, b: any) => +new Date(b.start_at) - +new Date(a.start_at))
+  const bookingById = new Map(
+    ((bookingsQ.data ?? []) as { id: string }[]).map((b) => [b.id, b] as const),
+  );
+  const recentEarnings = (e.data?.bookings ?? [])
+    .filter(
+      (b) =>
+        b.earnings &&
+        b.earnings.slice !== "excluded" &&
+        b.earnings.slice !== "upcoming" &&
+        b.earnings.amount > 0.005,
+    )
     .slice(0, 20);
 
   const capturedKind = earningsHeadlineKind(
@@ -83,9 +92,7 @@ function EarningsPage() {
       : (e.data?.captured.net ?? 0);
 
   const hasUnrecordedCommission =
-    e.data?.hasUnsnapshottedCaptured ||
-    e.data?.hasUnsnapshottedUpcoming ||
-    completed.some((b: any) => !isCommissionSnapshotted(b));
+    e.data?.hasUnsnapshottedCaptured || e.data?.hasUnsnapshottedUpcoming;
 
   if (readFailed(p) || readFailed(e) || readFailed(bookingsQ)) {
     return (
@@ -184,25 +191,31 @@ function EarningsPage() {
         )}
         <section>
           <h2 className="mb-2 text-pro-14 font-extrabold">{t("pro.earnings.recentPayouts")}</h2>
-          {completed.length === 0 ? (
+          {recentEarnings.length === 0 ? (
             <p className="py-6 text-center text-pro-14 text-muted-foreground">
               {t("pro.earnings.noPayoutsBody")}
             </p>
           ) : (
             <div className="divide-y divide-border/50 rounded-2xl bg-surface px-3">
-              {completed.map((b: any) => {
-                const name = b.customer?.full_name || t("pro.common.customer");
+              {recentEarnings.map((b) => {
+                const detail = bookingById.get(b.id!) as
+                  | {
+                      customer?: { full_name?: string; avatar_url?: string; avatar_style?: string };
+                      service?: { name_ar?: string; name_en?: string };
+                    }
+                  | undefined;
+                const name = detail?.customer?.full_name || t("pro.common.customer");
                 const sname =
                   lang === "ar"
-                    ? (b.service?.name_ar ?? b.service?.name_en)
-                    : (b.service?.name_en ?? b.service?.name_ar);
-                const snapshotted = isCommissionSnapshotted(b);
-                const bookingValue = providerBookingValue(b);
+                    ? (detail?.service?.name_ar ?? detail?.service?.name_en)
+                    : (detail?.service?.name_en ?? detail?.service?.name_ar);
+                const amount = earningsRowAmount(b);
+                const labelKey = earningsRowLabelKey(b);
                 return (
                   <div key={b.id} className="flex items-center gap-3 py-3">
                     <ProfileAvatar
-                      src={b.customer?.avatar_url}
-                      avatarStyle={b.customer?.avatar_style}
+                      src={detail?.customer?.avatar_url}
+                      avatarStyle={detail?.customer?.avatar_style}
                       name={name}
                       className="h-11 w-11 rounded-full"
                     />
@@ -216,21 +229,14 @@ function EarningsPage() {
                           dateLoc,
                         )}
                       </p>
-                      {!snapshotted && (
-                        <p className="mt-1 text-pro-12 text-muted-foreground">
-                          {t("pro.earnings.commissionUnrecorded")}
-                        </p>
-                      )}
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="whitespace-nowrap text-pro-14 font-extrabold">
-                        {formatEGP(snapshotted ? providerEarnedNet(b) : bookingValue)}
+                        {formatEGP(amount)}
                       </p>
-                      {snapshotted && (
-                        <p className="text-pro-12 text-muted-foreground">
-                          {t("pro.earnings.yourNet")}
-                        </p>
-                      )}
+                      {labelKey ? (
+                        <p className="text-pro-12 text-muted-foreground">{t(labelKey)}</p>
+                      ) : null}
                     </div>
                   </div>
                 );

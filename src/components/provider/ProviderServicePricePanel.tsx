@@ -89,7 +89,9 @@ export function ProviderServicePricePanel({
       {rangeError ? (
         <p role="alert" className="text-[13px] font-semibold text-destructive">
           {t("proHome.loadError")}{" "}
-          <button type="button" onClick={onRetryRange} className="min-h-12 font-bold underline">{t("common.tryAgain")}</button>
+          <button type="button" onClick={onRetryRange} className="min-h-12 font-bold underline">
+            {t("common.tryAgain")}
+          </button>
         </p>
       ) : null}
       <label className="block">
@@ -104,11 +106,19 @@ export function ProviderServicePricePanel({
           onChange={(e) => onDraftChange(Number(e.target.value) || 0)}
           className="mt-1 min-h-12 w-full rounded-xl border border-border px-3 text-base"
         />
-        {min != null && max != null && draft != null && draft > 0 && !isPriceInRange(draft, min, max) ? (
-          <span role="alert" className="mt-1 block text-[13px] font-bold text-destructive">{t("proHome.priceOutOfRange", { min, max })}</span>
+        {min != null &&
+        max != null &&
+        draft != null &&
+        draft > 0 &&
+        !isPriceInRange(draft, min, max) ? (
+          <span role="alert" className="mt-1 block text-[13px] font-bold text-destructive">
+            {t("proHome.priceOutOfRange", { min, max })}
+          </span>
         ) : null}
         {min != null && max != null ? (
-          <span className="mt-1 block text-[13px] text-muted-foreground">{t("proHome.priceHint", { min, max })}</span>
+          <span className="mt-1 block text-[13px] text-muted-foreground">
+            {t("proHome.priceHint", { min, max })}
+          </span>
         ) : null}
       </label>
       {!priceLocked && needsReview ? (
@@ -143,7 +153,9 @@ export function ProviderServicePricePanel({
           {t("common.save")}
         </button>
       ) : null}
-      {errorMessage ? <p className="text-pro-12 font-semibold text-brand-text">{errorMessage}</p> : null}
+      {errorMessage ? (
+        <p className="text-pro-12 font-semibold text-brand-text">{errorMessage}</p>
+      ) : null}
     </div>
   );
 }

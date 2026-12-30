@@ -101,11 +101,7 @@ function ApprovedDashboard() {
     value: string;
     href: "/earnings" | "/pro-my-reviews" | "/jobs";
   }[] = [];
-  const monthValue = earningsFailed
-    ? null
-    : mtdKind === "bookingValue"
-      ? mtdBookingValue
-      : mtdNet;
+  const monthValue = earningsFailed ? null : mtdKind === "bookingValue" ? mtdBookingValue : mtdNet;
   if (monthValue != null && monthValue > 0) {
     stats.push({
       key: "month",
@@ -235,9 +231,20 @@ function ApprovedDashboard() {
     >
       <TutorTeachingDataBanner />
       {readFailed(eligibilityQ) ? (
-        <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: space.lg, gap: space.sm }}>
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 20,
+            padding: space.lg,
+            gap: space.sm,
+          }}
+        >
           <Text>{t("proHome.loadError")}</Text>
-          <Button variant="secondary" label={t("common.retry")} onPress={() => void eligibilityQ.refetch()} />
+          <Button
+            variant="secondary"
+            label={t("common.retry")}
+            onPress={() => void eligibilityQ.refetch()}
+          />
         </View>
       ) : hasAnswer(eligibilityQ) ? (
         <VisibilityBlock model={visibility} hasRequest={pending.length > 0} />
@@ -366,7 +373,14 @@ export default function ProviderDashboard() {
           accessibilityRole="button"
           accessibilityLabel={t("nav.messages")}
           onPress={() => router.push("/pro-messages")}
-          style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: radius.pill,
+            backgroundColor: colors.surface,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
           <MessageCircle size={22} color={colors.foreground} />
         </Pressable>
@@ -375,7 +389,14 @@ export default function ProviderDashboard() {
           accessibilityRole="button"
           accessibilityLabel={t("notifs.title")}
           onPress={() => router.push("/pro-notifications")}
-          style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: radius.pill,
+            backgroundColor: colors.surface,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
           <Bell size={22} color={colors.foreground} />
         </Pressable>

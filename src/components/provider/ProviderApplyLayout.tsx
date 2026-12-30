@@ -75,7 +75,11 @@ export function ProviderApplyLayout({
           </Link>
           <div className="flex items-center gap-2">
             <LanguageToggle variant="inline" />
-            <button type="button" onClick={() => void signOut()} className="focus-ring min-h-12 rounded-xl px-3 text-sm font-bold">
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="focus-ring min-h-12 rounded-xl px-3 text-sm font-bold"
+            >
               {t("pro.profile.signOut")}
             </button>
           </div>

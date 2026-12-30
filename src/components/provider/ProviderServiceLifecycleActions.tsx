@@ -11,10 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  useRemoveProviderService,
-  useSetProviderServiceActive,
-} from "@/lib/db/provider-queries";
+import { useRemoveProviderService, useSetProviderServiceActive } from "@/lib/db/provider-queries";
 import type { ProviderServiceRowStatus } from "@/lib/provider/providerServiceGroups";
 
 type ConfirmKind = "pause" | "remove" | null;
@@ -41,7 +38,9 @@ export function ProviderServiceLifecycleActions({
       onSuccess: (data) => {
         setConfirm(null);
         if (data.upcoming_bookings > 0) {
-          toast.success(t("pro.serviceLifecycle.removeUpcoming", { count: data.upcoming_bookings }));
+          toast.success(
+            t("pro.serviceLifecycle.removeUpcoming", { count: data.upcoming_bookings }),
+          );
         } else {
           toast.success(t("pro.serviceLifecycle.removed"));
         }
@@ -124,7 +123,9 @@ export function ProviderServiceLifecycleActions({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={runRemove}>{t("pro.serviceLifecycle.confirm")}</AlertDialogAction>
+            <AlertDialogAction onClick={runRemove}>
+              {t("pro.serviceLifecycle.confirm")}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -3956,6 +3956,8 @@ const en = {
       title: "Earnings",
       loadError: "Couldn't load this data",
       truncatedHint: "Totals include all your bookings. The list shows your 1,000 most recent only.",
+      cancellationFee: "Cancellation fee",
+      underReview: "Under review",
       yourNet: "Your net earnings",
       bookingValue: "Booking value",
       commission: "Famy commission ({{percent}}%)",

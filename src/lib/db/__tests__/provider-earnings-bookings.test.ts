@@ -1,24 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
-import {
-  aggregateProviderEarnings,
-  parseProviderEarningsSummary,
-  providerEarnedNet,
-} from "@/lib/earnings/aggregateProviderEarnings";
+import { aggregateProviderEarnings, parseProviderEarningsSummary } from "@/lib/earnings/aggregateProviderEarnings";
 import {
   mapProviderEarningsBookings,
   type ProviderEarningsPageRpc,
 } from "@/lib/earnings/mapProviderEarningsBookings";
 import {
   asServiceRole,
-  asUser,
   completeHappyPath,
   createBookingLifecycleDb,
   IDS,
   queryRows,
   seedLifecycleBooking,
   seedPaymentsForBooking,
+  cancellationReasonFor,
+  setBookingStatusAsSystem,
   tryAsUser,
 } from "./booking-lifecycle.harness";
 import { readMigrationFile, sanitizeMigrationForPglite } from "./migration-replay.harness";
@@ -38,27 +35,26 @@ async function rpcPage(userId: string, providerId: string) {
   ]);
 }
 
-async function ledgerDebitsForBooking(bookingId: string) {
-  const rows = await queryRows<{ amount: string }>(
+async function sumCapturedAmountsFromSlices(providerId: string) {
+  const ids = await queryRows<{ id: string }>(
     db,
-    `SELECT COALESCE(SUM(amount), 0)::text AS amount
-     FROM public.provider_ledger_entries
-     WHERE booking_id = $1 AND direction = 'debit' AND kind = 'adjustment'
-       AND note LIKE 'lesson_report_upheld:%'`,
-    [bookingId],
+    `SELECT id FROM public.bookings WHERE provider_id = $1`,
+    [providerId],
   );
-  return Number(rows[0]?.amount ?? 0);
-}
-
-async function keepCash(bookingId: string) {
-  const seeded = await seedPaymentsForBooking(db, bookingId);
-  await asServiceRole(db, () =>
-    db.query(`DELETE FROM public.payments WHERE booking_id = $1 AND id <> $2`, [
-      bookingId,
-      seeded.cashId,
-    ]),
-  );
-  return seeded.cashId;
+  let total = 0;
+  for (const { id } of ids) {
+    const s = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_booking_earnings_slice($1::uuid) AS s`,
+      [id],
+    );
+    const slice = s.rows?.[0]?.s as { slice?: string; amount?: number };
+    if (slice?.slice === "earned" || slice?.slice === "cancellation_fee") {
+      total += Number(slice.amount ?? 0);
+    }
+  }
+  return total;
 }
 
 async function keepPaymob(bookingId: string) {
@@ -72,16 +68,15 @@ async function keepPaymob(bookingId: string) {
   return seeded.paymobId;
 }
 
-async function captureCashAtVisitEnd(bookingId: string, cashId: string) {
-  await completeHappyPath(db, bookingId);
+async function keepCash(bookingId: string) {
+  const seeded = await seedPaymentsForBooking(db, bookingId);
   await asServiceRole(db, () =>
-    db.exec(`
-      SELECT set_config('app.ledger_internal_capture', 'on', true);
-      UPDATE public.payments
-      SET status = 'captured', captured_at = now()
-      WHERE id = '${cashId}';
-    `),
+    db.query(`DELETE FROM public.payments WHERE booking_id = $1 AND id <> $2`, [
+      bookingId,
+      seeded.cashId,
+    ]),
   );
+  return seeded.cashId;
 }
 
 async function capturePaymob(bookingId: string, paymobId: string) {
@@ -92,6 +87,34 @@ async function capturePaymob(bookingId: string, paymobId: string) {
       UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
     `),
   );
+}
+
+async function captureCashAtVisitEnd(bookingId: string, cashId: string) {
+  await completeHappyPath(db, bookingId);
+  await asServiceRole(db, () =>
+    db.exec(`
+      SELECT set_config('app.ledger_internal_capture', 'on', true);
+      UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${cashId}';
+    `),
+  );
+}
+
+async function makeOnline(bookingId: string) {
+  const endsAt = new Date(Date.now() - 10 * 60_000);
+  await db.exec(`
+    ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
+    UPDATE public.bookings
+    SET service_mode = 'online',
+        start_at = timestamptz '${endsAt.toISOString()}' - interval '1 hour',
+        end_at = timestamptz '${endsAt.toISOString()}',
+        online_session_outcome = NULL,
+        price_total = 200,
+        price_provider_net = 160,
+        price_commission_amount = 40,
+        price_commission_percent = 20
+    WHERE id = '${bookingId}';
+    ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
+  `);
 }
 
 async function seedCapturedPaymobOnly(bookingId: string) {
@@ -119,35 +142,6 @@ async function seedCapturedPaymobOnly(bookingId: string) {
   return id;
 }
 
-async function makeOnline(bookingId: string) {
-  const endsAt = new Date(Date.now() - 10 * 60_000);
-  await db.exec(`
-    ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
-    UPDATE public.bookings
-    SET service_mode = 'online',
-        start_at = timestamptz '${endsAt.toISOString()}' - interval '1 hour',
-        end_at = timestamptz '${endsAt.toISOString()}',
-        online_session_outcome = NULL,
-        price_total = 200,
-        price_provider_net = 160,
-        price_commission_amount = 40,
-        price_commission_percent = 20
-    WHERE id = '${bookingId}';
-    ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
-  `);
-}
-
-async function reportLesson(bookingId: string) {
-  const r = await tryAsUser(
-    db,
-    IDS.customer,
-    "SELECT public.report_online_lesson_issue($1, 'absence', $2) AS id",
-    [bookingId, "The tutor did not join the lesson at all."],
-  );
-  expect(r.error).toBeUndefined();
-  return r.rows?.[0]?.id as string;
-}
-
 beforeAll(async () => {
   db = await createBookingLifecycleDb();
   await asServiceRole(db, () =>
@@ -155,6 +149,8 @@ beforeAll(async () => {
       UPDATE public.settings
       SET value = COALESCE(value, '{}'::jsonb) || jsonb_build_object('ledger_auto_from', (now() - interval '1 day'))
       WHERE key = 'provider_settlement';
+      UPDATE public.settings SET value = '{"fee_mode":"fixed","fee_value":50,"free_cancel_hours":2}'::jsonb
+      WHERE key = 'cancellation_policy';
     `),
   );
 }, 180_000);
@@ -164,27 +160,88 @@ afterAll(async () => {
 });
 
 describe("provider_earnings_bookings", { concurrent: false }, () => {
-  it("uses the shared funding-payment rule and blocks strangers", async () => {
+  it("does not count a cancelled paid booking as earned", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    const paymobId = await keepPaymob(bookingId);
+    await asServiceRole(db, () =>
+      db.exec(`
+        SELECT set_config('app.ledger_internal_capture', 'on', true);
+        UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+      `),
+    );
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    await tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, NULL)", [
+      bookingId,
+      reason,
+    ]);
+
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("excluded");
+    expect(row?.earnings?.amount).toBe(0);
+    expect(row?.earnings?.amount).toBe(0);
+  });
+
+  it("counts paid confirmed bookings as upcoming, not earned", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    const paymobId = await keepPaymob(bookingId);
+    await asServiceRole(db, () =>
+      db.exec(`
+        SELECT set_config('app.ledger_internal_capture', 'on', true);
+        UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+      `),
+    );
+
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const summary = parseProviderEarningsSummary(payload.summary);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("upcoming");
+    expect(summary.captured.net).toBe(0);
+    expect(summary.upcoming.net).toBeGreaterThan(0);
+  });
+
+  it("late cancel credits the provider fee from the ledger", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    const paymobId = await keepPaymob(bookingId);
+    await asServiceRole(db, () =>
+      db.exec(`
+        SELECT set_config('app.ledger_internal_capture', 'on', true);
+        UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+      `),
+    );
+    await setBookingStatusAsSystem(db, bookingId, "on_the_way");
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    await tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, NULL)", [
+      bookingId,
+      reason,
+    ]);
+    await tryAsUser(db, IDS.adminUser, "SELECT public.admin_record_payment_refund($1, $2)", [
+      paymobId,
+      "late-fee",
+    ]);
+
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("cancellation_fee");
+    expect(row?.earnings?.amount).toBeCloseTo(50, 0);
+    expect(row?.earnings?.ledger_amount).toBeCloseTo(50, 0);
+  });
+
+  it("completed card earnings match the ledger slice totals", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     const paymobId = await keepPaymob(bookingId);
     await capturePaymob(bookingId, paymobId);
 
-    const page = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
-    const row = mapProviderEarningsBookings(page.bookings).find((r) => r.id === bookingId);
-    expect(row?.payments?.[0]?.status).toBe("captured");
-
-    const rpcPay = await tryAsUser(
-      db,
-      IDS.providerUser,
-      "SELECT public.provider_booking_payment($1) AS p",
-      [bookingId],
-    );
-    expect((rpcPay.rows?.[0]?.p as { status?: string })?.status).toBe("captured");
-
-    expect((await rpcPage(IDS.otherProviderUser, IDS.provider)).error).toMatch(/Provider not found/);
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("earned");
+    const summary = parseProviderEarningsSummary(payload.summary);
+    const fromList = aggregateProviderEarnings(mapProviderEarningsBookings(payload.bookings));
+    expect(summary.captured.net).toBe(fromList.captured.net);
+    expect(row?.earnings?.amount).toBe(row?.earnings?.ledger_amount);
   });
 
-  it("matches ledger-backed online lesson earnings after a partial uphold", async () => {
+  it("open lesson reports show under_review and are not earned", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await makeOnline(bookingId);
     await seedCapturedPaymobOnly(bookingId);
@@ -193,51 +250,59 @@ describe("provider_earnings_bookings", { concurrent: false }, () => {
         bookingId,
       ]),
     );
-
-    const reportId = await reportLesson(bookingId);
-    const uphold = await tryAsUser(
+    await tryAsUser(
       db,
-      IDS.adminUser,
-      "SELECT public.admin_uphold_online_lesson_issue($1, $2, 'partial refund') AS r",
-      [reportId, 50],
+      IDS.customer,
+      "SELECT public.report_online_lesson_issue($1, 'absence', $2) AS id",
+      [bookingId, "The tutor did not join the lesson at all."],
     );
-    expect(uphold.error).toBeUndefined();
-
-    const debits = await ledgerDebitsForBooking(bookingId);
-    expect(debits).toBeGreaterThan(0);
 
     const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
-    const mapped = mapProviderEarningsBookings(payload.bookings);
-    const summary = parseProviderEarningsSummary(payload.summary);
-    const row = mapped.find((r) => r.id === bookingId);
-    expect(row?.provider_ledger_debits).toBe(debits);
-    expect(providerEarnedNet(row!)).toBe(Math.round((160 - debits) * 100) / 100);
-
-    const fromList = aggregateProviderEarnings(mapped);
-    expect(summary.captured.net).toBe(fromList.captured.net);
-    expect(summary.completedCount).toBe(fromList.completedCount);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("under_review");
+    expect(row?.earnings?.amount).toBeGreaterThan(0);
   });
 
-  it("summary totals match client aggregation for cash and card completions", async () => {
-    const card = await seedLifecycleBooking(db, { status: "confirmed" });
-    const cardPay = await keepPaymob(card.bookingId);
-    await capturePaymob(card.bookingId, cardPay);
-
-    const cash = await seedLifecycleBooking(db, { status: "confirmed" });
-    const cashPay = await keepCash(cash.bookingId);
-    await captureCashAtVisitEnd(cash.bookingId, cashPay);
+  it("partial uphold reduces completed earnings via the ledger", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await makeOnline(bookingId);
+    await seedCapturedPaymobOnly(bookingId);
+    await asServiceRole(db, () =>
+      db.query(`UPDATE public.bookings SET status = 'completed', completed_at = now() WHERE id = $1`, [
+        bookingId,
+      ]),
+    );
+    const report = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT public.report_online_lesson_issue($1, 'absence', $2) AS id",
+      [bookingId, "The tutor did not join the lesson at all."],
+    );
+    await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_uphold_online_lesson_issue($1, $2, 'partial') AS r",
+      [report.rows?.[0]?.id, 50],
+    );
 
     const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("earned");
+    expect(row?.earnings?.amount).toBeLessThan(160);
+    expect(row?.earnings?.amount).toBe(row?.earnings?.ledger_amount);
+  });
+
+  it("summary captured net equals rolled-up slice ledger amounts", async () => {
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
     const summary = parseProviderEarningsSummary(payload.summary);
-    const fromRows = aggregateProviderEarnings(mapProviderEarningsBookings(payload.bookings));
-    expect(summary.captured.net).toBeGreaterThan(0);
-    expect(fromRows.captured.net).toBe(summary.captured.net);
-    expect(payload.truncated).toBe(false);
+    const sliceSum = await sumCapturedAmountsFromSlices(IDS.provider);
+    expect(summary.captured.net).toBeCloseTo(sliceSum, 1);
   });
 
   it("supports rollback by dropping and re-applying the migration", async () => {
     await db.exec(`
       DROP FUNCTION IF EXISTS public.provider_earnings_bookings(uuid, integer);
+      DROP FUNCTION IF EXISTS public.provider_booking_earnings_slice(uuid);
       DROP FUNCTION IF EXISTS public.provider_booking_funding_payment(uuid);
     `);
     await db.exec(

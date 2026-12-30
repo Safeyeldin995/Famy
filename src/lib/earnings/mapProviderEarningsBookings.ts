@@ -1,9 +1,9 @@
 import {
-  aggregateProviderEarnings,
   parseProviderEarningsSummary,
   type ProviderEarningsBooking,
   type ProviderEarningsTotals,
 } from "./aggregateProviderEarnings";
+import { parseProviderEarningsSlice, type ProviderEarningsSlice } from "./providerEarningsSlice";
 
 export type ProviderEarningsBookingRpc = {
   id: string;
@@ -13,9 +13,10 @@ export type ProviderEarningsBookingRpc = {
   price_provider_net?: number | null;
   price_commission_percent?: number | null;
   price_commission_amount?: number | null;
-  provider_ledger_debits?: number | null;
   start_at: string;
   status: string;
+  completed_at?: string | null;
+  earnings?: unknown;
   payment?: ProviderEarningsPaymentRpc | null;
 };
 
@@ -31,6 +32,10 @@ export type ProviderEarningsPageRpc = {
   booking_count?: number | null;
   truncated?: boolean | null;
   summary?: unknown;
+};
+
+export type ProviderEarningsPage = ProviderEarningsTotals & {
+  bookings: ProviderEarningsBooking[];
 };
 
 function mapPayment(p: ProviderEarningsPaymentRpc | null | undefined) {
@@ -55,10 +60,11 @@ export function mapProviderEarningsBookings(
     price_provider_net: row.price_provider_net,
     price_commission_percent: row.price_commission_percent,
     price_commission_amount: row.price_commission_amount,
-    provider_ledger_debits: row.provider_ledger_debits,
     start_at: row.start_at,
     status: row.status,
+    completed_at: row.completed_at,
     payments: mapPayment(row.payment),
+    earnings: parseProviderEarningsSlice(row.earnings),
   }));
 }
 
@@ -75,17 +81,15 @@ export async function fetchProviderEarningsPage(
     args: { p_provider_id: string },
   ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
   providerId: string,
-): Promise<ProviderEarningsTotals> {
+): Promise<ProviderEarningsPage> {
   const { data, error } = await rpc("provider_earnings_bookings", { p_provider_id: providerId });
   if (error) throw error;
   const page = parsePagePayload(data);
   const bookings = mapProviderEarningsBookings(page.bookings);
-  const fromRows = aggregateProviderEarnings(bookings);
-  const fromServer = parseProviderEarningsSummary(page.summary);
+  const totals = parseProviderEarningsSummary(page.summary);
   const truncated = Boolean(page.truncated);
   const bookingCount = Number(page.booking_count ?? bookings.length);
-  const totals = truncated ? fromServer : fromRows;
-  return { ...totals, truncated, bookingCount };
+  return { ...totals, truncated, bookingCount, bookings };
 }
 
 /** @deprecated use fetchProviderEarningsPage */
@@ -96,7 +100,8 @@ export async function fetchProviderEarningsBookings(
   ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
   providerId: string,
 ): Promise<ProviderEarningsBooking[]> {
-  const { data, error } = await rpc("provider_earnings_bookings", { p_provider_id: providerId });
-  if (error) throw error;
-  return mapProviderEarningsBookings(parsePagePayload(data).bookings);
+  const page = await fetchProviderEarningsPage(rpc, providerId);
+  return page.bookings;
 }
+
+export type { ProviderEarningsSlice };

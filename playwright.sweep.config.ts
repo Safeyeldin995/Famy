@@ -6,7 +6,7 @@ import base from "./playwright.journeys.config";
 export default defineConfig({
   ...base,
   testIgnore: undefined,
-  testMatch: /site-visual-sweep\.spec\.ts/,
+  testMatch: /(site-visual-sweep|provider-earnings-visual)\.spec\.ts/,
   fullyParallel: true,
   workers: 3,
   reporter: [
