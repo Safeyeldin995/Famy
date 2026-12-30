@@ -38,7 +38,13 @@ type Props = {
  * One screen to confirm a mobile number: type it, get a 6-digit code by SMS,
  * type it. On Android the code can be read automatically.
  */
-export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeSend, note, onVerified }: Props) {
+export function ContactPhoneVerify({
+  initialPhone = "",
+  canStart = true,
+  beforeSend,
+  note,
+  onVerified,
+}: Props) {
   const { t } = useTranslation();
   const [phone, setPhone] = useState(initialPhone);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -92,7 +98,7 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
         } else {
           setPhoneTakenNational(null);
         }
-        setError(contactPhoneErrorMessage(t, res.error, res.retryAfter));
+        setError(contactPhoneErrorMessage(t, res.error, res.retryAfter, res.firebaseAuthCode));
         return;
       }
       setPhoneTakenNational(null);
@@ -146,7 +152,9 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
           <Button
             label={t("phoneVerify.signInWithThisNumber")}
             variant="secondary"
-            onPress={() => router.push({ pathname: "/login", params: { phone: phoneTakenNational } })}
+            onPress={() =>
+              router.push({ pathname: "/login", params: { phone: phoneTakenNational } })
+            }
             testID="contact-phone-sign-in"
           />
         ) : null}
@@ -168,9 +176,16 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
         {t("phoneVerify.codeTitle")}
       </Text>
       <Text tone="muted">
-        {t("phoneVerify.codeSentTo")} <Text weight="heavy">{formatEgyptPhoneInternationalDisplay(sentTo)}</Text>
+        {t("phoneVerify.codeSentTo")}{" "}
+        <Text weight="heavy">{formatEgyptPhoneInternationalDisplay(sentTo)}</Text>
       </Text>
-      <OtpCodeInput value={code} onChange={setCode} onComplete={verify} disabled={busy} invalid={!!error} />
+      <OtpCodeInput
+        value={code}
+        onChange={setCode}
+        onComplete={verify}
+        disabled={busy}
+        invalid={!!error}
+      />
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
       <Button
         label={busy ? t("phoneVerify.checking") : t("phoneVerify.confirm")}
