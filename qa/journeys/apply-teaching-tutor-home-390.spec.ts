@@ -96,9 +96,14 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
     .from("providers")
     .update({ onboarding_status: "APPROVED", is_verified: true })
     .eq("id", providerId);
+  await db
+    .from("provider_services")
+    .update({ status: "approved" })
+    .eq("provider_id", providerId)
+    .eq("service_id", quran.id);
 
   const providerSide = await openAsProvider(browser, account);
-  await providerSide.page.goto("/online");
+  await providerSide.page.goto("/pro");
   await expect(
     providerSide.page.getByText("المواد التي أرسلتها قيد مراجعة فريق فامي"),
   ).toBeVisible({ timeout: 30_000 });
@@ -124,7 +129,7 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   await admin.context.close();
 
   const providerReady = await openAsProvider(browser, account);
-  await providerReady.page.goto("/online");
+  await providerReady.page.goto("/pro");
   await expect(providerReady.page.getByText("المواد التي أرسلتها قيد مراجعة فريق فامي")).toHaveCount(0, {
     timeout: 30_000,
   });

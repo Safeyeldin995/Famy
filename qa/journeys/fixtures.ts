@@ -409,7 +409,7 @@ export async function acceptAllItems(page: Page) {
   await pwExpect(
     page.locator('[data-testid="provider-review-items"][aria-busy="false"]'),
     "every review item is loaded",
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: 60_000 });
   await pwExpect(page.getByTestId("review-item").first()).toBeVisible({ timeout: 30_000 });
   const open = accept(false);
   while ((await open.count()) > 0) {

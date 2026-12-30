@@ -4,6 +4,8 @@ import { createMigrationReplayDb, replayAllMigrations } from "./migration-replay
 
 const user = "00000000-0000-0000-0000-000000010741";
 const provider = "00000000-0000-0000-0000-000000010743";
+/** Arabic shadda (tashkeel) — must not appear in UI strings or this file's literals. */
+const SHADDA = "\u0651";
 
 let db: PGlite;
 
@@ -47,7 +49,7 @@ it("uses the real bookable rule for the visibility notice", async () => {
   if (!bookable) {
     expect(String(notice.title_ar)).not.toContain("ظاهرا للعملاء");
     expect(String(notice.body_ar)).not.toMatch(/^تمت الموافقة على طلبك، وأصبحت ظاهرا/);
-    expect(String(notice.body_ar)).not.toMatch(/عدّل/);
+    expect(String(notice.body_ar)).not.toContain(SHADDA);
   }
 });
 
@@ -60,7 +62,7 @@ it("maps blocker codes through one shared copy table", async () => {
     )
   ).rows;
   expect(ar_line).toContain("عدله من المواد");
-  expect(ar_line).not.toMatch(/عدّل/);
+  expect(ar_line).not.toContain(SHADDA);
   expect(en_line).toContain("Subjects");
 });
 

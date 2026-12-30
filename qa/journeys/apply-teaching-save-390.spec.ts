@@ -35,13 +35,14 @@ async function selectOnlineQuranTeacher(page: import("@playwright/test").Page) {
 }
 
 async function fillQuranSubjectDraft(page: import("@playwright/test").Page) {
-  const subjectChip = page.getByRole("button", { name: /تحفيظ|حفظ|تجويد/ }).first();
-  await expect(subjectChip).toBeVisible({ timeout: 30_000 });
-  await subjectChip.click();
-  const levelChip = page.getByRole("button", { name: /مبتدئ|ابتدائي|المستوى/ }).first();
-  await expect(levelChip).toBeVisible({ timeout: 30_000 });
-  await levelChip.click();
-  const price = page.locator('input[inputmode="numeric"], input[type="number"]').last();
+  const teaching = page.locator("#apply-teaching");
+  await teaching.getByRole("button", { name: /تحفيظ|قرآن|حفظ|تجويد/ }).first().click();
+  await page.getByRole("button", { name: "المستوى" }).click();
+  const sheet = page.locator(".apply-sheet");
+  await expect(sheet).toBeVisible({ timeout: 30_000 });
+  await sheet.getByRole("checkbox").nth(1).click();
+  await sheet.getByRole("button", { name: "تم" }).click();
+  const price = teaching.locator('input[inputmode="numeric"], input[type="number"]').last();
   await expect(price).toBeVisible({ timeout: 30_000 });
   await price.fill("400");
 }
@@ -52,6 +53,7 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
 
   await teacherStep1(page, "محفظة تجربة 390");
   await selectOnlineQuranTeacher(page);
+  await expect(page.locator("#apply-teaching [role=status]")).toHaveCount(0, { timeout: 30_000 });
 
   const saveTeaching = page.getByTestId("apply-teaching-save");
   await expect(saveTeaching).toBeVisible({ timeout: 30_000 });
