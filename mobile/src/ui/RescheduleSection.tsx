@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { radius, space } from "./theme";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,12 @@ import { timeChoiceLabel } from "@shared/provider/scheduleDate";
 import type { PackageService } from "@shared/pricing/servicePackages";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { rescheduleErrorKey } from "@/lib/serverErrorMessages";
-import { useAvailableSlots, useBookingSchedulingSettings } from "@/lib/bookingQueries";
+import {
+  useAvailableSlots,
+  useBookingSchedulingSettings,
+  useNearestBookableDayAfter,
+  useSlotDayEmptyReason,
+} from "@/lib/bookingQueries";
 import { CustomerBookingWhen } from "./customer/BookingWhen";
 import { cairoYmd } from "@shared/online/onlineWebCairoTime";
 import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
@@ -111,6 +116,52 @@ export function RescheduleSection({
   const counter = rescheduleProposal(start, sessionMs);
   const valid = !!counter;
   const choices = rescheduleOfferedSlots(freeSlots.data ?? [], booking.start_at, rule.service);
+  const slotLoadOpts = useMemo(
+    () => ({
+      serviceId: booking.service_id ?? null,
+      addressId: online ? null : (booking.address_id ?? null),
+      serviceMode: rule.serviceMode,
+      cairoTime: true as const,
+      fixedStartTime: rule.fixedStartTime,
+      rescheduleBookingId: booking.id,
+      noticePolicy,
+    }),
+    [
+      booking.service_id,
+      booking.address_id,
+      booking.id,
+      online,
+      rule.serviceMode,
+      rule.fixedStartTime,
+      noticePolicy,
+    ],
+  );
+  const slotDayEmptyQ = useSlotDayEmptyReason(
+    slotSource ? booking.provider_id! : undefined,
+    pickDay,
+    rule.slotMinutes,
+    slotLoadOpts,
+    rule.service,
+    slotSource &&
+      !freeSlots.isLoading &&
+      !freeSlots.isFetching &&
+      !freeSlots.isError &&
+      choices.length === 0,
+  );
+  const nearestBookableQ = useNearestBookableDayAfter(
+    slotSource ? booking.provider_id! : undefined,
+    pickDay,
+    rule.slotMinutes,
+    slotLoadOpts,
+    bookingSettings.data?.max_advance_days,
+    rule.service,
+    slotSource &&
+      !freeSlots.isLoading &&
+      !freeSlots.isFetching &&
+      choices.length === 0 &&
+      !!slotDayEmptyQ.reason &&
+      slotDayEmptyQ.reason.kind !== "has_slots",
+  );
   const requestOk =
     checkRescheduleStart(pickSlot?.start, {
       currentStartAt: booking.start_at,
@@ -236,6 +287,17 @@ export function RescheduleSection({
               loading={freeSlots.isLoading || freeSlots.isFetching}
               error={freeSlots.isError}
               onRetry={() => freeSlots.refetch()}
+              slotEmptyReason={slotDayEmptyQ.reason}
+              nearestBookableDay={nearestBookableQ.data ?? null}
+              nearestDayLoading={nearestBookableQ.isFetching}
+              onOpenNearestDay={
+                nearestBookableQ.data
+                  ? () => {
+                      setPickDay(nearestBookableQ.data!);
+                      setPickSlot(null);
+                    }
+                  : undefined
+              }
               onDateChange={(day) => {
                 setPickDay(day);
                 setPickSlot(null);

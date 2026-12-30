@@ -1,5 +1,5 @@
 import { bookingTimeLabel, bookingWhenValues } from "@/lib/booking/bookingLabels";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAvailableSlots } from "@/lib/db/queries";
@@ -20,6 +20,12 @@ import {
   displayBookingWhenSlots,
   type RefusedBookingSlot,
 } from "@/lib/booking/bookingRefusedSlot";
+import type { SlotDayEmptyReason } from "@/lib/booking/slotDayEmpty";
+import {
+  nearestBookableDayLabel,
+  slotDayEmptyMessageKey,
+  slotDayEmptyMessageParams,
+} from "@/lib/booking/slotDayEmptyMessage";
 
 type Props = {
   providerId: string;
@@ -51,6 +57,10 @@ type Props = {
   /** Times refused by the server until the schedule list reload succeeds. */
   refusedSlots?: readonly RefusedBookingSlot[];
   slotsDataUpdatedAt?: number;
+  slotEmptyReason?: SlotDayEmptyReason | null;
+  nearestBookableDay?: Date | null;
+  nearestDayLoading?: boolean;
+  onOpenNearestDay?: () => void;
 };
 
 function DatePill({ day, index, ...props }: Props & { day: Date; index: number }) {
@@ -119,6 +129,9 @@ export function BookingWhen(props: Props) {
   const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
   const pageCount = bookingDayPageCount(days.length);
   const [page, setPage] = useState(() => bookingDayPageOf(days, props.date));
+  useEffect(() => {
+    setPage(bookingDayPageOf(days, props.date));
+  }, [days, props.date]);
   const visible = bookingDayPage(days, page);
   const selected = bookable.find((slot) => slot.label === props.time);
   return (
@@ -164,15 +177,34 @@ export function BookingWhen(props: Props) {
       ) : props.error ? (
         <QueryError onRetry={props.onRetry} />
       ) : bookable.length === 0 ? (
-        <div className="apply-note">
-          <p>{t("customerRound2.noSlots")}</p>
-          <button
-            type="button"
-            className="booking-add"
-            onClick={() => document.getElementById("booking-date")?.focus()}
-          >
-            {t("bookingUx.changeDate")}
-          </button>
+        <div className="apply-note" data-testid="booking-empty-day">
+          <p>
+            {props.slotEmptyReason && slotDayEmptyMessageKey(props.slotEmptyReason)
+              ? t(
+                  slotDayEmptyMessageKey(props.slotEmptyReason)!,
+                  slotDayEmptyMessageParams(props.slotEmptyReason, props.locale),
+                )
+              : t("customerRound2.noSlots")}
+          </p>
+          {props.nearestDayLoading ? (
+            <p role="status">{t("bookFlow.scanningDates")}</p>
+          ) : props.nearestBookableDay && props.onOpenNearestDay ? (
+            <button type="button" className="booking-add" onClick={props.onOpenNearestDay}>
+              {nearestBookableDayLabel(props.nearestBookableDay, props.locale, props.cairoTime, t)}
+            </button>
+          ) : props.slotEmptyReason &&
+            props.slotEmptyReason.kind !== "has_slots" &&
+            !props.nearestBookableDay ? (
+            <p>{t("bookFlow.noSlotsNoneInWindow")}</p>
+          ) : (
+            <button
+              type="button"
+              className="booking-add"
+              onClick={() => document.getElementById("booking-date")?.focus()}
+            >
+              {t("bookingUx.changeDate")}
+            </button>
+          )}
         </div>
       ) : null}
       {!props.loading && !props.error && displaySlots.length > 0 && (

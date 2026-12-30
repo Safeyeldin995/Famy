@@ -1,14 +1,24 @@
 // Customer data operations ported from the named web data modules. Same RPCs, arguments and guards.
+import { useMemo } from "react";
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   providerBookingSettingsQueryKey,
   invalidateWindowForDay,
+  loadAvailableSlotsWindow,
   normalizeSlotLoadOpts,
+  optsForWindowKey,
   querySlotsForDay,
   slotAddressKey,
+  windowKeyForDay,
   type AvailableSlotsLoadOpts,
   type SlotWindowDeps,
 } from "@shared/booking/availableSlotsWindow";
+import {
+  classifySlotDayEmpty,
+  findFirstBookableDay,
+  findNextBookableDayAfter,
+} from "@shared/booking/slotDayEmpty";
+import type { PackageService } from "@shared/pricing/servicePackages";
 import {
   bookingCancelInvalidationKeys,
   invalidateQueryKeyList,
@@ -290,6 +300,103 @@ export function useAvailableSlots(
       return query.refetch(options);
     },
   };
+}
+
+export function useFirstBookableDay(
+  providerId: string | undefined,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts | undefined,
+  maxAdvanceDays: number | null | undefined,
+  service: PackageService | null | undefined,
+  enabled: boolean,
+) {
+  const qc = useQueryClient();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  return useQuery({
+    enabled: enabled && !!providerId,
+    queryKey: [
+      "first-bookable-day",
+      providerId,
+      slotMinutes,
+      maxAdvanceDays ?? null,
+      optsForWindowKey(loadOpts),
+    ],
+    queryFn: () =>
+      findFirstBookableDay(
+        qc,
+        bookingSlotWindowDeps(),
+        providerId!,
+        maxAdvanceDays,
+        slotMinutes,
+        loadOpts,
+        service ?? null,
+      ),
+  });
+}
+
+export function useNearestBookableDayAfter(
+  providerId: string | undefined,
+  afterDay: Date | null,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts | undefined,
+  maxAdvanceDays: number | null | undefined,
+  service: PackageService | null | undefined,
+  enabled: boolean,
+) {
+  const qc = useQueryClient();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  return useQuery({
+    enabled: enabled && !!providerId && !!afterDay,
+    queryKey: [
+      "nearest-bookable-day",
+      providerId,
+      afterDay?.toDateString(),
+      slotMinutes,
+      maxAdvanceDays ?? null,
+      optsForWindowKey(loadOpts),
+    ],
+    queryFn: () =>
+      findNextBookableDayAfter(
+        qc,
+        bookingSlotWindowDeps(),
+        providerId!,
+        afterDay!,
+        maxAdvanceDays,
+        slotMinutes,
+        loadOpts,
+        service ?? null,
+      ),
+  });
+}
+
+export function useSlotDayEmptyReason(
+  providerId: string | undefined,
+  day: Date | null,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts | undefined,
+  service: PackageService | null | undefined,
+  enabled: boolean,
+) {
+  const deps = bookingSlotWindowDeps();
+  const loadOpts = normalizeSlotLoadOpts(opts ?? {});
+  const windowKey = useMemo(
+    () => (providerId && day ? windowKeyForDay(providerId, day, slotMinutes, loadOpts) : null),
+    [providerId, day, slotMinutes, loadOpts],
+  );
+  const windowQ = useQuery({
+    enabled: enabled && !!windowKey,
+    queryKey: windowKey?.queryKey ?? ["slot-day-empty", "off"],
+    queryFn: () =>
+      loadAvailableSlotsWindow(deps, providerId!, windowKey!.pageDays, slotMinutes, loadOpts),
+  });
+  const reason = useMemo(
+    () =>
+      windowQ.data && day
+        ? classifySlotDayEmpty(windowQ.data, day, slotMinutes, loadOpts, service)
+        : null,
+    [windowQ.data, day, slotMinutes, loadOpts, service],
+  );
+  return { ...windowQ, reason };
 }
 
 export type CreateBookingInput = {

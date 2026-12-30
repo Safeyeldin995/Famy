@@ -152,6 +152,27 @@ export function AvailabilityPage() {
             <p className="mt-2 text-sm text-success">{t("pro.common.saved")}</p>
           )}
         </section>
+        <Card className="space-y-4 p-4">
+          <div>
+            <p className="apply-label">{t("pro.schedule.minNoticeQuestion")}</p>
+            <p className="mb-3 text-xs text-muted-foreground">
+              {t("pro.schedule.minNoticeHelper")}
+            </p>
+            <NumberStepper
+              value={Number(rules.min_notice_hours)}
+              min={0}
+              max={48}
+              step={1}
+              unitLabel={t("scheduleUi.hoursUnit")}
+              onChange={(value) =>
+                setRules((current) => ({ ...current, min_notice_hours: String(value) }))
+              }
+            />
+          </div>
+          <PrimaryButton onClick={saveRules} disabled={updateProv.isPending}>
+            {t(updateProv.isPending ? "pro.common.saving" : "pro.schedule.saveRules")}
+          </PrimaryButton>
+        </Card>
         <Card className="p-4">
           <button
             type="button"
@@ -233,7 +254,6 @@ export function AvailabilityPage() {
             {(
               [
                 ["buffer_minutes", "bufferMinutes", "minutes", 0, 5],
-                ["min_notice_hours", "minNoticeHours", "hoursUnit", 0, 1],
                 ["max_advance_days", "maxAdvanceDays", "days", 1, 1],
               ] as const
             ).map(([key, label, unit, min, step]) => (
