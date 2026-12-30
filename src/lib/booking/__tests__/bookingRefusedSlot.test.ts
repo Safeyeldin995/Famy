@@ -65,20 +65,26 @@ describe("bookingRefusedSlot", () => {
     expect(display.map((row) => row.label)).toEqual(["10:00", "14:00"]);
   });
 
-  describe.each([
-    ["America/Los_Angeles", "09:00", "2030-06-03T07:00:00.000Z"],
-    ["America/Los_Angeles", "23:30", "2030-06-03T20:30:00.000Z"],
-    ["Asia/Dubai", "09:00", "2030-06-03T07:00:00.000Z"],
-    ["Asia/Dubai", "23:30", "2030-06-03T20:30:00.000Z"],
-  ])("device TZ %s", (timeZone, label, startIso) => {
+  const abroadCases = [
+    ["America/Los_Angeles", "09:00", "2030-06-03T06:00:00.000Z"] as const,
+    ["America/Los_Angeles", "23:30", "2030-06-03T20:30:00.000Z"] as const,
+    ["Asia/Dubai", "09:00", "2030-06-03T06:00:00.000Z"] as const,
+    ["Asia/Dubai", "23:30", "2030-06-03T20:30:00.000Z"] as const,
+  ];
+
+  function deviceSlotDayKeyOld(start: Date, cairoWallSlots: boolean) {
+    return slotLookupCalendar(start, cairoWallSlots).dateStr;
+  }
+
+  describe.each(abroadCases)("device TZ %s", (timeZone, label, startIso) => {
     afterEach(() => {
       vi.unstubAllEnvs();
     });
 
-    it(`keeps Monday ${label} Cairo on Monday, not Sunday, abroad`, () => {
+    it(`keeps Monday ${label} Cairo on the Monday picker, not Tuesday, abroad`, () => {
       vi.stubEnv("TZ", timeZone);
       const mondayPicker = new Date(2030, 5, 3, 12, 0, 0);
-      const sundayPicker = new Date(2030, 5, 2, 12, 0, 0);
+      const tuesdayPicker = new Date(2030, 5, 4, 12, 0, 0);
       const start = new Date(startIso);
       const refusedSlot = {
         start,
@@ -86,15 +92,28 @@ describe("bookingRefusedSlot", () => {
         label,
       };
       expect(customerDayKey(start)).toBe("2030-06-03");
+      const mondayDayKey = slotLookupCalendar(mondayPicker, true).dateStr;
+      const tuesdayDayKey = slotLookupCalendar(tuesdayPicker, true).dateStr;
       const refused = rememberRefusedBookingSlot([], refusedSlot, 1_000);
       const tuesdaySlot = cairoDaySlot(new Date("2030-06-04T12:00:00.000Z"), 11);
+
+      const wouldShowOldOn = (pickerDayKey: string) =>
+        pickerDayKey === deviceSlotDayKeyOld(start, true);
+
+      if (timeZone === "America/Los_Angeles" && label === "09:00") {
+        expect(wouldShowOldOn(mondayDayKey)).toBe(false);
+      }
+      if (timeZone === "Asia/Dubai" && label === "23:30") {
+        expect(wouldShowOldOn(tuesdayDayKey)).toBe(true);
+      }
+
       expect(
         displayBookingWhenSlots<BookingWhenSlot>([], refused, 0, mondayPicker, true).map(
           (row) => row.label,
         ),
       ).toEqual([label]);
       expect(
-        displayBookingWhenSlots([tuesdaySlot], refused, 0, sundayPicker, true).map(
+        displayBookingWhenSlots([tuesdaySlot], refused, 0, tuesdayPicker, true).map(
           (row) => row.label,
         ),
       ).toEqual(["11:00"]);
