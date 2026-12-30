@@ -136,7 +136,7 @@ it("restores every original row after confirm then untick", () => {
   ).toEqual(["00:00", "09:00", "09:00"]);
 });
 
-it("restores per-day hours when same-hours is unticked after only removing a day", () => {
+it("keeps only remaining days when same-hours is unticked after removing a day", () => {
   const different = [
     { weekday: 0, start_time: "09:00", end_time: "17:00" },
     { weekday: 3, start_time: "12:00", end_time: "18:00" },
@@ -150,10 +150,10 @@ it("restores per-day hours when same-hours is unticked after only removing a day
     screen
       .getAllByLabelText(i18n.t("pro.schedule.start"))
       .map((node) => (node as HTMLSelectElement).value),
-  ).toEqual(["09:00", "12:00"]);
+  ).toEqual(["09:00"]);
 });
 
-it("restores per-day hours when same-hours is unticked after only adding a day", () => {
+it("restores saved hours and keeps a new day when same-hours is unticked after adding Friday", () => {
   const different = [
     { weekday: 0, start_time: "09:00", end_time: "17:00" },
     { weekday: 3, start_time: "12:00", end_time: "18:00" },
@@ -161,13 +161,27 @@ it("restores per-day hours when same-hours is unticked after only adding a day",
   render(<WeeklyHoursEditorHarness initial={different} />);
   fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
   fireEvent.click(screen.getByRole("button", { name: i18n.t("scheduleUi.yes") }));
-  fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.days.tue") }));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.days.fri") }));
   fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
   expect(
     screen
       .getAllByLabelText(i18n.t("pro.schedule.start"))
       .map((node) => (node as HTMLSelectElement).value),
-  ).toEqual(["09:00", "12:00"]);
+  ).toEqual(["09:00", "12:00", "09:00"]);
+});
+
+it("leaves no days enabled when same-hours is unticked after removing every day", () => {
+  const different = [
+    { weekday: 0, start_time: "09:00", end_time: "17:00" },
+    { weekday: 3, start_time: "12:00", end_time: "18:00" },
+  ];
+  render(<WeeklyHoursEditorHarness initial={different} />);
+  fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("scheduleUi.yes") }));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.days.sun") }));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("pro.schedule.days.wed") }));
+  fireEvent.click(screen.getByRole("checkbox", { name: i18n.t("providerSetup.sameHours") }));
+  expect(screen.queryAllByLabelText(i18n.t("pro.schedule.start"))).toHaveLength(0);
 });
 
 it("keeps edited shared hours on every day when same-hours is unticked after a change", () => {

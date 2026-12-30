@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { resolveSameHoursUntick, workingRulesEqual, type WorkingRule } from "../setupHelpers";
+import { resolveSameHoursUntick, type WorkingRule } from "../setupHelpers";
 
-const monWed: WorkingRule[] = [
+const sunWed: WorkingRule[] = [
   { weekday: 0, start_time: "09:00", end_time: "17:00" },
   { weekday: 3, start_time: "12:00", end_time: "18:00" },
 ];
@@ -12,19 +12,21 @@ describe("resolveSameHoursUntick", () => {
       { weekday: 0, start_time: "09:00", end_time: "17:00" },
       { weekday: 3, start_time: "09:00", end_time: "17:00" },
     ];
-    expect(resolveSameHoursUntick(shared, monWed, shared)).toEqual(monWed);
+    expect(resolveSameHoursUntick(shared, sunWed, shared)).toEqual(sunWed);
   });
 
-  it("restores per-day rows when only a weekday was removed in shared mode", () => {
+  it("keeps only remaining days when a weekday was removed in shared mode", () => {
     const shared = [
       { weekday: 0, start_time: "09:00", end_time: "17:00" },
       { weekday: 3, start_time: "09:00", end_time: "17:00" },
     ];
     const removedDay = [{ weekday: 0, start_time: "09:00", end_time: "17:00" }];
-    expect(resolveSameHoursUntick(removedDay, monWed, shared)).toEqual(monWed);
+    expect(resolveSameHoursUntick(removedDay, sunWed, shared)).toEqual([
+      { weekday: 0, start_time: "09:00", end_time: "17:00" },
+    ]);
   });
 
-  it("restores per-day rows when only a weekday was added in shared mode", () => {
+  it("keeps added weekdays with shared time and restores saved hours on other days", () => {
     const shared = [
       { weekday: 0, start_time: "09:00", end_time: "17:00" },
       { weekday: 3, start_time: "09:00", end_time: "17:00" },
@@ -34,7 +36,19 @@ describe("resolveSameHoursUntick", () => {
       { weekday: 3, start_time: "09:00", end_time: "17:00" },
       { weekday: 5, start_time: "09:00", end_time: "17:00" },
     ];
-    expect(resolveSameHoursUntick(addedDay, monWed, shared)).toEqual(monWed);
+    expect(resolveSameHoursUntick(addedDay, sunWed, shared)).toEqual([
+      { weekday: 0, start_time: "09:00", end_time: "17:00" },
+      { weekday: 3, start_time: "12:00", end_time: "18:00" },
+      { weekday: 5, start_time: "09:00", end_time: "17:00" },
+    ]);
+  });
+
+  it("returns no rows when every day was removed in shared mode", () => {
+    const shared = [
+      { weekday: 0, start_time: "09:00", end_time: "17:00" },
+      { weekday: 3, start_time: "09:00", end_time: "17:00" },
+    ];
+    expect(resolveSameHoursUntick([], sunWed, shared)).toEqual([]);
   });
 
   it("keeps the on-screen rows when shared hours were edited", () => {
@@ -46,15 +60,6 @@ describe("resolveSameHoursUntick", () => {
       { weekday: 0, start_time: "10:00", end_time: "17:00" },
       { weekday: 3, start_time: "10:00", end_time: "17:00" },
     ];
-    expect(resolveSameHoursUntick(edited, monWed, shared)).toEqual(edited);
-  });
-});
-
-describe("workingRulesEqual", () => {
-  it("matches row order and times", () => {
-    expect(workingRulesEqual(monWed, [...monWed])).toBe(true);
-    expect(workingRulesEqual(monWed, [{ ...monWed[0], start_time: "08:00" }, monWed[1]])).toBe(
-      false,
-    );
+    expect(resolveSameHoursUntick(edited, sunWed, shared)).toEqual(edited);
   });
 });
