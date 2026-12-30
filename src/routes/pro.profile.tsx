@@ -6,7 +6,8 @@ import { ProfileWorkZones } from "@/components/provider/ProfileWorkZones";
 import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
-import { isFixedPackage, packageLabel, servicePriceUnit } from "@/lib/pricing/servicePackages";
+import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
+import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { profileStateModel, type ProfileRowKey } from "@/lib/provider/proHomeModel";
 import { ProviderServicePricePanel } from "@/components/provider/ProviderServicePricePanel";
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
@@ -625,7 +626,7 @@ function ProProfile() {
                       id: x.id,
                       name: lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar),
                       price: myPriceOverride.get(x.id) as number | null | undefined,
-                      unit: t(servicePriceUnit(x).key, servicePriceUnit(x).values),
+                      unit: formatProviderPriceUnit(t, x),
                       status: (myStatus.get(x.id) ?? "pending") as string,
                     }))}
                   />
@@ -787,7 +788,7 @@ function ProProfile() {
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
                                 rejectionReason={myPriceChangeReason.get(s.id) ?? null}
                                 draft={priceDrafts[s.id]}
-                                unitLabel={t(servicePriceUnit(s).key, servicePriceUnit(s).values)}
+                                unitLabel={formatProviderPriceUnit(t, s)}
                                 onDraftChange={(price) =>
                                   setPriceDrafts((drafts) => ({ ...drafts, [s.id]: price }))
                                 }
