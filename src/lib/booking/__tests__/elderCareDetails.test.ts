@@ -23,19 +23,20 @@ describe("elder care booking details", () => {
     expect(elderTasksForService("unknown")).toEqual([]);
   });
 
-  it("requires tasks, home presence and caregiver gender before continue", () => {
-    expect(elderCareAnswersReady(EMPTY_ELDER_CARE_ANSWERS, "elderly-companionship", "nurse")).toBe(false);
+  it("requires tasks and home presence before continue, not caregiver gender", () => {
+    expect(elderCareAnswersReady(EMPTY_ELDER_CARE_ANSWERS, "elderly-companionship", "nurse")).toBe(
+      false,
+    );
     const ready = {
       ...EMPTY_ELDER_CARE_ANSWERS,
       needsNursing: false,
       tasks: ["bp"],
       homePresence: "family_present" as const,
-      caregiverGender: "female" as const,
     };
     expect(elderCareAnswersReady(ready, "elderly-companionship", "nurse")).toBe(true);
-    expect(elderCareAnswersReady({ ...ready, needsNursing: null }, "elderly-companionship", "nurse")).toBe(
-      false,
-    );
+    expect(
+      elderCareAnswersReady({ ...ready, needsNursing: null }, "elderly-companionship", "nurse"),
+    ).toBe(false);
   });
 
   it("sends needs_nursing in the details payload", () => {
@@ -46,10 +47,12 @@ describe("elder care booking details", () => {
       caregiverGender: "any" as const,
     };
     expect(
-      buildElderCareDetails({ ...base, needsNursing: true }, "elderly-companionship", "nurse").needs_nursing,
+      buildElderCareDetails({ ...base, needsNursing: true }, "elderly-companionship", "nurse")
+        .needs_nursing,
     ).toBe(true);
     expect(
-      buildElderCareDetails({ ...base, needsNursing: false }, "elderly-companionship", "nurse").needs_nursing,
+      buildElderCareDetails({ ...base, needsNursing: false }, "elderly-companionship", "nurse")
+        .needs_nursing,
     ).toBe(false);
   });
 
@@ -65,20 +68,27 @@ describe("elder care booking details", () => {
   });
 
   it("labels the provider type by gender", () => {
-    expect(elderCareTypeLabelKey("nurse", "female")).toBe("elderCareBooking.providerType.nurseFemale");
-    expect(elderCareTypeLabelKey("companion", "Male")).toBe("elderCareBooking.providerType.companionMale");
-    expect(elderCareTypeLabelKey("companion", null)).toBe("elderCareBooking.providerType.companion");
+    expect(elderCareTypeLabelKey("nurse", "female")).toBe(
+      "elderCareBooking.providerType.nurseFemale",
+    );
+    expect(elderCareTypeLabelKey("companion", "Male")).toBe(
+      "elderCareBooking.providerType.companionMale",
+    );
+    expect(elderCareTypeLabelKey("companion", null)).toBe(
+      "elderCareBooking.providerType.companion",
+    );
   });
 
   it("omits address_access when optional fields are untouched", () => {
     const answers = {
       ...EMPTY_ELDER_CARE_ANSWERS,
+      needsNursing: false,
       tasks: ["bp"],
       homePresence: "alone" as const,
-      caregiverGender: "female" as const,
     };
     const details = buildElderCareDetails(answers, "elderly-companionship", "nurse");
     expect(details).not.toHaveProperty("address_access");
+    expect(details.caregiver_gender_preference).toBe("any");
   });
 
   it("builds RPC payload and includes it in booking fingerprint", () => {

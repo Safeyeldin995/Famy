@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { ProviderOfferingMode } from "@/lib/online/offeringMode";
+import { PROVIDER_PRICE_SERVICE_EMBED } from "@/lib/db/providerPriceServiceSelect";
 
 /**
  * Online lesson settings for a provider on the website (#712): the same RPCs and
@@ -14,6 +15,10 @@ export type OnlineSettingsServiceRow = {
   online_price_override?: number | null;
   pending_online_price_override?: number | null;
   service?: {
+    slug?: string | null;
+    pricing_model?: string | null;
+    duration_min?: number | null;
+    fixed_start_time?: string | null;
     name_en?: string | null;
     name_ar?: string | null;
     is_active?: boolean | null;
@@ -49,7 +54,7 @@ export function useOnlineSettingsServices(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("provider_services")
         .select(
-          "service_id, status, price_override, online_price_override, pending_online_price_override, service:services(name_en, name_ar, is_active, online_allowed, minimum_price, maximum_price, category:categories(slug, online_allowed, is_active))",
+          `service_id, status, price_override, online_price_override, pending_online_price_override, service:services(name_en, name_ar, is_active, online_allowed, minimum_price, maximum_price, ${PROVIDER_PRICE_SERVICE_EMBED}, category:categories(slug, online_allowed, is_active))`,
         )
         .eq("provider_id", providerId!);
       if (error) throw error;

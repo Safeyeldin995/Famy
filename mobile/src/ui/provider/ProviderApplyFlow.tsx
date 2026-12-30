@@ -56,6 +56,7 @@ import type { PickedFile } from "@/lib/provider/documentUpload";
 import { localized } from "@/lib/presentation";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { DocumentUploadCard } from "./DocumentUploadCard";
+import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
 import { ProviderPriceStepper } from "./ProviderPriceStepper";
 import { Choices, Field } from "@/ui/Page";
 import { DateField } from "@/ui/DateField";
@@ -870,6 +871,7 @@ export function ProviderApplyFlow({
                             onChange={(price) =>
                               edit((d) => ({ ...d, prices: { ...d.prices, [service.id]: price } }))
                             }
+                            unitLabel={formatProviderPriceUnit(t, pricedService)}
                             disabled={busy}
                           />
                         )
