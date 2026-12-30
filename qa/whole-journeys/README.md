@@ -16,6 +16,7 @@ Complete provider and customer paths on the local CI stack at **390 px**, Arabic
 - Job `whole-journeys` in `.github/workflows/ci.yml` (matrix **1/3–3/3**, target under 20 minutes per shard).
 - Prep once per job: `node qa/local-ci/whole-journey-prep.mjs` (zone ↔ service links only).
 - Screenshots: `qa/report/whole-journeys-screens/<journey>/`.
+- After admin approval and after each first booking, every journey opens provider `/pro` and checks marketplace visibility and booking payment truth (#1081).
 
 ## Seed vs live
 

@@ -50,6 +50,98 @@ export type LiveCustomer = {
 
 const DAYS = ["سبت", "أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"];
 
+const VISIBLE_HOME = /ملفك ظاهر للعملاء/;
+const HIDDEN_HOME = /ملفك لم يظهر للعملاء بعد/;
+const AWAITING_PAYMENT_HOME = /(?:في انتظار الدفع|بانتظار الدفع)/;
+
+async function marketplaceEligibleCount(providerId: string) {
+  const { data, error } = await db.rpc("provider_marketplace_eligibility", {
+    p_provider_id: providerId,
+  });
+  if (error) throw error;
+  return (data ?? []).filter((row: { is_eligible?: boolean }) => row.is_eligible).length;
+}
+
+/** After admin approval: provider /pro visibility must match marketplace eligibility (#1081). */
+export async function assertProviderHomeMarketplaceVisibility(
+  browser: Browser,
+  account: ProviderAccount,
+  providerId: string,
+  steps: JourneySteps,
+  snapLabel: string,
+) {
+  const eligible = (await marketplaceEligibleCount(providerId)) > 0;
+  const pro = await openAsProvider(browser, account);
+  await pro.page.goto("/pro");
+  await pwExpect(pro.page.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
+  const main = await pro.page.locator("[data-pro-home]").innerText();
+  const saysVisible = VISIBLE_HOME.test(main);
+  const saysHidden = HIDDEN_HOME.test(main);
+  if (eligible && !saysVisible) {
+    productFault(1081, "provider home hides a provider who is marketplace-eligible");
+  }
+  if (!eligible && !saysHidden) {
+    productFault(1081, "provider home says visible but no marketplace-eligible services");
+  }
+  await steps.snap(pro.page, snapLabel);
+  await pro.context.close();
+}
+
+export type ProviderHomeBookingPhase = "pending_request" | "awaiting_payment" | "paid";
+
+async function bookingPhase(bookingId: string): Promise<ProviderHomeBookingPhase> {
+  const b = await bookingRow(bookingId);
+  if (b.status === "pending") return "pending_request";
+  const pay = await latestPayment(bookingId);
+  if (pay?.status === "captured") return "paid";
+  if (b.status === "confirmed" && pay && pay.status !== "captured") return "awaiting_payment";
+  if (b.status === "confirmed" && !pay) return "awaiting_payment";
+  return "pending_request";
+}
+
+/** After the first booking: request card / upcoming must match payment truth (#1081). */
+export async function assertProviderHomeBookingTruth(
+  browser: Browser,
+  account: ProviderAccount,
+  bookingId: string,
+  customerName: string,
+  steps: JourneySteps,
+  snapLabel: string,
+  expected: ProviderHomeBookingPhase,
+) {
+  const actual = await bookingPhase(bookingId);
+  if (actual !== expected) {
+    throw new Error(
+      `booking ${bookingId}: expected home phase ${expected}, database has ${actual}`,
+    );
+  }
+  const pro = await openAsProvider(browser, account);
+  await pro.page.goto("/pro");
+  await pwExpect(pro.page.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
+  const home = pro.page.locator("[data-pro-home]");
+  if (expected === "pending_request") {
+    await pwExpect(home.getByRole("article").filter({ hasText: customerName })).toBeVisible({
+      timeout: 30_000,
+    });
+  } else {
+    const upcoming = home.getByText("مواعيدك القادمة").locator("xpath=..");
+    await pwExpect(upcoming.getByText(customerName)).toBeVisible({ timeout: 30_000 });
+    const upcomingText = await upcoming.innerText();
+    if (expected === "awaiting_payment") {
+      if (!AWAITING_PAYMENT_HOME.test(upcomingText)) {
+        productFault(
+          1081,
+          "provider home upcoming booking missing «في انتظار الدفع» while payment is not captured",
+        );
+      }
+    } else if (AWAITING_PAYMENT_HOME.test(upcomingText)) {
+      productFault(1081, "provider home still shows awaiting payment after capture");
+    }
+  }
+  await steps.snap(pro.page, snapLabel);
+  await pro.context.close();
+}
+
 export async function adminApprove(
   browser: Browser,
   account: ProviderAccount,
@@ -70,6 +162,13 @@ export async function adminApprove(
   });
   await steps.snap(admin.page, "admin-approved");
   await admin.context.close();
+  await assertProviderHomeMarketplaceVisibility(
+    browser,
+    account,
+    providerId,
+    steps,
+    "provider-home-after-approval",
+  );
 }
 
 export async function providerSetAllWorkingHours(
@@ -350,6 +449,15 @@ export async function completeInHomeVisitCardJourney(
   shownTotal: number,
   steps: JourneySteps,
 ) {
+  await assertProviderHomeBookingTruth(
+    browser,
+    pro.account,
+    bookingId,
+    customer.fullName,
+    steps,
+    "provider-home-pending-booking",
+    "pending_request",
+  );
   const proCtx = await openAsProvider(browser, pro.account);
   await proCtx.page.goto(`/pro/booking/${bookingId}`);
   await proCtx.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
@@ -357,20 +465,40 @@ export async function completeInHomeVisitCardJourney(
     .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
     .toBe("confirmed");
   await steps.snap(proCtx.page, "provider-accepted");
+  await proCtx.context.close();
+  await assertProviderHomeBookingTruth(
+    browser,
+    pro.account,
+    bookingId,
+    customer.fullName,
+    steps,
+    "provider-home-awaiting-payment",
+    "awaiting_payment",
+  );
+  const proCtx2 = await openAsProvider(browser, pro.account);
   await customer.page.goto(`/booking/${bookingId}`);
   await payBookingCardIfNeeded(bookingId, shownTotal);
   await steps.snap(customer.page, "customer-paid");
+  await assertProviderHomeBookingTruth(
+    browser,
+    pro.account,
+    bookingId,
+    customer.fullName,
+    steps,
+    "provider-home-paid",
+    "paid",
+  );
   await shiftVisit(bookingId, 10);
-  await completeInHomeLifecycle(proCtx.page, customer.page, bookingId, steps);
+  await completeInHomeLifecycle(proCtx2.page, customer.page, bookingId, steps);
   await rateAndAssertEarnings(
-    proCtx.page,
+    proCtx2.page,
     customer.page,
     bookingId,
     customer.fullName,
     shownTotal,
     steps,
   );
-  await proCtx.context.close();
+  await proCtx2.context.close();
 }
 
 async function confirmDialog(page: Page) {
@@ -552,18 +680,47 @@ export async function completeOnlineCardLesson(
   bookingId: string,
   steps: JourneySteps,
 ) {
+  await assertProviderHomeBookingTruth(
+    browser,
+    tutor.account,
+    bookingId,
+    customer.fullName,
+    steps,
+    "provider-home-pending-booking",
+    "pending_request",
+  );
   const tutorCtx = await openAsProvider(browser, tutor.account);
   await tutorCtx.page.goto(`/online/lessons/${bookingId}`);
   await tutorCtx.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
   await pwExpect
     .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
     .toBe("confirmed");
+  await tutorCtx.context.close();
+  await assertProviderHomeBookingTruth(
+    browser,
+    tutor.account,
+    bookingId,
+    customer.fullName,
+    steps,
+    "provider-home-awaiting-payment",
+    "awaiting_payment",
+  );
+  const tutorCtx2 = await openAsProvider(browser, tutor.account);
   await customer.page.goto(`/online/lessons/${bookingId}`);
   const panel = customer.page.getByRole("heading", { name: "ادفع ثمن الحصة" }).locator("xpath=..");
   await pwExpect(panel).toBeVisible({ timeout: 30_000 });
   await panel.getByRole("button", { name: /^(تأكيد|ادفع)/ }).click();
   const total = Number((await bookingRow(bookingId)).price_total);
   await payBookingCardIfNeeded(bookingId, total);
+  await assertProviderHomeBookingTruth(
+    browser,
+    tutor.account,
+    bookingId,
+    customer.fullName,
+    steps,
+    "provider-home-paid",
+    "paid",
+  );
   await lessonTakesPlaceOnline(bookingId);
   await customer.page.reload();
   await pwExpect(customer.page.getByText("مكتملة", { exact: true })).toBeVisible({
@@ -571,17 +728,17 @@ export async function completeOnlineCardLesson(
   });
   await steps.snap(customer.page, "lesson-completed");
   await rateOnlineLesson(customer.page, bookingId, steps);
-  await tutorCtx.page.goto("/pro/earnings");
+  await tutorCtx2.page.goto("/pro/earnings");
   const { data: b } = await db
     .from("bookings")
     .select("price_provider_net")
     .eq("id", bookingId)
     .single();
   await pwExpect(
-    tutorCtx.page.getByText(money(Number(b!.price_provider_net))).first(),
+    tutorCtx2.page.getByText(money(Number(b!.price_provider_net))).first(),
   ).toBeVisible();
-  await steps.snap(tutorCtx.page, "tutor-earnings");
-  await tutorCtx.context.close();
+  await steps.snap(tutorCtx2.page, "tutor-earnings");
+  await tutorCtx2.context.close();
 }
 
 async function lessonTakesPlaceOnline(bookingId: string) {

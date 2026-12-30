@@ -10,6 +10,7 @@
 | wj-04a quran in-home          | Customer list                                    | Tutor not discoverable without teaching setup  | #1073        |
 | wj-05a languages online       | Customer home → online                           | No online mode from signed-in home             | #1074        |
 | wj-05b music in-home          | Customer search                                  | Teaching-capability gaps                       | #1073        |
+| wj-04b / wj-05a online tutor  | Provider home after approval or after accept       | Home hides eligible tutor or wrong payment state | #1081        |
 | wj-06 cancel / reschedule     | Depends on upstream babysitter / languages paths | Same as journeys above                         | —            |
 
 Update this table after each fix merges; re-run the affected journey from step 1.
