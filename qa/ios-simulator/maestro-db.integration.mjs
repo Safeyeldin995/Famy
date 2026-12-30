@@ -14,7 +14,7 @@ loadLocalCiEnv();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const helper = path.join(root, "qa/ios-simulator/maestro-db.mjs");
 const phone = LOCAL_CI_USERS.customer.phone;
-const peerPhone = process.env.CI_PEER_CUSTOMER_PHONE ?? LOCAL_CI_EMULATOR_USERS.parentNoDob.phone;
+const peerPhone = process.env.CI_PEER_CUSTOMER_PHONE ?? LOCAL_CI_USERS.parentNoDob.phone;
 
 function run(cmd, ...args) {
   const result = spawnSync(process.execPath, [helper, cmd, ...args], {
