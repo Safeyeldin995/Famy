@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { PhoneFrame, Chip, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
 import { ProviderCard } from "@/components/famio/ProviderCard";
-import { customerProviders } from "@/components/famio/customerProviders";
+import { buildCustomerSearchResults } from "@/lib/catalog/customerSearchResults";
 import { QueryError } from "@/components/famio/QueryError";
 
 import { useAddresses, useMarketplaceServices, useProviders } from "@/lib/db/queries";
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/search")({
   component: SearchPage,
 });
 
-type Filter = "all" | "babysitting" | "tutoring" | "top";
+type Filter = "all" | "babysitting" | "tutoring" | "elderly-care" | "top";
 
 function SearchPage() {
   const { t } = useTranslation();
@@ -95,6 +95,13 @@ function SearchPage() {
     guestZoneId: guestZone,
     limit: 60,
   });
+  const elderCareQ = useProviders({
+    categorySlug: "elderly-care",
+    serviceId: serviceId || undefined,
+    addressId: selectedAddressId,
+    guestZoneId: guestZone,
+    limit: 60,
+  });
   const teachersQ = {
     data:
       tutorsQ.data || quranQ.data || musicQ.data || languagesQ.data
@@ -111,35 +118,26 @@ function SearchPage() {
       Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch(), languagesQ.refetch()]),
   };
   // An admin or provider account is refused by the customer search: say booking is for customers.
-  const customerOnly = [babysittersQ, tutorsQ, quranQ, musicQ, languagesQ].some(
+  const customerOnly = [babysittersQ, tutorsQ, quranQ, musicQ, languagesQ, elderCareQ].some(
     (q) => q.isError && isCustomerOnlySearchError(q.error),
   );
   const provsQ = {
-    isLoading: babysittersQ.isLoading || teachersQ.isLoading,
-    isError: readFailed(babysittersQ) || teachersQ.isError,
-    refetch: () => Promise.all([babysittersQ.refetch(), teachersQ.refetch()]),
+    isLoading: babysittersQ.isLoading || teachersQ.isLoading || elderCareQ.isLoading,
+    isError: readFailed(babysittersQ) || teachersQ.isError || readFailed(elderCareQ),
+    refetch: () => Promise.all([babysittersQ.refetch(), teachersQ.refetch(), elderCareQ.refetch()]),
   };
 
-  const results = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const list = customerProviders(
-      filter === "tutoring"
-        ? [...(teachersQ.data ?? []), ...(babysittersQ.data ?? [])]
-        : [...(babysittersQ.data ?? []), ...(teachersQ.data ?? [])],
-    );
-    return list.filter((p) => {
-      if (filter === "babysitting" && !p.categorySlugs.includes("babysitting")) return false;
-      if (filter === "tutoring" && !p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)))
-        return false;
-      if (filter === "top" && p.rating < 4.85) return false;
-      if (!term) return true;
-      return (
-        p.name.toLowerCase().includes(term) ||
-        (p.bio ?? "").toLowerCase().includes(term) ||
-        p.areas.some((a) => a.toLowerCase().includes(term))
-      );
-    });
-  }, [q, filter, babysittersQ.data, tutorsQ.data, quranQ.data, musicQ.data, languagesQ.data]);
+  const results = useMemo(
+    () =>
+      buildCustomerSearchResults({
+        filter,
+        term: q,
+        babysitters: babysittersQ.data ?? [],
+        teachers: teachersQ.data ?? [],
+        elderCare: elderCareQ.data ?? [],
+      }),
+    [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data],
+  );
   const capabilityRows = useApprovedTeachingCapabilitiesForProviders(results.map((p) => p.id));
 
   const recoveryActions = (
@@ -163,7 +161,7 @@ function SearchPage() {
         {t("bookingUx.changeArea")}
       </button>
       <Link
-        to={"/addresses/new" as "/addresses/new"}
+        to={"/addresses/new" as const}
         className="inline-flex min-h-11 items-center px-3 font-bold text-brand-text"
       >
         {t("addresses.addAddress")}
@@ -211,6 +209,9 @@ function SearchPage() {
           <Chip active={filter === "tutoring"} onClick={() => setFilter("tutoring")}>
             {t(schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic")}
           </Chip>
+          <Chip active={filter === "elderly-care"} onClick={() => setFilter("elderly-care")}>
+            {t("home.doors.elderCareTitle")}
+          </Chip>
           <Chip active={filter === "top"} onClick={() => setFilter("top")}>
             {t("category.sortTop")}
           </Chip>
@@ -219,9 +220,11 @@ function SearchPage() {
         {filter === "tutoring" && (servicesQ.data?.length ?? 0) > 0 ? (
           <div className="mt-5">
             <LessonServiceTileRow
-              services={(servicesQ.data ?? []).filter((s: { slug?: string }) =>
-                isLessonServiceSlug(s.slug),
-              ) as { id: string; slug: string; name_en: string; name_ar: string }[]}
+              services={
+                (servicesQ.data ?? []).filter((s: { slug?: string }) =>
+                  isLessonServiceSlug(s.slug),
+                ) as { id: string; slug: string; name_en: string; name_ar: string }[]
+              }
               lang={lang === "ar" ? "ar" : "en"}
               selectedServiceId={serviceId}
               onSelectServiceId={setServiceId}
@@ -251,22 +254,24 @@ function SearchPage() {
             ]}
           />
           {isGuest ? null : (
-          <CustomerFilterPicker
-            id="search-address"
-            label={t("search2.address")}
-            value={selectedAddressId ?? ""}
-            onChange={setAddressId}
-            options={(addressesQ.data ?? []).map((address) => ({
-              value: address.id,
-              label: address.area || address.city,
-            }))}
-          />
+            <CustomerFilterPicker
+              id="search-address"
+              label={t("search2.address")}
+              value={selectedAddressId ?? ""}
+              onChange={setAddressId}
+              options={(addressesQ.data ?? []).map((address) => ({
+                value: address.id,
+                label: address.area || address.city,
+              }))}
+            />
           )}
         </div>
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
 
         {readFailed(servicesQ) && <QueryError compact onRetry={() => servicesQ.refetch()} />}
-        {!isGuest && readFailed(addressesQ) && <QueryError compact onRetry={() => addressesQ.refetch()} />}
+        {!isGuest && readFailed(addressesQ) && (
+          <QueryError compact onRetry={() => addressesQ.refetch()} />
+        )}
         {!provsQ.isLoading && !provsQ.isError && results.length > 0 ? (
           <p className="mt-6 text-pro-14 font-extrabold tracking-tight text-foreground">
             {t("customerSearch.results", { value: formatNumber(results.length) })}

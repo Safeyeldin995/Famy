@@ -90,6 +90,11 @@ import {
   gradeLabelFor,
 } from "./customer/StudentMatchControls";
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
+import { elderCareProviderPassesDiscoverySafety } from "@shared/booking/elderCareDiscoverySafety";
+import {
+  discoverySearchCategoryMatches,
+  mergeDiscoverySearchProviders,
+} from "@shared/catalog/discoverySearchMerge";
 
 /** The "add your address" hint names who this door shows (issue 798). */
 function addressHintKey(category: string | null | undefined) {
@@ -236,6 +241,13 @@ export function Discovery({
     serviceMode: deliveryMode,
     limit: category ? 50 : 60,
   });
+  const bElderly = useProviders({
+    categorySlug: category || "elderly-care",
+    serviceId: serviceId || undefined,
+    addressId: selectedAddress,
+    serviceMode: deliveryMode,
+    limit: category ? 50 : 60,
+  });
   const b = {
     data:
       bTutoring.data || bQuran.data || bMusic.data || bLanguages.data
@@ -289,10 +301,27 @@ export function Discovery({
   const subjectServices = useTeachingSubjectServices();
   const saveProfile = useSaveStudentEducationProfile();
   const requestDemand = useRequestTutorAvailability();
-  const all = uniqueProviders(
-    filter === "tutoring"
-      ? [...(b.data ?? []), ...(a.data ?? [])]
-      : [...(a.data ?? []), ...(b.data ?? [])],
+  const searchElderIds = useMemo(
+    () => (!category ? (bElderly.data ?? []).map((p) => p.id) : []),
+    [category, bElderly.data],
+  );
+  const searchEcTerms = useElderCareTerms(searchElderIds, !category && searchElderIds.length > 0);
+  const all = useMemo(
+    () =>
+      mergeDiscoverySearchProviders({
+        filter,
+        babysitting: a.data ?? [],
+        teaching: b.data ?? [],
+        elderCare: bElderly.data ?? [],
+        elderTerms: searchEcTerms.data,
+        needsNursing: null,
+        unique: uniqueProviders,
+      }),
+    [filter, a.data, b.data, bElderly.data, searchEcTerms.data],
+  );
+  const searchSources = useMemo(
+    () => [...(a.data ?? []), ...(b.data ?? []), ...(bElderly.data ?? [])],
+    [a.data, b.data, bElderly.data],
   );
   const caps = useApprovedTeachingCapabilitiesForProviders(
     isTutoringCategorySlug(category) || !category ? all.map((p) => p.id) : [],
@@ -305,13 +334,7 @@ export function Discovery({
       const categoryMatches =
         filter === "all" ||
         (filter === "top" && Number(p.ratings.rating_avg) >= 4.85) ||
-        [...(a.data ?? []), ...(b.data ?? [])].some((r) => {
-          const slug = r.services[0]?.service?.category?.slug;
-          return (
-            r.id === p.id &&
-            (filter === "tutoring" ? isTutoringCategorySlug(slug) : slug === filter)
-          );
-        });
+        discoverySearchCategoryMatches(filter, p, searchSources);
       return (
         categoryMatches &&
         (!term.trim() ||
@@ -409,11 +432,11 @@ export function Discovery({
       : elderCareDoor
         ? verifiedRanked.filter((p) => {
             const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
-            if (!p.is_verified || !terms) return false;
-            // Nurses need their license; companions are allowed only when the server lists them.
-            // A nursing case shows nurses only, and never shows anyone before the types are known.
-            if (terms.care_type === "nurse") return terms.licensed;
-            return terms.care_type === "companion" && needsNursing !== true;
+            return elderCareProviderPassesDiscoverySafety(
+              terms?.care_type ? { care_type: terms.care_type, licensed: !!terms.licensed } : null,
+              needsNursing,
+              { verified: p.is_verified },
+            );
           })
         : verifiedRanked;
   const currentCurriculum =
@@ -509,6 +532,9 @@ export function Discovery({
     }
     return list;
   }, [items, searchSort, verifiedOnly]);
+  const searchElderTermsPending = !category && searchElderIds.length > 0 && searchEcTerms.isLoading;
+  const searchElderTermsFailed =
+    !category && searchElderIds.length > 0 && readFailed(searchEcTerms);
 
   if (!category)
     return (
@@ -530,9 +556,15 @@ export function Discovery({
         setVerifiedOnly={setVerifiedOnly}
         capabilities={visibleCaps}
         providers={{
-          isLoading: a.isLoading || b.isLoading,
-          isError: readFailed(a) || b.isError,
-          refetch: () => Promise.all([a.refetch(), b.refetch()]),
+          isLoading: a.isLoading || b.isLoading || bElderly.isLoading || searchElderTermsPending,
+          isError: readFailed(a) || b.isError || readFailed(bElderly) || searchElderTermsFailed,
+          refetch: () =>
+            Promise.all([
+              a.refetch(),
+              b.refetch(),
+              bElderly.refetch(),
+              ...(searchElderIds.length > 0 ? [searchEcTerms.refetch()] : []),
+            ]),
         }}
       />
     );
@@ -586,6 +618,32 @@ export function Discovery({
       }
     >
       <QueryState query={services} empty={!services.data?.length} />
+      {elderCareDoor ? (
+        <View style={{ gap: space.sm, padding: space.lg }} testID="elder-needs-nursing">
+          <Text weight="bold">{t("elderCareBooking.needsNursingTitle")}</Text>
+          <Text size="sm" tone="muted">
+            {t("elderCareBooking.needsNursingHint")}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {[true, false].map((value) => (
+              <Chip
+                key={String(value)}
+                role="radio"
+                selected={needsNursing === value}
+                label={t(
+                  value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo",
+                )}
+                onPress={() => setNeedsNursing(value)}
+              />
+            ))}
+          </View>
+          {needsNursing === true ? (
+            <Text size="sm" tone="muted">
+              {t("elderCareBooking.nursesOnlyNote")}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {nothingHere ? null : (
         <FilterChipRow
           activeCount={filterCount}
@@ -782,32 +840,6 @@ export function Discovery({
         ) : null}
       </FilterSheet>
       {categories.isError ? <QueryState query={categories} /> : null}
-      {elderCareDoor ? (
-        <View style={{ gap: space.sm, padding: space.lg }} testID="elder-needs-nursing">
-          <Text weight="bold">{t("elderCareBooking.needsNursingTitle")}</Text>
-          <Text size="sm" tone="muted">
-            {t("elderCareBooking.needsNursingHint")}
-          </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            {[true, false].map((value) => (
-              <Chip
-                key={String(value)}
-                role="radio"
-                selected={needsNursing === value}
-                label={t(
-                  value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo",
-                )}
-                onPress={() => setNeedsNursing(value)}
-              />
-            ))}
-          </View>
-          {needsNursing === true ? (
-            <Text size="sm" tone="muted">
-              {t("elderCareBooking.nursesOnlyNote")}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
       {selectedAddress || deliveryMode === "online" ? (
         <QueryState
           query={{

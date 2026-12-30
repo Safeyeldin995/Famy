@@ -23,10 +23,13 @@ import { useTranslation } from "react-i18next";
 import {
   Baby,
   Bell,
+  BookOpen,
   ChevronDown,
   GraduationCap,
   HeartHandshake,
+  Languages,
   MapPin,
+  Music,
   ShieldCheck,
 } from "lucide-react-native";
 import {
@@ -38,12 +41,7 @@ import {
   useFeaturedPromoCodes,
 } from "@/lib/queries";
 import { Text } from "@/ui/Text";
-import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
-import {
-  homeCategoryLessonSlug,
-  visibleHomeDoors,
-  type HomeDoorId,
-} from "@shared/catalog/homeCategories";
+import { HOME_TILE_ORDER, visibleHomeDoors, type HomeDoorId } from "@shared/catalog/homeCategories";
 import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { rowChevronIcon } from "@/ui/rtlNavigation";
 import { colors, radius, serviceColors, serviceAccentForCategory, shadow, space } from "@/ui/theme";
@@ -84,18 +82,21 @@ const DOORS: Record<
     shortKey: "home.doors.tutorShort",
   },
   quran: {
+    icon: BookOpen,
     surface: serviceColors.quran,
     titleKey: "home.doors.quranTitle",
     bodyKey: "home.doors.quranBody",
     shortKey: "home.doors.quranShort",
   },
   music: {
+    icon: Music,
     surface: serviceColors.music,
     titleKey: "home.doors.musicTitle",
     bodyKey: "home.doors.musicBody",
     shortKey: "home.doors.musicShort",
   },
   languages: {
+    icon: Languages,
     surface: serviceColors.languages,
     titleKey: "home.doors.languagesTitle",
     bodyKey: "home.doors.languagesBody",
@@ -235,15 +236,13 @@ export default function Home() {
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
   // Design (app v5, tile 4): the four main services as square tiles in this order,
   // then every other service (school lessons, music) as a wide strip.
-  const TILE_ORDER: HomeDoorId[] = ["babysitting", "quran", "elderly-care", "languages"];
-  const gridDoors = TILE_ORDER.filter((id) => doors.includes(id));
+  const gridDoors = HOME_TILE_ORDER.filter((id) => doors.includes(id));
   const stripDoors = doors.filter((id) => !gridDoors.includes(id));
   const Chevron = rowChevronIcon(i18n.language);
 
   const renderDoor = (id: HomeDoorId, variant: "tile" | "strip") => {
     const door = DOORS[id];
     const Icon = door.icon;
-    const lesson = homeCategoryLessonSlug(id);
     const strip = variant === "strip";
     return (
       <Pressable
@@ -261,11 +260,7 @@ export default function Home() {
       >
         <View style={styles.bubble} pointerEvents="none" />
         <View style={styles.tileIcon}>
-          {lesson ? (
-            <LessonIllustration serviceSlug={lesson} width={32} height={32} />
-          ) : Icon ? (
-            <Icon size={28} color={serviceAccentForCategory(id)} strokeWidth={2.1} />
-          ) : null}
+          {Icon ? <Icon size={28} color={serviceAccentForCategory(id)} strokeWidth={2.1} /> : null}
         </View>
         <View style={strip ? styles.stripText : styles.tileText}>
           <Text size="h2" weight="bold" numberOfLines={2}>
@@ -337,12 +332,7 @@ export default function Home() {
               accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
               <MapPin size={18} color={colors.brandText} strokeWidth={2.4} />
-              <Text
-                size="label"
-                weight="bold"
-                numberOfLines={1}
-                style={{ flexShrink: 1 }}
-              >
+              <Text size="label" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {homeArea || t("customerHome.chooseArea")}
               </Text>
               <ChevronDown size={14} color={colors.muted} />

@@ -42,8 +42,8 @@ import { v5Card } from "@/lib/web/v5Classes";
 import { formatNumber } from "@/lib/format";
 import { SlidersHorizontal } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
-import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { shouldShowCategoryServicePicker } from "@/lib/catalog/categoryServicePicker";
 import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
 import { defaultDoorServiceId } from "@/lib/catalog/defaultDoorService";
 import {
@@ -190,6 +190,12 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       levelId: studentEducation.educationLevelId,
     });
   const waitingForMatch = strictMatching && capsQ.isLoading;
+  const showServicePicker = shouldShowCategoryServicePicker(
+    (servicesQ.data ?? []) as ({ id: string } & PackageService)[],
+  );
+  const showServiceSummaryCard =
+    !(isGuest && !guestZoneId) &&
+    (sorted.length > 0 || servicesQ.isLoading || readFailed(servicesQ) || showServicePicker);
 
   // An old link or notification to a switched-off service (school tutoring at launch).
   if (
@@ -242,8 +248,8 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
 
       <div className="px-5">
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
-        {isGuest && !guestZoneId ? null : (
-          <div className={`mt-4 p-4 ${v5Card}`}>
+        {showServiceSummaryCard ? (
+          <div className={`mt-4 p-4 ${v5Card}`} data-testid="category-service-summary-card">
             <div className="flex items-center justify-between gap-3">
               {/* No «متاح 0 مقدم خدمة»: the empty state below says it plainly. */}
               {sorted.length > 0 ? (
@@ -259,25 +265,8 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
               <div className="mt-3">
                 <QueryError compact onRetry={() => servicesQ.refetch()} />
               </div>
-            ) : (
-              <>
-                {isTutoring ? (
-                  <div className="mt-3">
-                    <LessonServiceTileRow
-                      services={
-                        (servicesQ.data ?? []) as {
-                          id: string;
-                          slug: string;
-                          name_en: string;
-                          name_ar?: string | null;
-                        }[]
-                      }
-                      lang={lang === "ar" ? "ar" : "en"}
-                      selectedServiceId={serviceId}
-                      onSelectServiceId={setServiceId}
-                    />
-                  </div>
-                ) : null}
+            ) : showServicePicker ? (
+              <div className="mt-3">
                 <CustomerFilterPicker
                   label={t("search2.service")}
                   value={serviceId}
@@ -297,10 +286,10 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
                     }),
                   )}
                 />
-              </>
-            )}
+              </div>
+            ) : null}
           </div>
-        )}
+        ) : null}
 
         {isTutoring ? (
           <div className="mt-3 space-y-2">
@@ -327,18 +316,6 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </div>
         ) : null}
 
-        <div className="mb-4 flex gap-2 overflow-x-auto no-scrollbar">
-          <Chip active={sort === "top"} onClick={() => setSort("top")}>
-            {t("category.sortTop")}
-          </Chip>
-          <Chip active={sort === "price"} onClick={() => setSort("price")}>
-            {t("category.sortPrice")}
-          </Chip>
-          <Chip active={sort === "experience"} onClick={() => setSort("experience")}>
-            {t("category.sortExperience")}
-          </Chip>
-        </div>
-
         {isElderCategory ? (
           <section
             className="mb-3 rounded-2xl border border-border bg-white p-4"
@@ -364,6 +341,18 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </section>
         ) : null}
 
+        <div className="mb-4 flex gap-2 overflow-x-auto no-scrollbar">
+          <Chip active={sort === "top"} onClick={() => setSort("top")}>
+            {t("category.sortTop")}
+          </Chip>
+          <Chip active={sort === "price"} onClick={() => setSort("price")}>
+            {t("category.sortPrice")}
+          </Chip>
+          <Chip active={sort === "experience"} onClick={() => setSort("experience")}>
+            {t("category.sortExperience")}
+          </Chip>
+        </div>
+
         {isGuest && !guestZoneId ? null : provsQ.isLoading ||
           waitingForMatch ||
           (careTypesBlocking && careTypesQ.isLoading) ? (
@@ -383,7 +372,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
             body={t("category.addAddressBody")}
             action={
               <Link
-                to={"/addresses/new" as "/addresses/new"}
+                to={"/addresses/new" as const}
                 className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
               >
                 {t("category.addAddressCta")}
@@ -436,7 +425,9 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
                     curriculumId: studentEducation.educationCurriculumId,
                     levelId: studentEducation.educationLevelId,
                   }) && (
-                    <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand-text">{matchBadge}</p>
+                    <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand-text">
+                      {matchBadge}
+                    </p>
                   )}
               </div>
             ))}

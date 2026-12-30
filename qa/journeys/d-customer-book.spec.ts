@@ -3,7 +3,7 @@
  * the customer sees on the card, before confirming and on the booking page is the
  * price the server stores (bookings.price_total).
  *
- * Launch doors (src/routes/index.tsx LANDING_ORDER, school tutoring off at launch):
+ * Launch doors (HOME_CATEGORY_IDS via landingDoorKeys, school tutoring off at launch):
  * babysitting (at home), Quran (online), elder care (at home), languages (online),
  * music (at home).
  *
