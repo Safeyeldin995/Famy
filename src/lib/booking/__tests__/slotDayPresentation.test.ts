@@ -4,7 +4,7 @@ import { slotClock } from "../freeSlots";
 import { arabicHoursBeforeLabel } from "../../i18n/arabicHours";
 import {
   firstBookableDayInWindow,
-  slotDayEmptyReason,
+  classifySlotDayEmpty,
   type SlotDayEmptyReason,
 } from "../slotDayPresentation";
 import type { AvailableSlotsWindowBundle } from "../availableSlotsWindow";
@@ -37,14 +37,14 @@ function openProviderBundle(
   };
 }
 
-describe("slotDayEmptyReason", () => {
+describe("classifySlotDayEmpty", () => {
   it("explains a 19:32 Cairo evening with 4 hours of notice", () => {
     vi.useFakeTimers();
     process.env.TZ = "Africa/Cairo";
     vi.setSystemTime(new Date("2026-12-30T17:32:00.000Z")); // 19:32 Cairo (Tuesday)
     const day = new Date(2026, 11, 30);
     const bundle = openProviderBundle({}, day);
-    const reason = slotDayEmptyReason(bundle, day, 90, { cairoTime: true });
+    const reason = classifySlotDayEmpty(bundle, day, 90, { cairoTime: true });
     expect(reason).toEqual({ kind: "min_notice", noticeHours: 4 });
   });
 
@@ -53,7 +53,7 @@ describe("slotDayEmptyReason", () => {
     const { weekday, dateStr } = slotLookupCalendar(day, true);
     const base = openProviderBundle({}, day);
     expect(
-      slotDayEmptyReason(
+      classifySlotDayEmpty(
         { ...base, provider: { ...base.provider!, vacation_mode: true } },
         day,
         90,
@@ -61,7 +61,7 @@ describe("slotDayEmptyReason", () => {
       ).kind,
     ).toBe("vacation_mode");
     expect(
-      slotDayEmptyReason(
+      classifySlotDayEmpty(
         openProviderBundle({ vacations: [{ start_date: dateStr, end_date: dateStr }] }),
         day,
         90,
@@ -69,7 +69,7 @@ describe("slotDayEmptyReason", () => {
       ).kind,
     ).toBe("vacation");
     expect(
-      slotDayEmptyReason(
+      classifySlotDayEmpty(
         openProviderBundle({
           rules: [],
         }),
@@ -81,7 +81,7 @@ describe("slotDayEmptyReason", () => {
     const atTime = slotClock(day, true);
     const booked = [{ start_at: atTime(0, 30).toISOString(), end_at: atTime(23, 30).toISOString() }];
     expect(
-      slotDayEmptyReason(
+      classifySlotDayEmpty(
         openProviderBundle({ rules: [{ weekday, start_time: "00:30", end_time: "23:30" }], booked }),
         day,
         90,

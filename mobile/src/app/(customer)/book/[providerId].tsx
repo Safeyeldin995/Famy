@@ -617,12 +617,19 @@ function BookForm({
     if (fixed && service?.service.fixed_start_time)
       setSlot(!slots.isFetching && !slots.isError ? (available[0] ?? null) : null);
   }, [fixed, service?.service.fixed_start_time, slots.isFetching, slots.isError, available]);
+  const whenScheduleInit = useRef(false);
   useEffect(() => {
-    if (step !== 1 || userDate.current) return;
+    if (step !== 1) {
+      whenScheduleInit.current = false;
+      return;
+    }
+    if (userDate.current || whenScheduleInit.current) return;
+    if (firstBookableDayQ.isLoading || firstBookableDayQ.isFetching) return;
+    whenScheduleInit.current = true;
     if (firstBookableDayQ.data) {
       setDate(firstBookableDayQ.data);
     }
-  }, [step, firstBookableDayQ.data]);
+  }, [step, firstBookableDayQ.data, firstBookableDayQ.isFetching, firstBookableDayQ.isLoading]);
   const currentSlot =
     slot && available.some((s) => +s.start === +slot.start && +s.end === +slot.end) ? slot : null;
   const { session } = useSession();

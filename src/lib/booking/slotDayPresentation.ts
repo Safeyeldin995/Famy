@@ -4,6 +4,8 @@
  */
 import { slotLookupCalendar } from "../../components/famio/customerDates";
 import { arabicHoursBeforeLabel } from "../i18n/arabicHours";
+import { cairoDateLabel } from "../format/cairoTime";
+import { cairoBookingDayKey, providerUpcomingDayLabel } from "../provider/providerJobsList";
 import { filterFixedStartSlots, type PackageService } from "../pricing/servicePackages";
 import { bookingDayWindow, BOOKING_DAYS_PAGE } from "./bookingDayWindow";
 import {
@@ -47,8 +49,6 @@ export function bookableSlotsForDay(
     service ?? {},
   );
 }
-
-export const bookableSlotsOnDay = bookableSlotsForDay;
 
 function structuralEmptyReason(
   bundle: AvailableSlotsWindowBundle,
@@ -107,9 +107,6 @@ export function classifySlotDayEmpty(
   return { kind: "min_notice", noticeHours: resolvedNoticeHours(bundle, opts) };
 }
 
-/** @deprecated Use classifySlotDayEmpty */
-export const slotDayEmptyReason = classifySlotDayEmpty;
-
 export function firstBookableDayInWindow(
   bundle: AvailableSlotsWindowBundle,
   days: readonly Date[],
@@ -123,21 +120,6 @@ export function firstBookableDayInWindow(
   return null;
 }
 
-export function nextBookableDayAfter(
-  bundle: AvailableSlotsWindowBundle,
-  days: readonly Date[],
-  afterDay: Date,
-  slotMinutes: number,
-  opts: AvailableSlotsLoadOpts = {},
-  service?: PackageService | null,
-): Date | null {
-  const key = afterDay.toDateString();
-  const start = days.findIndex((d) => d.toDateString() === key);
-  if (start < 0)
-    return firstBookableDayInWindow(bundle, days, slotMinutes, opts, service);
-  return firstBookableDayInWindow(bundle, days.slice(start + 1), slotMinutes, opts, service);
-}
-
 type SlotsQueryCache = {
   fetchQuery<T>(options: {
     queryKey: readonly unknown[];
@@ -147,7 +129,7 @@ type SlotsQueryCache = {
 };
 
 /** Walk booking-window pages (14 days each) without one network load per day. */
-export async function findFirstBookableDay(
+async function findBookableDayInWindow(
   cache: SlotsQueryCache,
   deps: SlotWindowDeps,
   providerId: string,
@@ -156,11 +138,26 @@ export async function findFirstBookableDay(
   opts: AvailableSlotsLoadOpts,
   service?: PackageService | null,
   now?: Date,
+  afterDay?: Date | null,
 ): Promise<Date | null> {
   const loadOpts = normalizeSlotLoadOpts({ ...opts, ...(now ? { fixedNow: now } : {}) });
-  const days = bookingDayWindow(maxAdvanceDays, now ?? loadOpts.fixedNow ?? new Date());
-  for (let offset = 0; offset < days.length; offset += BOOKING_DAYS_PAGE) {
+  const anchor = now ?? loadOpts.fixedNow ?? new Date();
+  const days = bookingDayWindow(maxAdvanceDays, anchor);
+  let startIndex = 0;
+  if (afterDay) {
+    const index = days.findIndex((d) => d.toDateString() === afterDay.toDateString());
+    startIndex = index < 0 ? 0 : index + 1;
+  }
+  if (startIndex >= days.length) return null;
+  for (
+    let offset = Math.floor(startIndex / BOOKING_DAYS_PAGE) * BOOKING_DAYS_PAGE;
+    offset < days.length;
+    offset += BOOKING_DAYS_PAGE
+  ) {
     const pageDays = days.slice(offset, offset + BOOKING_DAYS_PAGE);
+    const pageStart = Math.floor(startIndex / BOOKING_DAYS_PAGE) * BOOKING_DAYS_PAGE;
+    const slice =
+      offset === pageStart ? pageDays.slice(Math.max(0, startIndex - offset)) : pageDays;
     const bundle = await cache.fetchQuery({
       queryKey: availableSlotsWindowQueryKey(
         providerId,
@@ -171,13 +168,36 @@ export async function findFirstBookableDay(
       queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, loadOpts),
       retry: false,
     });
-    const hit = firstBookableDayInWindow(bundle, pageDays, slotMinutes, loadOpts, service);
+    const hit = firstBookableDayInWindow(bundle, slice, slotMinutes, loadOpts, service);
     if (hit) return hit;
   }
   return null;
 }
 
-export async function findNextBookableDayAfter(
+export function findFirstBookableDay(
+  cache: SlotsQueryCache,
+  deps: SlotWindowDeps,
+  providerId: string,
+  maxAdvanceDays: number | null | undefined,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts,
+  service?: PackageService | null,
+  now?: Date,
+): Promise<Date | null> {
+  return findBookableDayInWindow(
+    cache,
+    deps,
+    providerId,
+    maxAdvanceDays,
+    slotMinutes,
+    opts,
+    service,
+    now,
+    null,
+  );
+}
+
+export function findNextBookableDayAfter(
   cache: SlotsQueryCache,
   deps: SlotWindowDeps,
   providerId: string,
@@ -188,43 +208,17 @@ export async function findNextBookableDayAfter(
   service?: PackageService | null,
   now?: Date,
 ): Promise<Date | null> {
-  const loadOpts = normalizeSlotLoadOpts({ ...opts, ...(now ? { fixedNow: now } : {}) });
-  const days = bookingDayWindow(maxAdvanceDays, now ?? loadOpts.fixedNow ?? new Date());
-  const index = days.findIndex((d) => d.toDateString() === afterDay.toDateString());
-  if (index < 0) {
-    return findFirstBookableDay(
-      cache,
-      deps,
-      providerId,
-      maxAdvanceDays,
-      slotMinutes,
-      opts,
-      service,
-      now,
-    );
-  }
-  for (
-    let offset = Math.floor(index / BOOKING_DAYS_PAGE) * BOOKING_DAYS_PAGE;
-    offset < days.length;
-    offset += BOOKING_DAYS_PAGE
-  ) {
-    const pageDays = days.slice(offset, offset + BOOKING_DAYS_PAGE);
-    const bundle = await cache.fetchQuery({
-      queryKey: availableSlotsWindowQueryKey(
-        providerId,
-        pageDays,
-        slotMinutes,
-        optsForWindowKey(loadOpts),
-      ),
-      queryFn: () => loadAvailableSlotsWindow(deps, providerId, pageDays, slotMinutes, loadOpts),
-      retry: false,
-    });
-    const pageStart = Math.floor(index / BOOKING_DAYS_PAGE) * BOOKING_DAYS_PAGE;
-    const slice = offset === pageStart ? pageDays.slice(Math.max(0, index - offset + 1)) : pageDays;
-    const hit = firstBookableDayInWindow(bundle, slice, slotMinutes, loadOpts, service);
-    if (hit) return hit;
-  }
-  return null;
+  return findBookableDayInWindow(
+    cache,
+    deps,
+    providerId,
+    maxAdvanceDays,
+    slotMinutes,
+    opts,
+    service,
+    now,
+    afterDay,
+  );
 }
 
 export function slotDayEmptyMessageKey(reason: SlotDayEmptyReason): string | null {
@@ -267,15 +261,17 @@ export function nearestBookableDayLabel(
   locale: string,
   cairoTime: boolean,
   t: (key: string, opts?: Record<string, unknown>) => string,
-  when?: string,
+  now = new Date(),
 ): string {
-  void cairoTime;
-  const label =
-    when ??
-    day.toLocaleDateString(locale, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
+  const language = locale.startsWith("ar") ? "ar" : "en";
+  const label = cairoTime
+    ? (() => {
+        const dayKey = cairoBookingDayKey(day);
+        if (dayKey === cairoBookingDayKey(now)) {
+          return language.startsWith("ar") ? "اليوم" : "Today";
+        }
+        return providerUpcomingDayLabel(dayKey, language, now);
+      })()
+    : cairoDateLabel(day, locale, { weekday: "short", month: "short", day: "numeric" });
   return t("bookingSlots.nearestAvailable", { when: label });
 }

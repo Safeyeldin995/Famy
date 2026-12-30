@@ -4,7 +4,7 @@ import { cairoPickerToday } from "../bookingDayWindow";
 import { slotClock } from "../freeSlots";
 import { cairoWallTime } from "../../pricing/servicePackages";
 import {
-  bookableSlotsOnDay,
+  bookableSlotsForDay,
   classifySlotDayEmpty,
   findFirstBookableDay,
   firstBookableDayInWindow,
@@ -67,7 +67,7 @@ describe("classifySlotDayEmpty at 19:32 Cairo with 4h notice", () => {
     });
     expect(first?.toDateString()).toBe(tomorrow.toDateString());
     expect(
-      bookableSlotsOnDay(withTomorrow, tomorrow, 90, { cairoTime: true, fixedNow: now }).length,
+      bookableSlotsForDay(withTomorrow, tomorrow, 90, { cairoTime: true, fixedNow: now }).length,
     ).toBeGreaterThan(0);
   });
 });

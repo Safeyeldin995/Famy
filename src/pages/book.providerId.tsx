@@ -617,8 +617,15 @@ function BookContentForm({
     guardDefault,
   ]);
 
+  const whenScheduleInitRef = useRef(false);
   useEffect(() => {
-    if (stepKey !== "when" || userPickedDateRef.current) return;
+    if (stepKey !== "when") {
+      whenScheduleInitRef.current = false;
+      return;
+    }
+    if (userPickedDateRef.current || whenScheduleInitRef.current) return;
+    if (firstBookableDayQ.isLoading || firstBookableDayQ.isFetching) return;
+    whenScheduleInitRef.current = true;
     if (firstBookableDayQ.data) {
       setDate(firstBookableDayQ.data);
       return;
@@ -628,7 +635,7 @@ function BookContentForm({
       d.setHours(0, 0, 0, 0);
       setDate(d);
     }
-  }, [stepKey, firstBookableDayQ.data, date]);
+  }, [stepKey, firstBookableDayQ.data, firstBookableDayQ.isFetching, firstBookableDayQ.isLoading, date]);
 
   const otherProviders = (
     <Link

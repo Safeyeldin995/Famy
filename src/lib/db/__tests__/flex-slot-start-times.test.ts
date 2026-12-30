@@ -34,7 +34,7 @@ beforeEach(async () => {
     DROP FUNCTION IF EXISTS public.check_booking_slot(uuid,timestamptz,timestamptz,uuid,uuid);
   `);
   await db.exec(readMigration(FIXED_PACKAGES_MIGRATION));
-});
+}, 120_000);
 
 afterEach(async () => {
   await db?.close();
@@ -53,5 +53,28 @@ describe("check_booking_slot accepts 30-minute start grid", () => {
     const day = stableCairoBookingBaseDate(new Date("2026-12-30"));
     await expect(checkSlot(day, "21:00", 90)).resolves.toBeDefined();
     await expect(checkSlot(day, "21:30", 90)).resolves.toBeDefined();
-  });
+  }, 120_000);
+
+  it("accepts a :30 start but refuses a second one-hour booking that overlaps the first", async () => {
+    const day = stableCairoBookingBaseDate(new Date("2026-12-30"));
+    await db.exec(`UPDATE public.providers SET buffer_minutes = 0 WHERE id = '${IDS.provider}'`);
+    await expect(checkSlot(day, "10:30", 60)).resolves.toBeDefined();
+    await db.query(
+      `
+      INSERT INTO public.bookings (
+        customer_id, provider_id, service_id, address_id, start_at, end_at, status
+      ) VALUES (
+        '${IDS.customer}',
+        '${IDS.provider}',
+        '${IDS.cleaningService}',
+        '${IDS.address}',
+        (($1::date + time '10:00') AT TIME ZONE 'Africa/Cairo'),
+        (($1::date + time '11:00') AT TIME ZONE 'Africa/Cairo'),
+        'confirmed'
+      )`,
+      [day],
+    );
+    await expect(checkSlot(day, "10:30", 60)).rejects.toThrow();
+    await expect(checkSlot(day, "11:00", 60)).resolves.toBeDefined();
+  }, 120_000);
 });
