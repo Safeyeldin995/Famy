@@ -17,6 +17,7 @@ import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
 import { useAuth } from "@/lib/auth/useAuth";
 import { useApprovedTeachingCapabilitiesForProviders } from "@/lib/db/teaching-queries";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import {
   formatTeachingCapabilityLine,
   isTutoringCategorySlug,
@@ -139,6 +140,12 @@ function SearchPage() {
     [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data],
   );
   const capabilityRows = useApprovedTeachingCapabilitiesForProviders(results.map((p) => p.id));
+  const elderProviderIds = useMemo(
+    () => results.filter((p) => p.categorySlugs.includes("elderly-care")).map((p) => p.id),
+    [results],
+  );
+  const careTypesQ = useElderCareProviderTypes(elderProviderIds);
+  const careTypes = careTypesQ.data ?? {};
 
   const recoveryActions = (
     <div className="flex flex-wrap justify-center gap-2">
@@ -329,7 +336,17 @@ function SearchPage() {
                         price: cap.price,
                       })
                     : providerPriceLabel(p, t);
-                return <ProviderCard key={p.id} p={p} subtitle={subtitle} grouped />;
+                return (
+                  <ProviderCard
+                    key={p.id}
+                    p={p}
+                    subtitle={subtitle}
+                    grouped
+                    careType={
+                      p.categorySlugs.includes("elderly-care") ? (careTypes[p.id] ?? null) : null
+                    }
+                  />
+                );
               })}
             </div>
           )}

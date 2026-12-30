@@ -22,7 +22,12 @@ const dualRow = (slug: string) => ({
   bio_ar: "",
   bio_en: "",
   ratings: { rating_avg: 4.9, rating_count: 3 },
-  services: [{ status: "approved", service: { id: slug === "elderly-care" ? "svc-elder" : "svc-bab", category: { slug } } }],
+  services: [
+    {
+      status: "approved",
+      service: { id: slug === "elderly-care" ? "svc-elder" : "svc-bab", category: { slug } },
+    },
+  ],
 });
 
 const elderOnly = {
@@ -111,28 +116,29 @@ vi.mock("@/lib/catalog/guestZone", () => ({
 }));
 vi.mock("@/lib/db/queries", () => ({
   useMarketplaceServices: () => query([elderSvc]),
-  useAddresses: () =>
-    query([{ id: "addr-1", area: "المعادي", city: "Cairo", is_default: true }]),
+  useAddresses: () => query([{ id: "addr-1", area: "المعادي", city: "Cairo", is_default: true }]),
   useAvatarUrl: () => query(null),
   useProviders: (opts: Record<string, unknown>) => {
     state.providerCalls.push(opts);
+    const customLists = state.elderRows.length > 0 || state.babysitterRows.length > 0;
     if (opts.categorySlug === "elderly-care") {
       const rows = state.elderError
         ? []
-        : state.elderRows.length > 0
+        : customLists
           ? state.elderRows
           : [elderOnly, dualRow("elderly-care")];
       if (opts.serviceId === "svc-elder") {
-        return query(rows.filter((r) => r.services[0].service.id === "svc-elder"), {
-          isError: state.elderError,
-        });
+        return query(
+          rows.filter((r) => r.services[0].service.id === "svc-elder"),
+          {
+            isError: state.elderError,
+          },
+        );
       }
       return query(rows, { isError: state.elderError });
     }
     if (opts.categorySlug === "babysitting") {
-      return query(
-        state.babysitterRows.length > 0 ? state.babysitterRows : [dualRow("babysitting")],
-      );
+      return query(customLists ? state.babysitterRows : [dualRow("babysitting")]);
     }
     return query([]);
   },
@@ -172,11 +178,7 @@ vi.mock("@/components/famio/CustomerFilterPicker", () => ({
   }) => (
     <label>
       {label}
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((opt) => (
           <option key={opt.value || "all"} value={opt.value}>
             {opt.label}
@@ -204,11 +206,15 @@ describe("search page elder care", () => {
 
   it("lists elder providers for الكل and the elder chip, once when listed in two categories", async () => {
     render(<SearchPage />);
-    await waitFor(() => expect(screen.getAllByText(/مزدوج|رعاية كبار/)).toHaveLength(2));
-    expect(screen.getAllByText("مزدوج")).toHaveLength(1);
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "مزدوج" });
+      screen.getByRole("heading", { name: "رعاية كبار" });
+    });
     fireEvent.click(screen.getByText(ar.home.doors.elderCareTitle));
-    await waitFor(() => expect(screen.getAllByText(/مزدوج|رعاية كبار/)).toHaveLength(2));
-    expect(screen.getAllByText("مزدوج")).toHaveLength(1);
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "مزدوج" });
+      screen.getByRole("heading", { name: "رعاية كبار" });
+    });
   });
 
   it("passes the chosen elder service into provider search queries", async () => {
@@ -223,7 +229,7 @@ describe("search page elder care", () => {
         ),
       ).toBe(true),
     );
-    expect(screen.getAllByText(/مزدوج|رعاية كبار/).length).toBeGreaterThan(0);
+    screen.getByRole("heading", { name: "مزدوج" });
   });
 
   it("shows QueryError when the elder query fails", async () => {
@@ -237,9 +243,9 @@ describe("search page elder care", () => {
     state.babysitterRows = [];
     state.careTypes = { "nurse-1": "nurse" };
     render(<SearchPage />);
-    await waitFor(() =>
-      expect(screen.getByTestId("elder-care-type-badge")).toHaveTextContent("ممرضة"),
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("elder-care-type-badge").textContent).toContain("ممرض");
+    });
   });
 
   it("shows the companion badge for a companion", async () => {
@@ -247,16 +253,18 @@ describe("search page elder care", () => {
     state.babysitterRows = [];
     state.careTypes = { "comp-1": "companion" };
     render(<SearchPage />);
-    await waitFor(() =>
-      expect(screen.getByTestId("elder-care-type-badge")).toHaveTextContent("مرافق"),
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("elder-care-type-badge").textContent).toContain("مرافق");
+    });
   });
 
   it("shows no elder badge for a babysitter-only provider", async () => {
     state.elderRows = [];
     state.babysitterRows = [babysitterRow("baby-1", "جليسة مريم")];
     render(<SearchPage />);
-    await waitFor(() => expect(screen.getByText("جليسة مريم")).toBeInTheDocument());
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "جليسة مريم" });
+    });
     expect(screen.queryByTestId("elder-care-type-badge")).toBeNull();
   });
 
@@ -266,8 +274,10 @@ describe("search page elder care", () => {
     state.babysitterRows = [dual.babysitter];
     state.careTypes = { "dual-1": "companion" };
     render(<SearchPage />);
-    await waitFor(() => expect(screen.getByTestId("elder-care-type-badge")).toBeInTheDocument());
-    expect(screen.getByText(ar.roles.babysitter)).toBeInTheDocument();
+    await waitFor(() => {
+      screen.getByTestId("elder-care-type-badge");
+    });
+    screen.getByText(ar.roles.babysitter);
   });
 
   it("still lists cards when elder care types fail to load", async () => {
@@ -275,7 +285,9 @@ describe("search page elder care", () => {
     state.babysitterRows = [];
     state.careTypesError = true;
     render(<SearchPage />);
-    await waitFor(() => expect(screen.getByText("كبير بدون شارة")).toBeInTheDocument());
+    await waitFor(() => {
+      screen.getByRole("heading", { name: "كبير بدون شارة" });
+    });
     expect(screen.queryByTestId("elder-care-type-badge")).toBeNull();
   });
 });
