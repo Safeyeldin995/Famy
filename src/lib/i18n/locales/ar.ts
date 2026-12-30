@@ -7433,6 +7433,8 @@ Object.assign(ar, {
       payBy: "ادفع قبل {{time}} (بتوقيت القاهرة) لتبقى الحصة محجوزة",
       joinFrom: "يمكنك الدخول من {{time}} (بتوقيت القاهرة)",
       teacherRespondsBy: "يرد المدرس قبل {{time}} (بتوقيت القاهرة)",
+      respondBy: "رد قبل {{time}} (بتوقيت القاهرة)",
+      lessonEndsAt: "تنتهي الحصة {{time}} (بتوقيت القاهرة)",
       actionsAriaLabel: "إجراءات الحصة",
       headline: {
         awaitingTeacher: "في انتظار موافقة المدرس",

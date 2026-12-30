@@ -73,11 +73,12 @@ export function onlineLessonDetailNextLine(input: {
   expirySettings?: BookingExpirySettings;
   guidance: OnlineLessonDetailGuidance | null;
   locale: string;
+  hasReview?: boolean;
   now?: number;
   t: (key: string, params?: Record<string, unknown>) => string;
 }): string | null {
   const now = input.now ?? Date.now();
-  if (input.status === "pending" && input.viewer === "customer") {
+  if (input.status === "pending") {
     const deadline = pendingResponseDeadline(
       input.createdAt,
       input.startAt.toISOString(),
@@ -91,9 +92,23 @@ export function onlineLessonDetailNextLine(input: {
       ONLINE_WEB_TIME_ZONE,
     );
     const timeLabel = formatTime(deadline, locale, ONLINE_WEB_TIME_ZONE);
-    return input.t("onlineWeb.lessonDetail.teacherRespondsBy", {
-      time: `${dateLabel} ${timeLabel}`,
-    });
+    const when = `${dateLabel} ${timeLabel}`;
+    if (input.viewer === "customer") {
+      return input.t("onlineWeb.lessonDetail.teacherRespondsBy", { time: when });
+    }
+    if (input.viewer === "provider") {
+      return input.t("onlineWeb.lessonDetail.respondBy", { time: when });
+    }
+  }
+  if (
+    input.guidance?.messageKey === "onlineLesson.journey.next.done" &&
+    input.hasReview
+  ) {
+    return null;
+  }
+  if (input.guidance?.messageKey === "onlineLesson.journey.next.ready") {
+    const endLabel = formatTime(input.endAt, input.locale, ONLINE_WEB_TIME_ZONE);
+    return input.t("onlineWeb.lessonDetail.lessonEndsAt", { time: endLabel });
   }
   if (input.guidance) {
     return input.t(input.guidance.messageKey, input.guidance.messageParams);

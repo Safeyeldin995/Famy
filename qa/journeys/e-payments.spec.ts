@@ -41,9 +41,7 @@ async function expectPaid(page: import("@playwright/test").Page, bookingId: stri
   });
   await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" }), "the customer sees the lesson as paid").toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByText(/ادفع قبل/)).toHaveCount(0);
-  await expect(
-    page.getByRole("list", { name: "خطوات الحصة" }).getByText("الدفع", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("online-lesson-progress-paid")).toHaveAttribute("data-state", "done");
 }
 
 test("e1. card only: full amount by card, webhook captures, the customer sees paid", async ({ browser }) => {

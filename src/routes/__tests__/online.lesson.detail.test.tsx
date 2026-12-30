@@ -35,6 +35,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 vi.mock("@/lib/db/queries", () => ({
   useRescheduleRequests: () => ({ data: [] }),
+  useBookingReview: () => ({ data: null, isLoading: false, isError: false, refetch: vi.fn() }),
   useBooking: () => ({
     isLoading: false,
     isError: false,

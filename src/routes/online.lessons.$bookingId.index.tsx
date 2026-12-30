@@ -18,7 +18,7 @@ import {
 import { PrimaryButton, CancelBookingDialog } from "@/components/famio/ui";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
-import { useBooking, useRescheduleRequests } from "@/lib/db/queries";
+import { useBooking, useBookingReview, useRescheduleRequests } from "@/lib/db/queries";
 import { useBookingParty, type BookingParty } from "@/lib/db/booking-parties";
 import { BookingChatPanel } from "@/components/famio/BookingChatPanel";
 import { OnlineLessonRatingCard } from "@/components/online/OnlineLessonRatingCard";
@@ -146,6 +146,13 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   );
   const rescheduleReqQ = useRescheduleRequests(
     bookingQ.data && !["cancelled", "completed"].includes(String(bookingQ.data.status))
+      ? bookingId
+      : undefined,
+  );
+  const reviewQ = useBookingReview(
+    bookingQ.data &&
+      String(bookingQ.data.status) === "completed" &&
+      userQ.data === String(bookingQ.data.customer_id)
       ? bookingId
       : undefined,
   );
@@ -346,6 +353,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     expirySettings: expirySettingsQ.data,
     guidance,
     locale,
+    hasReview: Boolean(reviewQ.data),
     t,
   });
   const mainAction = onlineLessonMainAction({
@@ -385,8 +393,8 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   const openRescheduleRequest = (rescheduleReqQ.data ?? []).find(
     (row: { status?: string }) => row.status === "pending",
   );
-  const showReschedulePanel =
-    showReschedule && (Boolean(openRescheduleRequest) || rescheduleOpen);
+  const showInboundReschedule = showReschedule && Boolean(openRescheduleRequest);
+  const showOutboundReschedule = showReschedule && rescheduleOpen && !openRescheduleRequest;
 
   const openChatFromList = () => {
     setChatOpen(true);
@@ -520,7 +528,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </Link>
       ) : null}
 
-      {showReschedulePanel
+      {showInboundReschedule
         ? isCustomer
           ? (
             <RescheduleSection {...rescheduleProps} viewer="customer" />
@@ -539,10 +547,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
                   label: t("onlineWeb.lessonDetail.actionReschedule"),
                   icon: onlineWebLessonActionIcons.reschedule,
                   onClick: () => {
-                    if (openRescheduleRequest) {
-                      setRescheduleOpen(true);
-                      return;
-                    }
+                    if (openRescheduleRequest) return;
                     setRescheduleOpen((open) => !open);
                   },
                 },
@@ -605,6 +610,15 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
             : []),
         ]}
       />
+
+      {showOutboundReschedule
+        ? isCustomer
+          ? (
+            <RescheduleSection {...rescheduleProps} viewer="customer" requestFormOpen />
+          ) : (
+            <ProviderRescheduleSection {...rescheduleProps} requestFormOpen />
+          )
+        : null}
 
       {cancelHintKey ? (
         <p className="text-pro-12 text-muted-foreground" data-testid="online-lesson-cancel-hint">

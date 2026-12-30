@@ -53,6 +53,8 @@ export function RescheduleSection({
   serviceMode,
   service,
   compact = false,
+  /** On the web lesson page: open the slot picker immediately (home booking page unchanged). */
+  requestFormOpen = false,
 }: {
   bookingId: string;
   viewer: "customer" | "provider";
@@ -67,6 +69,7 @@ export function RescheduleSection({
   /** The booked service row: pricing_model / duration_min / fixed_start_time (fixed packages). */
   service?: PackageService | null;
   compact?: boolean;
+  requestFormOpen?: boolean;
 }) {
   const { t } = useTranslation();
   const lang = currentLang();
@@ -87,7 +90,7 @@ export function RescheduleSection({
     addressId: online ? null : (addressId ?? null),
     serviceMode: rule.serviceMode,
   };
-  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [showRequestForm, setShowRequestForm] = useState(requestFormOpen);
   const [pickDay, setPickDay] = useState<Date>(() => cairoPickerToday());
   const [pickSlot, setPickSlot] = useState<PickedSlot | null>(null);
   const [reason, setReason] = useState("");

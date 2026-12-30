@@ -52,7 +52,15 @@ const LEFT_OUT: Record<string, string> = {
 const seeded = seed as typeof seed & {
   emulator: {
     providers: Record<"quran" | "music" | "sitter" | "nurse", string>;
-    bookings: Record<"quran_now" | "quran_unpaid" | "tutor_request", string>;
+    bookings: Record<
+      | "quran_now"
+      | "quran_unpaid"
+      | "tutor_request"
+      | "quran_paid_later"
+      | "quran_cancelled_customer"
+      | "quran_cancelled_tutor",
+      string
+    >;
   };
 };
 
@@ -66,6 +74,11 @@ async function openElderCareBookingDetails(page: import("@playwright/test").Page
   await page.locator(".booking-times button:enabled").first().click({ timeout: 60_000 });
   await page.getByRole("button", { name: /أكد تفاصيل الزيارة|Confirm visit/ }).click();
   await expect(page.locator("#elder-care-details")).toBeVisible({ timeout: 60_000 });
+}
+
+async function openOnlineLessonReschedulePick(page: import("@playwright/test").Page) {
+  await page.getByRole("button", { name: /تغيير الموعد|Reschedule/ }).click();
+  await expect(page.getByText(/اختر موعدا آخر|Pick a new time/)).toBeVisible({ timeout: 60_000 });
 }
 
 type Rows = {
@@ -125,6 +138,15 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
       { name: "online-lesson-request", path: `/online/lessons/${bookings.tutor_request}` },
       { name: "online-lesson-paid", path: `/online/lessons/${bookings.quran_now}` },
       { name: "online-lesson-unpaid", path: `/online/lessons/${bookings.quran_unpaid}` },
+      { name: "online-lesson-paid-later", path: `/online/lessons/${bookings.quran_paid_later}` },
+      { name: "online-lesson-cancelled-customer", path: `/online/lessons/${bookings.quran_cancelled_customer}` },
+      { name: "online-lesson-cancelled-tutor", path: `/online/lessons/${bookings.quran_cancelled_tutor}` },
+      { name: "online-lesson-reschedule-open", path: `/online/lessons/${bookings.quran_unpaid}` },
+      {
+        name: "online-lesson-reschedule-pick",
+        path: `/online/lessons/${bookings.quran_paid_later}`,
+        prepare: openOnlineLessonReschedulePick,
+      },
       { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
       { name: "online-lesson-room", path: `/online/lessons/${bookings.quran_now}/room` },
       { name: "online-student", path: `/online/students/${seed.childId}` },
@@ -156,6 +178,10 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
     quranTutor: [
       { name: "online-lesson-paid", path: `/online/lessons/${bookings.quran_now}` },
       { name: "online-lesson-unpaid", path: `/online/lessons/${bookings.quran_unpaid}` },
+      { name: "online-lesson-paid-later", path: `/online/lessons/${bookings.quran_paid_later}` },
+      { name: "online-lesson-cancelled-customer", path: `/online/lessons/${bookings.quran_cancelled_customer}` },
+      { name: "online-lesson-cancelled-tutor", path: `/online/lessons/${bookings.quran_cancelled_tutor}` },
+      { name: "online-lesson-reschedule-open", path: `/online/lessons/${bookings.quran_unpaid}` },
       { name: "online-lesson-done", path: `/online/lessons/${seed.bookings.completed_lesson.bookingId}` },
       { name: "online-lesson-room", path: `/online/lessons/${bookings.quran_now}/room` },
     ],

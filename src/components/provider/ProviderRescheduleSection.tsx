@@ -6,7 +6,16 @@ import { useRescheduleRequests } from "@/lib/db/queries";
 export function ProviderRescheduleSection(
   props: Omit<ComponentProps<typeof RescheduleSection>, "viewer" | "compact">,
 ) {
-  const requests = useRescheduleRequests(props.bookingId);
-  if (!requests.data?.some((request) => request.status === "pending")) return null;
-  return <RescheduleSection {...props} viewer="provider" compact />;
+  const { requestFormOpen, ...rest } = props;
+  const requests = useRescheduleRequests(rest.bookingId);
+  const pending = requests.data?.some((request) => request.status === "pending");
+  if (!pending && !requestFormOpen) return null;
+  return (
+    <RescheduleSection
+      {...rest}
+      viewer="provider"
+      requestFormOpen={requestFormOpen}
+      compact={Boolean(pending) && !requestFormOpen}
+    />
+  );
 }

@@ -7609,6 +7609,8 @@ Object.assign(en, {
       payBy: "Pay by {{time}} (Cairo time) to keep this lesson.",
       joinFrom: "You can join from {{time}} (Cairo time).",
       teacherRespondsBy: "The teacher will respond before {{time}} (Cairo time).",
+      respondBy: "Respond before {{time}} (Cairo time).",
+      lessonEndsAt: "The lesson ends at {{time}} (Cairo time).",
       actionsAriaLabel: "Lesson actions",
       headline: {
         awaitingTeacher: "Waiting for the teacher to accept",

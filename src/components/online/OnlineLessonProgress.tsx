@@ -36,6 +36,8 @@ export function OnlineLessonProgress({ journeyIndex, className }: Props) {
           <li
             key={key}
             aria-current={current ? "step" : undefined}
+            data-testid={`online-lesson-progress-${key}`}
+            data-state={state}
             className="flex min-w-0 flex-1 flex-col items-center"
           >
             <div className="flex w-full items-center">

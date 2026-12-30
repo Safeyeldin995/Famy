@@ -118,7 +118,11 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   const desktop = page.viewportSize()!;
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 740 });
-    const labels = page.getByRole("list", { name: "خطوات الحصة" }).locator("li span:last-child");
+    const steps = page.getByRole("list", { name: "خطوات الحصة" });
+    for (const label of ["تم الطلب", "موافقة المدرس", "الدفع", "الحصة"]) {
+      await expect(steps.getByText(label, { exact: true })).toBeVisible();
+    }
+    const labels = steps.locator("li[data-testid^='online-lesson-progress-'] > span:last-child");
     await expect(labels).toHaveCount(4);
     const clipped = await labels.evaluateAll((els) =>
       els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
