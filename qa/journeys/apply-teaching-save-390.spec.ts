@@ -74,7 +74,7 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
   expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(nextBox!.y + 2);
 
   await page.getByRole("button", { name: "التالي" }).click();
-  await expect(page.getByText("احفظ المادة قبل الانتقال للخطوة التالية")).toBeVisible({
+  await expect(page.getByRole("alert").filter({ hasText: "احفظ المادة قبل الانتقال للخطوة التالية" })).toBeVisible({
     timeout: 15_000,
   });
   await snap(page, "apply-teaching-390-next-error");

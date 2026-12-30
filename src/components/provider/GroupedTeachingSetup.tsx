@@ -236,9 +236,9 @@ export function GroupedTeachingSetup({
       onUnsavedDraftChange(false);
       return;
     }
-    const incomplete = !!subjectId && !!missing;
-    onUnsavedDraftChange(incomplete);
-  }, [onUnsavedDraftChange, subjectId, missing, editingGroupKey]);
+    // Incomplete draft, or a complete new group still waiting on inline «حفظ» (#1073).
+    onUnsavedDraftChange(!!missing || (!!subjectId && saved.length === 0));
+  }, [onUnsavedDraftChange, subjectId, missing, editingGroupKey, saved.length]);
   const editor = (
       <fieldset className="contents" disabled={busy}>
         {!!missingTeachingServices(services, rows).length && (

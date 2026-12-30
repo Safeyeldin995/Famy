@@ -108,9 +108,28 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
     .select("id");
   expect(capReset.error).toBeNull();
   expect(capReset.data?.length).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const { data: ps } = await db
+        .from("provider_services")
+        .select("status")
+        .eq("provider_id", providerId)
+        .eq("service_id", quran.id)
+        .single();
+      const { data: caps } = await db
+        .from("provider_teaching_capabilities")
+        .select("status")
+        .eq("provider_id", providerId);
+      return (
+        ps?.status === "approved" &&
+        !!caps?.length &&
+        caps.every((row) => row.status === "pending")
+      );
+    })
+    .toBe(true);
 
   const providerSide = await openAsProvider(browser, account);
-  await providerSide.page.goto("/pro");
+  await providerSide.page.goto("/pro", { waitUntil: "networkidle" });
   const pendingBanner = providerSide.page.getByTestId("tutor-teaching-data-banner");
   await expect(pendingBanner).toBeVisible({ timeout: 60_000 });
   await expect(pendingBanner).toContainText("المواد التي أرسلتها قيد مراجعة فريق فامي");

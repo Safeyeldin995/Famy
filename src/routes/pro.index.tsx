@@ -58,15 +58,15 @@ function ProDashboard() {
   const ready = !p.isLoading && (state !== "approved" || hasAnswer(eligibilityQ));
   return (
     <ProviderShell>
+      {state === "approved" ? (
+        <div className="px-5 pt-5">
+          <TutorTeachingDataBanner />
+        </div>
+      ) : null}
       {loadError ? (
         <div className="px-5 pt-5"><QueryError onRetry={() => void eligibilityQ.refetch()} /></div>
       ) : ready ? (
         <>
-        {state === "approved" ? (
-          <div className="px-5 pt-5">
-            <TutorTeachingDataBanner />
-          </div>
-        ) : null}
         <ProviderHomeStates
           state={state}
           name={name}
