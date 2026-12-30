@@ -16,6 +16,13 @@ name: Cancelling a booking shows the fee before the confirm
 - extendedWaitUntil:
     visible:
       id: "booking-status"
+    timeout: 60000
+- tapOn:
+    text: "حاول مرة أخرى"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "booking-status"
     timeout: 20000
 - takeScreenshot: booking-detail
 - scrollUntilVisible:

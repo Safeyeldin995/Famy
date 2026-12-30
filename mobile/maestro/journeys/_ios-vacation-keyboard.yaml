@@ -13,11 +13,13 @@ appId: com.famy.app
     visible: ".*إجازة.*"
     timeout: 20000
 - runFlow: _ios-latin-digits.yaml
-- tapOn:
-    text: ".*السبب.*"
-    optional: true
+- extendedWaitUntil:
+    visible: ".*السبب.*"
+    timeout: 20000
+- tapOn: ".*السبب.*"
 - inputText: "سفر قصير"
 - waitForAnimationToEnd
+- assertVisible: "q"
 - assertVisible: "سفر قصير"
 - assertVisible: "إضافة"
 - assertVisible: "إلغاء"

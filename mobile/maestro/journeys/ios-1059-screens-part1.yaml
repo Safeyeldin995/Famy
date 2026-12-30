@@ -16,7 +16,10 @@ name: "#1059 screens part 1"
     env:
       PHONE: ${CI_PROVIDER_PHONE}
       PASSWORD: ${CI_PASSWORD}
-- openLink: famy://schedule
+- runFlow:
+    file: _ios-open-link.yaml
+    env:
+      LINK: famy://schedule
 - runFlow: _ios-vacation-keyboard.yaml
 - tapOn:
     id: "pro-tab-jobs"
@@ -75,10 +78,6 @@ name: "#1059 screens part 1"
     id: "booking-step-continue"
 - tapOn:
     id: "booking-step-continue"
-    optional: true
-- tapOn:
-    id: "booking-step-continue"
-    optional: true
 - tapOn:
     id: "booking-step-continue"
 - extendedWaitUntil:

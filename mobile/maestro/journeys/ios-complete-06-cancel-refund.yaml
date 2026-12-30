@@ -23,11 +23,13 @@ name: Complete booking 6 — cancel the paid lesson and show refund
     visible: ".*رسوم.*"
     timeout: 20000
 - takeScreenshot: cancel-refund-fee
-- tapOn: "تغيير في الخطط"
+- tapOn: "تغيرت خططي"
 - tapOn: "نعم، ألغ الحجز"
 - extendedWaitUntil:
-    visible: ".*(ملغى|ألغيت).*"
+    visible:
+      id: "booking-status"
     timeout: 60000
+- assertVisible: "ملغاة"
 - extendedWaitUntil:
     visible: ".*رسوم.*"
     timeout: 20000

@@ -156,24 +156,41 @@ booking_env() {
     || die "latest-booking failed for $phone"
 }
 
+maestro_db() {
+  node qa/ios-simulator/maestro-db.mjs "$@" 2>&1
+}
+
 run_ios_1059_screens() {
-  local flow="ios-1059-screens@small" dir="$OUT/$flow"
+  local flow="ios-1059-screens@small" dir="$OUT/$flow" held="" err
   log "---- $flow ----"
   use_device small
-  node qa/ios-simulator/maestro-db.mjs prepare-online-no-dock > /dev/null \
-    || { result "$flow" failed "prepare-online-no-dock failed" "$DEVICE_NAME"; return; }
+  if ! err="$(maestro_db prepare-online-no-dock)"; then
+    result "$flow" failed "prepare-online-no-dock: $err" "$DEVICE_NAME"
+    return
+  fi
   maestro_test ios-1059-screens-part1 "$dir/part1" "${FLOW_LIMIT:-900}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at part1" "$DEVICE_NAME"
     return
   fi
-  local held
-  held="$(node qa/ios-simulator/maestro-db.mjs hold-peer-quran-slot)" \
-    || { result "$flow" failed "hold-peer-quran-slot failed" "$DEVICE_NAME"; return; }
-  log "peer held quran slot at $held"
-  maestro_test ios-1059-screens-part2 "$dir/part2" "${FLOW_LIMIT:-900}"
+  maestro_test ios-1059-screens-part2a "$dir/part2a" "${FLOW_LIMIT:-900}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
-    result "$flow" failed "${NOTE}failed at part2 (refused slot)" "$DEVICE_NAME"
+    result "$flow" failed "${NOTE}failed at part2a (review pause)" "$DEVICE_NAME"
+    return
+  fi
+  if ! held="$(maestro --device "$UDID" hierarchy 2>"$dir/part2a/hierarchy.err" | node qa/ios-simulator/parse-review-slot-iso.mjs 2>&1)"; then
+    result "$flow" failed "review slot iso: $held" "$DEVICE_NAME"
+    return
+  fi
+  log "customer review slot iso $held"
+  if ! err="$(maestro_db hold-peer-quran-slot "$held")"; then
+    result "$flow" failed "hold-peer-quran-slot: $err" "$DEVICE_NAME"
+    return
+  fi
+  log "peer held quran slot at $err"
+  maestro_test ios-1059-screens-part2b "$dir/part2b" "${FLOW_LIMIT:-900}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at part2b (refused slot)" "$DEVICE_NAME"
     return
   fi
   result "$flow" passed "#1059 screens on ${SMALL_MODEL}" "$DEVICE_NAME"
@@ -224,6 +241,8 @@ maestro_test() {
   NOTE=""
   DRIVER_DIED=0
   mkdir -p "$dir"
+  maestro --device "$UDID" test --format NOOP "$FLOWS_DIR/_ios-dismiss-open-prompt.yaml" \
+    > "$dir/dismiss-prompt.log" 2>&1 || true
   if ! flow_env_args "$1" > "$dir/maestro-env.args"; then
     STATUS=1
   NOTE="missing flow env (for example OTP)"
@@ -266,7 +285,7 @@ driver_died() {
 
 run_complete_booking() {
   local flow="ios-complete-booking" dir="$OUT/$flow" phone="${CI_CUSTOMER_PHONE:-01000000101}"
-  local wallet_before wallet_after
+  local wallet_before wallet_after err
   log "---- $flow ----"
   use_device default
   PATH="$(brew --prefix libpq 2>/dev/null)/bin:$PATH"
@@ -276,8 +295,10 @@ run_complete_booking() {
     . ./.env.local-ci
     set +a
   fi
-  node qa/ios-simulator/maestro-db.mjs credit-customer "$phone" 2500 > /dev/null \
-    || { result "$flow" failed "wallet credit failed" "$DEVICE_NAME"; return; }
+  if ! err="$(maestro_db credit-customer "$phone" 2500)"; then
+    result "$flow" failed "wallet credit failed: $err" "$DEVICE_NAME"
+    return
+  fi
   maestro_test ios-complete-01-request "$dir/request" "${FLOW_LIMIT:-900}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at request" "$DEVICE_NAME"
@@ -294,8 +315,10 @@ run_complete_booking() {
     result "$flow" failed "${NOTE}failed at pay/chat" "$DEVICE_NAME"
     return
   fi
-  node qa/ios-simulator/maestro-db.mjs complete-online-lesson "$CI_BOOKING_ID" > /dev/null \
-    || { result "$flow" failed "complete-online-lesson failed" "$DEVICE_NAME"; return; }
+  if ! err="$(maestro_db complete-online-lesson "$CI_BOOKING_ID")"; then
+    result "$flow" failed "complete-online-lesson: $err" "$DEVICE_NAME"
+    return
+  fi
   maestro_test ios-complete-04-review "$dir/review" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at review" "$DEVICE_NAME"
@@ -306,7 +329,10 @@ run_complete_booking() {
     result "$flow" failed "${NOTE}failed at provider completed view" "$DEVICE_NAME"
     return
   fi
-  node qa/ios-simulator/maestro-db.mjs credit-customer "$phone" 2500 > /dev/null
+  if ! err="$(maestro_db credit-customer "$phone" 2500)"; then
+    result "$flow" failed "wallet credit (2): $err" "$DEVICE_NAME"
+    return
+  fi
   maestro_test ios-complete-05-request2 "$dir/request2" "${FLOW_LIMIT:-900}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
     result "$flow" failed "${NOTE}failed at second request" "$DEVICE_NAME"
@@ -323,8 +349,10 @@ run_complete_booking() {
     result "$flow" failed "${NOTE}failed at second pay" "$DEVICE_NAME"
     return
   fi
-  node qa/ios-simulator/maestro-db.mjs shift-start "$CI_BOOKING_ID" 90 > /dev/null \
-    || { result "$flow" failed "shift-start failed" "$DEVICE_NAME"; return; }
+  if ! err="$(maestro_db shift-start "$CI_BOOKING_ID" 90)"; then
+    result "$flow" failed "shift-start: $err" "$DEVICE_NAME"
+    return
+  fi
   wallet_before="$(node qa/ios-simulator/maestro-db.mjs wallet-available "$phone")"
   maestro_test ios-complete-06-cancel-refund "$dir/cancel" "${FLOW_LIMIT:-600}"
   if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
@@ -407,9 +435,19 @@ run_start_loop() {
   if [ "$good" = "$START_ROUNDS" ]; then result ios-start-loop passed "$note"; else result ios-start-loop failed "$note"; fi
 }
 
+warm_backend() {
+  if [ -z "${WEB_LOG:-}" ] || [ -n "${BACKEND_WARMED:-}" ]; then return 0; fi
+  local warm_log="$OUT/backend-warm.log"
+  node qa/ios-simulator/warm-backend.mjs > "$warm_log" 2>&1 || true
+  BACKEND_WARMED=1
+  export BACKEND_WARM_NOTE
+  BACKEND_WARM_NOTE="$(tail -1 "$warm_log" 2>/dev/null | tr '\n' ' ')"
+}
+
 use_device default
 DEVICE_NAME="$DEFAULT_MODEL"
 plain_start
+warm_backend
 for flow in "$@"; do
   case "$flow" in
     ios-start-loop) run_start_loop ;;

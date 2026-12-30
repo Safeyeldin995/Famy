@@ -5,7 +5,10 @@ name: Adding a child keeps what was typed, picks the age in one tap, and saves
 # stack only. Covers the PO report of Dec 2026: the age could not be reached or
 # chosen, and closing the form lost everything typed.
 - runFlow: _customer-session.yaml
-- openLink: famy://family-members/new
+- runFlow:
+    file: _ios-open-link.yaml
+    env:
+      LINK: famy://family-members/new
 - extendedWaitUntil:
     visible:
       id: "family-member-name"
@@ -18,7 +21,10 @@ name: Adding a child keeps what was typed, picks the age in one tap, and saves
 # Leaving the form by mistake keeps the draft.
 - runFlow: _ios-back.yaml
 - runFlow: _android-back.yaml
-- openLink: famy://family-members/new
+- runFlow:
+    file: _ios-open-link.yaml
+    env:
+      LINK: famy://family-members/new
 - extendedWaitUntil:
     visible:
       id: "family-member-name"

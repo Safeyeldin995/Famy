@@ -45,7 +45,7 @@ esac
 // are from a real run, where 4388 was the keyboard service of iOS and 18218 the app).
 const FAKE_MAESTRO = `#!/usr/bin/env bash
 echo "$*" >> "$HOME/calls"
-n="$(grep -c " test " "$HOME/calls")"
+n="$(awk '/ test / && $0 !~ /_ios-dismiss-open-prompt/ { c++ } END { print c+0 }' "$HOME/calls")"
 if [ "$NO_SCREEN" = all ] || [ "$NO_SCREEN" = "$n" ]; then echo "Assertion is false: title is visible"; exit 1; fi
 if [ "$n" -le "\${DRIVER_DIES:-0}" ]; then
   while [ $# -gt 0 ]; do
@@ -140,8 +140,10 @@ describe("run.sh", () => {
     const steps = calls.match(/content_size \S+|journeys\/\S+/g);
     expect(steps).toEqual([
       "content_size accessibility-extra-extra-extra-large",
+      "journeys/_ios-dismiss-open-prompt.yaml",
       "journeys/ios-large-text.yaml",
       "content_size large",
+      "journeys/_ios-dismiss-open-prompt.yaml",
       "journeys/ios-screens.yaml",
     ]);
   });
@@ -152,7 +154,10 @@ describe("run.sh", () => {
       const all = run({ MAINS: "3", NORMAL_START: "1", START_ROUNDS: "4", ...env }, [
         "ios-start-loop",
       ]);
-      return { ...all, runs: all.calls.match(/ test /g)?.length };
+      const runs = all.calls
+        .split("\n")
+        .filter((line) => line.includes(" test ") && !line.includes("_ios-dismiss-open-prompt")).length;
+      return { ...all, runs };
     };
     const died = { DRIVER_DIES: "1", ELEMENT_PID: "4388" };
 

@@ -1704,9 +1704,14 @@ function BookForm({
               <Text weight="bold">
                 {joinUiParts([providerFirstName, localized(service?.service, lang)], lang)}
               </Text>
-              <Text size="caption" tone="muted">
+              <Text size="caption" tone="muted" testID="review-summary-slot">
                 {currentSlot ? bookingSummaryDateTime(currentSlot.start, lang) : t("bookFlow.dash")}
               </Text>
+              {process.env.EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR === "1" && currentSlot ? (
+                <Text testID="review-summary-slot-iso" accessible={false} style={{ height: 1, width: 1, opacity: 0 }}>
+                  {currentSlot.start.toISOString()}
+                </Text>
+              ) : null}
             </View>
             <Pressable
               testID="review-edit-when"

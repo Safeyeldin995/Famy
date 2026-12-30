@@ -1,0 +1,24 @@
+# Part 2b: submit after peer took the chosen slot, then pick another and finish #1059 checks.
+appId: com.famy.app
+name: "#1059 screens part 2b — refused slot submit"
+---
+- runFlow: _ios-dismiss-open-prompt.yaml
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible: "هذا الموعد غير متاح، اختر موعدا آخر"
+    timeout: 30000
+- takeScreenshot: refused-slot
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 1
+- tapOn:
+    id: "booking-step-continue"
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible:
+      id: "review-summary"
+    timeout: 20000
+- runFlow: _ios-customer-chat.yaml
+- runFlow: _ios-report-keyboard.yaml

@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { OTP_LENGTH, applyOtpBackspace, applyOtpDigitInput } from "@/lib/auth/otpCodeInputLogic";
@@ -17,20 +17,38 @@ type Props = {
 
 export function OtpCodeInput({ value, onChange, onComplete, disabled, invalid, inputFont }: Props) {
   const refs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+  const cellsRef = useRef(value);
+  const lastCompleteRef = useRef("");
   const [focused, setFocused] = useState<number | null>(null);
   const { t } = useTranslation();
   const defaultFont = useInputFont("bold");
   const cellFont = inputFont ?? defaultFont;
 
+  useEffect(() => {
+    cellsRef.current = value;
+    if (!value.some((digit) => digit.length > 0)) {
+      lastCompleteRef.current = "";
+    }
+  }, [value]);
+
   const focusAt = (index: number) => {
     refs.current[index]?.focus();
   };
 
+  const emitComplete = (next: string[]) => {
+    if (!next.every((digit) => digit.length === 1)) return;
+    const code = next.join("");
+    if (code === lastCompleteRef.current) return;
+    lastCompleteRef.current = code;
+    onComplete?.(code);
+  };
+
   const handleInput = (index: number, raw: string) => {
-    const result = applyOtpDigitInput(value, index, raw);
+    const result = applyOtpDigitInput(cellsRef.current, index, raw);
+    cellsRef.current = result.next;
     onChange(result.next);
     focusAt(result.focusIndex);
-    if (result.complete) onComplete?.(result.next.join(""));
+    if (result.complete) emitComplete(result.next);
   };
 
   return (
@@ -58,7 +76,8 @@ export function OtpCodeInput({ value, onChange, onComplete, disabled, invalid, i
           onChangeText={(text) => handleInput(index, text)}
           onKeyPress={({ nativeEvent }) => {
             if (nativeEvent.key === "Backspace") {
-              const result = applyOtpBackspace(value, index);
+              const result = applyOtpBackspace(cellsRef.current, index);
+              cellsRef.current = result.next;
               onChange(result.next);
               focusAt(result.focusIndex);
             }

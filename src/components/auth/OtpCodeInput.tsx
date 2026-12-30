@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { OTP_LENGTH, applyOtpBackspace, applyOtpDigitInput } from "./otpCodeInputLogic";
 
@@ -18,20 +18,36 @@ export function OtpCodeInput({
   invalid,
 }: OtpCodeInputProps) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
+  const cellsRef = useRef(value);
+  const lastCompleteRef = useRef("");
   const groupId = useId();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    cellsRef.current = value;
+    if (!value.some((digit) => digit.length > 0)) {
+      lastCompleteRef.current = "";
+    }
+  }, [value]);
 
   const focusAt = (index: number) => {
     refs.current[index]?.focus();
   };
 
+  const emitComplete = (next: string[]) => {
+    if (!next.every((digit) => digit.length === 1)) return;
+    const code = next.join("");
+    if (code === lastCompleteRef.current) return;
+    lastCompleteRef.current = code;
+    onComplete?.(code);
+  };
+
   const handleInput = (index: number, raw: string) => {
-    const result = applyOtpDigitInput(value, index, raw);
+    const result = applyOtpDigitInput(cellsRef.current, index, raw);
+    cellsRef.current = result.next;
     onChange(result.next);
     focusAt(result.focusIndex);
-    if (result.complete) {
-      onComplete?.(result.next.join(""));
-    }
+    if (result.complete) emitComplete(result.next);
   };
 
   return (
@@ -71,7 +87,8 @@ export function OtpCodeInput({
           }}
           onKeyDown={(event) => {
             if (event.key === "Backspace") {
-              const result = applyOtpBackspace(value, index);
+              const result = applyOtpBackspace(cellsRef.current, index);
+              cellsRef.current = result.next;
               onChange(result.next);
               focusAt(result.focusIndex);
             }

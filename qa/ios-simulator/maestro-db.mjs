@@ -15,6 +15,7 @@ import {
   LOCAL_CI_PASSWORD,
   aliasEmailForLocalPhone,
 } from "../local-ci/fixtures.mjs";
+import { totpCode, totpWindowRemainingMs } from "../local-ci/totp.mjs";
 import { firstQuranBookableSlotIso } from "./peek-quran-slot.mjs";
 
 loadLocalCiEnv();
@@ -85,8 +86,38 @@ async function simulatePaymobCardCapture(paymentId, amountEgp) {
   if (hook.error) throw new Error(`paymob_apply_transaction_webhook: ${hook.error.message}`);
 }
 
+async function adminAuthenticatedClient() {
+  const url = process.env.LOCAL_SUPABASE_URL;
+  const anon = process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY;
+  if (!anon) throw new Error("LOCAL_SUPABASE_PUBLISHABLE_KEY missing");
+  const client = createClient(url, anon, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { error: signErr } = await client.auth.signInWithPassword({
+    email: LOCAL_CI_USERS.admin.email,
+    password: LOCAL_CI_PASSWORD,
+  });
+  if (signErr) throw new Error(`admin sign-in: ${signErr.message}`);
+  const { data: factors, error: listErr } = await client.auth.mfa.listFactors();
+  if (listErr) throw new Error(`admin mfa list: ${listErr.message}`);
+  const factor = factors?.totp?.[0];
+  if (!factor?.id) throw new Error("admin TOTP factor missing");
+  const secret = seedJson().adminTotpSecret;
+  if (!secret) throw new Error("adminTotpSecret missing from seed.json");
+  if (totpWindowRemainingMs() < 3_000) {
+    await new Promise((r) => setTimeout(r, totpWindowRemainingMs() + 250));
+  }
+  const { error: verifyErr } = await client.auth.mfa.challengeAndVerify({
+    factorId: factor.id,
+    code: totpCode(secret),
+  });
+  if (verifyErr) throw new Error(`admin mfa verify: ${verifyErr.message}`);
+  return client;
+}
+
 async function creditWallet(customerId, amount) {
-  const { error } = await db.rpc("admin_wallet_adjust", {
+  const admin = await adminAuthenticatedClient();
+  const { error } = await admin.rpc("admin_wallet_adjust", {
     p_customer_id: customerId,
     p_direction: "credit",
     p_amount: amount,
@@ -171,21 +202,45 @@ async function quranOnlineCreatePayload(startAtIso) {
   };
 }
 
-/** Second seeded customer (01000000102) takes the slot through create_booking as authenticated. */
-async function holdPeerQuranSlot(startAtIso) {
-  const peerPhone = process.env.CI_PEER_CUSTOMER_PHONE ?? LOCAL_CI_USERS.parentNoDob.phone;
+function emailForNationalPhone(nationalPhone) {
+  const want = nationalPhoneDigits(nationalPhone);
+  for (const spec of Object.values(LOCAL_CI_USERS)) {
+    if (spec?.phone && nationalPhoneDigits(spec.phone) === want && spec.email) return spec.email;
+  }
+  for (const spec of Object.values(LOCAL_CI_EMULATOR_USERS)) {
+    if (spec?.phone && nationalPhoneDigits(spec.phone) === want && spec.email) return spec.email;
+  }
+  return aliasEmailForLocalPhone(nationalPhone);
+}
+
+async function customerAuthenticatedClient(nationalPhone) {
   const url = process.env.LOCAL_SUPABASE_URL;
   const anon = process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY;
   if (!anon) throw new Error("LOCAL_SUPABASE_PUBLISHABLE_KEY missing");
   const client = createClient(url, anon, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const email = LOCAL_CI_USERS.parentNoDob.email || aliasEmailForLocalPhone(peerPhone);
+  const email = emailForNationalPhone(nationalPhone);
   const { error: signErr } = await client.auth.signInWithPassword({
     email,
     password: LOCAL_CI_PASSWORD,
   });
-  if (signErr) throw new Error(`peer sign-in: ${signErr.message}`);
+  if (signErr) throw new Error(`customer sign-in (${nationalPhone}): ${signErr.message}`);
+  return client;
+}
+
+async function customerQuranBook(nationalPhone, startAtIso) {
+  const client = await customerAuthenticatedClient(nationalPhone);
+  const payload = await quranOnlineCreatePayload(startAtIso);
+  const { data, error } = await client.rpc("create_booking", payload);
+  if (error) throw new Error(`customer quran book: ${error.message}`);
+  return data;
+}
+
+/** Second seeded customer (01000000102) takes the slot through create_booking as authenticated. */
+async function holdPeerQuranSlot(startAtIso) {
+  const peerPhone = process.env.CI_PEER_CUSTOMER_PHONE ?? LOCAL_CI_USERS.parentNoDob.phone;
+  const client = await customerAuthenticatedClient(peerPhone);
   const payload = await quranOnlineCreatePayload(startAtIso);
   const { data, error } = await client.rpc("create_booking", payload);
   if (error) throw new Error(`peer hold slot: ${error.message}`);
@@ -301,6 +356,26 @@ async function main() {
       console.log(iso);
       return;
     }
+    case "customer-quran-book": {
+      const iso = rest[1] || (await firstQuranBookableSlotIso()).start_at;
+      await customerQuranBook(rest[0], iso);
+      console.log(iso);
+      return;
+    }
+    case "try-customer-quran-book": {
+      try {
+        await customerQuranBook(rest[0], rest[1]);
+        console.log("ok");
+      } catch (err) {
+        const message = err.message || String(err);
+        if (/متاح|available|slot|taken|conflict/i.test(message)) {
+          console.log("refused");
+          return;
+        }
+        throw err;
+      }
+      return;
+    }
     case "peek-quran-slot": {
       const slot = await firstQuranBookableSlotIso();
       console.log(JSON.stringify(slot));
@@ -321,7 +396,7 @@ async function main() {
       return;
     default:
       throw new Error(
-        `usage: maestro-db.mjs <booking-id|latest-booking|credit-customer|simulate-payment|pay-with-wallet|complete-online-lesson|shift-start|hold-peer-quran-slot|peek-quran-slot|wallet-available|set-status|prepare-online-no-dock> ...`,
+        `usage: maestro-db.mjs <booking-id|latest-booking|credit-customer|simulate-payment|pay-with-wallet|complete-online-lesson|shift-start|hold-peer-quran-slot|customer-quran-book|try-customer-quran-book|peek-quran-slot|wallet-available|set-status|prepare-online-no-dock> ...`,
       );
   }
 }

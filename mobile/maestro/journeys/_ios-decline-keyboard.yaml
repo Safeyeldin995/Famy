@@ -6,11 +6,13 @@ appId: com.famy.app
     visible: ".*(رفض الطلب|تأكيد الرفض).*"
     timeout: 20000
 - tapOn: "سبب آخر"
-- tapOn:
-    text: ".*اشرح.*"
-    optional: true
+- extendedWaitUntil:
+    visible: ".*اشرح.*"
+    timeout: 20000
+- tapOn: ".*اشرح.*"
 - inputText: "تجربة رفض"
 - waitForAnimationToEnd
+- assertVisible: "q"
 - assertVisible: "سبب آخر"
 - assertVisible: "تجربة رفض"
 - assertVisible: "تراجع"
