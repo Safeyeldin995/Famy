@@ -21,7 +21,7 @@ export function HomeCard({ children, label }: { children: ReactNode; label?: str
 export function Pill({ tone, children }: { tone: "wait" | "ok"; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full px-3 text-pro-13 font-bold ${tone === "ok" ? "bg-[#e8f7f0] text-success" : "bg-[#fff4e2] text-[#b46b00]"}`}
+      className={`inline-flex min-h-7 items-center rounded-full px-3 text-pro-13 font-bold ${tone === "ok" ? "bg-[#e8f7f0] text-success" : "bg-warning/10 text-warning-text"}`}
     >
       {children}
     </span>
