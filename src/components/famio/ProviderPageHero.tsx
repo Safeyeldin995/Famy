@@ -39,23 +39,25 @@ export function ProviderPageHero({
 
       <div className="relative z-10 flex items-center justify-between gap-3">
         {backTo ? (
-          <Link
-            to={proPath(backTo) as "/pro"}
-            aria-label={t("common.back")}
-            data-rtl-flip="true"
-            className={backClass}
-          >
-            <ChevronLeft className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
+          <Link to={proPath(backTo) as "/pro"} aria-label={t("common.back")} className={backClass}>
+            <ChevronLeft
+              className="h-5 w-5 rtl-flip"
+              strokeWidth={ICON_STROKE_BOLD}
+              aria-hidden="true"
+            />
           </Link>
         ) : onBack ? (
           <button
             type="button"
             onClick={onBack}
             aria-label={t("common.back")}
-            data-rtl-flip="true"
             className={backClass}
           >
-            <ChevronLeft className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
+            <ChevronLeft
+              className="h-5 w-5 rtl-flip"
+              strokeWidth={ICON_STROKE_BOLD}
+              aria-hidden="true"
+            />
           </button>
         ) : (
           <span />
@@ -68,9 +70,7 @@ export function ProviderPageHero({
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-1 break-words text-sm font-medium leading-snug text-white">
-            {subtitle}
-          </p>
+          <p className="mt-1 break-words text-sm font-medium leading-snug text-white">{subtitle}</p>
         ) : null}
         {children}
       </div>

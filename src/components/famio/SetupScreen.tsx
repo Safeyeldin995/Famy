@@ -34,7 +34,7 @@ export function SetupScreen({
     <main className="apply-ui apply-screen apply-setup-screen" dir={i18n.dir()}>
       <header className="apply-header">
         <button type="button" className="apply-back" onClick={onBack} aria-label={t("common.back")}>
-          <ArrowLeft size={20} />
+          <ArrowLeft size={20} className="rtl-flip" />
         </button>
       </header>
       <div className="apply-content">

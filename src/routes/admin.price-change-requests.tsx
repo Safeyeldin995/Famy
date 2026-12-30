@@ -4,6 +4,7 @@ import { adminPriceChangeKindLabelAr } from "@/lib/admin/priceChangeQueue";
 import { useAdminPriceChangeRequests } from "@/lib/db/admin-price-change-queries";
 import { currentLang } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/admin/price-change-requests")({
@@ -48,10 +49,14 @@ function AdminPriceChangeRequestsList() {
                 >
                   <div className="min-w-0">
                     <p className="break-words text-sm font-bold">{name}</p>
-                    <p className="break-words text-xs text-muted-foreground">{profile?.full_name}</p>
+                    <p className="break-words text-xs text-muted-foreground">
+                      {profile?.full_name}
+                    </p>
                     <p className="text-xs font-semibold text-muted-foreground">{kindLabel}</p>
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                      {row.liveAmount ?? "—"} → {row.pendingAmount} EGP
+                    <p className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                      <span>{row.liveAmount ?? "—"}</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 rtl-flip" aria-hidden />
+                      <span>{row.pendingAmount} EGP</span>
                     </p>
                   </div>
                   <span className="text-xs font-bold text-brand-text">

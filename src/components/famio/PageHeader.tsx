@@ -20,7 +20,7 @@ export function PageHeader({
   const { t } = useTranslation();
   const backClass =
     "focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-xl text-foreground";
-  const arrow = <ArrowLeft data-rtl-flip="true" className="h-5 w-5" aria-hidden="true" />;
+  const arrow = <ArrowLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />;
   return (
     <header className="safe-top bg-white px-5 pb-5 pt-3 text-foreground">
       <div className="flex items-center gap-3">
