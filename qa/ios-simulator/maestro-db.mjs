@@ -243,9 +243,21 @@ async function customerQuranBook(nationalPhone, startAtIso) {
   return data;
 }
 
+/** parent2 is seeded without DOB (UI tests); online create_booking requires one. */
+async function ensureProfileDateOfBirthForOnline(nationalPhone) {
+  const customerId = await customerIdForPhone(nationalPhone);
+  const { data, error } = await db.from("profiles").select("date_of_birth").eq("id", customerId).single();
+  if (error) throw new Error(`peer profile: ${error.message}`);
+  if (data?.date_of_birth) return;
+  const fallback = LOCAL_CI_USERS.customer.dateOfBirth ?? "1986-04-10";
+  const { error: up } = await db.from("profiles").update({ date_of_birth: fallback }).eq("id", customerId);
+  if (up) throw new Error(`peer dob: ${up.message}`);
+}
+
 /** Second seeded customer (01000000102) takes the slot through create_booking as authenticated. */
 async function holdPeerQuranSlot(startAtIso) {
   const peerPhone = process.env.CI_PEER_CUSTOMER_PHONE ?? LOCAL_CI_USERS.parentNoDob.phone;
+  await ensureProfileDateOfBirthForOnline(peerPhone);
   const client = await customerAuthenticatedClient(peerPhone);
   const payload = await quranOnlineCreatePayload(startAtIso);
   const { data, error } = await client.rpc("create_booking", payload);
