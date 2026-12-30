@@ -1,0 +1,8 @@
+# iOS only: the app back control (Android can keep Maestro's hardware «back»).
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "رجوع"

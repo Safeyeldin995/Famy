@@ -1,0 +1,53 @@
+appId: com.famy.app
+name: Complete booking 6 — cancel the second lesson and show refund
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "pro-tab-jobs"
+- tapOn:
+    id: "provider-booking-row-.*"
+    index: 0
+- tapOn: "اقبل الطلب"
+- extendedWaitUntil:
+    notVisible: "اقبل الطلب"
+    timeout: 30000
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: ".*ادفع ثمن الحصة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "تأكيد"
+- extendedWaitUntil:
+    visible: ".*دفعت.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: ".*إلغاء الحجز.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "إلغاء الحجز"
+- extendedWaitUntil:
+    visible: ".*رسوم.*"
+    timeout: 20000
+- takeScreenshot: cancel-refund-fee
+- tapOn: "تراجع"

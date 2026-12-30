@@ -49,23 +49,46 @@ The emulator data comes from `qa/local-ci/seed.mjs` plus `qa/local-ci/emulator-s
 
 GitHub Actions → `Mobile iOS simulator`: builds the iPhone app on a free Mac runner without an Apple account, checks it, starts it and opens the first screen in Arabic and in English (`ios-first-screen`). The app is built with `FAMY_APK_BACKEND=ci-local-ios`, so it only knows the Mac's own loopback. Results are in the `ios-simulator-results` artifact.
 
+`qa/ios-simulator/run.sh` picks a default iPhone (iPhone 17 when present) and an iPhone SE (3rd generation) for `@small` flows; it creates the small simulator when the device type exists but no device is booted. Results name the device in the fourth column.
+
 Two options, both off by default:
 
 - `start_rounds`: `ios-start-loop`, one clean and one normal start per round, each round with a new Maestro, with the starts and reloads counted;
-- `journeys`: `language` (10, 31; no backend) or `booking` (11, 30, 17, 25, then the screenshots: `ios-screens`, `ios-provider-home`, and with `@large` at the largest text size `ios-provider-home` and `ios-large-text`; and `ios-modal-report`, `ios-modal-block`, `ios-modal-legal`, `ios-modal-photo-picker`, which open something from a closing menu twice in a row and cancel; never confirms, pays, sends or uploads). `booking` starts the same local stack as above, without Docker, through the experimental native runtime of the Supabase CLI (`qa/ios-simulator/backend.sh`).
+- `journeys`: `language` (10, 31; no backend) or `booking` (see below). `booking` starts the same local stack as the Android emulator, without Docker, through the experimental native runtime of the Supabase CLI (`qa/ios-simulator/backend.sh`). The web server log path is passed as `WEB_LOG` so `13-sign-up-code` can read mock OTP codes.
 
-Flows that need changes before they can run on iOS:
+With `journeys=booking` or `all`, after `ios-first-screen` the runner executes:
+
+| Flow | Device | What it checks |
+|---|---|---|
+| 11-sign-in-leading-zero | default | customer sign-in with a leading 0 |
+| 12-sign-up-phone, 13-sign-up-code | default | new customer sign-up (OTP from `WEB_LOG`) |
+| 14-four-doors | default | the four home doors |
+| 16-cancel-shows-fee | default | cancel sheet shows the fee (backs out) |
+| 17-payment-screen | default | unpaid online lesson payment block |
+| 20-provider-screens | default | provider home, reviews, payout |
+| 23-add-child | default | add-child draft and age picker |
+| 24-elder-care-booking | default | elder care booking steps (stops before confirm) |
+| 26-provider-apply | default | provider apply steps 1–3 (stops before submit) |
+| 30-language-signed-in | default | signed-in language switch |
+| 25-review-pay-promo | default | review/pay and promo sheet (never pays) |
+| ios-1059-screens@small | iPhone SE | #1059: keyboard sheets, «المتابعة بحساب Apple», Latin digits, refused slot, provider dock |
+| ios-screens, ios-modal-* | default | Arabic screenshots and menus (never sends) |
+| ios-provider-home@large, ios-large-text@large | default | largest Dynamic Type |
+| ios-complete-booking | default | full online lesson lifecycle + cancel/refund (see PR for DB-only steps) |
+
+Flows in `mobile/maestro/journeys` not run on iOS:
 
 | Flow | Why |
 |---|---|
-| 14, 15, 18, 20, 23 | «back» does nothing on iOS: they need the app's own back button |
-| 13, 23, 26 | `hideKeyboard` often fails on iOS |
-| 12, 13, 26 | the runner script must also hand over the code from the server log and the other phone numbers |
-| 23, 26, 27, 28 | iOS asks before it opens a `famy://` link, and 27 and 28 read Android's log |
-| 29 | real pushes need the Apple account |
-| 32 | sets the phone's language with an Android command |
-
-16, 19, 21, 22 and 24 have no known Android step in the way, but nobody has tried them on iOS.
+| 15-booking-back-button | tests Android hardware back; iOS uses the in-app «رجوع» control |
+| 18-online-room | LiveKit room is not on the loopback stack |
+| 19-notification-settings | not wired in `mobile-ios-simulator.yml` yet |
+| 21-help-report-problem | not wired in `mobile-ios-simulator.yml` yet |
+| 22-babysitting-two-children | not wired in `mobile-ios-simulator.yml` yet |
+| 27-oauth-browser-start, 27-oauth-callback-session, 28-oauth-callback-no-pending | OAuth nonce/logcat paths are Android ci-local |
+| 29-push-* | real APNs need an Apple Developer account |
+| 31-language-signed-out | covered indirectly via `ios-first-screen` / 10 |
+| 32-language-arabic-phone | `adb` locale command is Android-only |
 
 ## qa: the hosted Famy QA project (release gate)
 

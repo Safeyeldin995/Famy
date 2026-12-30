@@ -1,0 +1,119 @@
+# iOS @small: screens touched in #1059 — keyboard sheets, login, Latin digits, refused slot,
+# provider booking dock. Nothing is submitted, paid or sent.
+appId: com.famy.app
+name: "#1059 screens on a small iPhone"
+---
+- runFlow: _first-run.yaml
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 60000
+- assertVisible:
+    id: "auth-apple"
+- assertVisible: "المتابعة بحساب Apple"
+- takeScreenshot: login-apple-button
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- openLink: famy://schedule
+- runFlow: _ios-vacation-keyboard.yaml
+- tapOn:
+    id: "pro-tab-jobs"
+- extendedWaitUntil:
+    visible:
+      id: "provider-booking-row-.*"
+    timeout: 20000
+- tapOn:
+    text: ".*طلب جديد.*"
+    optional: true
+- tapOn:
+    id: "provider-booking-row-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "قبول الطلب"
+    timeout: 20000
+- takeScreenshot: provider-pending-actions
+- runFlow: _ios-decline-keyboard.yaml
+- runFlow: _ios-back.yaml
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_QURAN_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "pro-tab-jobs"
+- tapOn:
+    text: ".*أمل.*"
+- extendedWaitUntil:
+    visible:
+      id: "booking-status"
+    timeout: 20000
+- takeScreenshot: provider-online-no-dock
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: "home-door-quran"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-quran"
+- extendedWaitUntil:
+    visible: ".*أمل.*"
+    timeout: 20000
+- tapOn: ".*أمل.*"
+- tapOn: ".*(احجز|Book).*"
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 0
+- tapOn:
+    id: "booking-step-continue"
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- tapOn:
+    id: "booking-step-continue"
+    optional: true
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible:
+      id: "review-summary"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bookings"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "home-door-quran"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-quran"
+- tapOn: ".*أمل.*"
+- tapOn: ".*(احجز|Book).*"
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*(هذا الموعد|لم يعد متاحا|اختر موعدا آخر).*"
+    timeout: 20000
+- takeScreenshot: refused-slot
+- tapOn:
+    text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    index: 1
+- extendedWaitUntil:
+    visible: ".*من .* إلى .*"
+    timeout: 20000
+- runFlow: _ios-customer-chat.yaml
+- runFlow: _ios-report-keyboard.yaml

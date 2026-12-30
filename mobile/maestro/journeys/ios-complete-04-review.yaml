@@ -1,0 +1,33 @@
+appId: com.famy.app
+name: Complete booking 4 — customer reviews the completed lesson
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*مكتملة.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: ".*قيّم.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: ".*قيّم.*"
+- extendedWaitUntil:
+    visible: ".*تعليق.*"
+    timeout: 20000
+- inputText: "حصة ممتازة"
+- tapOn: "إرسال"
+- extendedWaitUntil:
+    visible: "حصة ممتازة"
+    timeout: 20000

@@ -2,6 +2,8 @@
 # Starts the simulator build of the app and runs Maestro flows on it.
 # Usage: run.sh <Famy.app> <out-dir> <flows...>, from the repository root.
 # <flow>@large runs that flow at the largest text size of iOS.
+# <flow>@small runs that flow on an iPhone SE (3rd generation), 375x667.
+# ios-complete-booking is one orchestrated journey (several Maestro files + local DB steps).
 #
 # First a plain start without Maestro (a screenshot and "is it still running"), then the flows.
 # Each flow gets a folder with Maestro's report and screenshots, the app's log, its crash reports
@@ -19,6 +21,13 @@ REPORTS="$HOME/Library/Logs/DiagnosticReports"
 CRASH_RE='Terminating app due to uncaught exception|Fatal error:|Unhandled JS Exception|Library not loaded'
 RESULTS="$OUT/results.tsv"
 failed=0
+DEFAULT_MODEL="${IOS_SIM_DEFAULT_MODEL:-iPhone 17}"
+SMALL_MODEL="${IOS_SIM_SMALL_MODEL:-iPhone SE (3rd generation)}"
+UDID_MAIN=""
+UDID=""
+UDID_SMALL=""
+DEVICE_NAME=""
+DEVICE_UDIDS=()
 
 log() { printf '[simulator %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { echo "::error::$*"; exit 1; }
@@ -27,13 +36,46 @@ mkdir -p "$OUT"
 : > "$RESULTS"
 [ -d "$APP" ] || die "No app at $APP."
 
-# One of the runner's own iPhones: a plain iPhone 17 when it is there, else the first one.
-iphones="$(xcrun simctl list devices available | grep -E '^ +iPhone ')"
-UDID="$({ grep -E '^ +iPhone 17 \(' <<< "$iphones"; echo "$iphones"; } | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)"
-[ -n "$UDID" ] || die "The runner has no iPhone simulator."
-log "simulator: $(grep "$UDID" <<< "$iphones")"
-xcrun simctl bootstatus "$UDID" -b > "$OUT/boot.log" 2>&1 || die "The simulator did not start (boot.log)."
-xcrun simctl install "$UDID" "$APP" || die "iOS refused to install the app."
+device_line() { xcrun simctl list devices available | grep -E "^ +$1 \\(" | head -1; }
+
+# Picks or creates a device for DEVICE_TYPE. Prints the UDID.
+ensure_simulator() {
+  local device_type="$1"
+  local line udid
+  line="$(device_line "$device_type")"
+  udid="$(grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' <<< "${line:-}")"
+  if [ -z "$udid" ]; then
+    local type_line type_id runtime_id
+  type_line="$(xcrun simctl list devicetypes | grep -F "$device_type (" | head -1)"
+    if [ -z "$type_line" ]; then
+      die "This runner has no device type \"$device_type\" (needed for @small flows). Install it or change IOS_SIM_SMALL_MODEL."
+    fi
+    type_id="$(sed -n "s/.*(\\([0-9A-F-]*\\)).*/\\1/p" <<< "$type_line" | head -1)"
+    runtime_id="$(xcrun simctl list runtimes available | grep -E 'com.apple.CoreSimulator.SimRuntime.iOS' | head -1 | grep -oE '[0-9A-F-]{36}')"
+    [ -n "$type_id" ] && [ -n "$runtime_id" ] || die "Could not resolve device type or iOS runtime to create \"$device_type\"."
+    udid="$(xcrun simctl create "famy-${device_type}" "$type_id" "$runtime_id")"
+    log "created simulator $device_type ($udid)"
+  fi
+  printf '%s' "$udid"
+}
+
+boot_and_install() {
+  local udid="$1" label="$2"
+  xcrun simctl bootstatus "$udid" -b > "$OUT/boot-${label}.log" 2>&1 || die "The simulator $label did not start."
+  xcrun simctl install "$udid" "$APP" || die "iOS refused to install the app on $label."
+}
+
+UDID_MAIN="$(ensure_simulator "$DEFAULT_MODEL")"
+UDID="$UDID_MAIN"
+UDID_SMALL="$(ensure_simulator "$SMALL_MODEL")"
+boot_and_install "$UDID_MAIN" "default"
+boot_and_install "$UDID_SMALL" "small"
+log "default simulator ($DEFAULT_MODEL): $(device_line "$DEFAULT_MODEL")"
+log "small simulator ($SMALL_MODEL): $(device_line "$SMALL_MODEL")"
+
+latest_otp() {
+  grep -oE "otp: '[0-9]{4,8}'" "${WEB_LOG:-/dev/null}" 2>/dev/null | tail -1 | grep -oE '[0-9]{4,8}'
+}
 
 log_pid=""
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -92,11 +134,32 @@ expected_reloads() {
   esac
 }
 
-# result <name> <passed|failed> <note>
+# result <name> <passed|failed> <note> [device]
 result() {
-  log "$1: $2. $3"
-  printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$RESULTS"
+  local device="${4:-$DEVICE_NAME}"
+  log "$1 [$device]: $2. $3"
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$device" >> "$RESULTS"
   [ "$2" = passed ] || failed=1
+}
+
+use_device() {
+  local want="$1"
+  if [ "$want" = small ]; then DEVICE_NAME="$SMALL_MODEL"; UDID="$UDID_SMALL"; else DEVICE_NAME="$DEFAULT_MODEL"; UDID="$UDID_MAIN"; fi
+}
+
+flow_env_args() {
+  local flow="$1"
+  local name env_args=()
+  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_QURAN_PROVIDER_PHONE CI_NEW_PHONE CI_APPLICANT_PHONE CI_PASSWORD CI_BOOKING_ID; do
+    if [ -n "${!name:-}" ]; then env_args+=(-e "$name=${!name}"); fi
+  done
+  if [ "$flow" = "13-sign-up-code" ]; then
+    local code
+    code="$(latest_otp || true)"
+    [ -n "$code" ] || { result "$flow" failed "no OTP in the local server log" "$DEVICE_NAME"; return 1; }
+    env_args+=(-e "MAESTRO_OTP=$code")
+  fi
+  printf '%s\n' "${env_args[@]}"
 }
 
 plain_start() {
@@ -126,15 +189,15 @@ maestro_test() {
   NOTE=""
   DRIVER_DIED=0
   mkdir -p "$dir"
-  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_PASSWORD; do
-    if [ -n "${!name:-}" ]; then env_args+=(-e "$name=${!name}"); fi
-  done
+  while IFS= read -r extra; do
+    [ -n "$extra" ] && env_args+=("$extra")
+  done < <(flow_env_args "$1")
   log_start "$dir"
   # macOS has no `timeout`; the alarm stays with the process that replaces perl.
   # (bash 3.2 calls an empty array unset, hence the "+".)
   perl -e 'alarm shift; exec @ARGV or die' "$3" \
     maestro --device "$UDID" test ${env_args[@]+"${env_args[@]}"} --format junit --output "$dir/junit.xml" \
-    --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/${flow%@large}.yaml" > "$dir/maestro.log" 2>&1
+    --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/${flow}.yaml" > "$dir/maestro.log" 2>&1
   STATUS=$?
   if [ "$STATUS" -ne 0 ]; then
     xcrun simctl io "$UDID" screenshot "$dir/at-failure.png" > /dev/null 2>&1
@@ -160,15 +223,57 @@ driver_died() {
   [ -n "$pids" ] && ! grep -qxF "$2" <<< "$pids"
 }
 
-run_flow() {
-  local flow="$1" dir="$OUT/$1" expected count
-  [ -f "$FLOWS_DIR/${flow%@large}.yaml" ] || { result "$flow" failed "there is no such flow"; return; }
+run_complete_booking() {
+  local flow="ios-complete-booking" dir="$OUT/$flow" note="" id
   log "---- $flow ----"
+  use_device default
+  PATH="$(brew --prefix libpq 2>/dev/null)/bin:$PATH"
+  node qa/ios-simulator/maestro-db.mjs credit-customer "${CI_CUSTOMER_PHONE:-01000000101}" 2500 > /dev/null \
+    || { result "$flow" failed "wallet credit failed" "$DEVICE_NAME"; return; }
+  for step in ios-complete-01-request ios-complete-02-provider ios-complete-03-pay-chat; do
+    maestro_test "$step" "$dir/$step" "${FLOW_LIMIT:-900}"
+    if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+      result "$flow" failed "${NOTE}failed at $step" "$DEVICE_NAME"
+      return
+    fi
+  done
+  id="$(node qa/ios-simulator/maestro-db.mjs latest-booking "${CI_CUSTOMER_PHONE:-01000000101}")"
+  node qa/ios-simulator/maestro-db.mjs complete-online-lesson "$id" > /dev/null \
+    || { result "$flow" failed "complete-online-lesson failed" "$DEVICE_NAME"; return; }
+  maestro_test ios-complete-04-review "$dir/review" "${FLOW_LIMIT:-600}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at review" "$DEVICE_NAME"
+    return
+  fi
+  node qa/ios-simulator/maestro-db.mjs credit-customer "${CI_CUSTOMER_PHONE:-01000000101}" 2500 > /dev/null
+  maestro_test ios-complete-05-request2 "$dir/request2" "${FLOW_LIMIT:-900}"
+  id="$(node qa/ios-simulator/maestro-db.mjs latest-booking "${CI_CUSTOMER_PHONE:-01000000101}")"
+  node qa/ios-simulator/maestro-db.mjs shift-start "$id" 90 > /dev/null
+  node qa/ios-simulator/maestro-db.mjs pay-with-wallet "$id" > /dev/null 2>&1 || true
+  maestro_test ios-complete-06-cancel-refund "$dir/cancel" "${FLOW_LIMIT:-600}"
+  if [ "$STATUS" -ne 0 ] || [ -n "$CRASH" ]; then
+    result "$flow" failed "${NOTE}failed at cancel/refund" "$DEVICE_NAME"
+    return
+  fi
+  result "$flow" passed "full lifecycle and cancel/refund on the local backend only" "$DEVICE_NAME"
+}
+
+run_flow() {
+  local flow="$1" dir="$OUT/$1" expected count base="${flow%@large}"
+  base="${base%@small}"
+  [ -f "$FLOWS_DIR/$base.yaml" ] || { result "$flow" failed "there is no such flow" "$DEVICE_NAME"; return; }
+  if [ "$flow" != "${flow%@small}" ]; then use_device small; else use_device default; fi
+  log "---- $flow ($DEVICE_NAME) ----"
+  if [ "$flow" = "ios-1059-screens@small" ]; then
+    node qa/ios-simulator/maestro-db.mjs prepare-online-no-dock > /dev/null \
+      || { result "$flow" failed "prepare-online-no-dock failed" "$DEVICE_NAME"; return; }
+  fi
   if [ "$flow" != "${flow%@large}" ]; then
     xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large \
       || { result "$flow" failed "iOS did not take the large text size"; return; }
   fi
-  maestro_test "$flow" "$dir" "${FLOW_LIMIT:-600}"
+  if ! flow_env_args "$base" > /dev/null; then return; fi
+  maestro_test "$base" "$dir" "${FLOW_LIMIT:-600}"
   if [ "$flow" != "${flow%@large}" ]; then
     # "large" is the size of a new iPhone.
     xcrun simctl ui "$UDID" content_size large || result "$flow" failed "the text size was not put back"
@@ -183,7 +288,7 @@ run_flow() {
     NOTE="${NOTE}crash: $CRASH"
     STATUS=1
   fi
-  if [ "$STATUS" -eq 0 ]; then result "$flow" passed "$NOTE"; else result "$flow" failed "$NOTE"; fi
+  if [ "$STATUS" -eq 0 ]; then result "$flow" passed "$NOTE" "$DEVICE_NAME"; else result "$flow" failed "$NOTE" "$DEVICE_NAME"; fi
 }
 
 # START_ROUNDS rounds of one clean start (1 reload) and one normal start (none). Each round has its
@@ -217,9 +322,15 @@ run_start_loop() {
   if [ "$good" = "$START_ROUNDS" ]; then result ios-start-loop passed "$note"; else result ios-start-loop failed "$note"; fi
 }
 
+use_device default
+DEVICE_NAME="$DEFAULT_MODEL"
 plain_start
 for flow in "$@"; do
-  if [ "$flow" = ios-start-loop ]; then run_start_loop; else run_flow "$flow"; fi
+  case "$flow" in
+    ios-start-loop) run_start_loop ;;
+    ios-complete-booking) run_complete_booking ;;
+    *) run_flow "$flow" ;;
+  esac
 done
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -228,7 +339,9 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo ""
     echo "| Flow | Result | Notes |"
     echo "|---|---|---|"
-    tr '|' '/' < "$RESULTS" | awk -F '\t' '{ print "| " $1 " | " $2 " | " $3 " |" }'
+    tr '|' '/' < "$RESULTS" | awk -F '\t' '{ print "| " $1 " | " $2 " | " $3 " | " $4 " |" }'
+    echo ""
+    echo "Device column: default = ${DEFAULT_MODEL}, small = ${SMALL_MODEL}."
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 [ "$failed" = 0 ] || die "At least one check failed or the app crashed. See the summary and the ios-simulator-results artifact."

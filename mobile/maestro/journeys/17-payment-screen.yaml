@@ -30,4 +30,7 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
 - takeScreenshot: payment-section
 - assertVisible: ".*ادفع.*"
 - runFlow: _ios-latin-digits.yaml
-- back
+- runFlow: _ios-back.yaml
+- back:
+    when:
+      platform: Android

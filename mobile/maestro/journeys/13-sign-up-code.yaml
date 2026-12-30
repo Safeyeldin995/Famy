@@ -23,7 +23,10 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
     id: "set-password-confirm"
 - eraseText: 40
 - inputText: ${CI_PASSWORD}
-- hideKeyboard
+- runFlow: _ios-dismiss-keyboard.yaml
+- hideKeyboard:
+    when:
+      platform: Android
 - takeScreenshot: set-password-filled
 - tapOn: "(حفظ|Save)"
 - runFlow: _dismiss-system-dialogs.yaml

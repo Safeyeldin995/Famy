@@ -1,0 +1,22 @@
+# Provider decline sheet with «سبب آخر», keyboard up and typed text. Never confirms.
+appId: com.famy.app
+---
+- tapOn: "اعتذر"
+- extendedWaitUntil:
+    visible: ".*(رفض الطلب|تأكيد الرفض).*"
+    timeout: 20000
+- tapOn: "سبب آخر"
+- tapOn:
+    text: ".*اشرح.*"
+    optional: true
+- inputText: "تجربة رفض"
+- waitForAnimationToEnd
+- assertVisible: "سبب آخر"
+- assertVisible: "تجربة رفض"
+- assertVisible: "تراجع"
+- assertVisible: "تأكيد"
+- takeScreenshot: decline-other-keyboard
+- tapOn: "تراجع"
+- extendedWaitUntil:
+    notVisible: "رفض هذا الطلب؟"
+    timeout: 10000

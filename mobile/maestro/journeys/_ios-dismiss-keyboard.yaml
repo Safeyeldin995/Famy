@@ -1,0 +1,9 @@
+# iOS only: tap the sheet title area instead of hideKeyboard (often fails on iOS).
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "50%,25%"

@@ -16,7 +16,15 @@ shift
 case "$*" in
   "list devices available")
     echo "    iPhone Air (AAAAAAAA-0000-0000-0000-000000000000) (Shutdown)"
-    echo "    iPhone 17 (BBBBBBBB-0000-0000-0000-000000000000) (Shutdown)" ;;
+    echo "    iPhone 17 (BBBBBBBB-0000-0000-0000-000000000000) (Shutdown)"
+    echo "    iPhone SE (3rd generation) (CCCCCCCC-0000-0000-0000-000000000000) (Shutdown)" ;;
+  "list devicetypes")
+    echo "iPhone 17 (DDDDDDDD-0000-0000-0000-000000000001)"
+    echo "iPhone SE (3rd generation) (EEEEEEEE-0000-0000-0000-000000000001)" ;;
+  "list runtimes available")
+    echo "com.apple.CoreSimulator.SimRuntime.iOS-18-0 (FFFFFFFF-0000-0000-0000-000000000001)" ;;
+  "create "*)
+    echo "CCCCCCCC-0000-0000-0000-000000000000" ;;
   *"log stream"*)
     n="\${MAINS:-1}"; ls -d "$FAKE_OUT"/ios-* >/dev/null 2>&1 || n="\${PLAIN_MAINS:-2}"
     for ((i = 1; i <= n; i++)); do
@@ -97,8 +105,8 @@ describe("run.sh", () => {
   it("passes with both screens, the right reloads and no crash, on the plain iPhone 17", () => {
     const { status, results, calls } = run();
     expect(results).toBe(
-      "plain-start\tpassed\tstill running after 30 seconds\n" +
-        "ios-first-screen\tpassed\tstarts: 1, reloads: 2 of 2. \n",
+      "plain-start\tpassed\tstill running after 30 seconds\tiPhone 17\n" +
+        "ios-first-screen\tpassed\tstarts: 1, reloads: 2 of 2. \tiPhone 17\n",
     );
     expect(calls).toContain("--device BBBBBBBB-0000-0000-0000-000000000000 test");
     expect(status).toBe(0);

@@ -28,4 +28,7 @@ name: Cancelling a booking shows the fee before the confirm
     text: ".*(إلغاء الحجز|ألغ الحجز|Cancel booking).*"
     optional: true
 - takeScreenshot: cancel-sheet-with-fee
-- back
+- runFlow: _ios-back.yaml
+- back:
+    when:
+      platform: Android

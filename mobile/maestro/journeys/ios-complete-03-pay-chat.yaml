@@ -1,0 +1,39 @@
+appId: com.famy.app
+name: Complete booking 3 — customer pays (wallet) and chats
+---
+- launchApp:
+    permissions: {}
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: ".*ادفع ثمن الحصة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "تأكيد"
+- extendedWaitUntil:
+    visible: ".*دفعت.*"
+    timeout: 60000
+- tapOn:
+    id: "booking-detail-chat"
+- extendedWaitUntil:
+    visible:
+      id: "chat-thread"
+    timeout: 20000
+- tapOn:
+    id: "chat-input"
+- inputText: "مرحبا"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible: "مرحبا"
+    timeout: 10000

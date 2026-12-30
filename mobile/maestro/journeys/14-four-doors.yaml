@@ -28,7 +28,10 @@ name: The 4 doors open with their own titles
     visible: ".*أمل.*"
     timeout: 20000
 - takeScreenshot: door-quran
-- back
+- runFlow: _ios-back.yaml
+- back:
+    when:
+      platform: Android
 # The doors grid may sit above the current scroll position after going back.
 - scrollUntilVisible:
     element:
@@ -56,7 +59,10 @@ name: The 4 doors open with their own titles
     visible: ".*مازن.*"
     timeout: 20000
 - takeScreenshot: door-music
-- back
+- runFlow: _ios-back.yaml
+- back:
+    when:
+      platform: Android
 # The doors grid may sit above the current scroll position after going back.
 - scrollUntilVisible:
     element:
@@ -79,7 +85,10 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - assertVisible: ".*(لغات|Languages).*"
 - takeScreenshot: door-languages
-- back
+- runFlow: _ios-back.yaml
+- back:
+    when:
+      platform: Android
 # The doors grid may sit above the current scroll position after going back.
 - scrollUntilVisible:
     element:
@@ -106,4 +115,7 @@ name: The 4 doors open with their own titles
     visible: ".*نهى.*"
     timeout: 20000
 - takeScreenshot: door-babysitting
-- back
+- runFlow: _ios-back.yaml
+- back:
+    when:
+      platform: Android
