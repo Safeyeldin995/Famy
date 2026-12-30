@@ -2,7 +2,8 @@ import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, Bell, ChevronDown, MapPin } from "lucide-react";
+import { ArrowUpRight, Bell, ChevronDown, MapPin, Video } from "lucide-react";
+import { useOnlineSessionsAvailable } from "@/lib/online/useOnlineSessionsAvailable";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { AppShell } from "@/components/famio/ui";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
@@ -51,6 +52,12 @@ function Home() {
   const unread = useUnreadNotificationCount();
   const bookings = useMyBookings();
   const promos = useFeaturedPromoCodes();
+  const onlineCaps = useOnlineSessionsAvailable();
+  const showOnlineEntry =
+    !isGuest &&
+    !auth.loading &&
+    (onlineCaps.data?.onlineSessions ?? false) &&
+    (onlineCaps.isSuccess || onlineCaps.isError);
   const ar = currentLang() === "ar";
   let guestAreaLabel: string | null = null;
   if (isGuest && guestZoneId) {
@@ -144,6 +151,7 @@ function Home() {
                     data-testid={`home-door-${id}`}
                     to={"/category/$id"}
                     params={{ id }}
+                    search={{ mode: undefined, serviceId: undefined }}
                     style={{ background: LANDING_SERVICE_COLORS[id] }}
                     className={`focus-ring tap-scale relative flex min-h-40 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-4 ${spanRow ? "col-span-2" : ""}`}
                   >
@@ -174,6 +182,32 @@ function Home() {
             </div>
           )}
         </section>
+
+        {showOnlineEntry ? (
+          <section aria-label={t("customerHome.onlineLessonsCta")}>
+            <Link
+              to="/online/tutors"
+              data-testid="home-online-lessons"
+              className={`focus-ring tap-scale flex items-center gap-3 p-4 ${v5Card}`}
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-brand-text">
+                <Video className="h-6 w-6" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-pro-16 font-extrabold text-foreground">
+                  {t("customerHome.onlineLessonsCta")}
+                </span>
+                <span className="mt-0.5 block text-pro-13 leading-snug text-muted-foreground">
+                  {t("customerHome.onlineLessonsHint")}
+                </span>
+              </span>
+              <ArrowUpRight
+                className="h-5 w-5 shrink-0 text-muted-foreground rtl:-scale-x-100"
+                aria-hidden="true"
+              />
+            </Link>
+          </section>
+        ) : null}
 
         {readFailed(promos) ? (
           <QueryError compact onRetry={() => promos.refetch()} />
