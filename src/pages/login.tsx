@@ -14,7 +14,11 @@ import { useApp } from "@/lib/store";
 import { otpService, normalizePhone, type Role } from "@/lib/otp/OtpService";
 import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
-import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
+import {
+  startPhoneOtpFlow,
+  phoneOtpFlowErrorMessage,
+  type PhoneOtpFlowError,
+} from "@/lib/otp/phoneOtpFlow";
 import { interpretLoginSend, providerSignupExistingAccount } from "@/lib/auth/loginPhoneContinue";
 import {
   resolvePostPasswordLoginTarget,
@@ -128,9 +132,7 @@ export function Login() {
     setLoading(false);
     const interpreted = interpretLoginSend(send);
     if (interpreted.kind === "flow_mismatch_signup") {
-      const m = t("auth.noAccount");
-      setErrorMsg(m);
-      toast.error(m, { duration: 8000 });
+      setErrorMsg(t("auth.noAccount"));
       return;
     }
     if (interpreted.kind === "registered") {
@@ -138,9 +140,7 @@ export function Login() {
         providerSignupExistingAccount(role, interpreted.existingCustomerForProviderSignup) ===
         "customer_account"
       ) {
-        const m = t("auth.providerPhoneIsCustomer");
-        setErrorMsg(m);
-        toast.error(m, { duration: 8000 });
+        setErrorMsg(t("auth.providerPhoneIsCustomer"));
         return;
       }
       setStep("password");
@@ -151,14 +151,16 @@ export function Login() {
       nav({ to: "/otp" });
       return;
     }
-    const m = phoneOtpFlowErrorMessage(
-      interpreted.error as Parameters<typeof phoneOtpFlowErrorMessage>[0],
-      t,
-      interpreted.retryAfter,
-      interpreted.firebaseAuthCode,
-    );
-    setErrorMsg(m);
-    toast.error(m, { duration: 8000 });
+    if (interpreted.kind === "error") {
+      setErrorMsg(
+        phoneOtpFlowErrorMessage(
+          interpreted.error as PhoneOtpFlowError,
+          t,
+          interpreted.retryAfter,
+          interpreted.firebaseAuthCode,
+        ),
+      );
+    }
   };
 
   const submit = async () => {
@@ -273,7 +275,11 @@ export function Login() {
         ) : null}
 
         {errorMsg ? (
-          <div className="rounded-2xl bg-destructive/10 px-4 py-3">
+          <div
+            className="rounded-2xl bg-destructive/10 px-4 py-3"
+            role="alert"
+            data-testid="auth-phone-send-error"
+          >
             <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
           </div>
         ) : null}
