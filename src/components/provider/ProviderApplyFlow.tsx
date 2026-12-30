@@ -1,5 +1,5 @@
 import "./providerJourney.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, LockKeyhole } from "lucide-react";
 import { CheckChip } from "@/components/famio/CheckChip";
@@ -76,6 +76,7 @@ export function ProviderApplyFlow({
   ageGroupOptions = [],
   initialMissing = [],
   loadMissing,
+  teachingSetup = null,
 }: {
   /** Child age groups (child_age_groups), asked when babysitting is chosen. */
   ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
@@ -97,6 +98,8 @@ export function ProviderApplyFlow({
   initialMissing?: string[];
   /** Reads the server's missing list again; called after each save. */
   loadMissing: () => Promise<string[]>;
+  /** Grouped teaching editor for lesson categories (step 2). */
+  teachingSetup?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -163,6 +166,7 @@ export function ProviderApplyFlow({
   const genderMissing = need("gender_required");
   const agreementMissing = need("accuracy_confirmation_required");
   const babysittingHint = need("babysitting_details_required");
+  const teachingMissing = need("teaching_required");
 
   // After a quiet save or an upload, read the server list again while it is on screen.
   const refreshMissing = async (savedDraft: ApplyDraft) => {
@@ -720,13 +724,6 @@ export function ProviderApplyFlow({
                         </button>
                         {selected &&
                         !needsServicePrice(service) &&
-                        isTutoringCategorySlug(service.category?.slug) ? (
-                          <p className="apply-hint" data-testid="apply-price-later">
-                            {t("providerApply.teachingLater")}
-                          </p>
-                        ) : null}
-                        {selected &&
-                        !needsServicePrice(service) &&
                         service.provider_pricing_allowed === false ? (
                           <p className="apply-hint" data-testid="apply-price-famy">
                             {t("proHome.famyPriceNote")}
@@ -751,6 +748,10 @@ export function ProviderApplyFlow({
                 {need("service_required") && !!workType
                   ? err(t("providerApply.missingServices"))
                   : null}
+                {teachingSetup ? (
+                  <div className={bad(teachingMissing)}>{teachingSetup}</div>
+                ) : null}
+                {teachingMissing ? err(t("pro.onboardingWizard.errors.teaching_required")) : null}
                 {babysitting ? (
                   <div
                     id="apply-babysitting"

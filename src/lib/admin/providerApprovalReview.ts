@@ -54,6 +54,7 @@ export const COMPLETION_SECTION_HREFS: Record<string, string> = {
   personal: "#admin-onboarding-details",
   experience: "#admin-onboarding-details",
   services: "#admin-provider-services",
+  teaching: "#admin-teaching-groups",
   coverage: "#admin-onboarding-details",
   references: "#admin-onboarding-details",
   documents: "#admin-provider-documents",

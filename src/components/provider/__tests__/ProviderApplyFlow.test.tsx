@@ -180,14 +180,11 @@ it("«تغيير» brings the three type cards into view and moves focus to them
   }
 });
 
-it("shows the price input for a priced service and a note for teaching services", () => {
+it("shows the price input for a priced service and no defer-teaching note", () => {
   render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
   fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
-  // Services show after the work mode is answered.
-  expect(screen.queryByTestId("apply-price-later")).toBeNull();
   fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
-  // The only teaching service is picked for the applicant: no price now, only the note.
-  expect(screen.getByTestId("apply-price-later")).toBeTruthy();
+  expect(screen.queryByTestId("apply-price-later")).toBeNull();
 });
 
 it("a successful autosave keeps the applicant on the same step", async () => {

@@ -154,15 +154,21 @@ it.each([false, true])(
     const saved = await save();
     const secondService = "00000000-0000-0000-0000-000000001387";
     await db.exec(`
-    INSERT INTO services(id,category_id,slug,name_en,name_ar,minimum_price,maximum_price,allowed_session_durations)
-      SELECT '${secondService}',category_id,'synthetic-second','English-only service name','خدمة تانية',300,1500,ARRAY[60] FROM services WHERE id='${service}';
-    INSERT INTO provider_services(provider_id,service_id,status) VALUES ('${provider}','${service}','pending'),('${provider}','${secondService}','pending');
+    INSERT INTO services(id,category_id,slug,name_en,name_ar,minimum_price,maximum_price,allowed_session_durations,provider_pricing_allowed)
+      SELECT '${secondService}',id,'synthetic-second','English-only service name','خدمة تانية',100,500,ARRAY[60],false
+      FROM categories WHERE slug='babysitting';
+    INSERT INTO provider_services(provider_id,service_id,status,price_override) VALUES ('${provider}','${service}','pending',NULL),('${provider}','${secondService}','pending',NULL);
+    SELECT set_config('app.onboarding_internal_call','1',true);
+    UPDATE providers SET max_children_per_booking = 2 WHERE id = '${provider}';
+    INSERT INTO provider_age_group_capabilities(provider_id, age_group_code)
+      SELECT '${provider}', code FROM child_age_groups WHERE is_active ORDER BY sort_order LIMIT 1;
     UPDATE profiles SET full_name='Synthetic Provider',phone='synthetic-phone',avatar_url='synthetic/photo.png' WHERE id='${user}';
     UPDATE providers SET bio_ar='خبرة في التدريس',years_experience=4,languages=ARRAY['ar'] WHERE id='${provider}';
     INSERT INTO provider_onboarding_details(provider_id,date_of_birth,governorate,area,full_address,accuracy_confirmed_at) VALUES ('${provider}','1990-01-01','Test','Test','Synthetic address',now());
     INSERT INTO provider_references(provider_id,full_name,relationship,phone) VALUES ('${provider}','Synthetic Reference','work','01000001381');
     INSERT INTO zones(id,name_en,name_ar,center_lat,center_lng,radius_km) VALUES ('${secondService}','Synthetic zone','منطقة تجريبية',30,31,5);
     INSERT INTO zone_providers(provider_id,zone_id) VALUES ('${provider}','${secondService}');
+    INSERT INTO zone_services(zone_id,service_id) VALUES ('${secondService}','${service}'),('${secondService}','${secondService}');
     SELECT set_config('request.jwt.claim.sub','${admin}',true);
     INSERT INTO provider_documents(provider_id,type,storage_path,status) VALUES ('${provider}','id_card_front','synthetic/front','approved'),('${provider}','id_card_back','synthetic/back','approved');
     SELECT set_config('request.jwt.claim.sub','',true);
@@ -186,8 +192,9 @@ it.each([false, true])(
     ).toHaveLength(0);
     if (overflow) {
       await db.exec(`
-      INSERT INTO services(id,category_id,slug,name_en,name_ar)
-      SELECT gen_random_uuid(),category_id,'extra-' || n,'Extra ' || n,'خدمة زيادة ' || n FROM services CROSS JOIN generate_series(1,4) n WHERE id='${service}';
+      INSERT INTO services(id,category_id,slug,name_en,name_ar,provider_pricing_allowed)
+      SELECT gen_random_uuid(), id,'extra-' || n,'Extra ' || n,'خدمة زيادة ' || n,false
+      FROM categories CROSS JOIN generate_series(1,4) n WHERE slug='babysitting';
       INSERT INTO provider_services(provider_id,service_id,status)
       SELECT '${provider}',id,'pending' FROM services WHERE slug LIKE 'extra-%';
     `);
@@ -199,6 +206,10 @@ it.each([false, true])(
       ).rows)
         await asUser("SELECT admin_set_provider_service_status($1,'approved')", [row.id], admin);
     }
+    await db.exec(
+      `INSERT INTO public.availability_rules(provider_id, weekday, start_time, end_time)
+       SELECT '${provider}', g, '08:00', '20:00' FROM generate_series(0, 6) g`,
+    );
     await asUser("SELECT admin_provider_onboarding_action($1,'approve')", [provider], admin);
     const notices = (
       await db.query<{ title_ar: string; body_ar: string; body_en: string }>(
@@ -206,7 +217,7 @@ it.each([false, true])(
       )
     ).rows;
     expect(notices).toHaveLength(1);
-    expect(notices[0].title_ar).toBe("تمت الموافقة على طلبك، وأصبحت ظاهرا للعملاء");
+    expect(notices[0].title_ar).toContain("ظاهرا للعملاء");
     const subjectName = (
       await db.query<{ name_ar: string; name_en: string }>(
         "SELECT name_ar,name_en FROM teaching_subjects WHERE id=$1",

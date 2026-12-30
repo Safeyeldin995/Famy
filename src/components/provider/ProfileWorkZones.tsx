@@ -16,11 +16,13 @@ export function ProfileWorkZones({
   providerId,
   applicationEditable,
   readOnly = false,
+  offeringMode,
 }: {
   providerId: string;
   applicationEditable: boolean;
   /** Under review: show the areas only, no edit link and no support link. */
   readOnly?: boolean;
+  offeringMode?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const combinationsQ = useZoneCombinationsCatalog();
@@ -60,6 +62,17 @@ export function ProfileWorkZones({
     const taken = new Set(rows.map((r) => r.zone_id));
     return (activeZonesQ.data ?? []).filter((z) => partnerIds.has(z.id) && !taken.has(z.id));
   }, [primaryId, applicationEditable, combinationsQ.data, activeZonesQ.data, rows]);
+
+  if (offeringMode === "online") {
+    return (
+      <div className="apply-li flex-wrap">
+        <dt className="font-bold">{t("providerLocations.worksIn")}</dt>
+        <dd className="min-w-0 basis-full text-start sm:basis-0 sm:flex-1 sm:text-end">
+          {t("providerApply.workModeOnline")}
+        </dd>
+      </div>
+    );
+  }
 
   const addSecondZone = async () => {
     if (!primaryId || !pickSecondId) return;

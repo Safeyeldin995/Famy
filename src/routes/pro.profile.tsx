@@ -9,6 +9,7 @@ import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
 import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { profileStateModel, type ProfileRowKey } from "@/lib/provider/proHomeModel";
+import { providerGovernorateLabel } from "@/lib/geo/providerResidence";
 import { ProviderServicePricePanel } from "@/components/provider/ProviderServicePricePanel";
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
@@ -201,7 +202,6 @@ function ProProfile() {
   const [bioEn, setBioEn] = useState("");
   const [bioAr, setBioAr] = useState("");
   const [years, setYears] = useState<number>(0);
-  const [city, setCity] = useState("");
   const [uploading, setUploading] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -212,7 +212,6 @@ function ProProfile() {
     setBioEn(provider.bio_en ?? "");
     setBioAr(provider.bio_ar ?? "");
     setYears(provider.years_experience ?? 0);
-    setCity(provider.city ?? "");
     profileHydrated.current = true;
   }, [provider]);
 
@@ -523,11 +522,20 @@ function ProProfile() {
               eligibilityReady={hasAnswer(eligibilityQ)}
               serviceNames={profileServicesAll.filter((x: { id: string }) => myIds.has(x.id)).map((x: any) => (lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)))}
               years={years}
-              city={city}
+              city={providerGovernorateLabel(provider, null, lang)}
               hasAbout={!!(bioAr || bioEn)}
               onPhoto={() => fileRef.current?.click()}
               onLogout={logout}
-              zones={<ProfileWorkZones providerId={provider.id} applicationEditable={provider.onboarding_status === "NEEDS_CHANGES"} readOnly={["SUBMITTED", "UNDER_REVIEW", "REJECTED", "SUSPENDED"].includes(provider.onboarding_status)} />}
+              zones={
+                <ProfileWorkZones
+                  providerId={provider.id}
+                  offeringMode={provider.offering_mode}
+                  applicationEditable={provider.onboarding_status === "NEEDS_CHANGES"}
+                  readOnly={["SUBMITTED", "UNDER_REVIEW", "REJECTED", "SUSPENDED"].includes(
+                    provider.onboarding_status,
+                  )}
+                />
+              }
             />
           ) : null}
 
@@ -571,17 +579,13 @@ function ProProfile() {
                 <div className="apply-li">
                   <dt className="flex-1 font-bold">{t("providerLocations.livesIn")}</dt>
                   <dd>
-                    {city
-                      ? t(
-                          `providerSetup.governorates.${city.trim().toLowerCase().replace(/\s+/g, "_")}`,
-                          { defaultValue: city },
-                        )
-                      : t("pro.profile.cityUnset")}
+                    {providerGovernorateLabel(provider, null, lang) || t("pro.profile.cityUnset")}
                   </dd>
                   <LockKeyhole size={16} aria-hidden="true" />
                 </div>
                 <ProfileWorkZones
                   providerId={provider.id}
+                  offeringMode={provider.offering_mode}
                   applicationEditable={["DRAFT", "NEEDS_CHANGES"].includes(
                     provider.onboarding_status,
                   )}

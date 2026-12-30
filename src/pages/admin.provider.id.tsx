@@ -313,7 +313,11 @@ export function AdminProvider({ id }: { id: string }) {
         t("adminReview.birthDate"),
         details?.date_of_birth ? adminDate(details.date_of_birth, currentLang(), false) : null,
       ],
-      ["governorate", t("adminReview.governorate"), location(details?.governorate)],
+      [
+        "governorate",
+        t("adminReview.governorate"),
+        location(details?.governorate) || location(p.governorate),
+      ],
       ["zones", t("adminReview.workZones"), zoneNames],
       ["area", t("adminReview.area"), location(details?.area ?? p.city)],
       ["address", t("adminReview.address"), details?.full_address],

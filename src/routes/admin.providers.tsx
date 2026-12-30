@@ -27,6 +27,7 @@ import { providerStatusTone } from "@/components/admin/providers/providerStatus"
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { toast } from "sonner";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
+import { governorateName } from "@/lib/geo/egyptGovernorates";
 import { currentLang } from "@/lib/i18n";
 import { isProviderWorkQueueKey } from "@/lib/db/admin-work-queue";
 import {
@@ -136,6 +137,11 @@ function ProviderManagement() {
               <bdi dir="ltr">{p.profile.phone}</bdi>
             </p>
           ) : null}
+          {isApproved(p) && p.customer_bookable === false ? (
+            <p className="mt-1 text-[13px] font-bold text-amber-800">
+              {t("admin.providers.notCustomerVisible")}
+            </p>
+          ) : null}
         </div>
       ),
     },
@@ -167,7 +173,10 @@ function ProviderManagement() {
       header: t("adminReview.columnPlace"),
       cell: (p) => (
         <div>
-          <p>{adminLocationLabel(p.city, currentLang(), t)}</p>
+          <p>
+            {governorateName(p.governorate, currentLang()) ||
+              adminLocationLabel(p.city, currentLang(), t)}
+          </p>
           <p className="text-[13px] text-muted-foreground">
             {t("adminReview.yearsExperience", {
               count: Math.round(Number(p.years_experience ?? 0)),
