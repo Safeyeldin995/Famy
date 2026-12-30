@@ -7512,6 +7512,7 @@ Object.assign(en, {
     nav: {
       label: "Online lessons",
       menu: "Menu",
+      hubLessons: "Online lessons home",
       tutors: "Tutors",
       lessons: "My lessons",
       wallet: "Wallet",

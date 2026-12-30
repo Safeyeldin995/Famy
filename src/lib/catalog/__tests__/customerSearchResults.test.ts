@@ -47,4 +47,30 @@ describe("buildCustomerSearchResults", () => {
     });
     expect(withService.map((p) => p.id)).toEqual(["elder-svc"]);
   });
+
+  it("limits tutoring to one teaching door when the URL carries door", () => {
+    const teachers = [
+      row("school", "tutoring"),
+      row("lang", "languages"),
+      row("q", "quran"),
+    ];
+    const allTutors = buildCustomerSearchResults({
+      filter: "tutoring",
+      term: "",
+      babysitters: [],
+      teachers,
+      elderCare: [],
+    });
+    expect(allTutors.map((p) => p.id).sort()).toEqual(["lang", "q", "school"]);
+
+    const languagesOnly = buildCustomerSearchResults({
+      filter: "tutoring",
+      term: "",
+      babysitters: [],
+      teachers,
+      elderCare: [],
+      teachingDoorSlug: "languages",
+    });
+    expect(languagesOnly.map((p) => p.id)).toEqual(["lang"]);
+  });
 });

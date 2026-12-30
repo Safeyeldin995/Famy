@@ -65,6 +65,8 @@ export const Route = createFileRoute("/search")({
 
 type Filter = "all" | "babysitting" | "tutoring" | "elderly-care" | "top";
 
+const SEARCH_TEACHING_DOORS = ["languages", "quran", "music", "tutoring"] as const;
+
 function SearchPage() {
   const { t } = useTranslation();
   const lang = currentLang();
@@ -84,11 +86,13 @@ function SearchPage() {
   const signedIn = !auth.loading && auth.isAuthenticated;
   const [deliveryMode, setDeliveryMode] = useState<ServiceDeliveryMode>(search.mode ?? "in_person");
   const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
-  const teachingDoorSlug = useMemo(() => {
+  const searchTeachingDoor = useMemo(() => {
     if (search.door && isTutoringCategorySlug(search.door)) return search.door;
-    if (filter === "tutoring") return "tutoring";
     return null;
-  }, [search.door, filter]);
+  }, [search.door]);
+  const teachingDoorSlug = searchTeachingDoor;
+  const teachingQueryEnabled = (slug: string) =>
+    !searchTeachingDoor || searchTeachingDoor === slug;
   const categoryRow = useMemo(
     () =>
       teachingDoorSlug
@@ -135,6 +139,34 @@ function SearchPage() {
       replace: true,
     });
   };
+  const clearTeachingDoorFromUrl = () => {
+    void navigate({
+      to: "/search",
+      search: {
+        serviceId: search.serviceId || undefined,
+        mode: search.mode || undefined,
+        door: undefined,
+      },
+      replace: true,
+    });
+  };
+  const chooseTeachingDoor = (door: (typeof SEARCH_TEACHING_DOORS)[number]) => {
+    void navigate({
+      to: "/search",
+      search: {
+        serviceId: search.serviceId || undefined,
+        mode: deliveryMode === "online" ? "online" : search.mode || undefined,
+        door,
+      },
+      replace: true,
+    });
+  };
+  const teachingDoorTitleKey = (door: (typeof SEARCH_TEACHING_DOORS)[number]) => {
+    if (door === "languages") return "home.doors.languagesTitle";
+    if (door === "quran") return "home.doors.quranTitle";
+    if (door === "music") return "home.doors.musicTitle";
+    return schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic";
+  };
   useEffect(() => {
     if (search.mode) setDeliveryMode(search.mode);
   }, [search.mode]);
@@ -168,6 +200,7 @@ function SearchPage() {
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
+    enabled: teachingQueryEnabled("tutoring"),
   });
   const quranQ = useProviders({
     categorySlug: "quran",
@@ -176,6 +209,7 @@ function SearchPage() {
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
+    enabled: teachingQueryEnabled("quran"),
   });
   const musicQ = useProviders({
     categorySlug: "music",
@@ -184,6 +218,7 @@ function SearchPage() {
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
+    enabled: teachingQueryEnabled("music"),
   });
   const languagesQ = useProviders({
     categorySlug: "languages",
@@ -192,6 +227,7 @@ function SearchPage() {
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
     limit: 60,
+    enabled: teachingQueryEnabled("languages"),
   });
   const elderCareQ = useProviders({
     categorySlug: "elderly-care",
@@ -201,20 +237,24 @@ function SearchPage() {
     limit: 60,
     enabled: inPersonMarketplace,
   });
+  const activeTeachingQueries = (
+    [
+      { slug: "tutoring", q: tutorsQ },
+      { slug: "quran", q: quranQ },
+      { slug: "music", q: musicQ },
+      { slug: "languages", q: languagesQ },
+    ] as const
+  )
+    .filter(({ slug }) => teachingQueryEnabled(slug))
+    .map(({ q }) => q);
   const teachersQ = {
     data:
-      tutorsQ.data || quranQ.data || musicQ.data || languagesQ.data
-        ? [
-            ...(tutorsQ.data ?? []),
-            ...(quranQ.data ?? []),
-            ...(musicQ.data ?? []),
-            ...(languagesQ.data ?? []),
-          ]
+      activeTeachingQueries.some((q) => q.data)
+        ? activeTeachingQueries.flatMap((q) => q.data ?? [])
         : undefined,
-    isLoading: tutorsQ.isLoading || quranQ.isLoading || musicQ.isLoading || languagesQ.isLoading,
-    isError: [tutorsQ, quranQ, musicQ, languagesQ].some(readFailed),
-    refetch: () =>
-      Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch(), languagesQ.refetch()]),
+    isLoading: activeTeachingQueries.some((q) => q.isLoading),
+    isError: activeTeachingQueries.some(readFailed),
+    refetch: () => Promise.all(activeTeachingQueries.map((q) => q.refetch())),
   };
   // An admin or provider account is refused by the customer search: say booking is for customers.
   const customerOnly = [babysittersQ, tutorsQ, quranQ, musicQ, languagesQ, elderCareQ].some(
@@ -241,8 +281,9 @@ function SearchPage() {
         babysitters: babysittersQ.data ?? [],
         teachers: teachersQ.data ?? [],
         elderCare: elderCareQ.data ?? [],
+        teachingDoorSlug: filter === "tutoring" ? searchTeachingDoor : null,
       }),
-    [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data],
+    [q, filter, babysittersQ.data, teachersQ.data, elderCareQ.data, searchTeachingDoor],
   );
   const capabilityRows = useApprovedTeachingCapabilitiesForProviders(results.map((p) => p.id));
   const elderProviderIds = useMemo(() => {
@@ -334,7 +375,13 @@ function SearchPage() {
           >
             {t("categories.kidsTitle")}
           </Chip>
-          <Chip active={filter === "tutoring"} onClick={() => setFilter("tutoring")}>
+          <Chip
+            active={filter === "tutoring" && !searchTeachingDoor}
+            onClick={() => {
+              setFilter("tutoring");
+              clearTeachingDoorFromUrl();
+            }}
+          >
             {t(schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic")}
           </Chip>
           <Chip
@@ -356,6 +403,24 @@ function SearchPage() {
             {t("category.sortTop")}
           </Chip>
         </div>
+
+        {filter === "tutoring" ? (
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {SEARCH_TEACHING_DOORS.map((door) => (
+              <Chip
+                key={door}
+                data-testid={`search-door-${door}`}
+                active={searchTeachingDoor === door}
+                onClick={() => {
+                  setFilter("tutoring");
+                  chooseTeachingDoor(door);
+                }}
+              >
+                {t(teachingDoorTitleKey(door))}
+              </Chip>
+            ))}
+          </div>
+        ) : null}
 
         {waitingDeliveryPicker ? (
           <div

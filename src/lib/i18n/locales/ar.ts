@@ -7337,6 +7337,7 @@ Object.assign(ar, {
     nav: {
       label: "حصص أونلاين",
       menu: "القائمة",
+      hubLessons: "الحصص الأونلاين",
       tutors: "المدرسون",
       lessons: "حصصي",
       wallet: "المحفظة",
