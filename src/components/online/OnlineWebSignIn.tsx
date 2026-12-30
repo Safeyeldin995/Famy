@@ -131,10 +131,10 @@ export function OnlineWebSignIn({
       return;
     }
     if (interpreted.kind === "flow_mismatch_signup") {
-      showError(t("auth.noAccount"));
+      setErrorMsg(t("auth.noAccount"));
       return;
     }
-    showError(
+    setErrorMsg(
       phoneOtpFlowErrorMessage(
         interpreted.error as Parameters<typeof phoneOtpFlowErrorMessage>[0],
         t,
@@ -274,7 +274,7 @@ export function OnlineWebSignIn({
       ) : null}
 
       {errorMsg ? (
-        <div className="space-y-2 rounded-2xl bg-destructive/10 px-4 py-3">
+        <div className="space-y-2 rounded-2xl bg-destructive/10 px-4 py-3" role="alert">
           <p className="text-pro-13 font-semibold text-destructive">{errorMsg}</p>
           {tutorNotRegistered ? (
             <a

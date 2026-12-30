@@ -128,9 +128,7 @@ export function Login() {
     setLoading(false);
     const interpreted = interpretLoginSend(send);
     if (interpreted.kind === "flow_mismatch_signup") {
-      const m = t("auth.noAccount");
-      setErrorMsg(m);
-      toast.error(m, { duration: 8000 });
+      setErrorMsg(t("auth.noAccount"));
       return;
     }
     if (interpreted.kind === "registered") {
@@ -138,9 +136,7 @@ export function Login() {
         providerSignupExistingAccount(role, interpreted.existingCustomerForProviderSignup) ===
         "customer_account"
       ) {
-        const m = t("auth.providerPhoneIsCustomer");
-        setErrorMsg(m);
-        toast.error(m, { duration: 8000 });
+        setErrorMsg(t("auth.providerPhoneIsCustomer"));
         return;
       }
       setStep("password");
@@ -151,14 +147,14 @@ export function Login() {
       nav({ to: "/otp" });
       return;
     }
-    const m = phoneOtpFlowErrorMessage(
-      interpreted.error as Parameters<typeof phoneOtpFlowErrorMessage>[0],
-      t,
-      interpreted.retryAfter,
-      interpreted.firebaseAuthCode,
+    setErrorMsg(
+      phoneOtpFlowErrorMessage(
+        interpreted.error as Parameters<typeof phoneOtpFlowErrorMessage>[0],
+        t,
+        interpreted.retryAfter,
+        interpreted.firebaseAuthCode,
+      ),
     );
-    setErrorMsg(m);
-    toast.error(m, { duration: 8000 });
   };
 
   const submit = async () => {
@@ -273,7 +269,7 @@ export function Login() {
         ) : null}
 
         {errorMsg ? (
-          <div className="rounded-2xl bg-destructive/10 px-4 py-3">
+          <div className="rounded-2xl bg-destructive/10 px-4 py-3" role="alert">
             <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
           </div>
         ) : null}

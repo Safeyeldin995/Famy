@@ -2,7 +2,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { useApp } from "@/lib/store";
@@ -44,20 +43,18 @@ export function Forgot({
     if (!send.ok) {
       setLoading(false);
       if (send.error === "flow_mismatch" && send.nextStep === "signup") {
-        const m = t("auth.noAccount");
-        setErrorMsg(m);
+        setErrorMsg(t("auth.noAccount"));
         setFlowMismatchSignup(true);
-        toast.error(m, { duration: 8000 });
         return;
       }
-      const m = phoneOtpFlowErrorMessage(
-        send.error as Exclude<typeof send.error, "flow_mismatch">,
-        t,
-        send.retryAfter,
-        send.firebaseAuthCode,
+      setErrorMsg(
+        phoneOtpFlowErrorMessage(
+          send.error as Exclude<typeof send.error, "flow_mismatch">,
+          t,
+          send.retryAfter,
+          send.firebaseAuthCode,
+        ),
       );
-      setErrorMsg(m);
-      toast.error(m, { duration: 8000 });
       return;
     }
     setProfile({ phone: e164 });
@@ -91,7 +88,7 @@ export function Forgot({
         />
       </div>
       {errorMsg ? (
-        <div className="mt-5 space-y-3 rounded-2xl bg-destructive/10 px-4 py-3">
+        <div className="mt-5 space-y-3 rounded-2xl bg-destructive/10 px-4 py-3" role="alert">
           <p className="text-sm font-bold text-destructive">{errorMsg}</p>
           {flowMismatchSignup ? (
             <button
