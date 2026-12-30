@@ -646,6 +646,8 @@ const en = {
     tasksTitle: "What is needed during the visit?",
     caregiverGenderTitle: "Caregiver gender",
     caregiverGender: { male: "Male", female: "Female", any: "No preference" },
+    noProvidersGenderTitle: "No caregivers match this gender",
+    noProvidersGenderBody: "Choose “No preference” to see all nurses and companions",
     homeTitle: "Who will be with the elder?",
     home: {
       alone: "The caregiver alone with the elder",
