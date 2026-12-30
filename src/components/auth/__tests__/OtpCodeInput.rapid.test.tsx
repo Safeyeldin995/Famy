@@ -2,7 +2,7 @@
  * Real web OtpCodeInput: six quick keys while the parent still shows empty boxes.
  */
 import { createElement, useRef } from "react";
-import { create, act } from "react-test-renderer";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
 import { OTP_LENGTH } from "@/components/auth/otpCodeInputLogic";
@@ -26,17 +26,12 @@ describe("web OtpCodeInput rapid entry (real component)", () => {
   it("calls onComplete once with 237514 when six keys arrive before the parent re-renders", () => {
     const onChange = vi.fn();
     const onComplete = vi.fn();
-    let tree!: ReturnType<typeof create>;
-    act(() => {
-      tree = create(createElement(FrozenValueHarness, { onChange, onComplete }));
-    });
-    const inputs = tree.root.findAllByType("input");
+    const { container } = render(createElement(FrozenValueHarness, { onChange, onComplete }));
+    const inputs = container.querySelectorAll<HTMLInputElement>("input[inputmode='numeric']");
     expect(inputs).toHaveLength(OTP_LENGTH);
 
-    act(() => {
-      "237514".split("").forEach((digit, index) => {
-        inputs[index]!.props.onChange({ target: { value: digit } });
-      });
+    "237514".split("").forEach((digit, index) => {
+      fireEvent.change(inputs[index]!, { target: { value: digit } });
     });
 
     const last = onChange.mock.calls.at(-1)?.[0] as string[] | undefined;

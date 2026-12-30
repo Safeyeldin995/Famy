@@ -196,13 +196,13 @@ async function quranOnlineCreatePayload(startAtIso) {
     p_end_at: new Date(start.getTime() + 60 * 60_000).toISOString(),
     p_idempotency_key: randomUUID(),
     p_family_member_id: null,
-    p_customer_note: "ios slot hold",
-    p_promo_code: null,
-    p_extras_json: "[]",
-    p_capability_id: cap?.id ?? null,
-    p_subject_code: "quran_memorization",
-    p_curriculum_code: "na",
-    p_level_code: "skill_beginner",
+    p_notes: "ios slot hold",
+    p_promo_code_id: null,
+    p_requirement_selections: [],
+    p_teaching_capability_id: cap?.id ?? null,
+    p_teaching_subject_code: "quran_memorization",
+    p_teaching_curriculum_code: "na",
+    p_teaching_level_code: "skill_beginner",
     p_supervision_mode: null,
     p_service_mode: "online",
   };
@@ -382,9 +382,13 @@ async function main() {
     }
     case "pay-with-wallet": {
       const id = rest[0];
+      const booking = await bookingRow(id);
       const payment = await latestPayment(id);
       if (!payment) throw new Error("no payment row");
-      const { error } = await db.rpc("customer_apply_wallet_at_checkout", { p_payment_id: payment.id });
+      const { error } = await db.rpc("customer_apply_wallet_at_checkout", {
+        p_payment_id: payment.id,
+        p_customer_id: booking.customer_id,
+      });
       if (error) throw new Error(error.message);
       console.log("ok");
       return;
