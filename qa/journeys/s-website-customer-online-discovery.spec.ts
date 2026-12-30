@@ -2,10 +2,18 @@
  * Journey (s): signed-in customers reach online lessons from the customer home (#1074).
  */
 import { test, expect, openAs, snap } from "./fixtures";
-import { LOCAL_CI_CHILD, LOCAL_CI_LANGUAGES, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
+import {
+  LOCAL_CI_CHILD,
+  LOCAL_CI_LANGUAGES,
+  LOCAL_CI_EMULATOR_USERS,
+  LOCAL_CI_USERS,
+} from "../local-ci/fixtures.mjs";
 import type { Page } from "@playwright/test";
 
 const langTutor = LOCAL_CI_USERS.langTutor.fullName;
+const pianoTutor = LOCAL_CI_EMULATOR_USERS.musicTutor.fullName;
+const quranTutor = LOCAL_CI_EMULATOR_USERS.quranTutor.fullName;
+const sitter = LOCAL_CI_EMULATOR_USERS.sitter.fullName;
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -59,9 +67,8 @@ test("s1. signed-in customer reaches an online-only tutor from home and opens th
   await expect(
     page.getByTestId("category-delivery-mode").getByRole("button", { name: "في المنزل" }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("link", { name: new RegExp(langTutor) }).first()).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByText("جرب الحصص الأونلاين").first()).toBeVisible({ timeout: 30_000 });
+  await waitForUiAnimationsToFinish(page);
   await snap(page, "s1-category-inperson-390");
 
   await page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }).click();
@@ -121,6 +128,30 @@ test("s2. babysitting shows no delivery choice; filters keep the online mode fro
     timeout: 30_000,
   });
   await snap(page, "s2-search-online-390");
+
+  await page
+    .getByTestId("category-delivery-mode")
+    .getByRole("button", { name: "في المنزل" })
+    .click();
+  await page.getByTestId("search-door-music").click();
+  await expect(page).not.toHaveURL(/serviceId=/);
+  await expect(page.getByRole("link", { name: new RegExp(langTutor) })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: new RegExp(pianoTutor) }).first()).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: "جليسات أطفال" }).click();
+  await expect(page.getByTestId("category-delivery-mode")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: new RegExp(sitter) }).first()).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: "المدرسون" }).click();
+  await page.getByRole("button", { name: "تحفيظ قرآن وتجويد" }).click();
+  await expect(page.getByTestId("search-door-quran")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: new RegExp(quranTutor) }).first()).toBeVisible({
+    timeout: 30_000,
+  });
 
   await page.goto("/category/quran?mode=online");
   await expect(

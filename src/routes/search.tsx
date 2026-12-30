@@ -44,6 +44,10 @@ import {
 import { useOnlineSessionsAvailable } from "@/lib/online/useOnlineSessionsAvailable";
 import { CategoryDeliveryModePicker } from "@/components/catalog/CategoryDeliveryModePicker";
 import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
+import {
+  serviceMatchesSearchContext,
+  teachingDoorForServiceSlug,
+} from "@/lib/catalog/searchServiceScope";
 
 export function searchServiceFilter(search: Record<string, unknown>): {
   serviceId?: string;
@@ -91,8 +95,7 @@ function SearchPage() {
     return null;
   }, [search.door]);
   const teachingDoorSlug = searchTeachingDoor;
-  const teachingQueryEnabled = (slug: string) =>
-    !searchTeachingDoor || searchTeachingDoor === slug;
+  const teachingQueryEnabled = (slug: string) => !searchTeachingDoor || searchTeachingDoor === slug;
   const categoryRow = useMemo(
     () =>
       teachingDoorSlug
@@ -124,26 +127,54 @@ function SearchPage() {
     void navigate({
       to: "/search",
       search: {
-        serviceId: search.serviceId || undefined,
+        serviceId:
+          keepServiceIdForScope(serviceId, { filter, teachingDoor: searchTeachingDoor }) ||
+          undefined,
         mode,
         door: door ?? undefined,
       },
       replace: true,
     });
   };
-  const clearTeachingDeliveryFromUrl = () => {
-    setDeliveryMode("in_person");
+  const keepServiceIdForScope = (
+    id: string,
+    scope: { filter: Filter; teachingDoor: string | null },
+  ) => {
+    if (!id || !servicesQ.data?.length) return id;
+    const svc = servicesQ.data.find((s: { id: string; slug?: string }) => s.id === id);
+    if (!svc?.slug) return id;
+    return serviceMatchesSearchContext({ serviceSlug: svc.slug, ...scope }) ? id : "";
+  };
+  const chooseServiceId = (id: string) => {
+    setServiceId(id);
+    const svc = servicesQ.data?.find((s: { id: string; slug?: string }) => s.id === id);
+    const doorFromService = svc?.slug ? teachingDoorForServiceSlug(svc.slug) : null;
     void navigate({
       to: "/search",
-      search: { serviceId: search.serviceId || undefined },
+      search: {
+        serviceId: id || undefined,
+        mode: deliveryMode === "online" ? "online" : search.mode || undefined,
+        door: doorFromService ?? searchTeachingDoor ?? undefined,
+      },
+      replace: true,
+    });
+  };
+  const clearTeachingDeliveryFromUrl = () => {
+    setDeliveryMode("in_person");
+    setServiceId("");
+    void navigate({
+      to: "/search",
+      search: {},
       replace: true,
     });
   };
   const clearTeachingDoorFromUrl = () => {
+    const kept = keepServiceIdForScope(serviceId, { filter: "tutoring", teachingDoor: null });
+    setServiceId(kept);
     void navigate({
       to: "/search",
       search: {
-        serviceId: search.serviceId || undefined,
+        serviceId: kept || undefined,
         mode: search.mode || undefined,
         door: undefined,
       },
@@ -151,10 +182,12 @@ function SearchPage() {
     });
   };
   const chooseTeachingDoor = (door: (typeof SEARCH_TEACHING_DOORS)[number]) => {
+    const kept = keepServiceIdForScope(serviceId, { filter: "tutoring", teachingDoor: door });
+    setServiceId(kept);
     void navigate({
       to: "/search",
       search: {
-        serviceId: search.serviceId || undefined,
+        serviceId: kept || undefined,
         mode: deliveryMode === "online" ? "online" : search.mode || undefined,
         door,
       },
@@ -183,10 +216,46 @@ function SearchPage() {
   const guestZone = isGuest ? guestZoneId : null;
   const selectedAddressId =
     addressId || (addressesQ.data ?? []).find((a) => a.is_default)?.id || addressesQ.data?.[0]?.id;
+  const marketplaceServiceId = useMemo(
+    () => keepServiceIdForScope(serviceId, { filter, teachingDoor: searchTeachingDoor }),
+    [serviceId, servicesQ.data, filter, searchTeachingDoor],
+  );
+  useEffect(() => {
+    const fromUrl = search.serviceId ?? "";
+    if (fromUrl !== serviceId) setServiceId(fromUrl);
+  }, [search.serviceId]);
+  useEffect(() => {
+    if (!servicesQ.isSuccess) return;
+    const kept = keepServiceIdForScope(serviceId, { filter, teachingDoor: searchTeachingDoor });
+    const urlSvc = typeof search.serviceId === "string" ? search.serviceId : "";
+    if (kept === serviceId && kept === urlSvc) return;
+    if (kept !== serviceId) setServiceId(kept);
+    if (urlSvc !== kept) {
+      void navigate({
+        to: "/search",
+        search: {
+          ...(kept ? { serviceId: kept } : {}),
+          ...(search.mode ? { mode: search.mode } : {}),
+          ...(search.door ? { door: search.door } : {}),
+        },
+        replace: true,
+      });
+    }
+  }, [
+    servicesQ.isSuccess,
+    servicesQ.data,
+    filter,
+    searchTeachingDoor,
+    serviceId,
+    search.serviceId,
+    search.mode,
+    search.door,
+    navigate,
+  ]);
   const inPersonMarketplace = listingMode !== "online";
   const babysittersQ = useProviders({
     categorySlug: "babysitting",
-    serviceId: serviceId || undefined,
+    serviceId: marketplaceServiceId || undefined,
     addressId: selectedAddressId,
     guestZoneId: guestZone,
     limit: 60,
@@ -195,7 +264,7 @@ function SearchPage() {
   // Teaching lives in four categories (school tutoring, Quran, music, languages); the «مدرس» filter covers them all.
   const tutorsQ = useProviders({
     categorySlug: "tutoring",
-    serviceId: serviceId || undefined,
+    serviceId: marketplaceServiceId || undefined,
     addressId: selectedAddressId,
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
@@ -204,7 +273,7 @@ function SearchPage() {
   });
   const quranQ = useProviders({
     categorySlug: "quran",
-    serviceId: serviceId || undefined,
+    serviceId: marketplaceServiceId || undefined,
     addressId: selectedAddressId,
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
@@ -213,7 +282,7 @@ function SearchPage() {
   });
   const musicQ = useProviders({
     categorySlug: "music",
-    serviceId: serviceId || undefined,
+    serviceId: marketplaceServiceId || undefined,
     addressId: selectedAddressId,
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
@@ -222,7 +291,7 @@ function SearchPage() {
   });
   const languagesQ = useProviders({
     categorySlug: "languages",
-    serviceId: serviceId || undefined,
+    serviceId: marketplaceServiceId || undefined,
     addressId: selectedAddressId,
     serviceMode: teachingServiceMode,
     guestZoneId: guestZone,
@@ -231,7 +300,7 @@ function SearchPage() {
   });
   const elderCareQ = useProviders({
     categorySlug: "elderly-care",
-    serviceId: serviceId || undefined,
+    serviceId: marketplaceServiceId || undefined,
     addressId: selectedAddressId,
     guestZoneId: guestZone,
     limit: 60,
@@ -248,10 +317,9 @@ function SearchPage() {
     .filter(({ slug }) => teachingQueryEnabled(slug))
     .map(({ q }) => q);
   const teachersQ = {
-    data:
-      activeTeachingQueries.some((q) => q.data)
-        ? activeTeachingQueries.flatMap((q) => q.data ?? [])
-        : undefined,
+    data: activeTeachingQueries.some((q) => q.data)
+      ? activeTeachingQueries.flatMap((q) => q.data ?? [])
+      : undefined,
     isLoading: activeTeachingQueries.some((q) => q.isLoading),
     isError: activeTeachingQueries.some(readFailed),
     refetch: () => Promise.all(activeTeachingQueries.map((q) => q.refetch())),
@@ -441,8 +509,8 @@ function SearchPage() {
                 ) as { id: string; slug: string; name_en: string; name_ar: string }[]
               }
               lang={lang === "ar" ? "ar" : "en"}
-              selectedServiceId={serviceId}
-              onSelectServiceId={setServiceId}
+              selectedServiceId={marketplaceServiceId || undefined}
+              onSelectServiceId={chooseServiceId}
             />
           </div>
         ) : null}
@@ -450,22 +518,30 @@ function SearchPage() {
         <div className={`mt-5 grid grid-cols-2 gap-3 p-4 ${v5Card}`}>
           <CustomerFilterPicker
             label={t("search2.service")}
-            value={serviceId}
-            onChange={setServiceId}
+            value={marketplaceServiceId}
+            onChange={chooseServiceId}
             options={[
               { value: "", label: t("search2.allServices") },
-              ...(servicesQ.data ?? []).map(
-                (service: { id: string; name_en: string; name_ar: string } & PackageService) => ({
-                  value: service.id,
-                  label:
-                    (lang === "ar"
-                      ? service.name_ar || service.name_en
-                      : service.name_en || service.name_ar) +
-                    (isFixedPackage(service)
-                      ? ` · ${t(packageLabel(service).key, packageLabel(service).values)}`
-                      : ""),
-                }),
-              ),
+              ...(servicesQ.data ?? [])
+                .filter((service: { slug?: string }) =>
+                  serviceMatchesSearchContext({
+                    serviceSlug: service.slug,
+                    filter,
+                    teachingDoor: searchTeachingDoor,
+                  }),
+                )
+                .map(
+                  (service: { id: string; name_en: string; name_ar: string } & PackageService) => ({
+                    value: service.id,
+                    label:
+                      (lang === "ar"
+                        ? service.name_ar || service.name_en
+                        : service.name_en || service.name_ar) +
+                      (isFixedPackage(service)
+                        ? ` · ${t(packageLabel(service).key, packageLabel(service).values)}`
+                        : ""),
+                  }),
+                ),
             ]}
           />
           {isGuest ? null : (
