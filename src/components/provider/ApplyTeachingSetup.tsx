@@ -62,7 +62,10 @@ export function ApplyTeachingSetup({
         serviceLevels={serviceLevels.data!}
         rows={rows.data!}
         serviceStatuses={{}}
-        rejectionMessages={teachingReviewMessages(reviews.data ?? [], i18n.language.startsWith("ar"))}
+        rejectionMessages={teachingReviewMessages(
+          reviews.data ?? [],
+          i18n.language.startsWith("ar"),
+        )}
         onBack={() => undefined}
         onSave={async (input) => {
           await save.mutateAsync(input);
@@ -71,7 +74,8 @@ export function ApplyTeachingSetup({
         }}
         onRemove={async (ids) => {
           const current = await rows.refetch();
-          if (current.error || !current.data) throw current.error ?? new Error("Capabilities unavailable");
+          if (current.error || !current.data)
+            throw current.error ?? new Error("Capabilities unavailable");
           for (const row of current.data) {
             if (ids.includes(row.id) && row.status !== "approved") await remove.mutateAsync(row.id);
           }

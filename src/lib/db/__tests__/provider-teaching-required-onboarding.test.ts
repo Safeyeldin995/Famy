@@ -24,9 +24,8 @@ beforeAll(async () => {
   await db.exec(
     "ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS raw_user_meta_data jsonb DEFAULT '{}'::jsonb",
   );
-  curriculum = (
-    await db.query<{ id: string }>("SELECT id FROM teaching_curricula WHERE code='na'")
-  ).rows[0].id;
+  curriculum = (await db.query<{ id: string }>("SELECT id FROM teaching_curricula WHERE code='na'"))
+    .rows[0].id;
 }, 30000);
 
 afterAll(async () => {
@@ -57,9 +56,7 @@ async function seedLessonProvider() {
   ).rows[0]?.id;
   if (!subject) {
     subject = (
-      await db.query<{ id: string }>(
-        `SELECT ts.id FROM public.teaching_subjects ts LIMIT 1`,
-      )
+      await db.query<{ id: string }>(`SELECT ts.id FROM public.teaching_subjects ts LIMIT 1`)
     ).rows[0].id;
     await db.query(
       `INSERT INTO public.teaching_subject_services(subject_id, service_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
