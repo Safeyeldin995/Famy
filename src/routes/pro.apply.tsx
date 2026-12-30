@@ -53,9 +53,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { providerApplyBootstrapLoading } from "@/lib/provider/providerApplyBootstrap";
 import { normalizeApplyWorkMode } from "@/lib/provider/applyWorkMode";
 import { nursingCapturedFromDocuments } from "@/lib/provider/applyElderCare";
-import { ApplyTeachingSetup } from "@/components/provider/ApplyTeachingSetup";
-import { inferApplyWorkType } from "@/lib/provider/applyWorkType";
-import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 
 export const Route = createFileRoute("/pro/apply")({
   validateSearch: applyStepSearch,
@@ -299,10 +296,6 @@ function ProviderApplyRoute() {
   if (!opening.current || opening.current.requested !== step)
     opening.current = { requested: step, step: computedStep };
   const startStep = opening.current.step;
-  const workType = inferApplyWorkType(serviceRows as ApplyService[], initial.services);
-  const teachingServiceRows = (serviceRows as ApplyService[]).filter(
-    (s) => initial.services.includes(s.id) && isTutoringCategorySlug(s.category?.slug),
-  );
   return (
     <ProviderApplyFlow
       key={step ?? 0}
@@ -316,19 +309,9 @@ function ProviderApplyRoute() {
       loadMissing={async () =>
         requirementCodes(await fetchProviderSubmittable(supabase, provider.data!.id))
       }
+      providerId={provider.data!.id}
       teachingDraftUnsaved={teachingDraftUnsaved}
-      teachingSetup={
-        workType === "teacher" && teachingServiceRows.length ? (
-          <ApplyTeachingSetup
-            providerId={provider.data!.id}
-            services={teachingServiceRows}
-            onChanged={() => void submittable.refetch()}
-            onUnsavedDraftChange={(unsaved) => {
-              teachingDraftUnsaved.current = unsaved;
-            }}
-          />
-        ) : null
-      }
+      onTeachingChanged={() => void submittable.refetch()}
       companionRange={companionRange}
       ageGroupOptions={ageGroups.data ?? []}
       onCapture={async (type, file) => {

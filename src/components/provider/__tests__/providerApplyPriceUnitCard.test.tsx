@@ -12,6 +12,10 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/lib/provider/useProviderSignOut", () => ({ useProviderSignOut: () => vi.fn() }));
 vi.mock("@/components/famio/LanguageToggle", () => ({ LanguageToggle: () => null }));
+vi.mock("../ApplyTeachingSetup", () => ({
+  ApplyTeachingSetup: () => null,
+  applyTeachingServiceRows: () => [],
+}));
 
 const empty: ApplyDraft = {
   name: "Test",
@@ -63,6 +67,7 @@ const elderOvernight = {
 
 const baseProps = {
   zones: [{ id: "z", name_en: "Zayed", name_ar: "زايد" }],
+  providerId: "provider-test",
   onCapture: vi.fn(),
   onPhoto: vi.fn(),
   loadMissing: vi.fn().mockResolvedValue([]),

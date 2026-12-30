@@ -189,9 +189,14 @@ describe("teaching_required on onboarding (#1073)", () => {
 });
 
 describe("quran online path: apply, approve, customer discovery", () => {
-  it("lets a different customer find an approved online quran tutor with a teaching price", async () => {
+  it("lets a different customer find an approved online quran tutor after a real submit", async () => {
     await addTeachingRow();
-    await setStatus("SUBMITTED");
+    await db.exec(`INSERT INTO public.availability_rules(provider_id, weekday, start_time, end_time)
+      SELECT '${provider}', g, '08:00', '20:00' FROM generate_series(0, 6) g;`);
+    const [{ result: submit }] = await asUser<{ result: { ok: boolean } }>(
+      "SELECT public.provider_submit_onboarding() AS result",
+    );
+    expect(submit.ok).toBe(true);
     await db.exec(`SAVEPOINT admin_call;
       SELECT set_config('request.jwt.claim.sub','${admin}',true);
       SELECT set_config('request.jwt.claim.aal','aal2',true);
@@ -202,10 +207,8 @@ describe("quran online path: apply, approve, customer discovery", () => {
         FROM public.provider_services ps WHERE ps.provider_id = '${provider}';
       SELECT public.admin_review_teaching_group(array_agg(c.id), 'approved', NULL)
         FROM public.provider_teaching_capabilities c WHERE c.provider_id = '${provider}';
-      SELECT public.admin_approve_provider_application_all('${provider}');
+      SELECT public.admin_provider_onboarding_action('${provider}', 'approve', NULL, NULL, NULL);
       RESET ROLE; RELEASE SAVEPOINT admin_call;`);
-    await db.exec(`INSERT INTO public.availability_rules(provider_id, weekday, start_time, end_time)
-      SELECT '${provider}', g, '08:00', '20:00' FROM generate_series(0, 6) g;`);
     const customer = "00000000-0000-0000-0000-000000010734";
     await db.exec(`INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('${customer}', '{"signup_role":"customer"}')
       ON CONFLICT DO NOTHING;`);

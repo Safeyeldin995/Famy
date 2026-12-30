@@ -16,7 +16,16 @@ import {
   useTeachingReviewMessages,
 } from "@/lib/provider/teachingReviewMessages";
 import type { SetupTeachingService } from "@/components/provider/GroupedTeachingSetup";
+import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import type { ApplyService } from "@/lib/provider/applyDraft";
 import { useTranslation } from "react-i18next";
+
+/** Lesson services currently selected in the apply wizard. */
+export function applyTeachingServiceRows(services: ApplyService[], selectedIds: string[]) {
+  return services.filter(
+    (s) => selectedIds.includes(s.id) && isTutoringCategorySlug(s.category?.slug),
+  );
+}
 
 export function ApplyTeachingSetup({
   providerId,

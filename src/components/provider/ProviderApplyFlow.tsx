@@ -1,5 +1,5 @@
 import "./providerJourney.css";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, LockKeyhole } from "lucide-react";
 import { CheckChip } from "@/components/famio/CheckChip";
@@ -40,7 +40,7 @@ import {
 import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
-import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { ApplyTeachingSetup, applyTeachingServiceRows } from "@/components/provider/ApplyTeachingSetup";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
@@ -76,7 +76,8 @@ export function ProviderApplyFlow({
   ageGroupOptions = [],
   initialMissing = [],
   loadMissing,
-  teachingSetup = null,
+  providerId,
+  onTeachingChanged,
   teachingDraftUnsaved = null,
 }: {
   /** Child age groups (child_age_groups), asked when babysitting is chosen. */
@@ -99,8 +100,10 @@ export function ProviderApplyFlow({
   initialMissing?: string[];
   /** Reads the server's missing list again; called after each save. */
   loadMissing: () => Promise<string[]>;
-  /** Grouped teaching editor for lesson categories (step 2). */
-  teachingSetup?: ReactNode;
+  /** Provider id for the grouped teaching editor on step 2. */
+  providerId: string;
+  /** Called after a teaching group is saved (refresh submittable). */
+  onTeachingChanged?: () => void;
   /** Set when the grouped teaching editor still has an unsaved subject. */
   teachingDraftUnsaved?: { current: boolean } | null;
 }) {
@@ -153,6 +156,9 @@ export function ProviderApplyFlow({
   const babysitting = services.some(
     (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
   );
+  const teachingServiceRows = applyTeachingServiceRows(typeServices, draft.services);
+  const showTeachingSetup =
+    workType === "teacher" && teachingServiceRows.length > 0 && !!providerId;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -756,8 +762,17 @@ export function ProviderApplyFlow({
                 {need("service_required") && !!workType
                   ? err(t("providerApply.missingServices"))
                   : null}
-                {teachingSetup ? (
-                  <div className={bad(teachingMissing)}>{teachingSetup}</div>
+                {showTeachingSetup ? (
+                  <div className={bad(teachingMissing)} id="apply-teaching">
+                    <ApplyTeachingSetup
+                      providerId={providerId}
+                      services={teachingServiceRows}
+                      onChanged={onTeachingChanged}
+                      onUnsavedDraftChange={(unsaved) => {
+                        if (teachingDraftUnsaved) teachingDraftUnsaved.current = unsaved;
+                      }}
+                    />
+                  </div>
                 ) : null}
                 {teachingMissing ? err(t("pro.onboardingWizard.errors.teaching_required")) : null}
                 {babysitting ? (

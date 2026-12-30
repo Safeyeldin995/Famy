@@ -14,6 +14,16 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/lib/provider/useProviderSignOut", () => ({ useProviderSignOut: () => vi.fn() }));
 vi.mock("@/components/famio/LanguageToggle", () => ({ LanguageToggle: () => null }));
+vi.mock("../ApplyTeachingSetup", () => ({
+  applyTeachingServiceRows: (
+    services: { id: string; category?: { slug: string } }[],
+    selectedIds: string[],
+  ) =>
+    services.filter(
+      (s) => selectedIds.includes(s.id) && s.category?.slug === "quran",
+    ),
+  ApplyTeachingSetup: () => <div data-testid="apply-teaching-setup" />,
+}));
 afterEach(cleanup);
 
 const services = [
@@ -59,6 +69,7 @@ const empty: ApplyDraft = {
 const props = {
   zones: [{ id: "z", name_en: "Zayed", name_ar: "زايد" }],
   services,
+  providerId: "provider-test",
   onCapture: vi.fn(),
   onPhoto: vi.fn(),
   loadMissing: vi.fn().mockResolvedValue([]),
@@ -331,4 +342,22 @@ it("elder care: a companion is not offered the home nursing visit, and a picked 
   fireEvent.click(screen.getByText("providerApply.next"));
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave.mock.calls[0]![1]).toMatchObject({ careType: "companion", services: ["daily"] });
+});
+
+it("shows the teaching editor when a lesson service is picked on step 2 in the same visit", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  const quranOnly = services.filter((s) => s.id === "quran");
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={quranOnly}
+      initialStep={2}
+      initial={{ ...empty, mode: "online", governorate: "cairo", name: "T", birthDate: "1990-01-01" }}
+      onSave={onSave}
+    />,
+  );
+  fireEvent.click(screen.getByText("providerApply.wizard.typeTeacher"));
+  await waitFor(() => expect(screen.getByText("onlineNationwide.workModeOnline")).toBeTruthy());
+  fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
+  await waitFor(() => expect(screen.getByTestId("apply-teaching-setup")).toBeTruthy());
 });
