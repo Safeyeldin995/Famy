@@ -14,6 +14,7 @@ import {
   earningsHeadlineKind,
   isCommissionSnapshotted,
   providerBookingValue,
+  providerEarnedNet,
   type EarningsBucket,
 } from "@/lib/earnings/aggregateProviderEarnings";
 import { formatEGP } from "@/lib/utils";
@@ -92,6 +93,7 @@ function EarningsPage() {
         <PageHeader title={t("pro.earnings.title")} />
         <div className="px-5 pb-6 pt-2">
           <QueryError
+            title={readFailed(e) ? t("pro.earnings.loadError") : undefined}
             onRetry={() => {
               void p.refetch();
               void e.refetch();
@@ -119,6 +121,9 @@ function EarningsPage() {
     <ProviderShell>
       <PageHeader title={t("pro.earnings.title")} />
       <div className="pro-cols space-y-3 px-5 pb-6 pt-2">
+        {e.data?.truncated ? (
+          <p className="text-pro-12 text-muted-foreground">{t("pro.earnings.truncatedHint")}</p>
+        ) : null}
         <LaunchCommissionBanner enabled={!!provider?.id} />
         <ProviderWalletPanel providerId={provider?.id} audience="pro" />
         <ProviderPayoutMethodsPanel providerId={provider?.id} audience="pro" />
@@ -219,7 +224,7 @@ function EarningsPage() {
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="whitespace-nowrap text-pro-14 font-extrabold">
-                        {formatEGP(snapshotted ? Number(b.price_provider_net) : bookingValue)}
+                        {formatEGP(snapshotted ? providerEarnedNet(b) : bookingValue)}
                       </p>
                       {snapshotted && (
                         <p className="text-pro-12 text-muted-foreground">

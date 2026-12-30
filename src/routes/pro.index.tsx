@@ -70,7 +70,11 @@ function ProDashboard() {
           upcoming={upcoming}
           bookingsError={readFailed(bookingsQ)}
           onRetry={() => void bookingsQ.refetch()}
-          monthNet={earningsQ.data?.mtd.net ?? 0}
+          monthNet={
+            readFailed(earningsQ) || earningsQ.isLoading ? null : (earningsQ.data?.mtd.net ?? 0)
+          }
+          earningsError={readFailed(earningsQ)}
+          onEarningsRetry={() => void earningsQ.refetch()}
           lang={lang}
           reason={provider?.review_reason_public}
           vacation={!!provider?.vacation_mode}

@@ -4,6 +4,7 @@ import {
   earningsHeadlineKind,
   isCommissionSnapshotted,
   providerBookingValue,
+  providerEarnedNet,
   type EarningsBucket,
 } from "@shared/earnings/aggregateProviderEarnings";
 import { useMyProvider, useProviderBookings, useProviderEarnings } from "@/lib/provider/queries";
@@ -98,6 +99,11 @@ export default function ProviderEarnings() {
       backgroundColor={colors.surface2}
       contentStyle={{ gap: sectionGap }}
     >
+      {e.data?.truncated ? (
+        <Text size="sm" tone="muted">
+          {t("pro.earnings.truncatedHint")}
+        </Text>
+      ) : null}
       <LaunchCommissionBanner enabled={!!provider?.id} />
       <ProviderWalletPanel
         providerId={provider?.id}
@@ -224,9 +230,7 @@ export default function ProviderEarnings() {
                 </View>
                 <Text weight="heavy" style={moneyTextStyle(i18n.language)}>
                   {money(
-                    snapshotted
-                      ? Number(booking.price_provider_net ?? 0)
-                      : providerBookingValue(booking),
+                    snapshotted ? providerEarnedNet(booking) : providerBookingValue(booking),
                     i18n.language,
                   )}
                 </Text>

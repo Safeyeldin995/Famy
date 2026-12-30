@@ -3955,6 +3955,7 @@ const en = {
     earnings: {
       title: "Earnings",
       loadError: "Couldn't load this data",
+      truncatedHint: "Totals include all your bookings. The list shows your 1,000 most recent only.",
       yourNet: "Your net earnings",
       bookingValue: "Booking value",
       commission: "Famy commission ({{percent}}%)",
@@ -6957,6 +6958,7 @@ Object.assign(en, {
       onlineBooking: "Online booking",
       commission: "Famy commission",
       platformDueTotal: "Amount owed to Famy",
+      famyPromoSubsidy: "Discount covered by Famy",
       providerNet: "Provider's share",
       transfersTitle: "Transfers",
       transfersEmpty: "No transfers yet",
@@ -6999,6 +7001,7 @@ Object.assign(en, {
       onlineBooking: "Online booking",
       commission: "Famy commission",
       platformDueTotal: "Amount owed to Famy",
+      famyPromoSubsidy: "Discount covered by Famy",
       providerNet: "Your share",
       transfersTitle: "Transfers",
       transfersEmpty: "No transfers yet",

@@ -1,4 +1,9 @@
-import type { ProviderEarningsBooking, ProviderEarningsPayment } from "./aggregateProviderEarnings";
+import {
+  aggregateProviderEarnings,
+  parseProviderEarningsSummary,
+  type ProviderEarningsBooking,
+  type ProviderEarningsTotals,
+} from "./aggregateProviderEarnings";
 
 export type ProviderEarningsBookingRpc = {
   id: string;
@@ -8,6 +13,7 @@ export type ProviderEarningsBookingRpc = {
   price_provider_net?: number | null;
   price_commission_percent?: number | null;
   price_commission_amount?: number | null;
+  provider_ledger_debits?: number | null;
   start_at: string;
   status: string;
   payment?: ProviderEarningsPaymentRpc | null;
@@ -20,7 +26,14 @@ export type ProviderEarningsPaymentRpc = {
   net_captured?: number | null;
 };
 
-function mapPayment(p: ProviderEarningsPaymentRpc | null | undefined): ProviderEarningsPayment[] {
+export type ProviderEarningsPageRpc = {
+  bookings?: ProviderEarningsBookingRpc[] | null;
+  booking_count?: number | null;
+  truncated?: boolean | null;
+  summary?: unknown;
+};
+
+function mapPayment(p: ProviderEarningsPaymentRpc | null | undefined) {
   if (!p?.status) return [];
   return [
     {
@@ -31,7 +44,6 @@ function mapPayment(p: ProviderEarningsPaymentRpc | null | undefined): ProviderE
   ];
 }
 
-/** Maps `provider_earnings_bookings` RPC rows into the shape `aggregateProviderEarnings` expects. */
 export function mapProviderEarningsBookings(
   rows: ProviderEarningsBookingRpc[] | null | undefined,
 ): ProviderEarningsBooking[] {
@@ -43,12 +55,40 @@ export function mapProviderEarningsBookings(
     price_provider_net: row.price_provider_net,
     price_commission_percent: row.price_commission_percent,
     price_commission_amount: row.price_commission_amount,
+    provider_ledger_debits: row.provider_ledger_debits,
     start_at: row.start_at,
     status: row.status,
     payments: mapPayment(row.payment),
   }));
 }
 
+function parsePagePayload(data: unknown): ProviderEarningsPageRpc {
+  if (data && typeof data === "object" && !Array.isArray(data) && "bookings" in data) {
+    return data as ProviderEarningsPageRpc;
+  }
+  return { bookings: Array.isArray(data) ? data : [] };
+}
+
+export async function fetchProviderEarningsPage(
+  rpc: (
+    fn: string,
+    args: { p_provider_id: string },
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+  providerId: string,
+): Promise<ProviderEarningsTotals> {
+  const { data, error } = await rpc("provider_earnings_bookings", { p_provider_id: providerId });
+  if (error) throw error;
+  const page = parsePagePayload(data);
+  const bookings = mapProviderEarningsBookings(page.bookings);
+  const fromRows = aggregateProviderEarnings(bookings);
+  const fromServer = parseProviderEarningsSummary(page.summary);
+  const truncated = Boolean(page.truncated);
+  const bookingCount = Number(page.booking_count ?? bookings.length);
+  const totals = truncated ? fromServer : fromRows;
+  return { ...totals, truncated, bookingCount };
+}
+
+/** @deprecated use fetchProviderEarningsPage */
 export async function fetchProviderEarningsBookings(
   rpc: (
     fn: string,
@@ -58,8 +98,5 @@ export async function fetchProviderEarningsBookings(
 ): Promise<ProviderEarningsBooking[]> {
   const { data, error } = await rpc("provider_earnings_bookings", { p_provider_id: providerId });
   if (error) throw error;
-  const rows = (
-    Array.isArray(data) ? data : data == null ? [] : [data]
-  ) as ProviderEarningsBookingRpc[];
-  return mapProviderEarningsBookings(rows);
+  return mapProviderEarningsBookings(parsePagePayload(data).bookings);
 }

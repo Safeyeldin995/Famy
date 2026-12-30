@@ -1,11 +1,12 @@
-import { cairoDatePlusDays, cairoYmd } from "@/lib/online/onlineWebCairoTime";
+import { cairoDatePlusDays, cairoYmd } from "../online/onlineWebCairoTime";
 
 /**
  * Provider-facing amounts. Never treat the customer total (platform fee + VAT
  * − discount) as earnings.
  *
  * Booking value = service subtotal + provider-fulfilled extras + travel fee.
- * Snapshotted net = bookings.price_provider_net (base + travel − commission).
+ * Snapshotted net = bookings.price_provider_net (base + travel − commission),
+ * minus tutor ledger debits when present.
  */
 export const EARNINGS_LABEL = {
   net: "pro.earnings.yourNet",
@@ -30,6 +31,7 @@ export type ProviderEarningsBooking = {
   price_provider_net?: number | null;
   price_commission_percent?: number | null;
   price_commission_amount?: number | null;
+  provider_ledger_debits?: number | null;
   start_at: string;
   status: string;
   payments?: ProviderEarningsPayment[] | null;
@@ -50,6 +52,8 @@ export type ProviderEarningsTotals = {
   hasUnsnapshottedCaptured: boolean;
   hasSnapshottedUpcoming: boolean;
   hasUnsnapshottedUpcoming: boolean;
+  truncated?: boolean;
+  bookingCount?: number;
 };
 
 const UPCOMING_STATUSES = new Set(["confirmed", "in_progress", "pending"]);
@@ -86,12 +90,26 @@ export function earningsHeadlineKind(
   return "empty";
 }
 
-export function capturedPayment(row: ProviderEarningsBooking): ProviderEarningsPayment | undefined {
-  return (row.payments ?? []).find((p) => p.status === "captured");
+/** Funding payment for earnings: captured, or partially refunded with net still positive. */
+export function fundingPaymentForEarnings(
+  row: ProviderEarningsBooking,
+): ProviderEarningsPayment | undefined {
+  const p = (row.payments ?? [])[0];
+  if (!p?.status) return undefined;
+  if (p.status === "captured") return p;
+  if (p.status === "partially_refunded" && Number(p.amount ?? 0) > 0) return p;
+  return undefined;
+}
+
+export function providerEarnedNet(row: ProviderEarningsBooking): number {
+  if (!isCommissionSnapshotted(row)) return 0;
+  const debits = Number(row.provider_ledger_debits ?? 0);
+  const base = Number(row.price_provider_net);
+  return Math.max(0, Math.round((base - debits) * 100) / 100);
 }
 
 function addToBucket(bucket: EarningsBucket, snapshotted: boolean, row: ProviderEarningsBooking) {
-  if (snapshotted) bucket.net += Number(row.price_provider_net);
+  if (snapshotted) bucket.net += providerEarnedNet(row);
   else bucket.bookingValue += providerBookingValue(row);
 }
 
@@ -100,8 +118,11 @@ function cairoMonthKey(d: Date): string {
 }
 
 function onOrAfterCairoYmd(instant: string | Date, earliestYmd: string): boolean {
-  const day = cairoYmd(new Date(instant));
-  return day >= earliestYmd;
+  return cairoYmd(new Date(instant)) >= earliestYmd;
+}
+
+function contributesToCompleted(snapshotted: boolean, row: ProviderEarningsBooking): boolean {
+  return snapshotted ? providerEarnedNet(row) > 0.005 : providerBookingValue(row) > 0.005;
 }
 
 export function aggregateProviderEarnings(
@@ -122,13 +143,15 @@ export function aggregateProviderEarnings(
 
   for (const row of rows) {
     const snapshotted = isCommissionSnapshotted(row);
-    const payment = capturedPayment(row);
+    const payment = fundingPaymentForEarnings(row);
     if (payment) {
       const capturedAt = payment.captured_at ?? row.start_at;
       addToBucket(captured, snapshotted, row);
-      if (snapshotted) hasSnapshottedCaptured = true;
-      else hasUnsnapshottedCaptured = true;
-      if (row.status === "completed") completedCount += 1;
+      if (snapshotted && providerEarnedNet(row) > 0.005) hasSnapshottedCaptured = true;
+      else if (!snapshotted && providerBookingValue(row) > 0.005) hasUnsnapshottedCaptured = true;
+      if (row.status === "completed" && contributesToCompleted(snapshotted, row)) {
+        completedCount += 1;
+      }
       if (cairoMonthKey(new Date(capturedAt)) === mtdMonth) addToBucket(mtd, snapshotted, row);
       if (onOrAfterCairoYmd(capturedAt, last7FromYmd)) addToBucket(last7, snapshotted, row);
     } else if (UPCOMING_STATUSES.has(row.status)) {
@@ -148,5 +171,24 @@ export function aggregateProviderEarnings(
     hasUnsnapshottedCaptured,
     hasSnapshottedUpcoming,
     hasUnsnapshottedUpcoming,
+  };
+}
+
+export function parseProviderEarningsSummary(raw: unknown): ProviderEarningsTotals {
+  const s = (raw ?? {}) as Record<string, unknown>;
+  const bucket = (key: string): EarningsBucket => {
+    const b = (s[key] ?? {}) as Record<string, unknown>;
+    return { net: Number(b.net ?? 0), bookingValue: Number(b.bookingValue ?? 0) };
+  };
+  return {
+    captured: bucket("captured"),
+    mtd: bucket("mtd"),
+    last7: bucket("last7"),
+    upcoming: bucket("upcoming"),
+    completedCount: Number(s.completedCount ?? 0),
+    hasSnapshottedCaptured: Boolean(s.hasSnapshottedCaptured),
+    hasUnsnapshottedCaptured: Boolean(s.hasUnsnapshottedCaptured),
+    hasSnapshottedUpcoming: Boolean(s.hasSnapshottedUpcoming),
+    hasUnsnapshottedUpcoming: Boolean(s.hasUnsnapshottedUpcoming),
   };
 }

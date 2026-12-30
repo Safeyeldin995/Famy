@@ -106,6 +106,20 @@ describe("aggregateProviderEarnings", () => {
     ).toBe("mixed");
   });
 
+  it("subtracts tutor ledger debits from snapshotted net", () => {
+    const totals = aggregateProviderEarnings([
+      row({
+        status: "completed",
+        start_at: "2026-10-01T08:00:00.000Z",
+        price_provider_net: 160,
+        provider_ledger_debits: 50,
+        payments: [{ status: "captured", captured_at: "2026-10-01T08:00:00.000Z" }],
+      }),
+    ]);
+    expect(totals.captured.net).toBe(110);
+    expect(totals.completedCount).toBe(1);
+  });
+
   it("does not count pending payments as captured", () => {
     const totals = aggregateProviderEarnings(
       [

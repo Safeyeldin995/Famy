@@ -21,7 +21,9 @@ export type ApprovedHomeProps = {
   onRetry?: () => void;
   request?: Booking & Record<string, unknown>;
   upcoming: Booking[];
-  monthNet: number;
+  monthNet?: number | null;
+  earningsError?: boolean;
+  onEarningsRetry?: () => void;
   lang: "ar" | "en";
   /** Admin reason (review_reason_public) for rejected and suspended accounts. */
   reason?: string | null;
@@ -113,7 +115,15 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
               })}
             </ul>
           )}
-          {p.monthNet > 0 ? (
+          {p.earningsError ? (
+            <div className="mt-2 border-t border-border pt-3">
+              <QueryError
+                title={t("pro.earnings.loadError")}
+                onRetry={p.onEarningsRetry ?? (() => {})}
+                compact
+              />
+            </div>
+          ) : p.monthNet != null && p.monthNet > 0 ? (
             <Link to={proPath("/pro/earnings") as "/pro/earnings"} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 border-t border-border pt-3">
               <span>
                 <span className="block text-pro-13 text-muted-foreground">{t("proHome.monthEarnings")}</span>

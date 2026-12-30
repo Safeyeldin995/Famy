@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { aggregateProviderEarnings } from "@shared/earnings/aggregateProviderEarnings";
-import { fetchProviderEarningsBookings } from "@shared/earnings/mapProviderEarningsBookings";
+import { fetchProviderEarningsPage } from "@shared/earnings/mapProviderEarningsBookings";
 import { withCustomerParties } from "./parties";
 import { queryMyProvider, type MyProviderQueryDeps } from "@shared/provider/fetchMyProvider";
 import {
@@ -154,11 +153,10 @@ export function useProviderEarnings(providerId: string | undefined) {
     enabled: !!providerId,
     queryKey: ["provider-earnings", providerId],
     queryFn: async () => {
-      const bookings = await fetchProviderEarningsBookings(
+      return fetchProviderEarningsPage(
         (fn, args) => (supabase.rpc as any)(fn, args),
         providerId!,
       );
-      return aggregateProviderEarnings(bookings);
     },
   });
 }

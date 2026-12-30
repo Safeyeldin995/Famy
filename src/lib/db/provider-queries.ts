@@ -7,8 +7,7 @@ import { fetchBookingParties } from "@/lib/db/booking-parties";
 import { useAuth } from "@/lib/auth/useAuth";
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
 import { isQaCatalogService } from "@/lib/catalog/qaCatalog";
-import { aggregateProviderEarnings } from "@/lib/earnings/aggregateProviderEarnings";
-import { fetchProviderEarningsBookings } from "@/lib/earnings/mapProviderEarningsBookings";
+import { fetchProviderEarningsPage } from "@/lib/earnings/mapProviderEarningsBookings";
 import {
   fetchRequirementsForServiceIds,
   requirementsBatchQueryKey,
@@ -313,11 +312,10 @@ export function useProviderEarnings(providerId: string | undefined) {
     enabled: !!providerId,
     queryKey: ["provider-earnings", providerId],
     queryFn: async () => {
-      const bookings = await fetchProviderEarningsBookings(
+      return fetchProviderEarningsPage(
         (fn, args) => (supabase.rpc as any)(fn, args),
         providerId!,
       );
-      return aggregateProviderEarnings(bookings);
     },
   });
 }

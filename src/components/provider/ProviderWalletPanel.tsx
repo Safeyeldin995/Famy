@@ -321,7 +321,7 @@ export function ProviderWalletPanel({
                   </div>
                   <Signed value={r.effect} />
                 </div>
-                {r.platformDue ? (
+                {r.platformDue?.showBreakdown ? (
                   <div className="space-y-0.5 text-xs text-muted-foreground">
                     {r.platformDue.commission != null ? (
                       <p>
@@ -330,12 +330,17 @@ export function ProviderWalletPanel({
                     ) : null}
                     {r.platformDue.serviceFee != null ? (
                       <p>
-                        {t("money.serviceFee")}: {formatEGP(r.platformDue.serviceFee)}
+                        {t("bookFlow.serviceFee")}: {formatEGP(r.platformDue.serviceFee)}
                       </p>
                     ) : null}
                     {r.platformDue.vat != null ? (
                       <p>
-                        {t("money.vat")}: {formatEGP(r.platformDue.vat)}
+                        {t("bookFlow.vat")}: {formatEGP(r.platformDue.vat)}
+                      </p>
+                    ) : null}
+                    {r.platformDue.famySubsidy != null && r.platformDue.famySubsidy > 0 ? (
+                      <p>
+                        {t(`${ns}.famyPromoSubsidy`)}: {formatEGP(r.platformDue.famySubsidy)}
                       </p>
                     ) : null}
                     <p className="font-bold text-foreground">
@@ -347,6 +352,10 @@ export function ProviderWalletPanel({
                       </p>
                     ) : null}
                   </div>
+                ) : r.platformDue ? (
+                  <p className="text-xs font-bold text-foreground">
+                    {t(`${ns}.platformDueTotal`)}: {formatEGP(r.platformDue.total)}
+                  </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     {r.commission != null

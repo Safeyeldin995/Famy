@@ -86,9 +86,10 @@ function ApprovedDashboard() {
   // With an open request the request is the one next action; otherwise show the strip.
   // The request card already is the next action for a pending request.
   const showNextAction = !!nextAction && nextAction.kind !== "pending_request";
-  const mtdNet = earningsQ.data?.mtd.net ?? 0;
-  const mtdBookingValue = earningsQ.data?.mtd.bookingValue ?? 0;
-  const mtdKind = earningsHeadlineKind(mtdNet > 0, mtdBookingValue > 0);
+  const earningsFailed = earningsQ.isError && !earningsQ.isFetching;
+  const mtdNet = earningsFailed ? null : (earningsQ.data?.mtd.net ?? 0);
+  const mtdBookingValue = earningsFailed ? null : (earningsQ.data?.mtd.bookingValue ?? 0);
+  const mtdKind = earningsHeadlineKind((mtdNet ?? 0) > 0, (mtdBookingValue ?? 0) > 0);
   const ratings = provider?.ratings as
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
@@ -100,8 +101,12 @@ function ApprovedDashboard() {
     value: string;
     href: "/earnings" | "/pro-my-reviews" | "/jobs";
   }[] = [];
-  const monthValue = mtdKind === "bookingValue" ? mtdBookingValue : mtdNet;
-  if (monthValue > 0) {
+  const monthValue = earningsFailed
+    ? null
+    : mtdKind === "bookingValue"
+      ? mtdBookingValue
+      : mtdNet;
+  if (monthValue != null && monthValue > 0) {
     stats.push({
       key: "month",
       label: t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet"),
