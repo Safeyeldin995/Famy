@@ -1,7 +1,15 @@
 /** Vitest stub so jsdom tests can import screens that use react-native. */
 import { createElement, type ReactNode } from "react";
 
-export const View = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
+export const View = ({
+  children,
+  accessibilityRole,
+  testID,
+}: {
+  children?: ReactNode;
+  accessibilityRole?: string;
+  testID?: string;
+}) => createElement("div", { role: accessibilityRole, "data-testid": testID }, children);
 export const ScrollView = ({ children, ...rest }: { children?: ReactNode; id?: string }) =>
   createElement("div", rest, children);
 export const Pressable = ({
@@ -9,20 +17,27 @@ export const Pressable = ({
   onPress,
   disabled,
   accessibilityState,
-  ...rest
+  accessibilityRole,
+  accessibilityLabel,
 }: {
   children?: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityState?: { disabled?: boolean; busy?: boolean };
+  accessibilityRole?: string;
+  accessibilityLabel?: string;
 }) =>
   createElement(
     "button",
     {
+      type: "button",
       disabled,
+      role: accessibilityRole,
+      "aria-label": accessibilityLabel,
       "aria-busy": accessibilityState?.busy,
-      onClick: onPress,
-      ...rest,
+      onClick: disabled ? undefined : onPress,
     },
     children,
   );
+
+export const StyleSheet = { create: <T extends Record<string, unknown>>(styles: T) => styles };

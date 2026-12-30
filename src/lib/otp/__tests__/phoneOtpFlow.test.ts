@@ -199,12 +199,19 @@ describe("phoneOtpFlow", () => {
     ["auth/captcha-check-failed", "en", "Could not verify this device"],
     ["auth/invalid-app-credential", "ar", "تعذر التحقق من الجهاز"],
     ["auth/missing-app-credential", "ar", "تعذر التحقق من الجهاز"],
+    ["auth/error-code:-39", "en", "We can't send a code to this number right now"],
+    ["auth/error-code:39", "ar", "تعذر إرسال الرمز إلى هذا الرقم الآن"],
   ] as const)(
     "maps Firebase send code %s to a specific message (%s)",
     async (code, lang, expectedFragment) => {
       await i18n.changeLanguage(lang);
       const { phoneOtpFlowErrorMessage } = await import("../phoneOtpFlow");
-      const msg = phoneOtpFlowErrorMessage("firebase_send_failed", i18n.t.bind(i18n), undefined, code);
+      const msg = phoneOtpFlowErrorMessage(
+        "firebase_send_failed",
+        i18n.t.bind(i18n),
+        undefined,
+        code,
+      );
       expect(msg).toContain(expectedFragment);
     },
   );
@@ -219,6 +226,29 @@ describe("phoneOtpFlow", () => {
       "auth/internal-error",
     );
     expect(msg).toBe(i18n.t("auth.firebaseSendFailed"));
+  });
+
+  it("logs auth/error-code:-39 on send failure without logging the phone number", async () => {
+    mockFirebaseProvider.isClient = true;
+    mockOtp.beginFirebaseOtp.mockResolvedValue({ ok: true });
+    const phone = "+201055555555";
+    const { sendFirebasePhoneOtp } = await import("@/lib/otp/firebaseAuth.browser");
+    vi.mocked(sendFirebasePhoneOtp).mockRejectedValue(
+      Object.assign(new Error("blocked"), { code: "auth/error-code:-39" }),
+    );
+
+    const { startPhoneOtpFlow } = await import("../phoneOtpFlow");
+    const res = await startPhoneOtpFlow(phone, "signup", "provider");
+    expect(res).toMatchObject({
+      ok: false,
+      error: "firebase_send_failed",
+      firebaseAuthCode: "auth/error-code:-39",
+    });
+    expect(mockLogClientErrorFn).toHaveBeenCalledTimes(1);
+    expect(mockLogClientErrorFn.mock.calls[0]?.[0]?.data?.message).toBe(
+      "Firebase send failed: auth/error-code:-39",
+    );
+    expect(JSON.stringify(mockLogClientErrorFn.mock.calls[0]?.[0])).not.toContain(phone);
   });
 
   it("logs Firebase auth code on send failure without logging the phone number", async () => {
