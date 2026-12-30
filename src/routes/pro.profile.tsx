@@ -56,7 +56,7 @@ import {
   User,
   Plane,
   LifeBuoy,
-  ArrowRight,
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
@@ -1204,7 +1204,7 @@ type Tfn = (key: string, opts?: Record<string, unknown>) => string;
 function BackRow({ t, proPath }: { t: Tfn; proPath: (p: string) => string }) {
   return (
     <Link to={proPath("/pro/profile") as any} search={{} as any} className="focus-ring inline-flex min-h-12 items-center gap-2 px-1 text-base font-bold">
-      <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+      <ArrowLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />
       {t("proHome.back")}
     </Link>
   );

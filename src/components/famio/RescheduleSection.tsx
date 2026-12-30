@@ -2,7 +2,7 @@ import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CalendarClock, Check, X, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, X, RefreshCw } from "lucide-react";
 import { Card, ReasonDialog } from "@/components/famio/ui";
 import { BookingWhen } from "@/components/booking/BookingWhen";
 import "@/components/booking/customerBooking.css";
@@ -308,7 +308,8 @@ export function RescheduleSection({
             {rows.map((r: any) => (
               <li key={r.id} className="text-pro-12 text-muted-foreground">
                 {(r.requested_by === customerId ? t("reschedule.byCustomer", "Customer") : t("reschedule.byProvider", "Provider"))}
-                {" → "}{fmt(r.proposed_start_at)} — {fmt(r.proposed_end_at)} · {String(t(`reschedule.status.${r.status}`, { defaultValue: r.status }))}
+                <ArrowRight className="mx-0.5 inline h-3 w-3 align-text-bottom rtl-flip" aria-hidden />
+                {fmt(r.proposed_start_at)} — {fmt(r.proposed_end_at)} · {String(t(`reschedule.status.${r.status}`, { defaultValue: r.status }))}
               </li>
             ))}
           </ul>

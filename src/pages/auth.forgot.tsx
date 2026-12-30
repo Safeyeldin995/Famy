@@ -72,7 +72,7 @@ export function Forgot({
         aria-label={t("common.back")}
         className="focus-ring -ms-1 mb-5 grid h-11 w-11 place-items-center rounded-full bg-[var(--site-soft)] text-[var(--site-ink)] ring-1 ring-[var(--site-line)]"
       >
-        <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+        <ChevronLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />
       </Link>
       <AuthHeading
         title={t("auth.forgotTitle", "Reset password")}

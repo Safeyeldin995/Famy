@@ -183,6 +183,39 @@ describe("AdminBookingLifecyclePanel session times", () => {
     );
   });
 
+  it("disables session time inputs while a save is in flight", () => {
+    mutations.setTimes.mockReturnValue({ isPending: true, mutate: mutations.setTimesMutate });
+    renderPanel();
+    for (const label of [
+      adminBookings.sessionStarted,
+      adminBookings.sessionEnded,
+      adminBookings.arrivalConfirmedAt,
+    ]) {
+      expect((screen.getByLabelText(label) as HTMLInputElement).disabled).toBe(true);
+    }
+  });
+
+  it("clears the edited flag when a field is put back to its baseline so refresh can apply", () => {
+    const { rerender } = renderPanel();
+    const started = screen.getByLabelText(adminBookings.sessionStarted) as HTMLInputElement;
+    const baseline = started.value;
+    fireEvent.change(started, { target: { value: "2026-01-01T10:40" } });
+    fireEvent.change(started, { target: { value: baseline } });
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Panel
+          booking={{
+            ...baseBooking,
+            session_started_at: "2026-01-01T10:50:00+02:00",
+          }}
+        />
+      </I18nextProvider>,
+    );
+    expect((screen.getByLabelText(adminBookings.sessionStarted) as HTMLInputElement).value).toMatch(
+      /10:50|10\.50/,
+    );
+  });
+
   it("does not send a refreshed start time when only end is edited", () => {
     const { rerender } = renderPanel();
     rerender(

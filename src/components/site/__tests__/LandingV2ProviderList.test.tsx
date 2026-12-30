@@ -13,7 +13,7 @@ const repoRoot = join(import.meta.dirname, "../../../..");
 const AR_NAMES = ["سارة أحمد", "مريم علي", "نور محمد"] as const;
 const EN_NAMES = ["Sara Ahmed", "Mariam Ali", "Nour Mohamed"] as const;
 
-const SCAN_ROOTS = ["src", "mobile", "qa"] as const;
+const SCAN_ROOTS = ["src", "mobile", "qa", "supabase"] as const;
 
 const SKIP_DIR_NAMES = new Set([
   "node_modules",

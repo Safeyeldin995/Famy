@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { SiteStickyBookBar } from "@/components/site/SiteStickyBookBar";
@@ -138,12 +138,10 @@ function Landing() {
                     </p>
                   </div>
                   {serviceCardsLink ? (
-                    <span
-                      className="relative shrink-0 text-2xl font-bold leading-none opacity-70 md:self-end"
+                    <ChevronRight
+                      className="relative shrink-0 h-6 w-6 opacity-70 md:self-end rtl-flip"
                       aria-hidden="true"
-                    >
-                      ←
-                    </span>
+                    />
                   ) : null}
                 </>
               );

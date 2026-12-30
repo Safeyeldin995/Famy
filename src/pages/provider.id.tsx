@@ -307,7 +307,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           aria-label={t("common.back")}
           className={iconButton}
         >
-          <ArrowLeft data-rtl-flip="true" className="h-5 w-5" aria-hidden="true" />
+          <ArrowLeft className="h-5 w-5 rtl-flip" aria-hidden="true" />
         </Link>
         <div className="flex gap-2">
           <button

@@ -192,13 +192,13 @@ export function BackButton({ back }: { back: { to: string } | (() => void) }) {
     "focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border/50 bg-surface text-foreground shadow-xs active:scale-95 transition-transform";
   if (typeof back === "function") {
     return (
-      <button onClick={back} className={cls} aria-label={t("common.back")} data-rtl-flip="true">
+      <button onClick={back} className={cls} aria-label={t("common.back")}>
         <ChevronLeft />
       </button>
     );
   }
   return (
-    <Link to={back.to} className={cls} aria-label={t("common.back")} data-rtl-flip="true">
+    <Link to={back.to} className={cls} aria-label={t("common.back")}>
       <ChevronLeft />
     </Link>
   );
@@ -207,6 +207,7 @@ export function BackButton({ back }: { back: { to: string } | (() => void) }) {
 function ChevronLeft() {
   return (
     <svg
+      className="rtl-flip"
       width="18"
       height="18"
       viewBox="0 0 24 24"
@@ -936,7 +937,10 @@ export function CaseDialog({
 
   if (successTicketNumber) {
     return (
-      <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
+      <div
+        className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6"
+        onClick={onCancel}
+      >
         <Card className="w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
           <div className="text-base font-extrabold">{title}</div>
           <div className="mt-3">

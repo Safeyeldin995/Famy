@@ -229,6 +229,7 @@ describe("admin home work queue (#1038)", () => {
   });
 
   it("shows no certificates card and counts line when certificates failed before any answer", () => {
+    h.queue.pending_certificates = 1;
     h.certState.isError = true;
     h.certRows = [];
     renderHome();
