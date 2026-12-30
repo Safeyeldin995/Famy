@@ -779,4 +779,4 @@ async function rateOnlineLesson(page: Page, bookingId: string, steps: JourneySte
   await steps.snap(page, "lesson-rated");
 }
 
-export { egp, money, bookingRow, walletAvailable, shiftLessonStart, payBookingCardIfNeeded };
+export { egp, money, bookingRow, walletAvailable, shiftLessonStart };
