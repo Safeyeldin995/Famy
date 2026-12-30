@@ -3951,6 +3951,7 @@ const en = {
     },
     earnings: {
       title: "Earnings",
+      loadError: "Couldn't load this data",
       yourNet: "Your net earnings",
       bookingValue: "Booking value",
       commission: "Famy commission ({{percent}}%)",
@@ -6952,6 +6953,7 @@ Object.assign(en, {
       cashBooking: "Cash booking",
       onlineBooking: "Online booking",
       commission: "Famy commission",
+      platformDueTotal: "Amount owed to Famy",
       providerNet: "Provider's share",
       transfersTitle: "Transfers",
       transfersEmpty: "No transfers yet",
@@ -6993,6 +6995,7 @@ Object.assign(en, {
       cashBooking: "Cash booking",
       onlineBooking: "Online booking",
       commission: "Famy commission",
+      platformDueTotal: "Amount owed to Famy",
       providerNet: "Your share",
       transfersTitle: "Transfers",
       transfersEmpty: "No transfers yet",

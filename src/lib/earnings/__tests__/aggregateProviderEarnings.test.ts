@@ -123,6 +123,21 @@ describe("aggregateProviderEarnings", () => {
     expect(totals.upcoming.net).toBe(0);
   });
 
+  it("uses Cairo month and last-seven-day windows", () => {
+    const capturedAt = "2026-12-01T00:30:00.000Z";
+    const booking = row({
+      status: "completed",
+      start_at: capturedAt,
+      price_provider_net: 88,
+      payments: [{ status: "captured", captured_at: capturedAt }],
+    });
+    const dec = aggregateProviderEarnings([booking], new Date("2026-12-01T09:00:00.000Z"));
+    expect(dec.mtd.net).toBe(88);
+    const nov = aggregateProviderEarnings([booking], new Date("2026-11-30T20:00:00.000Z"));
+    expect(nov.mtd.net).toBe(0);
+    expect(nov.last7.net).toBe(88);
+  });
+
   it("labels an unsnapshotted-only set as booking value, not net", () => {
     const totals = aggregateProviderEarnings(
       [

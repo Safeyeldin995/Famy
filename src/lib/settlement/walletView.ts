@@ -30,7 +30,17 @@ export type WalletBooking = {
   id: string;
   price_total?: number | string | null;
   price_provider_net?: number | string | null;
+  price_commission_amount?: number | string | null;
+  price_platform_fee?: number | string | null;
+  price_vat?: number | string | null;
   start_at?: string | null;
+};
+
+export type WalletPlatformDue = {
+  commission: number | null;
+  serviceFee: number | null;
+  vat: number | null;
+  total: number;
 };
 
 export type WalletBookingRow = {
@@ -43,8 +53,10 @@ export type WalletBookingRow = {
   method: "cash" | "online" | "fee" | "carried";
   /** What the customer paid, when known. */
   price: number | null;
-  /** Famy's commission, when known. */
+  /** Famy's commission line, when known. */
   commission: number | null;
+  /** Commission + service fee + VAT the provider owes Famy on cash, when known. */
+  platformDue: WalletPlatformDue | null;
   /** The provider's share, when known. */
   providerNet: number | null;
   /** Signed effect on the balance (+ Famy owes more, - provider owes more). */
@@ -64,6 +76,19 @@ const num = (v: unknown) => {
   const n = Number(v ?? 0);
   return Number.isFinite(n) ? n : 0;
 };
+
+function platformDueFromBooking(b: WalletBooking): WalletPlatformDue | null {
+  const commission = b.price_commission_amount == null ? null : num(b.price_commission_amount);
+  const serviceFee = b.price_platform_fee == null ? null : num(b.price_platform_fee);
+  const vat = b.price_vat == null ? null : num(b.price_vat);
+  if (commission == null && serviceFee == null && vat == null) return null;
+  return {
+    commission,
+    serviceFee,
+    vat,
+    total: (commission ?? 0) + (serviceFee ?? 0) + (vat ?? 0),
+  };
+}
 
 export function signedAmount(row: Pick<WalletLedgerRow, "direction" | "amount">) {
   const a = Math.abs(num(row.amount));
@@ -92,6 +117,7 @@ export function walletBookingRows(
         method: e.kind === "carried_fee_collected" ? "carried" : "fee",
         price: null,
         commission: null,
+        platformDue: null,
         providerNet: e.kind === "carried_fee_collected" ? null : Math.abs(num(e.amount)),
         effect: signedAmount(e),
       });
@@ -101,15 +127,18 @@ export function walletBookingRows(
     const b = get(e.booking_id);
     const price = b?.price_total == null ? null : num(b.price_total);
     const providerNet = b?.price_provider_net == null ? null : num(b.price_provider_net);
+    const isCash = e.kind === "cash_collected_platform_share";
+    const platformDue = isCash && b ? platformDueFromBooking(b) : null;
     const commission =
-      price != null && providerNet != null ? Math.max(price - providerNet, 0) : null;
+      platformDue?.commission ??
+      (price != null && providerNet != null ? Math.max(price - providerNet, 0) : null);
     rows.push({
       bookingId: e.booking_id,
       at: b?.start_at ?? e.created_at,
-      method: e.kind === "cash_collected_platform_share" ? "cash" : "online",
+      method: isCash ? "cash" : "online",
       price,
-      commission:
-        commission ?? (e.kind === "cash_collected_platform_share" ? Math.abs(num(e.amount)) : null),
+      commission: commission ?? (isCash ? (platformDue?.total ?? Math.abs(num(e.amount))) : null),
+      platformDue,
       providerNet:
         providerNet ?? (e.kind === "online_provider_share" ? Math.abs(num(e.amount)) : null),
       effect: signedAmount(e),

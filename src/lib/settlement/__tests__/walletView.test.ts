@@ -56,6 +56,9 @@ describe("walletView", () => {
         id: "b-cash",
         price_total: 253,
         price_provider_net: 170,
+        price_commission_amount: 45,
+        price_platform_fee: 25,
+        price_vat: 13,
         start_at: "2026-11-10T08:00:00Z",
       },
       "b-card": {
@@ -69,7 +72,8 @@ describe("walletView", () => {
     expect(rows[1]).toMatchObject({
       method: "cash",
       price: 253,
-      commission: 83,
+      commission: 45,
+      platformDue: { commission: 45, serviceFee: 25, vat: 13, total: 83 },
       providerNet: 170,
       effect: -83,
     });

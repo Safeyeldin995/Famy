@@ -1,3 +1,5 @@
+import { cairoDatePlusDays, cairoYmd } from "@/lib/online/onlineWebCairoTime";
+
 /**
  * Provider-facing amounts. Never treat the customer total (platform fee + VAT
  * − discount) as earnings.
@@ -93,12 +95,21 @@ function addToBucket(bucket: EarningsBucket, snapshotted: boolean, row: Provider
   else bucket.bookingValue += providerBookingValue(row);
 }
 
+function cairoMonthKey(d: Date): string {
+  return cairoYmd(d).slice(0, 7);
+}
+
+function onOrAfterCairoYmd(instant: string | Date, earliestYmd: string): boolean {
+  const day = cairoYmd(new Date(instant));
+  return day >= earliestYmd;
+}
+
 export function aggregateProviderEarnings(
   rows: ProviderEarningsBooking[],
   now: Date = new Date(),
 ): ProviderEarningsTotals {
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const startOf7d = now.getTime() - 7 * 24 * 3600e3;
+  const mtdMonth = cairoMonthKey(now);
+  const last7FromYmd = cairoDatePlusDays(cairoYmd(now), -6);
   const captured: EarningsBucket = { net: 0, bookingValue: 0 };
   const mtd: EarningsBucket = { net: 0, bookingValue: 0 };
   const last7: EarningsBucket = { net: 0, bookingValue: 0 };
@@ -113,13 +124,13 @@ export function aggregateProviderEarnings(
     const snapshotted = isCommissionSnapshotted(row);
     const payment = capturedPayment(row);
     if (payment) {
-      const t = new Date(payment.captured_at ?? row.start_at).getTime();
+      const capturedAt = payment.captured_at ?? row.start_at;
       addToBucket(captured, snapshotted, row);
       if (snapshotted) hasSnapshottedCaptured = true;
       else hasUnsnapshottedCaptured = true;
       if (row.status === "completed") completedCount += 1;
-      if (t >= startOfMonth) addToBucket(mtd, snapshotted, row);
-      if (t >= startOf7d) addToBucket(last7, snapshotted, row);
+      if (cairoMonthKey(new Date(capturedAt)) === mtdMonth) addToBucket(mtd, snapshotted, row);
+      if (onOrAfterCairoYmd(capturedAt, last7FromYmd)) addToBucket(last7, snapshotted, row);
     } else if (UPCOMING_STATUSES.has(row.status)) {
       addToBucket(upcoming, snapshotted, row);
       if (snapshotted) hasSnapshottedUpcoming = true;

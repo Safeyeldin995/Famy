@@ -199,7 +199,9 @@ export function useProviderWalletBookings(ledger: WalletLedgerRowMobile[] | unde
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id, price_total, price_provider_net, start_at")
+        .select(
+          "id, price_total, price_provider_net, price_commission_amount, price_platform_fee, price_vat, start_at",
+        )
         .in("id", ids);
       if (error) throw error;
       return new Map(
