@@ -1633,6 +1633,7 @@ const ar: Translation = {
     waitHours: "{{hoursAr}}",
     waitHoursMinutes: "{{hoursAr}} و{{minutesAr}}",
     firebaseSendFailed: "تعذر إرسال رسالة التأكيد، حاول مرة أخرى بعد قليل",
+    firebaseSendNumberRefused: "تعذر إرسال الرمز إلى هذا الرقم الآن، حاول لاحقا أو استخدم رقما آخر",
     firebaseSendTooManyRequests: "محاولات كثيرة من هذا الجهاز، انتظر قليلا وحاول مرة أخرى",
     firebaseSendQuotaExceeded: "خدمة الرسائل مشغولة حاليا، حاول بعد قليل",
     firebaseSendDeviceVerifyFailed: "تعذر التحقق من الجهاز، حاول مرة أخرى بعد قليل",
@@ -3525,6 +3526,7 @@ const ar: Translation = {
       saving: "جار الحفظ…",
       saved: "تم الحفظ",
       saveFailed: "تعذر الحفظ، حاول مرة أخرى",
+      loadFailed: "تعذر تحميل البيانات",
       seeAll: "عرض الكل",
     },
     support: {

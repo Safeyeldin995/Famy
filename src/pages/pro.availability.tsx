@@ -8,8 +8,15 @@ import {
   hasSharedWorkingHours,
   type WorkingRule,
 } from "@/lib/provider/setupHelpers";
-
-import { useEffect, useState } from "react";
+import {
+  EMPTY_PROVIDER_BOOKING_RULES_FORM,
+  mergeProviderBookingRulesFormFromServer,
+  providerBookingRulesPatch,
+  readProviderBookingRulesForm,
+  type BookingRuleKey,
+  type ProviderBookingRulesForm,
+} from "@/lib/provider/providerBookingRules";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { PageHeader } from "@/components/famio/PageHeader";
@@ -29,10 +36,16 @@ import {
 } from "@/lib/db/provider-queries";
 import { Trash2 } from "lucide-react";
 
+const RULE_FIELDS = [
+  ["buffer_minutes", "bufferMinutes", "minutes", 0, 5],
+  ["min_notice_hours", "minNoticeHours", "hoursUnit", 0, 1],
+  ["max_advance_days", "maxAdvanceDays", "days", 1, 1],
+] as const;
+
 export function AvailabilityPage() {
   const { t, i18n } = useTranslation();
   const p = useMyProvider();
-  const provider = p.data as any;
+  const provider = p.data;
   const availQ = useProviderAvailability(provider?.id);
   const vacQ = useProviderVacations(provider?.id);
   const excQ = useProviderExceptions(provider?.id);
@@ -46,11 +59,14 @@ export function AvailabilityPage() {
   const [rows, setRows] = useState<WorkingRule[]>([]);
   const [sameHours, setSameHours] = useState(() => hasSharedWorkingHours(availQ.data ?? []));
   const [dateSheet, setDateSheet] = useState<"vacation" | "holiday" | null>(null);
-  const [rules, setRules] = useState({
-    buffer_minutes: "30",
-    min_notice_hours: "4",
-    max_advance_days: "60",
-  });
+  const [rules, setRules] = useState<ProviderBookingRulesForm>(EMPTY_PROVIDER_BOOKING_RULES_FORM);
+  const [rulesBaseline, setRulesBaseline] = useState<ProviderBookingRulesForm | null>(null);
+  const rulesTouchedRef = useRef(new Set<BookingRuleKey>());
+  const [rulesSaveError, setRulesSaveError] = useState(false);
+  const [rulesSaved, setRulesSaved] = useState(false);
+
+  const loadedRulesForm = readProviderBookingRulesForm(provider);
+  const rulesReady = loadedRulesForm !== null && rulesBaseline !== null;
 
   useEffect(() => {
     if (availQ.data) {
@@ -61,15 +77,18 @@ export function AvailabilityPage() {
   }, [availQ.data]);
 
   useEffect(() => {
-    if (provider) {
-      setRules({
-        buffer_minutes: String(provider.buffer_minutes ?? 30),
-        min_notice_hours: String(provider.min_notice_hours ?? 4),
-        max_advance_days: String(provider.max_advance_days ?? 60),
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider?.id]);
+    if (!provider) return;
+    const loaded = readProviderBookingRulesForm(provider);
+    if (!loaded) return;
+    const touched = rulesTouchedRef.current;
+    setRulesBaseline(loaded);
+    setRules((current) => mergeProviderBookingRulesFormFromServer(loaded, current, touched));
+  }, [
+    provider?.id,
+    provider?.buffer_minutes,
+    provider?.min_notice_hours,
+    provider?.max_advance_days,
+  ]);
 
   if (p.isLoading) {
     return (
@@ -108,11 +127,73 @@ export function AvailabilityPage() {
   const hoursSavedAt = save.isSuccess && save.submittedAt ? save.submittedAt : 0;
 
   const saveRules = () => {
-    updateProv.mutate({
-      buffer_minutes: Math.max(0, parseInt(rules.buffer_minutes) || 0),
-      min_notice_hours: Math.max(0, parseInt(rules.min_notice_hours) || 0),
-      max_advance_days: Math.max(1, parseInt(rules.max_advance_days) || 1),
+    if (!rulesReady || !rulesBaseline) return;
+    const patch = providerBookingRulesPatch(rulesBaseline, rules);
+    if (!patch) return;
+    setRulesSaved(false);
+    setRulesSaveError(false);
+    updateProv.mutate(patch, {
+      onSuccess: () => {
+        rulesTouchedRef.current.clear();
+        const nextBaseline = { ...rules };
+        setRulesBaseline(nextBaseline);
+        setRulesSaved(true);
+        setRulesSaveError(false);
+      },
+      onError: () => {
+        rulesTouchedRef.current.clear();
+        setRulesSaveError(true);
+        setRulesSaved(false);
+      },
     });
+  };
+
+  const rulesPanel = () => {
+    if (!loadedRulesForm) {
+      return <QueryError compact onRetry={() => p.refetch()} />;
+    }
+    return (
+      <>
+        {RULE_FIELDS.map(([key, label, unit, min, step]) => (
+          <div key={key}>
+            <p className="apply-label">{t(`pro.schedule.${label}`)}</p>
+            <p className="mb-2 text-xs text-muted-foreground">
+              {t(`pro.schedule.${label}Example`)}
+            </p>
+            <NumberStepper
+              value={Number(rules[key])}
+              min={min}
+              max={Number.MAX_SAFE_INTEGER}
+              step={step}
+              unitLabel={t(`scheduleUi.${unit}`)}
+              disabled={!rulesReady || updateProv.isPending}
+              onChange={(value) => {
+                rulesTouchedRef.current.add(key);
+                setRulesSaved(false);
+                setRulesSaveError(false);
+                setRules((current) => ({ ...current, [key]: String(value) }));
+              }}
+            />
+          </div>
+        ))}
+        <PrimaryButton
+          onClick={saveRules}
+          disabled={
+            !rulesReady || updateProv.isPending || !providerBookingRulesPatch(rulesBaseline!, rules)
+          }
+        >
+          {t(updateProv.isPending ? "pro.common.saving" : "pro.schedule.saveRules")}
+        </PrimaryButton>
+        {rulesSaveError ? (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {t("pro.common.saveFailed")}
+          </p>
+        ) : null}
+        {rulesSaved && !rulesSaveError ? (
+          <p className="mt-2 text-sm text-success">{t("pro.common.saved")}</p>
+        ) : null}
+      </>
+    );
   };
 
   return (
@@ -229,35 +310,7 @@ export function AvailabilityPage() {
           <summary className="min-h-11 cursor-pointer font-bold">
             {t("pro.schedule.advanced")}
           </summary>
-          <div className="space-y-4">
-            {(
-              [
-                ["buffer_minutes", "bufferMinutes", "minutes", 0, 5],
-                ["min_notice_hours", "minNoticeHours", "hoursUnit", 0, 1],
-                ["max_advance_days", "maxAdvanceDays", "days", 1, 1],
-              ] as const
-            ).map(([key, label, unit, min, step]) => (
-              <div key={key}>
-                <p className="apply-label">{t(`pro.schedule.${label}`)}</p>
-                <p className="mb-2 text-xs text-muted-foreground">
-                  {t(`pro.schedule.${label}Example`)}
-                </p>
-                <NumberStepper
-                  value={Number(rules[key])}
-                  min={min}
-                  max={Number.MAX_SAFE_INTEGER}
-                  step={step}
-                  unitLabel={t(`scheduleUi.${unit}`)}
-                  onChange={(value) =>
-                    setRules((current) => ({ ...current, [key]: String(value) }))
-                  }
-                />
-              </div>
-            ))}
-            <PrimaryButton onClick={saveRules} disabled={updateProv.isPending}>
-              {t(updateProv.isPending ? "pro.common.saving" : "pro.schedule.saveRules")}
-            </PrimaryButton>
-          </div>
+          <div className="space-y-4">{rulesPanel()}</div>
         </details>
         {dateSheet && (
           <ScheduleDateSheet
