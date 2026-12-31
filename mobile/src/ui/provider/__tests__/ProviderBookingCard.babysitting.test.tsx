@@ -1,19 +1,28 @@
 // @vitest-environment jsdom
-import { createElement, type ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, createElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ar from "@shared/i18n/locales/ar";
 
-vi.mock("react-native", () => ({
-  Pressable: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
-    createElement("button", { onClick: onPress }, children),
-  View: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
-  StyleSheet: { create: <T,>(s: T) => s },
-}));
+function pressable({
+  children,
+  onPress,
+}: {
+  children?: ReactNode;
+  onPress?: () => void;
+}) {
+  return createElement("button", { onClick: onPress }, children);
+}
+function box({ children }: { children?: ReactNode }) {
+  return createElement("div", null, children);
+}
+function text({ children }: { children?: ReactNode }) {
+  return createElement("span", null, children);
+}
+
+vi.mock("react-native", () => ({ Pressable: pressable, View: box, StyleSheet: { create: <T,>(s: T) => s } }));
 vi.mock("lucide-react-native", () => ({}));
-vi.mock("@/ui/Text", () => ({
-  Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
-}));
+vi.mock("@/ui/Text", () => ({ Text: text }));
 vi.mock("@/ui/Page", () => ({ moneyTextStyle: () => ({}) }));
 vi.mock("@/ui/theme", () => ({
   colors: { ink: "#000", brand: "#00f", border: "#ccc" },
@@ -59,31 +68,52 @@ vi.mock("../BabysittingDetailsCard", () => ({
 
 import { ProviderBookingCard } from "../ProviderBookingCard";
 
+let root: Root;
+let host: HTMLDivElement;
+
 describe("ProviderBookingCard babysitting request", () => {
-  it("renders BabysittingDetailsCard for babysitting, not only supervision in meta", () => {
-    render(
-      <ProviderBookingCard
-        request
-        booking={{
-          id: "b1",
-          start_at: "2026-12-20T08:00:00Z",
-          end_at: "2026-12-20T12:00:00Z",
-          status: "pending",
-          created_at: "2026-12-19T08:00:00Z",
-          supervision_mode: "adult_present",
-          babysitting_details: { home_presence: "family_present", pets: ["none"], tasks: ["play"] },
-          child_count: 1,
-          children: [],
-          service: {
-            name_ar: "جليسة",
-            category: { slug: "babysitting" },
+  beforeEach(() => {
+    babysittingCardSpy.mockClear();
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    root.unmount();
+    host.remove();
+  });
+
+  it("renders BabysittingDetailsCard for babysitting, not supervision in meta", async () => {
+    await act(async () => {
+      root.render(
+        createElement(ProviderBookingCard, {
+          request: true,
+          booking: {
+            id: "b1",
+            start_at: "2026-12-20T08:00:00Z",
+            end_at: "2026-12-20T12:00:00Z",
+            status: "pending",
+            created_at: "2026-12-19T08:00:00Z",
+            supervision_mode: "adult_present",
+            babysitting_details: {
+              home_presence: "family_present",
+              pets: ["none"],
+              tasks: ["play"],
+            },
+            child_count: 1,
+            children: [],
+            service: {
+              name_ar: "جليسة",
+              category: { slug: "babysitting" },
+            },
+            customer: { full_name: "Parent" },
           },
-          customer: { full_name: "Parent" },
-        }}
-      />,
-    );
-    expect(screen.getByTestId("mobile-babysitting-card")).toBeTruthy();
+        }),
+      );
+    });
+    expect(host.querySelector('[data-testid="mobile-babysitting-card"]')).toBeTruthy();
     expect(babysittingCardSpy).toHaveBeenCalled();
-    expect(screen.queryByText(ar.bookFlow.supervision.providerLine.adult_present)).toBeNull();
+    expect(host.textContent ?? "").not.toContain(ar.bookFlow.supervision.providerLine.adult_present);
   });
 });

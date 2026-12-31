@@ -1,5 +1,5 @@
 import { isBabysittingCategorySlug } from "./babysittingRecipient";
-import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
 import { memberAgeFromDate, memberToday } from "../familyMemberAge";
 
 export const SUPERVISION_MODES = ["cameras", "adult_present"] as const;
