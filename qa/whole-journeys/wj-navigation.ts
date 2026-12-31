@@ -215,13 +215,18 @@ export async function openOnlineTutorsViaPublicSite(page: Page, steps: JourneySt
   await steps.snap(page, "online-tutors-public");
 }
 
+const CUSTOMER_HOME_BOOKING_CTAS = /^(تفاصيل الحجز|تأكيد الوصول|نعم، انتهت)$/;
+
 export async function customerOpenBookingFromHome(page: Page, steps: JourneySteps) {
   await customerGoRoleHome(page, steps);
-  const details = page
-    .getByRole("link", { name: "تفاصيل الحجز" })
-    .or(page.getByRole("button", { name: "تفاصيل الحجز" }));
-  await pwExpect(details.first()).toBeVisible({ timeout: 30_000 });
-  await details.first().click();
+  const cardCta = page.getByTestId("home-active-booking").getByRole("link").first();
+  const namedCta = page
+    .getByRole("link", { name: CUSTOMER_HOME_BOOKING_CTAS })
+    .or(page.getByRole("button", { name: CUSTOMER_HOME_BOOKING_CTAS }));
+  const open =
+    (await cardCta.isVisible({ timeout: 5_000 }).catch(() => false)) ? cardCta : namedCta.first();
+  await pwExpect(open, "customer home active-booking CTA").toBeVisible({ timeout: 30_000 });
+  await open.click();
   await pwExpect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
   await steps.snap(page, "customer-booking-from-home");
 }
