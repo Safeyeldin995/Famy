@@ -69,7 +69,16 @@ type ServiceModeState = {
   in_person?: MarketplaceEligibilityRpcRow;
 };
 
-/** Drops failure reasons that only mean this delivery mode does not apply (e.g. babysitting online). */
+function rowIsOnlyUnsupportedDeliveryMode(row: MarketplaceEligibilityRpcRow): boolean {
+  const reasons = row.failure_reasons ?? [];
+  if (!reasons.length) return false;
+  return reasons.every((reason) => {
+    const mapped = mapMarketplaceEligibilityFailureReason(reason, row.service_id);
+    return eligibilityReasonTailIsUnsupportedDeliveryMode(eligibilityReasonI18nTail(mapped));
+  });
+}
+
+/** Drops unsupported-delivery reasons when another substantive reason remains on the row. */
 function rowWithoutUnsupportedDeliveryFailures(
   row: MarketplaceEligibilityRpcRow,
 ): MarketplaceEligibilityRpcRow | null {
@@ -79,6 +88,22 @@ function rowWithoutUnsupportedDeliveryFailures(
   });
   if (!failure_reasons.length) return null;
   return { ...row, failure_reasons };
+}
+
+/** One line when online/category switches are the only blockers (prefer service over category). */
+function squashOnlyUnsupportedDeliveryFailures(
+  rows: MarketplaceEligibilityRpcRow[],
+): MarketplaceEligibilityRpcRow | null {
+  const unsupported = rows.filter(rowIsOnlyUnsupportedDeliveryMode);
+  if (!unsupported.length) return null;
+  const reasons = new Set<string>();
+  for (const row of unsupported) {
+    for (const reason of row.failure_reasons ?? []) reasons.add(reason);
+  }
+  const prefer =
+    [...reasons].find((r) => r.includes("service is not enabled")) ?? [...reasons][0];
+  const base = unsupported.find((r) => r.service_mode === "online") ?? unsupported[0];
+  return { ...base, failure_reasons: prefer ? [prefer] : [] };
 }
 
 function byService(
@@ -141,9 +166,14 @@ export function collapseEligibilityForDisplay(
       const failing = modes
         .map((m) => (m === "online" ? state.online : state.in_person))
         .filter((row): row is MarketplaceEligibilityRpcRow => !!row && !row.is_eligible);
-      for (const row of failing) {
-        const stripped = rowWithoutUnsupportedDeliveryFailures(row);
-        if (stripped) out.push(stripped);
+      const substantive = failing
+        .map((row) => rowWithoutUnsupportedDeliveryFailures(row))
+        .filter((row): row is MarketplaceEligibilityRpcRow => !!row);
+      if (substantive.length) {
+        for (const row of substantive) out.push(row);
+      } else {
+        const squashed = squashOnlyUnsupportedDeliveryFailures(failing);
+        if (squashed) out.push(squashed);
       }
     }
   }

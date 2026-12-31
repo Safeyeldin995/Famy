@@ -235,9 +235,6 @@ export function dedupeEligibilityReasons(
         providerZoneCount,
         pendingTeachingServices.has(row.service_id),
       );
-      if (eligibilityReasonTailIsUnsupportedDeliveryMode(eligibilityReasonI18nTail(mapped))) {
-        continue;
-      }
       const key = `${mapped.i18nKey}::${mapped.action.kind}::${
         mapped.action.kind === "link"
           ? `${mapped.action.path}#${mapped.action.hash ?? ""}`

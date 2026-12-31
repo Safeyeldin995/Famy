@@ -125,13 +125,32 @@ describe("providerMarketplaceVisibility", () => {
     expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(0);
   });
 
-  it("fully hidden: omits rows when every failure is unsupported delivery mode", () => {
+  it("online-only: one service-off line when online is switched off, not under review", () => {
     const rpc = [
-      row("sit", "online", false, ["This category is not enabled for online sessions"]),
-      row("sit", "in_person", false, ["This service is not enabled for online sessions"]),
+      row("quran", "online", false, [
+        "This category is not enabled for online sessions",
+        "This service is not enabled for online sessions",
+      ]),
     ];
-    const collapsed = collapseEligibilityForDisplay(rpc, "both");
-    expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(0);
+    const m = visibilityModel(rpc, { lang: "ar", offeringMode: "online" });
+    expect(m.visible).toBe(false);
+    expect(m.groups).toHaveLength(1);
+    expect(m.groups[0]?.titleKey).toBe("pro.profile.eligibilityReasons.serviceOnlineOff");
+    expect(m.groups.every((g) => g.titleKey !== "proHome.reviewingServices")).toBe(true);
+  });
+
+  it("both modes babysitting without hours: only working-hours gap, no online-off copy", () => {
+    const rpc = [
+      row("sit", "in_person", false, ["Provider has no valid availability"]),
+      row("sit", "online", false, [
+        "This category is not enabled for online sessions",
+        "This service is not enabled for online sessions",
+      ]),
+    ];
+    const m = visibilityModel(rpc, { lang: "ar", offeringMode: "both" });
+    expect(m.visible).toBe(false);
+    expect(m.groups).toHaveLength(1);
+    expect(m.groups[0]?.id).toBe("hours");
   });
 
   it("fully hidden when every offered mode fails", () => {
