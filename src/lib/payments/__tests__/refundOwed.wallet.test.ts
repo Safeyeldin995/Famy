@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { refundOwed, refundedToWallet, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
+import {
+  refundOwed,
+  refundedToWallet,
+  transferAwaitingConfirmation,
+  walletRefundAmount,
+} from "@/lib/payments/refundOwed";
 
 describe("refundOwed", () => {
   it("stops showing refund due after wallet settlement", () => {
@@ -11,6 +16,13 @@ describe("refundOwed", () => {
         walletRefundSettled: true,
       }),
     ).toBe(false);
+  });
+
+  it("reads wallet refund amount from payment metadata", () => {
+    const metadata = { refund: { channel: "customer_wallet", amount_refunded: 1165 } };
+    expect(walletRefundAmount({ bookingStatus: "cancelled", paymentStatus: "refunded", metadata })).toBe(
+      1165,
+    );
   });
 
   it("recognises a provider-cancel refund recorded as refund.channel = customer_wallet", () => {

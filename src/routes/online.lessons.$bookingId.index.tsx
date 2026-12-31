@@ -60,6 +60,7 @@ import type { OnlineProviderBookingSummaryRow } from "@/components/online/Online
 import { OnlineWebLessonIssueReport } from "@/components/online/OnlineWebLessonIssueReport";
 import { FirstLessonGuaranteeCard } from "@/components/booking/FirstLessonGuarantee";
 import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
+import { useLessonReport } from "@/lib/db/lesson-report-queries";
 import { BookingRequestActions } from "@/components/provider/BookingRequestActions";
 import { OnlineWebPushOffer } from "@/components/online/OnlineWebPushOffer";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
@@ -165,6 +166,10 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       userQ.data === String(bookingQ.data.customer_id)
       ? bookingId
       : undefined,
+  );
+  const lessonReportQ = useLessonReport(
+    bookingId,
+    !!bookingQ.data && String(bookingQ.data.status) === "completed" && isProviderViewer,
   );
   const lang = currentLang();
   const locale = formatLocale(lang);
@@ -364,9 +369,15 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     isProviderView: isProvider,
     payment: paymentQ.data ?? null,
     bookingStatus: String(booking.status),
+    bookingTotal: totalDue,
     formatAmount: (n) => formatEGP(n, undefined, lang),
     t,
   });
+  const providerReportPending =
+    isProvider &&
+    String(booking.status) === "completed" &&
+    lessonReportQ.isSuccess &&
+    Boolean(lessonReportQ.data?.eligible && lessonReportQ.data.can_write && !lessonReportQ.data.report);
   const nextLine = onlineLessonDetailNextLine({
     status: String(booking.status),
     viewer,
@@ -380,6 +391,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     guidance,
     locale,
     hasReview: Boolean(reviewQ.data),
+    providerReportPending,
     t,
   });
   const mainAction = onlineLessonMainAction({
@@ -425,10 +437,10 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
   const openChatFromList = () => {
     setChatOpen(true);
-    if (window.location.hash !== "#chat") {
-      window.location.hash = "chat";
-    } else {
-      requestAnimationFrame(() => document.getElementById("chat")?.scrollIntoView({ behavior: "smooth" }));
+    const hash = "#chat";
+    if (window.location.hash !== hash) {
+      const url = `${window.location.pathname}${window.location.search}${hash}`;
+      window.history.replaceState(null, "", url);
     }
   };
   const openReportFromList = () => {
@@ -560,6 +572,17 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
           )
         : null}
 
+      {chatOpen && chatAvailable && (isCustomer || isProvider) ? (
+        <div className="scroll-mt-20">
+          <BookingChatPanel
+            bookingId={bookingId}
+            status={String(booking.status)}
+            viewer={isProvider ? "provider" : "customer"}
+            compactUnavailable
+          />
+        </div>
+      ) : null}
+
       <OnlineWebLessonQuietActions
         ariaLabel={t("onlineWeb.lessonDetail.actionsAriaLabel")}
         items={[
@@ -678,15 +701,6 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
       {isCustomer && String(booking.status) === "completed" && booking.provider_id ? (
         <OnlineLessonRatingCard bookingId={bookingId} providerId={String(booking.provider_id)} />
-      ) : null}
-
-      {chatOpen && (isCustomer || isProvider) ? (
-        <BookingChatPanel
-          bookingId={bookingId}
-          status={String(booking.status)}
-          viewer={isProvider ? "provider" : "customer"}
-          compactUnavailable
-        />
       ) : null}
 
       {reportOpen && userId && (isCustomer || isProvider) ? (

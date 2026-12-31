@@ -1,5 +1,12 @@
 import type { BookingCancellationRow } from "@/lib/db/cancellation-queries";
-import { refundedToWallet, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
+import {
+  moneyConfirmed,
+  moneyHeld,
+  refundedToWallet,
+  transferAwaitingConfirmation,
+  walletRefundAmount,
+} from "@/lib/payments/refundOwed";
+import { walletRefundOnCustomerCancel } from "@/lib/customerWallet/cancellationPolicy";
 
 export type OnlineLessonCancelledCard = {
   title: string;
@@ -23,6 +30,7 @@ export function onlineLessonCancelledCard(
       | null
       | undefined;
     bookingStatus: string;
+    bookingTotal?: number;
     formatAmount: (n: number) => string;
     t: (key: string, params?: Record<string, unknown>) => string;
   },
@@ -58,27 +66,43 @@ export function onlineLessonCancelledCard(
         : input.t("onlineWeb.cancelled.bySystem");
   lines.push(who);
   const fee = Number((cancellation as { cancellation_fee?: number | string | null }).cancellation_fee ?? 0);
-  lines.push(
-    fee > 0
-      ? input.t("onlineWeb.cancelled.fee", { amount: input.formatAmount(fee) })
-      : input.t("onlineWeb.cancelled.noFee"),
-  );
-  if (!input.isProviderView && input.payment) {
-    const metadata =
-      input.payment.metadata && typeof input.payment.metadata === "object"
-        ? (input.payment.metadata as Record<string, unknown>)
-        : null;
-    const payLike = {
-      paymentStatus: input.payment.status,
-      methodType: input.payment.payment_method_type,
-      metadata,
-      bookingStatus: input.bookingStatus,
-      proofPath: input.payment.proof_path ?? null,
-    };
-    if (refundedToWallet(payLike)) {
-      lines.push(input.t("payment.refundedToWallet"));
-    } else if (transferAwaitingConfirmation(payLike)) {
+  const metadata =
+    input.payment?.metadata && typeof input.payment.metadata === "object"
+      ? (input.payment.metadata as Record<string, unknown>)
+      : null;
+  const payLike = input.payment
+    ? {
+        paymentStatus: input.payment.status,
+        methodType: input.payment.payment_method_type,
+        metadata,
+        bookingStatus: input.bookingStatus,
+        proofPath: input.payment.proof_path ?? null,
+      }
+    : null;
+  const customerPaid =
+    !!payLike && (moneyConfirmed(payLike) || moneyHeld(payLike) || refundedToWallet(payLike));
+
+  if (fee > 0) {
+    lines.push(input.t("onlineWeb.cancelled.fee", { amount: input.formatAmount(fee) }));
+  } else if (!customerPaid) {
+    lines.push(input.t("onlineWeb.cancelled.noFee"));
+  }
+
+  if (!input.isProviderView && payLike) {
+    if (transferAwaitingConfirmation(payLike)) {
       lines.push(input.t("payment.cancelledTransferUnderReview"));
+    } else if (customerPaid && refundedToWallet(payLike)) {
+      const total = Math.max(Number(input.bookingTotal ?? 0), 0);
+      const refund =
+        walletRefundAmount(payLike) ??
+        (total > 0 ? walletRefundOnCustomerCancel(total, fee) : null);
+      if (refund != null && refund > 0) {
+        lines.push(
+          input.t("onlineWeb.cancelled.refundedToWallet", {
+            amount: input.formatAmount(refund),
+          }),
+        );
+      }
     }
   }
   return { title, lines };

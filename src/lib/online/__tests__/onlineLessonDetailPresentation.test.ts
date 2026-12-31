@@ -3,6 +3,7 @@ import {
   onlineLessonCancelHintKey,
   onlineLessonChatAvailable,
   onlineLessonDetailHeadlineKey,
+  onlineLessonDetailNextLine,
   onlineLessonMainAction,
   onlineLessonPrimaryActionCount,
 } from "../onlineLessonDetailPresentation";
@@ -130,6 +131,48 @@ describe("online lesson quiet list helpers", () => {
   it("hides chat while the booking is still pending", () => {
     expect(onlineLessonChatAvailable("pending")).toBe(false);
     expect(onlineLessonChatAvailable("confirmed")).toBe(true);
+  });
+});
+
+describe("onlineLessonDetailNextLine", () => {
+  const t = (key: string) => key;
+
+  it("nudges the tutor to write the report instead of the customer rating line", () => {
+    expect(
+      onlineLessonDetailNextLine({
+        status: "completed",
+        viewer: "provider",
+        createdAt: "2030-01-01T10:00:00Z",
+        startAt: start,
+        endAt: end,
+        paymentCaptured: true,
+        paidHeld: true,
+        confirmedAt: "2030-01-02T10:00:00Z",
+        guidance: { messageKey: "onlineLesson.journey.next.done" },
+        locale: "ar-EG",
+        providerReportPending: true,
+        t,
+      }),
+    ).toBe("lessonReport.write.title");
+  });
+
+  it("shows nothing to the tutor once the report exists", () => {
+    expect(
+      onlineLessonDetailNextLine({
+        status: "completed",
+        viewer: "provider",
+        createdAt: "2030-01-01T10:00:00Z",
+        startAt: start,
+        endAt: end,
+        paymentCaptured: true,
+        paidHeld: true,
+        confirmedAt: "2030-01-02T10:00:00Z",
+        guidance: { messageKey: "onlineLesson.journey.next.done" },
+        locale: "ar-EG",
+        providerReportPending: false,
+        t,
+      }),
+    ).toBeNull();
   });
 });
 

@@ -49,6 +49,30 @@ export function refundedToWallet(p: PaymentLike & { bookingStatus?: string | nul
   return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && settledViaWallet(p);
 }
 
+function refundAmountFromMetadata(metadata: Record<string, unknown> | null | undefined): number | null {
+  if (!metadata) return null;
+  const refund = metadata.refund;
+  if (refund && typeof refund === "object" && refund !== null && "amount_refunded" in refund) {
+    const n = Number((refund as { amount_refunded?: unknown }).amount_refunded);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  for (const key of ["wallet_refunded_total", "wallet_refund_portion"] as const) {
+    if (key in metadata) {
+      const n = Number(metadata[key]);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+  }
+  return null;
+}
+
+/** Amount returned to the customer's wallet after cancellation, when Famy recorded it. */
+export function walletRefundAmount(
+  p: PaymentLike & { bookingStatus?: string | null },
+): number | null {
+  if (!refundedToWallet(p)) return null;
+  return refundAmountFromMetadata(p.metadata ?? null);
+}
+
 /**
  * Money Famy has CONFIRMED receiving: a captured card or transfer. An uploaded InstaPay
  * receipt that nobody confirmed yet is not confirmed money, so it is never refunded

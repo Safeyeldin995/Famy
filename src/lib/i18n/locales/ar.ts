@@ -7517,6 +7517,7 @@ Object.assign(ar, {
       bySystem: "ألغي تلقائيا لعدم الرد في الوقت المحدد",
       fee: "رسوم الإلغاء: {{amount}}",
       noFee: "لا توجد رسوم إلغاء",
+      refundedToWallet: "عاد إلى محفظتك {{amount}}",
     },
     steps: {
       label: "خطوات الحصة",

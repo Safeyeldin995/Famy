@@ -7701,6 +7701,7 @@ Object.assign(en, {
       bySystem: "Cancelled automatically because there was no reply in time",
       fee: "Cancellation fee: {{amount}}",
       noFee: "No cancellation fee",
+      refundedToWallet: "{{amount}} is back in your wallet",
     },
     steps: {
       label: "Lesson steps",

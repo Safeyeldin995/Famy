@@ -116,6 +116,12 @@ vi.mock("@/components/provider/ProviderRescheduleSection", () => ({
 vi.mock("@/components/famio/BookingChatPanel", () => ({
   BookingChatPanel: () => <div data-testid="chat" />,
 }));
+vi.mock("@/lib/db/lesson-report-queries", () => ({
+  useLessonReport: () => ({ data: null, isSuccess: true, isLoading: false, isError: false }),
+}));
+vi.mock("@/lib/online/useOnlineLessonModificationClosed", () => ({
+  useOnlineLessonModificationClosedState: () => ({ closed: false, isLoading: false }),
+}));
 
 beforeAll(async () => {
   await createInstance()

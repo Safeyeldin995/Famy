@@ -334,7 +334,7 @@ function QuranRanges({
                 </button>
               ) : null}
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
               {(["from", "to"] as const).map((side) => {
                 const surahKey = side === "from" ? "from_surah" : "to_surah";
                 const ayahKey = side === "from" ? "from_ayah" : "to_ayah";
@@ -344,9 +344,9 @@ function QuranRanges({
                     <p className="text-pro-12 font-bold text-muted-foreground">
                       {t(`lessonReport.write.${side}`)}
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <select
-                        className={`${fieldClass} min-w-0 flex-1`}
+                        className={`${fieldClass} min-w-0 flex-1 basis-0`}
                         aria-label={`${t(`lessonReport.write.${side}`)} · ${t("lessonReport.write.surah")}`}
                         value={e[surahKey]}
                         onChange={(ev) => {
@@ -369,7 +369,7 @@ function QuranRanges({
                         inputMode="numeric"
                         min={1}
                         max={selected?.ayah_count ?? 286}
-                        className={`${fieldClass} w-20 shrink-0 tabular-nums`}
+                        className={`${fieldClass} w-20 max-w-20 shrink-0 tabular-nums`}
                         aria-label={`${t(`lessonReport.write.${side}`)} · ${t("lessonReport.write.ayah")}`}
                         value={Number.isFinite(e[ayahKey]) ? e[ayahKey] : ""}
                         onChange={(ev) =>

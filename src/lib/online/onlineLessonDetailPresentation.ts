@@ -74,11 +74,19 @@ export function onlineLessonDetailNextLine(input: {
   guidance: OnlineLessonDetailGuidance | null;
   locale: string;
   hasReview?: boolean;
+  /** Tutor-only: a completed lesson still needs a written report. */
+  providerReportPending?: boolean;
   now?: number;
   t: (key: string, params?: Record<string, unknown>) => string;
 }): string | null {
   const now = input.now ?? Date.now();
   if (input.status === "cancelled") return null;
+  if (input.status === "completed" && input.viewer === "provider") {
+    if (input.providerReportPending) {
+      return input.t("lessonReport.write.title");
+    }
+    return null;
+  }
   if (input.status === "pending") {
     const deadline = pendingResponseDeadline(
       input.createdAt,
@@ -101,11 +109,9 @@ export function onlineLessonDetailNextLine(input: {
       return input.t("onlineWeb.lessonDetail.respondBy", { time: when });
     }
   }
-  if (
-    input.guidance?.messageKey === "onlineLesson.journey.next.done" &&
-    input.hasReview
-  ) {
-    return null;
+  if (input.guidance?.messageKey === "onlineLesson.journey.next.done") {
+    if (input.viewer === "provider") return null;
+    if (input.hasReview) return null;
   }
   if (input.guidance?.messageKey === "onlineLesson.journey.next.ready") {
     const endLabel = formatTime(input.endAt, input.locale, ONLINE_WEB_TIME_ZONE);
