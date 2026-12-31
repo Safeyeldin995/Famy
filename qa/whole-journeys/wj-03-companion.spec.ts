@@ -95,6 +95,7 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
       steps,
       async (page) => {
         await page.getByRole("button", { name: new RegExp(elder) }).click();
+        await chip(page, "لا").click();
         await chip(page, "يوجد أحد من العائلة").click();
       },
     );

@@ -158,9 +158,9 @@ async function waitForProviderPendingRequestOnHome(proPage: Page, customerName: 
         await proPage.goto("/pro");
         await pwExpect(home).toBeVisible({ timeout: 15_000 });
         const article = home.getByRole("article").filter({ hasText: customerName });
-        if (await article.isVisible().catch(() => false)) return true;
-        const accept = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
-        if (await accept.isVisible().catch(() => false)) return true;
+        if (!(await article.isVisible().catch(() => false))) return false;
+        const accept = article.getByRole("button", { name: "اقبل الطلب", exact: true });
+        return await accept.isVisible().catch(() => false);
         await proPage.reload({ waitUntil: "domcontentloaded" });
         return false;
       },
@@ -591,7 +591,7 @@ export async function customerSignUpWithProfile(
   const { context, page, userId } = await signUpCustomerViaPhone(browser);
   const fullName = `عميلة ${label} تجربة`;
   await steps.snap(page, "customer-signed-up");
-  await completeSetupAddressIfNeeded(page, steps);
+  await completeSetupAddressIfNeeded(page, steps, fullName);
   await assertCustomerDefaultAddressSearchable(userId);
   const childName = opts.child !== false ? await addChildViaUi(page, steps, "ليلى") : "سليم";
   let elderName: string | undefined;
@@ -600,7 +600,7 @@ export async function customerSignUpWithProfile(
   return { userId, fullName, childName, elderName, context, page };
 }
 
-async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
+async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps, fullName: string) {
   const onSetup = /\/setup/.test(page.url());
   if (!onSetup) {
     await customerOpenProfileFromNav(page, steps);
@@ -620,7 +620,7 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
   await areaBtn.click();
   const nameInput = page.getByPlaceholder("اكتب اسمك الكامل");
   if (await nameInput.isVisible().catch(() => false)) {
-    await nameInput.fill("عميلة تجربة");
+    await nameInput.fill(fullName);
   }
   await page.getByPlaceholder("اسم الشارع وأقرب علامة مميزة").fill("منزل التجربة 12");
   await page.getByPlaceholder("رقم الفيلا أو العمارة").fill("3");
