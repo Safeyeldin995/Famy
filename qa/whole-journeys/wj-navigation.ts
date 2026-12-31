@@ -316,7 +316,11 @@ export async function prepareOnlineTutorListFilters(
     }
   }
 
-  await page.locator(".animate-pulse").first().isHidden({ timeout: 45_000 }).catch(() => {});
+  await page
+    .locator(".animate-pulse")
+    .first()
+    .isHidden({ timeout: 45_000 })
+    .catch(() => {});
 }
 
 export async function openOnlineTutorProfileFromCategory(
