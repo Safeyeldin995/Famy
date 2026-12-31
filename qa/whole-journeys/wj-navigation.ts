@@ -10,6 +10,22 @@ import { recordKnownFault } from "./wj-known-faults";
 
 const FIRST_PAGES = /^\/(|home|pro|admin)(\/|$)/;
 
+async function dismissSonnerToasts(page: Page) {
+  const toast = page.locator("[data-sonner-toast]");
+  if (
+    await toast
+      .first()
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await page.keyboard.press("Escape");
+    await toast
+      .first()
+      .waitFor({ state: "hidden", timeout: 12_000 })
+      .catch(() => {});
+  }
+}
+
 export function assertAllowedPath(page: Page, path: string) {
   if (FIRST_PAGES.test(path)) return;
   if (
@@ -90,6 +106,17 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
     await steps.snap(page, "customer-home");
     return;
   }
+  const backToProfile = page.getByRole("link", { name: "رجوع" });
+  if (await backToProfile.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await backToProfile.click();
+    await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
+    await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
+    await homeTab.click();
+    await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+    await steps.snap(page, "customer-home");
+    return;
+  }
+
   // Website «أطفالي» opens /online/students (no app bottom nav); return to profile then home tab.
   if (/\/online\//.test(page.url())) {
     await page.goBack();
@@ -100,6 +127,19 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
     await steps.snap(page, "customer-home");
     return;
   }
+
+  const profileTab = page.getByRole("link", { name: "حسابي", exact: true });
+  if (await profileTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await dismissSonnerToasts(page);
+    await profileTab.click();
+    await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
+    await pwExpect(homeTab).toBeVisible({ timeout: 30_000 });
+    await homeTab.click();
+    await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+    await steps.snap(page, "customer-home");
+    return;
+  }
+
   await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
   await homeTab.click();
   await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
@@ -112,6 +152,7 @@ export async function customerOpenProfileFromNav(page: Page, steps: JourneySteps
   await pwExpect(profileTab, "bottom nav حسابي leads to /profile").toBeVisible({
     timeout: 30_000,
   });
+  await dismissSonnerToasts(page);
   await profileTab.click();
   await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
   await steps.snap(page, "customer-profile");

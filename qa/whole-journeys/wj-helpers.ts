@@ -573,7 +573,9 @@ async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: strin
   await pwExpect(familyRow, "profile link أطفالي وأفراد العائلة").toBeVisible({ timeout: 30_000 });
   await familyRow.click();
   await pwExpect(page).toHaveURL(/\/family-members/, { timeout: 30_000 });
-  const addMember = page.getByRole("link", { name: /أضف فردا من العائلة/ });
+  const addMember = page
+    .getByRole("link", { name: /أضف فردا من العائلة/ })
+    .or(page.getByRole("button", { name: /أضف فردا من العائلة/ }));
   await pwExpect(addMember.first(), "family-members أضف فردا من العائلة").toBeVisible({
     timeout: 30_000,
   });
