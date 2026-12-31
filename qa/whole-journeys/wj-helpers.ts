@@ -272,35 +272,49 @@ async function pinCustomerSetupMap(page: Page) {
   const pinned = page.getByText("تم تحديد موقعك", { exact: true });
   if (await pinned.isVisible().catch(() => false)) return;
 
-  const sheet = page.getByRole("dialog", { name: "حدد موقعك" });
+  const mapSheet = () => page.getByLabel("حدد موقعك", { exact: true });
+  const mapSheetOpen = async () =>
+    (await mapSheet()
+      .isVisible()
+      .catch(() => false)) ||
+    (await page.locator('[role="dialog"][aria-modal="true"]').count()) > 0;
 
   const confirmLocationInSheet = async () => {
-    await pwExpect(sheet).toBeVisible({ timeout: 30_000 });
+    const sheet = mapSheet();
+    await sheet.waitFor({ state: "visible", timeout: 45_000 });
+    const locateInSheet = sheet.getByLabel("موقعي الحالي");
+    if (await locateInSheet.isVisible().catch(() => false)) {
+      await locateInSheet.click();
+    }
     const confirm = sheet.getByRole("button", { name: "تأكيد الموقع" });
     await pwExpect(async () => {
       if (await confirm.isEnabled()) return;
       const retry = sheet.getByRole("button", { name: "حاول مرة أخرى" });
       if (await retry.isVisible()) await retry.click();
       if (!(await confirm.isEnabled())) throw new Error("تأكيد الموقع still disabled");
-    }).toPass({ timeout: 90_000 });
+    }).toPass({ timeout: 60_000 });
     await confirm.click();
     await pwExpect(sheet).toHaveCount(0, { timeout: 15_000 });
     await pwExpect(pinned).toBeVisible({ timeout: 15_000 });
   };
 
-  if (await sheet.isVisible().catch(() => false)) {
+  if (await mapSheetOpen()) {
     await confirmLocationInSheet();
     return;
   }
 
   await page.getByRole("button", { name: "موقعي الحالي" }).click();
-  if (await pinned.isVisible({ timeout: 5_000 }).catch(() => false)) return;
-  if (await sheet.isVisible({ timeout: 25_000 }).catch(() => false)) {
+  if (await pinned.isVisible({ timeout: 12_000 }).catch(() => false)) return;
+  const sheetAfterGeo = await mapSheet()
+    .waitFor({ state: "visible", timeout: 35_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (sheetAfterGeo || (await mapSheetOpen())) {
     await confirmLocationInSheet();
     return;
   }
 
-  if (await sheet.isVisible().catch(() => false)) {
+  if (await mapSheetOpen()) {
     await confirmLocationInSheet();
     return;
   }
