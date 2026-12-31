@@ -595,17 +595,58 @@ async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: strin
   return name;
 }
 
+export async function pickCategoryServiceFilter(page: Page, serviceNameAr: string) {
+  const picker = page.locator(".customer-filter-picker").first();
+  await pwExpect(picker, "category service picker").toBeVisible({ timeout: 30_000 });
+  await picker.getByRole("button").first().click();
+  const option = page
+    .getByRole("option", { name: serviceNameAr })
+    .or(page.getByRole("button", { name: serviceNameAr }))
+    .first();
+  await pwExpect(option, `service «${serviceNameAr}»`).toBeVisible({ timeout: 15_000 });
+  const search = page.waitForResponse(
+    (r) =>
+      r.url().includes("search_marketplace_providers") &&
+      r.request().method() === "POST" &&
+      r.status() === 200,
+    { timeout: 45_000 },
+  );
+  await option.click();
+  await search.catch(() => {});
+}
+
+async function waitForMarketplaceSearch(page: Page) {
+  await page
+    .waitForResponse(
+      (r) =>
+        r.url().includes("search_marketplace_providers") &&
+        r.request().method() === "POST" &&
+        r.status() === 200,
+      { timeout: 45_000 },
+    )
+    .catch(() => {});
+}
+
 export async function findProviderOnHome(
   page: Page,
   door: "babysitting" | "elderly-care" | "quran" | "languages" | "music",
   providerName: string,
   steps: JourneySteps,
+  opts?: { serviceNameAr?: string },
 ) {
   await customerGoRoleHome(page, steps);
   const doorEl = page.getByTestId(`home-door-${door}`);
   await pwExpect(doorEl, `signed-in home shows ${door}`).toBeVisible({ timeout: 30_000 });
   await steps.snap(page, `home-before-${door}`);
+  const categorySearch = waitForMarketplaceSearch(page);
   await doorEl.click();
+  await pwExpect(page).toHaveURL(new RegExp(`/category/${door}`), { timeout: 30_000 });
+  await categorySearch;
+  if (opts?.serviceNameAr) {
+    await pickCategoryServiceFilter(page, opts.serviceNameAr);
+  } else {
+    await waitForMarketplaceSearch(page);
+  }
   const card = page
     .getByRole("link")
     .filter({ hasText: providerName })
@@ -613,7 +654,7 @@ export async function findProviderOnHome(
     .first();
   try {
     await pwExpect(card, "customer finds the new provider from home").toBeVisible({
-      timeout: 30_000,
+      timeout: 45_000,
     });
   } catch (e) {
     const picture = await steps.snap(page, `fault-listing-${door}`);

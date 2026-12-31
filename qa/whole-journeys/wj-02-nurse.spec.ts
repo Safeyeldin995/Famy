@@ -41,19 +41,10 @@ async function nurseJourney(
       child: false,
       elder: true,
     });
-    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
     const svc = await serviceBySlug(serviceSlug);
-    await customer.page
-      .locator(".customer-filter-picker")
-      .first()
-      .getByRole("button")
-      .first()
-      .click();
-    await customer.page
-      .getByRole("option", { name: svc.name_ar })
-      .or(customer.page.getByRole("button", { name: svc.name_ar }))
-      .first()
-      .click();
+    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
+      serviceNameAr: svc.name_ar,
+    });
     await card.click();
     const elder = customer.elderName ?? "نادية";
     const { bookingId, shownTotal } = await bookInHomeCard(

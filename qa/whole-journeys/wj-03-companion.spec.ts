@@ -33,19 +33,10 @@ test("wj-03a companion daily care", async ({ browser }) => {
     admin = await adminApprove(browser, provider, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj03ac", steps, { elder: true });
-    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
     const daily = await serviceBySlug("elderly-daily-assistance");
-    await customer.page
-      .locator(".customer-filter-picker")
-      .first()
-      .getByRole("button")
-      .first()
-      .click();
-    await customer.page
-      .getByRole("option", { name: daily.name_ar })
-      .or(customer.page.getByRole("button", { name: daily.name_ar }))
-      .first()
-      .click();
+    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
+      serviceNameAr: daily.name_ar,
+    });
     await card.click();
     const elder = customer.elderName ?? "نادية";
     const { bookingId, shownTotal } = await bookInHomeCard(
@@ -87,19 +78,10 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
     admin = await adminApprove(browser, provider, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj03bc", steps, { elder: true });
-    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps);
     const escort = await serviceBySlug("elderly-doctor-escort");
-    await customer.page
-      .locator(".customer-filter-picker")
-      .first()
-      .getByRole("button")
-      .first()
-      .click();
-    await customer.page
-      .getByRole("option", { name: escort.name_ar })
-      .or(customer.page.getByRole("button", { name: escort.name_ar }))
-      .first()
-      .click();
+    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
+      serviceNameAr: escort.name_ar,
+    });
     await card.click();
     const elder = customer.elderName ?? "نادية";
     const { bookingId, shownTotal } = await bookInHomeCard(

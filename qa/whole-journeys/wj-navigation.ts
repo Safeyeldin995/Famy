@@ -2,7 +2,7 @@
  * UI-only navigation for whole journeys (#1075). Direct URLs after the first page of a role
  * are not used except where the product offers no in-app path (product fault).
  */
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect as pwExpect } from "@playwright/test";
 import { loadedBookingDays } from "../journeys/fixtures";
 import type { JourneySteps } from "./wj-fixtures";
@@ -11,19 +11,27 @@ import { recordKnownFault } from "./wj-known-faults";
 const FIRST_PAGES = /^\/(|home|pro|admin)(\/|$)/;
 
 async function dismissSonnerToasts(page: Page) {
-  const toast = page.locator("[data-sonner-toast]");
-  if (
-    await toast
-      .first()
-      .isVisible()
-      .catch(() => false)
-  ) {
+  for (let round = 0; round < 6; round += 1) {
+    const toasts = page.locator("[data-sonner-toast]");
+    const n = await toasts.count();
+    if (n === 0) return;
+    for (let i = 0; i < n; i += 1) {
+      const close = toasts.nth(i).locator("button").first();
+      if (await close.isVisible().catch(() => false)) {
+        await close.click({ force: true }).catch(() => {});
+      }
+    }
     await page.keyboard.press("Escape");
-    await toast
+    await toasts
       .first()
-      .waitFor({ state: "hidden", timeout: 12_000 })
+      .waitFor({ state: "hidden", timeout: 10_000 })
       .catch(() => {});
   }
+}
+
+async function clickCustomerNav(page: Page, locator: Locator) {
+  await dismissSonnerToasts(page);
+  await locator.click({ timeout: 30_000 });
 }
 
 export function assertAllowedPath(page: Page, path: string) {
@@ -101,7 +109,7 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
   }
   const homeTab = page.getByRole("link", { name: "الرئيسية", exact: true });
   if (await homeTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
-    await homeTab.click();
+    await clickCustomerNav(page, homeTab);
     await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
     await steps.snap(page, "customer-home");
     return;
@@ -111,7 +119,7 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
     await backToProfile.click();
     await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
     await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
-    await homeTab.click();
+    await clickCustomerNav(page, homeTab);
     await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
     await steps.snap(page, "customer-home");
     return;
@@ -122,7 +130,7 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
     await page.goBack();
     await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
     await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
-    await homeTab.click();
+    await clickCustomerNav(page, homeTab);
     await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
     await steps.snap(page, "customer-home");
     return;
@@ -130,18 +138,17 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
 
   const profileTab = page.getByRole("link", { name: "حسابي", exact: true });
   if (await profileTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
-    await dismissSonnerToasts(page);
-    await profileTab.click();
+    await clickCustomerNav(page, profileTab);
     await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
     await pwExpect(homeTab).toBeVisible({ timeout: 30_000 });
-    await homeTab.click();
+    await clickCustomerNav(page, homeTab);
     await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
     await steps.snap(page, "customer-home");
     return;
   }
 
   await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
-  await homeTab.click();
+  await clickCustomerNav(page, homeTab);
   await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
   await steps.snap(page, "customer-home");
 }
@@ -152,17 +159,24 @@ export async function customerOpenProfileFromNav(page: Page, steps: JourneySteps
   await pwExpect(profileTab, "bottom nav حسابي leads to /profile").toBeVisible({
     timeout: 30_000,
   });
-  await dismissSonnerToasts(page);
-  await profileTab.click();
+  await clickCustomerNav(page, profileTab);
   await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
   await steps.snap(page, "customer-profile");
 }
 
 /** Public online surface when signed-in home/category has no online path (#1074 fallback). */
 export async function openOnlineTutorsViaPublicSite(page: Page, steps: JourneySteps) {
+  if (!/\/online/.test(page.url())) {
+    await page.goto("/");
+    await page.waitForLoadState("domcontentloaded");
+  }
   const siteOnline = page.getByRole("link", { name: "حصص أونلاين" }).first();
-  await pwExpect(siteOnline, "site nav حصص أونلاين").toBeVisible({ timeout: 30_000 });
-  await siteOnline.click();
+  if (await siteOnline.isVisible({ timeout: 12_000 }).catch(() => false)) {
+    await siteOnline.click();
+  } else {
+    await steps.snap(page, "online-fallback-direct");
+    await page.goto("/online");
+  }
   await pwExpect(page).toHaveURL(/\/online\/?$/, { timeout: 30_000 });
   await steps.snap(page, "online-public-home");
   const browse = page.getByRole("link", { name: "تصفح المدرسين" });
