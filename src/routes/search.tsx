@@ -44,10 +44,16 @@ import {
 import { useOnlineSessionsAvailable } from "@/lib/online/useOnlineSessionsAvailable";
 import { CategoryDeliveryModePicker } from "@/components/catalog/CategoryDeliveryModePicker";
 import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
+import { serviceMatchesSearchContext } from "@/lib/catalog/searchServiceScope";
 import {
-  serviceMatchesSearchContext,
-  teachingDoorForServiceSlug,
-} from "@/lib/catalog/searchServiceScope";
+  patchSearchClearTeachingDoor,
+  patchSearchDeliveryMode,
+  patchSearchServiceId,
+  patchSearchStripInvalidServiceId,
+  patchSearchTeachingDoor,
+  resolveKeptServiceId,
+  scopeForSearchParams,
+} from "@/lib/catalog/searchUrlSearch";
 
 export function searchServiceFilter(search: Record<string, unknown>): {
   serviceId?: string;
@@ -79,7 +85,6 @@ function SearchPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const schoolTutoringLive = useSchoolTutoringLive();
   const search = useSearch({ strict: false });
-  const [serviceId, setServiceId] = useState(search.serviceId ?? "");
   const [addressId, setAddressId] = useState("");
   const servicesQ = useMarketplaceServices();
   const addressesQ = useAddresses();
@@ -88,7 +93,6 @@ function SearchPage() {
   const auth = useAuth();
   const onlineCaps = useOnlineSessionsAvailable();
   const signedIn = !auth.loading && auth.isAuthenticated;
-  const [deliveryMode, setDeliveryMode] = useState<ServiceDeliveryMode>(search.mode ?? "in_person");
   const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
   const searchTeachingDoor = useMemo(() => {
     if (search.door && isTutoringCategorySlug(search.door)) return search.door;
@@ -116,81 +120,47 @@ function SearchPage() {
   const showDeliveryPicker = Boolean(teachingDoorSlug && onlineChoosable);
   const waitingDeliveryPicker =
     Boolean(teachingDoorSlug) && signedIn && categoriesQ.isSuccess && !onlineSwitchKnown;
+  const deliveryMode: ServiceDeliveryMode = showDeliveryPicker
+    ? (search.mode ?? "in_person")
+    : "in_person";
   const listingMode: ServiceDeliveryMode = showDeliveryPicker ? deliveryMode : "in_person";
   const teachingServiceMode = listingMode === "online" ? ("online" as const) : undefined;
   const chooseDeliveryMode = (mode: ServiceDeliveryMode) => {
-    setDeliveryMode(mode);
     const door = teachingDoorSlug;
     if (door && isTutoringCategorySlug(door)) {
       writeStoredCategoryDeliveryMode(door, mode);
     }
     void navigate({
       to: "/search",
-      search: {
-        serviceId:
-          keepServiceIdForScope(serviceId, { filter, teachingDoor: searchTeachingDoor }) ||
-          undefined,
-        mode,
-        door: door ?? undefined,
-      },
+      search: (prev) => patchSearchDeliveryMode(prev, mode, servicesQ.data),
       replace: true,
     });
   };
-  const keepServiceIdForScope = (
-    id: string,
-    scope: { filter: Filter; teachingDoor: string | null },
-  ) => {
-    if (!id || !servicesQ.data?.length) return id;
-    const svc = servicesQ.data.find((s: { id: string; slug?: string }) => s.id === id);
-    if (!svc?.slug) return id;
-    return serviceMatchesSearchContext({ serviceSlug: svc.slug, ...scope }) ? id : "";
-  };
   const chooseServiceId = (id: string) => {
-    setServiceId(id);
-    const svc = servicesQ.data?.find((s: { id: string; slug?: string }) => s.id === id);
-    const doorFromService = svc?.slug ? teachingDoorForServiceSlug(svc.slug) : null;
     void navigate({
       to: "/search",
-      search: {
-        serviceId: id || undefined,
-        mode: deliveryMode === "online" ? "online" : search.mode || undefined,
-        door: doorFromService ?? searchTeachingDoor ?? undefined,
-      },
+      search: (prev) => patchSearchServiceId(prev, id, servicesQ.data),
       replace: true,
     });
   };
   const clearTeachingDeliveryFromUrl = () => {
-    setDeliveryMode("in_person");
-    setServiceId("");
     void navigate({
       to: "/search",
-      search: {},
+      search: () => ({}),
       replace: true,
     });
   };
   const clearTeachingDoorFromUrl = () => {
-    const kept = keepServiceIdForScope(serviceId, { filter: "tutoring", teachingDoor: null });
-    setServiceId(kept);
     void navigate({
       to: "/search",
-      search: {
-        serviceId: kept || undefined,
-        mode: search.mode || undefined,
-        door: undefined,
-      },
+      search: (prev) => patchSearchClearTeachingDoor(prev, servicesQ.data),
       replace: true,
     });
   };
   const chooseTeachingDoor = (door: (typeof SEARCH_TEACHING_DOORS)[number]) => {
-    const kept = keepServiceIdForScope(serviceId, { filter: "tutoring", teachingDoor: door });
-    setServiceId(kept);
     void navigate({
       to: "/search",
-      search: {
-        serviceId: kept || undefined,
-        mode: deliveryMode === "online" ? "online" : search.mode || undefined,
-        door,
-      },
+      search: (prev) => patchSearchTeachingDoor(prev, door, servicesQ.data),
       replace: true,
     });
   };
@@ -200,9 +170,6 @@ function SearchPage() {
     if (door === "music") return "home.doors.musicTitle";
     return schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic";
   };
-  useEffect(() => {
-    if (search.mode) setDeliveryMode(search.mode);
-  }, [search.mode]);
   useEffect(() => {
     const door = search.door;
     if (door === "babysitting" || door === "elderly-care" || door === "tutoring") {
@@ -216,42 +183,24 @@ function SearchPage() {
   const guestZone = isGuest ? guestZoneId : null;
   const selectedAddressId =
     addressId || (addressesQ.data ?? []).find((a) => a.is_default)?.id || addressesQ.data?.[0]?.id;
-  const marketplaceServiceId = useMemo(
-    () => keepServiceIdForScope(serviceId, { filter, teachingDoor: searchTeachingDoor }),
-    [serviceId, servicesQ.data, filter, searchTeachingDoor],
-  );
+  const marketplaceServiceId = useMemo(() => {
+    const scope = scopeForSearchParams(
+      { serviceId: search.serviceId, mode: search.mode, door: search.door },
+      filter,
+    );
+    return resolveKeptServiceId(search.serviceId, scope, servicesQ.data) ?? "";
+  }, [search.serviceId, search.mode, search.door, filter, servicesQ.data]);
   useEffect(() => {
-    const fromUrl = search.serviceId ?? "";
-    if (fromUrl !== serviceId) setServiceId(fromUrl);
-  }, [search.serviceId]);
-  useEffect(() => {
-    if (!servicesQ.isSuccess) return;
-    const kept = keepServiceIdForScope(serviceId, { filter, teachingDoor: searchTeachingDoor });
-    const urlSvc = typeof search.serviceId === "string" ? search.serviceId : "";
-    if (kept === serviceId && kept === urlSvc) return;
-    if (kept !== serviceId) setServiceId(kept);
-    if (urlSvc !== kept) {
-      void navigate({
-        to: "/search",
-        search: {
-          ...(kept ? { serviceId: kept } : {}),
-          ...(search.mode ? { mode: search.mode } : {}),
-          ...(search.door ? { door: search.door } : {}),
-        },
-        replace: true,
-      });
-    }
-  }, [
-    servicesQ.isSuccess,
-    servicesQ.data,
-    filter,
-    searchTeachingDoor,
-    serviceId,
-    search.serviceId,
-    search.mode,
-    search.door,
-    navigate,
-  ]);
+    if (!servicesQ.data?.length || !search.serviceId) return;
+    void navigate({
+      to: "/search",
+      search: (prev) => {
+        const patched = patchSearchStripInvalidServiceId(prev, servicesQ.data);
+        return patched ?? prev;
+      },
+      replace: true,
+    });
+  }, [servicesQ.data, search.serviceId, navigate]);
   const inPersonMarketplace = listingMode !== "online";
   const babysittersQ = useProviders({
     categorySlug: "babysitting",
@@ -372,7 +321,6 @@ function SearchPage() {
         onClick={() => {
           setQ("");
           setFilter("all");
-          setServiceId("");
           clearTeachingDeliveryFromUrl();
         }}
       >

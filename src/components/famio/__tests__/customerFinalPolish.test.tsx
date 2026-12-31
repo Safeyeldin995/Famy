@@ -96,7 +96,7 @@ describe("customer final polish", () => {
       expect(source(`${file}.tsx`)).not.toContain("<select");
       expect(source(`${file}.tsx`)).toContain("<CustomerFilterPicker");
     }
-    expect(source("routes/search.tsx")).toContain('useState(search.serviceId ?? "")');
+    expect(source("routes/search.tsx")).toContain("search: (prev) => patchSearchServiceId");
     expect(source("routes/search.tsx")).toContain("onChange={setAddressId}");
     expect(source("pages/category.id.tsx")).toContain('value: "myself"');
     expect(source("pages/category.id.tsx")).toContain("onChange={setForWhom}");

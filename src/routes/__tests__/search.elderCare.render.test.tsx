@@ -44,6 +44,9 @@ const elderOnly = {
   ],
 };
 
+const routerSearch = vi.hoisted(() => ({} as Record<string, string | undefined>));
+const rerenderSearch = vi.hoisted(() => ({ run: () => {} }));
+
 const state = vi.hoisted(() => ({
   elderError: false,
   providerCalls: [] as Record<string, unknown>[],
@@ -204,8 +207,21 @@ vi.mock("react-i18next", () => {
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...rest }: { children: React.ReactNode }) => <a {...rest}>{children}</a>,
   createFileRoute: () => (opts: { component: unknown }) => opts,
-  useSearch: () => ({}),
-  useNavigate: () => vi.fn(),
+  useSearch: () => routerSearch,
+  useNavigate:
+    () =>
+    (opts: { search?: unknown | ((prev: Record<string, string | undefined>) => unknown) }) => {
+      const next = opts.search;
+      if (typeof next === "function") {
+        const result = next(routerSearch) as Record<string, string | undefined>;
+        for (const key of Object.keys(routerSearch)) delete routerSearch[key];
+        Object.assign(routerSearch, result);
+      } else if (next !== undefined) {
+        for (const key of Object.keys(routerSearch)) delete routerSearch[key];
+        Object.assign(routerSearch, next);
+      }
+      rerenderSearch.run();
+    },
 }));
 vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
 vi.mock("@/components/famio/CustomerFilterPicker", () => ({
@@ -237,8 +253,17 @@ import { Route } from "../search";
 
 const SearchPage = (Route as unknown as { component: React.ComponentType }).component;
 
+function renderSearch() {
+  const view = render(<SearchPage />);
+  rerenderSearch.run = () => {
+    view.rerender(<SearchPage />);
+  };
+  return view;
+}
+
 describe("search page elder care", () => {
   beforeEach(() => {
+    for (const key of Object.keys(routerSearch)) delete routerSearch[key];
     state.elderError = false;
     state.providerCalls = [];
     state.careTypesError = false;
@@ -252,7 +277,7 @@ describe("search page elder care", () => {
   afterEach(() => cleanup());
 
   it("lists elder providers for الكل and the elder chip, once when listed in two categories", async () => {
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       screen.getByRole("heading", { name: "مزدوج" });
       screen.getByRole("heading", { name: "رعاية كبار" });
@@ -265,7 +290,7 @@ describe("search page elder care", () => {
   });
 
   it("passes the chosen elder service into provider search queries", async () => {
-    render(<SearchPage />);
+    renderSearch();
     fireEvent.change(screen.getByLabelText(ar.search2.service), {
       target: { value: "svc-elder" },
     });
@@ -281,7 +306,7 @@ describe("search page elder care", () => {
 
   it("shows QueryError when the elder query fails", async () => {
     state.elderError = true;
-    render(<SearchPage />);
+    renderSearch();
     expect((await screen.findAllByText(ar.common.retry)).length).toBeGreaterThan(0);
   });
 
@@ -289,7 +314,7 @@ describe("search page elder care", () => {
     state.elderRows = [elderRow("nurse-1", "ممرضة سارة")];
     state.babysitterRows = [];
     state.careTypes = { "nurse-1": "nurse" };
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       expect(screen.getByTestId("elder-care-type-badge").textContent).toContain("ممرض");
     });
@@ -299,7 +324,7 @@ describe("search page elder care", () => {
     state.elderRows = [elderRow("comp-1", "مرافقة نور")];
     state.babysitterRows = [];
     state.careTypes = { "comp-1": "companion" };
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       expect(screen.getByTestId("elder-care-type-badge").textContent).toContain("مرافق");
     });
@@ -308,7 +333,7 @@ describe("search page elder care", () => {
   it("shows no elder badge for a babysitter-only provider", async () => {
     state.elderRows = [];
     state.babysitterRows = [babysitterRow("baby-1", "جليسة مريم")];
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       screen.getByRole("heading", { name: "جليسة مريم" });
     });
@@ -320,7 +345,7 @@ describe("search page elder care", () => {
     state.elderRows = [dual.elder];
     state.babysitterRows = [dual.babysitter];
     state.careTypes = { "dual-1": "companion" };
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       screen.getByTestId("elder-care-type-badge");
     });
@@ -331,7 +356,7 @@ describe("search page elder care", () => {
     state.elderRows = [elderRow("elder-1", "كبير بدون شارة")];
     state.babysitterRows = [];
     state.careTypesError = true;
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       screen.getByRole("heading", { name: "كبير بدون شارة" });
     });
@@ -342,7 +367,7 @@ describe("search page elder care", () => {
     state.elderRows = [elderRow("nurse-1", "ممرضة سارة")];
     state.babysitterRows = [];
     state.careTypes = { "nurse-1": "nurse" };
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       expect(screen.getByTestId("elder-care-type-badge")).toBeTruthy();
     });
@@ -363,7 +388,7 @@ describe("search page elder care", () => {
     state.babysitterRows = [];
     state.teacherRows = [teacherRow("dual-1", "مزدوج الدروس")];
     state.careTypes = { "dual-1": "nurse" };
-    render(<SearchPage />);
+    renderSearch();
     fireEvent.click(screen.getByText(ar.categories.tutorTitleQuranMusic));
     await waitFor(() => {
       screen.getByRole("heading", { name: "مزدوج الدروس" });
@@ -375,7 +400,7 @@ describe("search page elder care", () => {
     state.elderRows = [];
     state.babysitterRows = [babysitterRow("baby-1", "جليسة مريم")];
     state.careTypes = { "baby-1": "companion" };
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       screen.getByRole("heading", { name: "جليسة مريم" });
     });
@@ -388,7 +413,7 @@ describe("search page elder care", () => {
     state.babysitterRows = [];
     state.careTypes = { "nurse-1": "nurse" };
     state.careTypesLoading = true;
-    render(<SearchPage />);
+    renderSearch();
     await waitFor(() => {
       screen.getByRole("heading", { name: "ممرضة سارة" });
     });
