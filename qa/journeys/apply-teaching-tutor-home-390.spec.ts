@@ -66,52 +66,37 @@ async function quranTeachingIds(serviceId: string) {
   };
 }
 
-/** Approved provider with only pending teaching rows (reject at first review, then re-save). */
-async function approveProviderResubmitTeachingPending(
+/** Fully approved tutor, then fresh pending teaching rows via reject + provider re-save. */
+async function seedApprovedTutorWithPendingTeaching(
   providerId: string,
   c: import("@supabase/supabase-js").SupabaseClient,
   quranId: string,
   teaching: { subjectId: string; curriculumId: string; levelId: string },
 ) {
+  await decidePendingItems(providerId);
+  const { error: approveErr } = await authenticatedClient("admin").rpc(
+    "admin_approve_provider_application_all",
+    {
+      p_provider_id: providerId,
+    },
+  );
+  if (approveErr) throw new Error(`admin_approve_provider_application_all: ${approveErr.message}`);
+
   const admin = authenticatedClient("admin");
   const call = async (fn: string, args: Record<string, unknown>) => {
     const { error } = await admin.rpc(fn as never, args as never);
     if (error) throw new Error(`${fn}: ${error.message}`);
   };
-  const docs = (
-    await db
-      .from("provider_documents")
-      .select("id")
-      .eq("provider_id", providerId)
-      .eq("status", "pending")
-  ).data;
-  for (const doc of docs ?? []) {
-    await call("admin_review_provider_document", { p_document_id: doc.id, p_status: "approved" });
-  }
-  const services = (
-    await db
-      .from("provider_services")
-      .select("id")
-      .eq("provider_id", providerId)
-      .eq("status", "pending")
-  ).data;
-  for (const row of services ?? []) {
-    await call("admin_set_provider_service_status", {
-      p_id: row.id,
-      p_status: "approved",
-      p_reason: null,
-    });
-  }
-  const groups = (
+  const approvedCaps = (
     await db
       .from("provider_teaching_capabilities")
       .select("id, service_id, subject_id, curriculum_id, session_duration_min, session_price")
       .eq("provider_id", providerId)
-      .eq("status", "pending")
+      .eq("service_id", quranId)
+      .eq("status", "approved")
   ).data;
   const byGroup = new Map<string, string[]>();
-  for (const row of groups ?? []) {
-    if (row.service_id !== quranId) continue;
+  for (const row of approvedCaps ?? []) {
     const key = [
       row.service_id,
       row.subject_id,
@@ -128,7 +113,6 @@ async function approveProviderResubmitTeachingPending(
       p_review_note: "إعادة إرسال للاختبار",
     });
   }
-  await call("admin_approve_provider_application_all", { p_provider_id: providerId });
 
   await rpc(c, "provider_save_teaching_group", {
     p_service_id: quranId,
@@ -176,7 +160,7 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   });
   await rpc(c, "provider_submit_onboarding");
 
-  await approveProviderResubmitTeachingPending(providerId, c, quran.id, teaching);
+  await seedApprovedTutorWithPendingTeaching(providerId, c, quran.id, teaching);
   const { data: provider } = await db
     .from("providers")
     .select("onboarding_status")
