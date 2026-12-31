@@ -22,7 +22,7 @@ import type { PackageService } from "@/lib/pricing/servicePackages";
 import {
   cairoHourMinute,
   cairoSlotStart,
-  canReschedule,
+  canRescheduleBooking,
   checkRescheduleStart,
   rescheduleCounterTimes,
   rescheduleOfferedSlots,
@@ -53,6 +53,7 @@ export function RescheduleSection({
   serviceMode,
   service,
   compact = false,
+  onlineModificationClosed = false,
 }: {
   bookingId: string;
   viewer: "customer" | "provider";
@@ -67,6 +68,8 @@ export function RescheduleSection({
   /** The booked service row: pricing_model / duration_min / fixed_start_time (fixed packages). */
   service?: PackageService | null;
   compact?: boolean;
+  /** Online only: cancel/reschedule are closed after start or when both have joined. */
+  onlineModificationClosed?: boolean;
 }) {
   const { t } = useTranslation();
   const lang = currentLang();
@@ -124,12 +127,14 @@ export function RescheduleSection({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
 
-  const reschedulable = canReschedule(status);
+  const reschedulable = canRescheduleBooking({ status, serviceMode, onlineModificationClosed });
   const rows = reqQ.data ?? [];
   const open = rows.find((r: any) => r.status === "pending");
   const requestedByCustomer = open ? open.requested_by === customerId : false;
   const awaitingMe = open ? (viewer === "customer" ? !requestedByCustomer : requestedByCustomer) : false;
   const isMine = open ? !awaitingMe : false;
+  const respondClosed =
+    onlineModificationClosed && serviceMode === "online" && status === "confirmed";
 
   if (!reschedulable && rows.length === 0) return null;
   if (compact && viewer === "provider" && !open && rows.length === 0) {
@@ -210,17 +215,19 @@ export function RescheduleSection({
 
           {awaitingMe ? (
             <div className="mt-3 flex flex-wrap gap-2">
-              <button onClick={submitAccept} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground disabled:opacity-50">
-                <Check className="h-3.5 w-3.5" /> {t("reschedule.accept", "Accept")}
-              </button>
+              {!respondClosed ? (
+                <button onClick={submitAccept} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground disabled:opacity-50">
+                  <Check className="h-3.5 w-3.5" /> {t("reschedule.accept", "Accept")}
+                </button>
+              ) : null}
               <button onClick={() => setRejectOpen(true)} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-full bg-brand/8 px-3.5 py-2 text-xs font-extrabold text-brand-text disabled:opacity-50">
                 <X className="h-3.5 w-3.5" /> {t("reschedule.reject", "Decline")}
               </button>
-              {viewer === "provider" && (
+              {viewer === "provider" && !respondClosed ? (
                 <button onClick={() => setCounterOpen((v) => !v)} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-3 py-2 text-xs font-bold shadow-soft disabled:opacity-50">
                   <RefreshCw className="h-3.5 w-3.5" /> {t("reschedule.proposeOther", "Propose another time")}
                 </button>
-              )}
+              ) : null}
             </div>
           ) : (
             <div className="mt-3 flex items-center justify-between gap-2">
@@ -231,7 +238,7 @@ export function RescheduleSection({
             </div>
           )}
 
-          {counterOpen && viewer === "provider" && (
+          {counterOpen && viewer === "provider" && !respondClosed && (
             <div className="mt-3 space-y-2 border-t border-border pt-3">
               <div className="flex gap-2">
                 <input type="date" aria-label={t("reschedule.proposedTime", "Proposed time")} value={counterDate} min={cairoYmd(new Date())}

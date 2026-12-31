@@ -30,7 +30,14 @@ async function paidConfirmedOnline() {
   // forbids changing service_mode after creation, so triggers are skipped here).
   await db.exec("SET session_replication_role = replica");
   try {
-    await db.query(`UPDATE public.bookings SET service_mode = 'online' WHERE id = $1`, [bookingId]);
+    await db.query(
+      `UPDATE public.bookings
+       SET service_mode = 'online',
+           start_at = now() + interval '3 days',
+           end_at = now() + interval '3 days' + interval '1 hour'
+       WHERE id = $1`,
+      [bookingId],
+    );
   } finally {
     await db.exec("SET session_replication_role = DEFAULT");
   }
