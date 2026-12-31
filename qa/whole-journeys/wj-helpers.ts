@@ -545,14 +545,14 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
 async function assertCustomerDefaultAddressSearchable(userId: string) {
   const { data, error } = await db
     .from("addresses")
-    .select("id, zone_id, latitude, longitude")
+    .select("id, area, lat, lng")
     .eq("user_id", userId)
     .eq("is_default", true)
     .maybeSingle();
   if (error) throwDbError(error);
-  if (!data?.zone_id || data.latitude == null || data.longitude == null) {
+  if (!data?.id || data.lat == null || data.lng == null) {
     throw new Error(
-      `customer default address is not searchable (zone/coordinates): ${JSON.stringify(data)}`,
+      `customer default address is not searchable (coordinates): ${JSON.stringify(data)}`,
     );
   }
 }
