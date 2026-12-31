@@ -112,7 +112,7 @@ export async function startInHomeBookingFromProfile(
 
 /** Customer role home via bottom nav («الرئيسية»), not a typed URL mid-journey. */
 export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
-  const path = new URL(page.url()).pathname;
+  let path = new URL(page.url()).pathname;
   if (/\/home(\?|$|\/)/.test(path)) {
     await steps.snap(page, "customer-home");
     return;
@@ -126,11 +126,19 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
     await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
     await steps.snap(page, "customer-home");
   };
+  // Booking detail is PhoneFrame-only (no bottom nav); return to list first.
+  if (/^\/booking\/[0-9a-f-]{36}/.test(path)) {
+    const backToList = page.locator('a[href="/bookings"]').first();
+    await pwExpect(backToList, "booking detail back to /bookings").toBeVisible({ timeout: 30_000 });
+    await backToList.click();
+    await pwExpect(page).toHaveURL(/\/bookings/, { timeout: 30_000 });
+    path = new URL(page.url()).pathname;
+  }
   if (await homeTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
     await goHomeTab();
     return;
   }
-  if (/^\/booking\/[0-9a-f-]{36}/.test(path) || path === "/bookings" || path.startsWith("/bookings/")) {
+  if (path === "/bookings" || path.startsWith("/bookings/")) {
     await goHomeTab();
     return;
   }
