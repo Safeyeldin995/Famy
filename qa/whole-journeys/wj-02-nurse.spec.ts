@@ -44,6 +44,7 @@ async function nurseJourney(
     const svc = await serviceBySlug(serviceSlug);
     const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
       serviceNameAr: svc.name_ar,
+      elderNeedsNursing: true,
     });
     await card.click();
     const elder = customer.elderName ?? "نادية";

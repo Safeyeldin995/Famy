@@ -1,6 +1,8 @@
 # Whole journeys — run results
 
-**Last CI before this push:** `c13b702d` — providers through admin approval + working hours; **all 12 earnings journeys stopped at customer family step** (harness: profile child/elder form).
+**Last CI:** `8acd2c6b` — customer signup/family path cleared; **blocked on category listing** (harness: apply step 1 gender + hourly service pick + online student home).
+
+**This push:** apply wizard sets جنس «أنثى»; babysitting picks «جليسة أطفال بالساعة»; elder «نعم/لا» for nursing; `/online/tutors` for signed-in students; address zone/coords assert after setup.
 
 **#1079:** fixed on `main`; removed from harness (`checkAvailabilitySaveSurvivesReload`).
 

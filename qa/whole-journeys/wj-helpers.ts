@@ -381,6 +381,7 @@ async function applyCommonPersonal(page: Page, fullName: string, steps: JourneyS
     .first()
     .click();
   await page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo.jpg"));
+  await page.locator("#apply-gender").getByRole("button", { name: "أنثى" }).click();
   await page.getByRole("button", { name: "التالي" }).click();
 }
 
@@ -502,6 +503,7 @@ export async function customerSignUpWithProfile(
   const fullName = `عميلة ${label} تجربة`;
   await steps.snap(page, "customer-signed-up");
   await completeSetupAddressIfNeeded(page, steps);
+  await assertCustomerDefaultAddressSearchable(userId);
   const childName = opts.child !== false ? await addChildViaUi(page, steps, "ليلى") : "سليم";
   let elderName: string | undefined;
   if (opts.elder) elderName = await addAdultFamilyMember(page, steps, "نادية التجربة");
@@ -539,6 +541,21 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
   await pwExpect(cont).toBeEnabled({ timeout: 30_000 });
   await cont.click();
   await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+}
+
+async function assertCustomerDefaultAddressSearchable(userId: string) {
+  const { data, error } = await db
+    .from("addresses")
+    .select("id, zone_id, latitude, longitude")
+    .eq("user_id", userId)
+    .eq("is_default", true)
+    .maybeSingle();
+  if (error) throwDbError(error);
+  if (!data?.zone_id || data.latitude == null || data.longitude == null) {
+    throw new Error(
+      `customer default address is not searchable (zone/coordinates): ${JSON.stringify(data)}`,
+    );
+  }
 }
 
 async function addChildViaUi(page: Page, steps: JourneySteps, firstName: string) {
@@ -627,12 +644,21 @@ async function waitForMarketplaceSearch(page: Page) {
     .catch(() => {});
 }
 
+async function waitForCategoryProviderList(page: Page) {
+  await pwExpect(page.getByText("أضف عنوانك أولا"))
+    .toHaveCount(0, { timeout: 5_000 })
+    .catch(() => {});
+  await pwExpect(page.locator(".animate-pulse").first())
+    .toBeHidden({ timeout: 45_000 })
+    .catch(() => {});
+}
+
 export async function findProviderOnHome(
   page: Page,
   door: "babysitting" | "elderly-care" | "quran" | "languages" | "music",
   providerName: string,
   steps: JourneySteps,
-  opts?: { serviceNameAr?: string },
+  opts?: { serviceNameAr?: string; elderNeedsNursing?: boolean },
 ) {
   await customerGoRoleHome(page, steps);
   const doorEl = page.getByTestId(`home-door-${door}`);
@@ -642,16 +668,22 @@ export async function findProviderOnHome(
   await doorEl.click();
   await pwExpect(page).toHaveURL(new RegExp(`/category/${door}`), { timeout: 30_000 });
   await categorySearch;
+  if (door === "elderly-care" && opts?.elderNeedsNursing != null) {
+    const elderSection = page.getByTestId("elder-needs-nursing");
+    await pwExpect(elderSection).toBeVisible({ timeout: 30_000 });
+    await elderSection
+      .getByRole("button", { name: opts.elderNeedsNursing ? "نعم" : "لا", exact: true })
+      .click();
+    await waitForMarketplaceSearch(page);
+  }
   if (opts?.serviceNameAr) {
     await pickCategoryServiceFilter(page, opts.serviceNameAr);
   } else {
     await waitForMarketplaceSearch(page);
   }
-  const card = page
-    .getByRole("link")
-    .filter({ hasText: providerName })
-    .or(page.getByText(providerName))
-    .first();
+  await waitForCategoryProviderList(page);
+  const namePattern = new RegExp(providerName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const card = page.getByRole("link", { name: namePattern }).first();
   try {
     await pwExpect(card, "customer finds the new provider from home").toBeVisible({
       timeout: 45_000,

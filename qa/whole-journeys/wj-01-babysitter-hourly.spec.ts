@@ -14,6 +14,7 @@ import {
   bookInHomeCard,
   completeInHomeVisitCardJourney,
 } from "./wj-helpers";
+import { serviceBySlug } from "../journeys/fixtures";
 
 test("wj-01 babysitter by the hour: sign-up through earnings", async ({ browser }) => {
   const steps = new JourneySteps("wj-01-babysitter-hourly");
@@ -27,7 +28,10 @@ test("wj-01 babysitter by the hour: sign-up through earnings", async ({ browser 
     admin = await adminApprove(browser, provider, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj01c", steps, { child: true });
-    const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps);
+    const hourly = await serviceBySlug("hourly-babysitting");
+    const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps, {
+      serviceNameAr: hourly.name_ar,
+    });
     await card.click();
     const { bookingId, shownTotal } = await bookInHomeCard(
       customer.page,

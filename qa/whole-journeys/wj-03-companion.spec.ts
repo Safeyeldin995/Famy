@@ -36,6 +36,7 @@ test("wj-03a companion daily care", async ({ browser }) => {
     const daily = await serviceBySlug("elderly-daily-assistance");
     const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
       serviceNameAr: daily.name_ar,
+      elderNeedsNursing: false,
     });
     await card.click();
     const elder = customer.elderName ?? "نادية";
@@ -81,6 +82,7 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
     const escort = await serviceBySlug("elderly-doctor-escort");
     const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
       serviceNameAr: escort.name_ar,
+      elderNeedsNursing: false,
     });
     await card.click();
     const elder = customer.elderName ?? "نادية";

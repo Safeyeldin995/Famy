@@ -23,6 +23,7 @@ import {
   customerOpenOnlineLessonFromHome,
   providerAcceptPendingOnHome,
 } from "./wj-navigation";
+import { serviceBySlug } from "../journeys/fixtures";
 
 test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browser }) => {
   const steps = new JourneySteps("wj-06a-cancel-refund");
@@ -36,7 +37,10 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
     admin = await adminApprove(browser, provider, steps);
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj06ac", steps);
-    const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps);
+    const hourly = await serviceBySlug("hourly-babysitting");
+    const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps, {
+      serviceNameAr: hourly.name_ar,
+    });
     await card.click();
     const { bookingId, shownTotal } = await bookInHomeCard(
       customer.page,

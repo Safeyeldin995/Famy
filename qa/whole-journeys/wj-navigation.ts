@@ -167,21 +167,21 @@ export async function customerOpenProfileFromNav(page: Page, steps: JourneySteps
 /** Public online surface when signed-in home/category has no online path (#1074 fallback). */
 export async function openOnlineTutorsViaPublicSite(page: Page, steps: JourneySteps) {
   if (!/\/online/.test(page.url())) {
-    await page.goto("/");
+    await page.goto("/online");
     await page.waitForLoadState("domcontentloaded");
   }
-  const siteOnline = page.getByRole("link", { name: "حصص أونلاين" }).first();
-  if (await siteOnline.isVisible({ timeout: 12_000 }).catch(() => false)) {
-    await siteOnline.click();
+  const bookNew = page.getByRole("link", { name: "احجز حصة جديدة" });
+  if (await bookNew.isVisible({ timeout: 12_000 }).catch(() => false)) {
+    await bookNew.click();
   } else {
-    await steps.snap(page, "online-fallback-direct");
-    await page.goto("/online");
+    const browse = page.getByRole("link", { name: "تصفح المدرسين" });
+    if (await browse.isVisible({ timeout: 8_000 }).catch(() => false)) {
+      await browse.click();
+    } else {
+      await steps.snap(page, "online-fallback-tutors-url");
+      await page.goto("/online/tutors");
+    }
   }
-  await pwExpect(page).toHaveURL(/\/online\/?$/, { timeout: 30_000 });
-  await steps.snap(page, "online-public-home");
-  const browse = page.getByRole("link", { name: "تصفح المدرسين" });
-  await pwExpect(browse, "online home تصفح المدرسين").toBeVisible({ timeout: 30_000 });
-  await browse.click();
   await pwExpect(page).toHaveURL(/\/online\/tutors/, { timeout: 30_000 });
   await steps.snap(page, "online-tutors-public");
 }
