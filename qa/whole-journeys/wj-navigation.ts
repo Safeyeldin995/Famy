@@ -82,15 +82,24 @@ export async function adminOpenProviderReview(
   await steps.snap(page, "admin-review");
 }
 
+function providerProfileBookCtaLabel(providerName: string): RegExp {
+  const firstName = providerName.split(/\s+/).filter(Boolean)[0] ?? providerName;
+  const escaped = firstName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`احجز مع\\s+${escaped}`);
+}
+
 /** Customer on provider profile starts in-home booking (no /book/$id URL). */
 export async function startInHomeBookingFromProfile(
   page: Page,
   providerName: string,
   steps: JourneySteps,
 ) {
+  await pwExpect(page).toHaveURL(/\/provider\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  const bookLabel = providerProfileBookCtaLabel(providerName);
   const book = page
-    .getByRole("link", { name: new RegExp(`احجز مع ${providerName}`) })
-    .or(page.getByRole("button", { name: new RegExp(`احجز مع ${providerName}`) }))
+    .getByRole("button", { name: bookLabel })
+    .or(page.getByRole("link", { name: bookLabel }))
+    .or(page.getByRole("button", { name: /احجز مع/ }))
     .or(page.getByRole("link", { name: /احجز مع/ }))
     .first();
   await pwExpect(book).toBeVisible({ timeout: 30_000 });
@@ -367,7 +376,8 @@ export async function startOnlineLessonRequestFromTutorPage(
   steps: JourneySteps,
 ) {
   await page
-    .getByRole("link", { name: /^احجز مع / })
+    .getByRole("button", { name: /^احجز مع / })
+    .or(page.getByRole("link", { name: /^احجز مع / }))
     .first()
     .click();
   await pwExpect(page).toHaveURL(/\/request/, { timeout: 30_000 });
