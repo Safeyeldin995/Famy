@@ -41,6 +41,7 @@ import {
   customerOpenProfileFromNav,
   openOnlineTutorProfileFromCategory,
   openOnlineTutorsFromHomeDoor,
+  prepareOnlineTutorListFilters,
   providerAcceptPendingOnHome,
   providerOpenBookingFromHome,
   startInHomeBookingFromProfile,
@@ -264,9 +265,26 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   await steps.snap(pro.page, "provider-hours-saved");
 }
 
+async function ciCustomerGeolocation() {
+  const { data: parentRows } = await db.auth.admin.listUsers({ perPage: 200 });
+  const parentId = parentRows.users.find((u) => u.email === "parent@famy-local-ci.test")?.id;
+  if (parentId) {
+    const { data: src } = await db
+      .from("addresses")
+      .select("lat,lng")
+      .eq("user_id", parentId)
+      .eq("is_default", true)
+      .maybeSingle();
+    if (src?.lat != null && src.lng != null) {
+      return { latitude: Number(src.lat), longitude: Number(src.lng) };
+    }
+  }
+  return { latitude: 30.03, longitude: 30.98 };
+}
+
 async function pinCustomerSetupMap(page: Page) {
   await page.context().grantPermissions(["geolocation"]);
-  await page.context().setGeolocation({ latitude: 30.03, longitude: 30.98 });
+  await page.context().setGeolocation(await ciCustomerGeolocation());
   const pinned = page.getByText("تم تحديد موقعك", { exact: true });
   if (await pinned.isVisible().catch(() => false)) return;
 
@@ -612,8 +630,17 @@ async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: strin
 }
 
 export async function pickCategoryServiceFilter(page: Page, serviceNameAr: string) {
-  const picker = page.locator(".customer-filter-picker").first();
-  await pwExpect(picker, "category service picker").toBeVisible({ timeout: 30_000 });
+  await waitForCategoryProviderList(page);
+  const summary = page.getByTestId("category-service-summary-card");
+  await pwExpect(summary, "category service summary").toBeVisible({ timeout: 45_000 });
+  await pwExpect(summary.locator(".animate-pulse"))
+    .toHaveCount(0, { timeout: 45_000 })
+    .catch(() => {});
+  const picker = summary.locator(".customer-filter-picker");
+  if ((await picker.count()) === 0) {
+    // One non-package service auto-picks with no picker row (categoryServicePicker.ts).
+    return;
+  }
   await picker.getByRole("button").first().click();
   const option = page
     .getByRole("option", { name: serviceNameAr })
@@ -667,6 +694,7 @@ export async function findProviderOnHome(
   await doorEl.click();
   await pwExpect(page).toHaveURL(new RegExp(`/category/${door}`), { timeout: 30_000 });
   await categorySearch;
+  await waitForCategoryProviderList(page);
   if (door === "elderly-care" && opts?.elderNeedsNursing != null) {
     const elderSection = page.getByTestId("elder-needs-nursing");
     await pwExpect(elderSection).toBeVisible({ timeout: 30_000 });
@@ -674,15 +702,14 @@ export async function findProviderOnHome(
       .getByRole("button", { name: opts.elderNeedsNursing ? "نعم" : "لا", exact: true })
       .click();
     await waitForMarketplaceSearch(page);
+    if (opts.elderNeedsNursing) await waitForCategoryProviderList(page);
   }
   if (opts?.serviceNameAr) {
     await pickCategoryServiceFilter(page, opts.serviceNameAr);
-  } else {
-    await waitForMarketplaceSearch(page);
   }
+  await waitForMarketplaceSearch(page);
   await waitForCategoryProviderList(page);
-  const namePattern = new RegExp(providerName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const card = page.getByRole("link", { name: namePattern }).first();
+  const card = page.getByRole("link").filter({ hasText: providerName }).first();
   try {
     await pwExpect(card, "customer finds the new provider from home").toBeVisible({
       timeout: 45_000,
@@ -976,6 +1003,12 @@ export async function requestOnlineLessonFromTutor(
   steps: JourneySteps,
 ) {
   await openOnlineTutorsFromHomeDoor(page, door, steps);
+  await prepareOnlineTutorListFilters(page, {
+    lessonType,
+    childName,
+    language: door === "languages" ? "إنجليزي" : undefined,
+    level: door === "languages" ? "مبتدئ" : undefined,
+  });
   await openOnlineTutorProfileFromCategory(page, tutorName, steps);
   const bookingId = await startOnlineLessonRequestFromTutorPage(page, childName, lessonType, steps);
   await checkLessonPageCustomer(page, steps);

@@ -1,8 +1,8 @@
 # Whole journeys — run results
 
-**Last CI:** `8acd2c6b` — customer signup/family path cleared; **blocked on category listing** (harness: apply step 1 gender + hourly service pick + online student home).
+**Last CI:** `00ac7d32` (run 52892697878) — signup/address OK; **wj-01** hard-fails on missing `.customer-filter-picker`; **wj-01–06** provider/tutor cards not found after category filters; **wj-05a/04b/06b** online tutor list without `/online/tutors` filter steps.
 
-**This push:** apply wizard sets جنس «أنثى»; babysitting picks «جليسة أطفال بالساعة»; elder «نعم/لا» for nursing; `/online/tutors` for signed-in students; address zone/coords assert after setup.
+**This push:** optional service picker (summary card + skip when auto-pick); provider cards via `link`+`hasText` (journey d2); CI parent geolocation for setup map; `/online/tutors` lesson filters before tutor profile (#1074 fallback path).
 
 **#1079:** fixed on `main`; removed from harness (`checkAvailabilitySaveSurvivesReload`).
 

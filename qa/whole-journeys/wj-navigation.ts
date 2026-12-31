@@ -254,12 +254,77 @@ export async function openOnlineTutorsFromHomeDoor(
   await steps.snap(page, `category-online-${door}`);
 }
 
+async function waitForOnlineTutorSearch(page: Page) {
+  await page
+    .waitForResponse(
+      (r) =>
+        (r.url().includes("search_marketplace_providers") ||
+          r.url().includes("guest_search_online_tutors")) &&
+        r.request().method() === "POST" &&
+        r.status() === 200,
+      { timeout: 45_000 },
+    )
+    .catch(() => {});
+}
+
+/**
+ * /online/tutors (and some category-online lists) need lesson filters before a new tutor card
+ * shows — same as journey d3. No-op on in-category lists without filter groups.
+ */
+export async function prepareOnlineTutorListFilters(
+  page: Page,
+  opts: {
+    lessonType: string;
+    childName?: string;
+    language?: string;
+    level?: string;
+  },
+) {
+  if (!/\/online\/tutors/.test(page.url()) && !/\/category\//.test(page.url())) return;
+
+  const typeGroup = page.getByRole("group", { name: "نوع الحصة" });
+  if (await typeGroup.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    const search = waitForOnlineTutorSearch(page);
+    await typeGroup.getByRole("button", { name: opts.lessonType, exact: true }).click();
+    await search;
+  }
+
+  if (opts.childName) {
+    const learners = page.getByRole("group", { name: "لمن الحجز؟" });
+    if (await learners.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      const search = waitForOnlineTutorSearch(page);
+      await learners.getByRole("button", { name: opts.childName }).click();
+      await search;
+    }
+  }
+
+  if (opts.language) {
+    const langGroup = page.getByRole("group", { name: "اللغة" });
+    if (await langGroup.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      const search = waitForOnlineTutorSearch(page);
+      await langGroup.getByRole("button", { name: opts.language, exact: true }).click();
+      await search;
+    }
+  }
+
+  if (opts.level) {
+    const levelGroup = page.getByRole("group", { name: "المستوى" });
+    if (await levelGroup.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      const search = waitForOnlineTutorSearch(page);
+      await levelGroup.getByRole("button", { name: opts.level, exact: true }).click();
+      await search;
+    }
+  }
+
+  await page.locator(".animate-pulse").first().isHidden({ timeout: 45_000 }).catch(() => {});
+}
+
 export async function openOnlineTutorProfileFromCategory(
   page: Page,
   tutorName: string,
   steps: JourneySteps,
 ) {
-  const card = page.getByRole("link", { name: new RegExp(tutorName) }).first();
+  const card = page.getByRole("link").filter({ hasText: tutorName }).first();
   try {
     await pwExpect(card).toBeVisible({ timeout: 30_000 });
   } catch {
