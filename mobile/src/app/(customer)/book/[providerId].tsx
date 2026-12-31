@@ -29,6 +29,7 @@ import {
 } from "@shared/tutoring/providerCapabilityCascade";
 import { planPostCreatePayment } from "@/lib/bookingPure";
 import { paymentBlockMessage } from "@shared/booking/paymentBlockMessage";
+import { isExistingBookingPaymentError } from "@shared/booking/bookingPaymentErrors";
 import { hapticSuccess } from "@/ui/haptics";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -54,6 +55,7 @@ import {
   useResolveZone,
   useFixedPackageRate,
   useCreateBooking,
+  bookingHasRecordedPayment,
   useCreatePayment,
   useActivePaymentMethods,
   useRequirementsForService,
@@ -1003,13 +1005,20 @@ function BookForm({
             const cancelled =
               paymentError instanceof Error && paymentError.message === "checkout_cancelled";
             if (!cancelled) {
-              captureMobileSentryException(paymentError, { stage: "booking_checkout_payment" });
-              paymentWarning = true;
-              if (paymentBlockMessage(paymentError)) {
-                const text = (paymentError as { message?: string } | null)?.message ?? "";
-                paymentBlockedCode = text.includes("BOOKING_NOT_PAYABLE_YET")
-                  ? "BOOKING_NOT_PAYABLE_YET"
-                  : "BOOKING_CLOSED";
+              if (
+                isExistingBookingPaymentError(paymentError) &&
+                (await bookingHasRecordedPayment(booking.id))
+              ) {
+                // A row for this booking already exists; treat as success.
+              } else {
+                captureMobileSentryException(paymentError, { stage: "booking_checkout_payment" });
+                paymentWarning = true;
+                if (paymentBlockMessage(paymentError)) {
+                  const text = (paymentError as { message?: string } | null)?.message ?? "";
+                  paymentBlockedCode = text.includes("BOOKING_NOT_PAYABLE_YET")
+                    ? "BOOKING_NOT_PAYABLE_YET"
+                    : "BOOKING_CLOSED";
+                }
               }
             }
           }

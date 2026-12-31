@@ -881,6 +881,131 @@ function BookContentForm({
     bookingSettingsQ.data?.max_advance_days,
   ]);
 
+  const bookingRequirementsForGates = useMemo(
+    () => (requirementsQ.data ?? []).filter((r: { required_during_booking?: boolean }) => r.required_during_booking),
+    [requirementsQ.data],
+  );
+  const eitherRequirementsForGates = useMemo(
+    () =>
+      bookingRequirementsForGates.filter(
+        (r: { fulfillment_mode?: string }) => r.fulfillment_mode === "either",
+      ),
+    [bookingRequirementsForGates],
+  );
+  const requirementsReadyForGates =
+    requirementsQ.isSuccess &&
+    eitherRequirementsForGates.every(
+      (r: { id: string }) => !!requirementChoices[r.id],
+    );
+  const bsChildrenForGates = useMemo(
+    () => (familyMembersQ.data ?? []).filter((m: { id: string }) => childIds.includes(m.id)),
+    [familyMembersQ.data, childIds],
+  );
+  const recipientMemberReadyForGates = useMemo(
+    () =>
+      isBabysitting
+        ? bsChildrenForGates.length > 0 &&
+          bsChildrenForGates.length === childIds.length &&
+          childIds.length <= sitterMaxChildren(bsTerms) &&
+          bsChildrenForGates.every(
+            (m) =>
+              canContinueForWhom({
+                isBabysitting,
+                forWhom: m.id,
+                members: familyMembersQ.data ?? [],
+                startAt: selectedSlot?.start ?? null,
+              }) && childForSitter(m, selectedSlot?.start ?? null, bsTerms).ok,
+          )
+        : isElderCare
+          ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? [])
+          : canContinueForWhom({
+              isBabysitting,
+              forWhom,
+              members: familyMembersQ.data ?? [],
+              startAt: selectedSlot?.start ?? null,
+            }),
+    [
+      isBabysitting,
+      isElderCare,
+      bsChildrenForGates,
+      childIds.length,
+      bsTerms,
+      familyMembersQ.data,
+      selectedSlot,
+      forWhom,
+    ],
+  );
+  const recipientDetailsReadyForGates = useMemo(
+    () =>
+      isBabysitting
+        ? babysittingAnswersReady(bsAnswers)
+        : isElderCare
+          ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug, elderCareType) &&
+            elderDurationReady
+          : true,
+    [
+      isBabysitting,
+      isElderCare,
+      bsAnswers,
+      ecAnswers,
+      activeService?.service?.slug,
+      elderCareType,
+      elderDurationReady,
+    ],
+  );
+  const supervisionReadyForGates = !supervisionRequired || !!supervisionMode;
+  const addressReadyForGates = checkoutAddressReady({
+    addressId: slotAddressId,
+    hasPinnedAddress: !!selectedAddress,
+    bookable: bookableQ,
+    serviceId: eligibilityServiceId,
+  });
+  const missingPrerequisiteStep = useMemo(() => {
+    if (provQ.isLoading || servicesQ.isLoading || bookingSettingsQ.isLoading || !activeService) {
+      return null;
+    }
+    return bookingScreenMissingStep(stepKey, {
+      service: !!activeService,
+      tutoring: isTutoring,
+      capability: !!selectedCapability,
+      slot: !!date && !!time && (!fixedPackage || !!selectedSlot),
+      address: addressReadyForGates,
+      recipient: recipientMemberReadyForGates,
+      recipientDetails: recipientDetailsReadyForGates,
+      supervisionRequired,
+      supervision: supervisionReadyForGates,
+      requirements: requirementsReadyForGates,
+      payment: !!paymentMethodId,
+    });
+  }, [
+    provQ.isLoading,
+    servicesQ.isLoading,
+    bookingSettingsQ.isLoading,
+    activeService,
+    stepKey,
+    isTutoring,
+    selectedCapability,
+    date,
+    time,
+    fixedPackage,
+    selectedSlot,
+    addressReadyForGates,
+    recipientMemberReadyForGates,
+    recipientDetailsReadyForGates,
+    supervisionRequired,
+    supervisionReadyForGates,
+    requirementsReadyForGates,
+    paymentMethodId,
+  ]);
+
+  useEffect(() => {
+    if (searchRebookFrom || !draftHydratedRef.current || !missingPrerequisiteStep) return;
+    const targetScreen = bookingScreenForStep(missingPrerequisiteStep, isTutoring);
+    if (BOOKING_SCREENS.indexOf(targetScreen) < BOOKING_SCREENS.indexOf(stepKey)) {
+      pushScreen(targetScreen, true);
+    }
+  }, [searchRebookFrom, missingPrerequisiteStep, stepKey, isTutoring, pushScreen]);
+
   const otherProviders = (
     <Link
       to={"/search" as "/search"}
@@ -1109,13 +1234,6 @@ function BookContentForm({
     lessonService: isLessonService,
   });
 
-  useEffect(() => {
-    if (searchRebookFrom || !draftHydratedRef.current || !missingStep) return;
-    const targetScreen = bookingScreenForStep(missingStep, isTutoring);
-    if (BOOKING_SCREENS.indexOf(targetScreen) < BOOKING_SCREENS.indexOf(stepKey)) {
-      pushScreen(targetScreen, true);
-    }
-  }, [searchRebookFrom, missingStep, stepKey, isTutoring, pushScreen]);
   const clearSlot = () => {
     setTime(null);
     setSelectedSlot(null);

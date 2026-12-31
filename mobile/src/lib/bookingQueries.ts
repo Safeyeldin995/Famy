@@ -478,6 +478,8 @@ export function useFixedPackageRate(
 }
 
 // Ported from src/lib/db/payment-queries.ts
+export { bookingHasRecordedPayment } from "./bookingPaymentVerify";
+
 export function useCreatePayment() {
   const qc = useQueryClient();
   return useMutation({

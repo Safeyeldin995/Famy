@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
   navType: "navigate" as "navigate" | "back_forward",
   paymentExists: true,
   bookingRedirectId: null as string | null,
+  providerLoading: false,
 }));
 const i18n = createInstance();
 const query = <T,>(data: T) => ({
@@ -127,12 +128,21 @@ vi.mock("@/lib/db/elder-care-queries", () => ({
 vi.mock("@/lib/db/queries", () => ({
   useBabysittingTerms: () => ({ data: state.bsTerms, isSuccess: true }),
   useProvider: () =>
-    query({
-      id: "p1",
-      profile: { full_name: "Provider fixture", avatar_url: null },
-      hourly_rate: 250,
-      ratings: { rating_avg: 4.9, rating_count: 38 },
-    }),
+    state.providerLoading
+      ? {
+          data: undefined,
+          isSuccess: false,
+          isLoading: true,
+          isFetching: true,
+          isError: false,
+          refetch: vi.fn(),
+        }
+      : query({
+          id: "p1",
+          profile: { full_name: "Provider fixture", avatar_url: null },
+          hourly_rate: 250,
+          ratings: { rating_avg: 4.9, rating_count: 38 },
+        }),
   useAvatarUrl: () => query(null),
   useProviderServices: () => query(services),
   useBookableServiceIds: () =>
@@ -332,6 +342,7 @@ beforeEach(async () => {
   state.storage.clear();
   state.navType = "navigate";
   state.paymentExists = true;
+  state.providerLoading = false;
   const session = {
     getItem: (k: string) => state.storage.get(k) ?? null,
     setItem: (k: string, v: string) => state.storage.set(k, v),
@@ -622,6 +633,17 @@ describe("four-screen booking journey", () => {
       ),
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("survives provider queries switching from loading to loaded", async () => {
+    state.providerLoading = true;
+    const view = render(<BookContent providerId="p1" />);
+    expect(document.querySelector(".animate-spin")).toBeTruthy();
+    state.providerLoading = false;
+    view.rerender(<BookContent providerId="p1" />);
+    await waitFor(() => expect(title("service")).toBeTruthy());
+    next();
+    await waitFor(() => expect(title("when")).toBeTruthy());
   });
 
   it("does not redirect to an old booking on a fresh visit to the same provider", async () => {
