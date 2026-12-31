@@ -6,6 +6,24 @@ import ar from "@/lib/i18n/locales/ar";
 
 const nav = vi.fn();
 const updateProfile = vi.fn(async () => ({}));
+const createAddress = vi.fn(async (input: Record<string, unknown>) => input);
+const zayedZones = [
+  {
+    id: "z",
+    name_en: "Sheikh Zayed",
+    name_ar: "الشيخ زايد",
+    boundary_type: "polygon" as const,
+    polygon: [
+      { lat: 30.0685, lng: 30.9325 },
+      { lat: 30.0881, lng: 30.9723 },
+      { lat: 30.0391, lng: 31.0383 },
+      { lat: 30.0097, lng: 30.982 },
+    ],
+    center_lat: null,
+    center_lng: null,
+    radius_km: null,
+  },
+];
 const state = vi.hoisted(() => ({
   addresses: [] as { id: string; is_default: boolean; area?: string }[],
   verifiedPhone: true,
@@ -41,12 +59,17 @@ vi.mock("@/components/famio/AuthGate", () => ({
   AuthGate: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock("@/components/famio/LocationPicker", () => ({
-  LocationPicker: () => null,
-  isValidLatLng: () => false,
+  LocationPicker: ({ onChange }: { onChange: (pos: { lat: number; lng: number }) => void }) => (
+    <button type="button" onClick={() => onChange({ lat: 30.03, lng: 30.98 })}>
+      pin
+    </button>
+  ),
+  isValidLatLng: (pos: { lat?: number | null; lng?: number | null }) =>
+    typeof pos?.lat === "number" && typeof pos?.lng === "number",
 }));
 vi.mock("@/lib/db/queries", () => ({
   useUpdateProfile: () => ({ mutateAsync: updateProfile, isPending: false }),
-  useCreateAddress: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateAddress: () => ({ mutateAsync: createAddress, isPending: false }),
   useUpdateAddress: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAddresses: () => query(state.addresses),
   useMyProfile: () =>
@@ -60,7 +83,7 @@ vi.mock("@/lib/db/settings-queries", () => ({
   useServiceAreasSettings: () => query([{ name: "Sheikh Zayed", enabled: true }]),
 }));
 vi.mock("@/lib/geo/activeServiceZones", () => ({
-  useActiveServiceZones: () => query([]),
+  useActiveServiceZones: () => query(zayedZones),
 }));
 
 import { Route } from "../setup";
@@ -73,6 +96,25 @@ describe("/setup address later (rendered)", () => {
     state.addresses = [];
     nav.mockClear();
     updateProfile.mockClear();
+    createAddress.mockClear();
+  });
+
+  it("stores the English area name when the customer picks a translated label", async () => {
+    state.addresses = [];
+    render(<Setup />);
+    fireEvent.click(screen.getByRole("button", { name: ar.customerAreas.sheikhZayed }));
+    fireEvent.change(screen.getByPlaceholderText(ar.setup.namePlaceholder), {
+      target: { value: "منى التجربة" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(ar.setup.addressPlaceholder), {
+      target: { value: "شارع 22" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "pin" }));
+    fireEvent.click(screen.getByRole("button", { name: ar.common.continue }));
+    await waitFor(() => expect(createAddress).toHaveBeenCalled());
+    const payload = createAddress.mock.calls[0]?.[0] as { area?: string };
+    expect(payload.area).toBe("Sheikh Zayed");
+    expect(payload.area).not.toBe(ar.customerAreas.sheikhZayed);
   });
 
   it("shows لاحقا for a new customer and saves the name on press", async () => {

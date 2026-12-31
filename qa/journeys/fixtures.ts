@@ -34,6 +34,12 @@ export async function snap(page: Page, name: string) {
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}.png`), fullPage: true });
 }
 
+/** Arabic mobile-width captures for #1098 review evidence. */
+export async function snap390(page: Page, name: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await snap(page, name);
+}
+
 /**
  * The «متى؟» day strip once every shown day knows its free times (no day is aria-busy).
  * Before that a day off is not told apart from a day still loading.

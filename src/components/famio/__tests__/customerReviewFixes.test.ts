@@ -17,12 +17,6 @@ describe("customer review fixes", () => {
       "منطقة جديدة",
     ]);
     expect(areas).toEqual(["Sheikh Zayed", "6th of October", "منطقة جديدة"]);
-    const setup = source("../../../routes/setup.tsx");
-    expect(setup).toContain('update("area", a)');
-    expect(setup).toContain("area: form.area");
-    expect(setup).toContain("customerAreaLabel(a, t)");
-    expect(setup).toContain("CustomerPageHeader");
-    expect(setup).not.toContain("CustomerPageHero");
   });
 
   it("keeps party-only calls and emergency support, and hides empty closure cards", () => {
