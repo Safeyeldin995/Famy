@@ -407,24 +407,15 @@ export async function providerAcceptPendingOnHome(
   steps: JourneySteps,
 ) {
   const home = proPage.locator("[data-pro-home]");
-  const acceptInRequest = () =>
-    home
-      .getByRole("article")
-      .filter({ hasText: customerName })
-      .getByRole("button", { name: "اقبل الطلب", exact: true });
-  await pwExpect
-    .poll(async () => {
-      await proPage.goto("/pro");
-      if (!(await home.isVisible().catch(() => false))) {
-        await proPage.reload({ waitUntil: "domcontentloaded" });
-        return false;
-      }
-      if (await acceptInRequest().isVisible().catch(() => false)) return true;
-      await proPage.reload({ waitUntil: "domcontentloaded" });
-      return false;
-    }, { timeout: 60_000 })
-    .toBeTruthy();
-  await acceptInRequest().click();
+  const accept = home
+    .getByRole("article")
+    .filter({ hasText: customerName })
+    .getByRole("button", { name: "اقبل الطلب", exact: true });
+  if (!(await accept.isVisible().catch(() => false))) {
+    await proPage.goto("/pro");
+  }
+  await pwExpect(accept).toBeVisible({ timeout: 30_000 });
+  await accept.click();
   await steps.snap(proPage, "provider-accepted-on-home");
 }
 
