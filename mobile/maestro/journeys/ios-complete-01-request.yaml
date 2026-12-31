@@ -18,7 +18,24 @@ name: Complete booking 1 — customer requests an online languages lesson
     visible:
       id: "category-discovery"
     timeout: 20000
-- tapOn: "أونلاين"
+- runFlow:
+    when:
+      visible: "عرض الحصص الأونلاين"
+    commands:
+      - tapOn: "عرض الحصص الأونلاين"
+- runFlow:
+    when:
+      visible:
+        id: "category-filter-open"
+    commands:
+      - tapOn:
+          id: "category-filter-open"
+      - extendedWaitUntil:
+          visible:
+            id: "category-filter-sheet"
+          timeout: 10000
+      - tapOn: "أونلاين"
+      - tapOn: "تم"
 - extendedWaitUntil:
     visible: ".*سارة.*"
     timeout: 20000
