@@ -545,7 +545,7 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
 
 async function addChildViaUi(page: Page, steps: JourneySteps, firstName: string) {
   await customerOpenProfileFromNav(page, steps);
-  const studentsRow = page.getByRole("link", { name: "أطفالي", exact: true });
+  const studentsRow = page.getByRole("link", { name: /^أطفالي/ });
   await pwExpect(studentsRow, "profile link أطفالي → /account/students").toBeVisible({
     timeout: 30_000,
   });
@@ -571,7 +571,7 @@ async function addChildViaUi(page: Page, steps: JourneySteps, firstName: string)
 
 async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: string) {
   await customerOpenProfileFromNav(page, steps);
-  const familyRow = page.getByRole("link", { name: "أطفالي وأفراد العائلة" });
+  const familyRow = page.getByRole("link", { name: /^أطفالي وأفراد العائلة/ });
   await pwExpect(familyRow, "profile link أطفالي وأفراد العائلة").toBeVisible({ timeout: 30_000 });
   await familyRow.click();
   await pwExpect(page).toHaveURL(/\/family-members/, { timeout: 30_000 });
@@ -582,7 +582,7 @@ async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: strin
   await addMember.first().click();
   await pwExpect(page).toHaveURL(/\/family-members\/new/, { timeout: 30_000 });
   await steps.snap(page, "customer-family-new");
-  await page.getByPlaceholder(/الاسم|اكتب الاسم/).fill(name);
+  await page.getByPlaceholder("اكتب الاسم بالكامل").fill(name);
   await page
     .getByRole("button", { name: /الأم|أم/ })
     .first()
