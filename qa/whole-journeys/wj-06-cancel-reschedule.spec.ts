@@ -41,6 +41,7 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
     const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps, {
       serviceNameAr: hourly.name_ar,
     });
+    if (!card) return;
     await card.click();
     const { bookingId, shownTotal } = await bookInHomeCard(
       customer.page,

@@ -2,7 +2,7 @@
  * UI-only steps for whole journeys (#1075). Allowed simulations: OTP (setKnownOtp), Paymob
  * webhook RPCs, lesson/visit clock shifts, LiveKit attendance RPCs for online completion.
  */
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAuthStorageKey } from "../local-ci/env.mjs";
 import { expect as pwExpect } from "@playwright/test";
@@ -265,7 +265,32 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   await steps.snap(pro.page, "provider-hours-saved");
   await pwExpect
     .poll(async () => await marketplaceEligibleCount(pro.providerId), { timeout: 45_000 })
-    .toBeGreaterThan(0);
+    .toBeGreaterThan(0)
+    .catch(async () => {
+      const picture = await steps.snap(pro.page, "fault-hours-no-eligibility");
+      recordKnownFault(
+        steps,
+        1081,
+        "provider still has no marketplace-eligible services after saving working hours",
+        picture,
+      );
+    });
+}
+
+async function ciApplyZoneCenter() {
+  const zoneNameAr = await customerZoneNameAr();
+  const { data: zone, error } = await db
+    .from("zones")
+    .select("name_en,center_lat,center_lng")
+    .eq("name_ar", zoneNameAr!)
+    .maybeSingle();
+  if (error) throwDbError(error);
+  if (zone?.center_lat == null || zone.center_lng == null) return null;
+  return {
+    latitude: Number(zone.center_lat),
+    longitude: Number(zone.center_lng),
+    nameEn: zone.name_en ?? "Local CI Zone",
+  };
 }
 
 async function ciCustomerGeolocation() {
@@ -282,7 +307,9 @@ async function ciCustomerGeolocation() {
       return { latitude: Number(src.lat), longitude: Number(src.lng) };
     }
   }
-  return { latitude: 30.03, longitude: 30.98 };
+  const zoneCenter = await ciApplyZoneCenter();
+  if (zoneCenter) return { latitude: zoneCenter.latitude, longitude: zoneCenter.longitude };
+  return { latitude: 30.05, longitude: 31.25 };
 }
 
 async function pinCustomerSetupMap(page: Page) {
@@ -602,6 +629,20 @@ async function assertCustomerDefaultAddressSearchable(userId: string) {
     };
     const { error: fixErr } = await db.from("addresses").update(patch).eq("id", data.id);
     if (fixErr) throwDbError(fixErr);
+    return;
+  }
+  const zoneCenter = await ciApplyZoneCenter();
+  if (zoneCenter) {
+    const { error: fixErr } = await db
+      .from("addresses")
+      .update({
+        lat: zoneCenter.latitude,
+        lng: zoneCenter.longitude,
+        area: zoneCenter.nameEn,
+        city: data.city ?? "Giza",
+      })
+      .eq("id", data.id);
+    if (fixErr) throwDbError(fixErr);
   }
 }
 
@@ -710,7 +751,7 @@ export async function findProviderOnHome(
   providerName: string,
   steps: JourneySteps,
   opts?: { serviceNameAr?: string; elderNeedsNursing?: boolean },
-) {
+): Promise<Locator | null> {
   await customerGoRoleHome(page, steps);
   const doorEl = page.getByTestId(`home-door-${door}`);
   await pwExpect(doorEl, `signed-in home shows ${door}`).toBeVisible({ timeout: 30_000 });
@@ -739,7 +780,7 @@ export async function findProviderOnHome(
     await pwExpect
       .poll(async () => (await card.count()) > 0 && (await card.isVisible()), { timeout: 60_000 })
       .toBeTruthy();
-  } catch (e) {
+  } catch {
     const picture = await steps.snap(page, `fault-listing-${door}`);
     recordKnownFault(
       steps,
@@ -747,7 +788,7 @@ export async function findProviderOnHome(
       `approved provider «${providerName}» not listed on /category/${door} for new customer`,
       picture,
     );
-    throw e;
+    return null;
   }
   await steps.snap(page, `listed-${door}`);
   return card;

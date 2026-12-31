@@ -1,8 +1,8 @@
 # Whole journeys — run results
 
-**Last CI:** `3c0633d9` (run 52895765762) — summary-card assert regressed wj-01; in-home listing empty; wj-05a timeout on «إنجليزي» filter; wj-04b/06b blocking throw on #1073.
+**Last CI:** `6ab267dc` (run 52898627255) — map pin used emulator coords while whole-journey jobs skip emulator-seed (Local CI Zone center differs); hard eligibility poll failed on some doors; listing assert threw after #1081.
 
-**This push:** optional `.customer-filter-picker` only (no summary card); align new customer default address to CI parent zone coords; poll marketplace eligibility after hours; soft online tutor filters; online booking stops at #1073 with `KnownFaults` (no blocking throw).
+**This push:** pin + DB address use active zone `center_lat/lng` when seed parent has no address; soft eligibility poll records #1081; listing miss returns null → journey ends with `KnownFaults` only.
 
 **#1079:** fixed on `main`; removed from harness (`checkAvailabilitySaveSurvivesReload`).
 

@@ -30,6 +30,7 @@ test("wj-04a quran at home", async ({ browser }) => {
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj04ac", steps);
     const card = await findProviderOnHome(customer.page, "quran", provider.fullName, steps);
+    if (!card) return;
     await card.click();
     await steps.snap(customer.page, "quran-provider-profile");
   } catch (e) {

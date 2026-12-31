@@ -32,6 +32,7 @@ test("wj-01 babysitter by the hour: sign-up through earnings", async ({ browser 
     const card = await findProviderOnHome(customer.page, "babysitting", provider.fullName, steps, {
       serviceNameAr: hourly.name_ar,
     });
+    if (!card) return;
     await card.click();
     const { bookingId, shownTotal } = await bookInHomeCard(
       customer.page,

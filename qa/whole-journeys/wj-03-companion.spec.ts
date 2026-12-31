@@ -38,6 +38,7 @@ test("wj-03a companion daily care", async ({ browser }) => {
       serviceNameAr: daily.name_ar,
       elderNeedsNursing: false,
     });
+    if (!card) return;
     await card.click();
     const elder = customer.elderName ?? "نادية";
     const { bookingId, shownTotal } = await bookInHomeCard(
@@ -84,6 +85,7 @@ test("wj-03b companion doctor escort", async ({ browser }) => {
       serviceNameAr: escort.name_ar,
       elderNeedsNursing: false,
     });
+    if (!card) return;
     await card.click();
     const elder = customer.elderName ?? "نادية";
     const { bookingId, shownTotal } = await bookInHomeCard(

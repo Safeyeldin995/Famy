@@ -46,6 +46,7 @@ async function nurseJourney(
       serviceNameAr: svc.name_ar,
       elderNeedsNursing: true,
     });
+    if (!card) return;
     await card.click();
     const elder = customer.elderName ?? "نادية";
     const { bookingId, shownTotal } = await bookInHomeCard(

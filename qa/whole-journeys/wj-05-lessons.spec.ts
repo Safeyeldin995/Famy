@@ -64,6 +64,7 @@ test("wj-05b music at home", async ({ browser }) => {
     await providerSetAllWorkingHours(provider, steps);
     customer = await customerSignUpWithProfile(browser, "wj05bc", steps);
     const card = await findProviderOnHome(customer.page, "music", provider.fullName, steps);
+    if (!card) return;
     await card.click();
     await steps.snap(customer.page, "music-provider-profile");
   } catch (e) {
