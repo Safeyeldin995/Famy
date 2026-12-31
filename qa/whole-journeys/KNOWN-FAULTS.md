@@ -1,6 +1,6 @@
 # Whole journeys — run results
 
-**Last CI:** `711c5562` (run 52912624255) — accept on provider home OK; **harness** failed `customerGoRoleHome` after booking «رجوع» landed on `/bookings` (wj-01, 02a/b, 03a/b, 06a). **Fixed:** `2a08bc4f` uses bottom nav from `/booking` and `/bookings`.
+**Last CI:** `bc7dcb9f` (run 52915621019) — `/booking/{id}` has no bottom nav; harness called «الرئيسية» too early (wj-01–03, 06a). **Fixed:** back to `/bookings` first, then bottom nav.
 
 **Prior:** `6ab267dc` — zone pin / #1081 eligibility soft-record.
 
