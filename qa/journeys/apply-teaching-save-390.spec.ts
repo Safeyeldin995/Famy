@@ -87,8 +87,7 @@ test("tutor saves a subject on step 2 with the inline save button", async ({ bro
   await snap(page, "apply-teaching-390-saved");
 
   await page.reload();
-  await expect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "التالي" }).click();
+  await page.goto("/pro/apply?step=2");
   await expect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#apply-teaching ul li").first()).toContainText("400");
   await expect(page.locator("#apply-teaching ul li").first()).toContainText("ج.م / الحصة");

@@ -10,6 +10,7 @@ import {
   openAsProvider,
   newProviderAccount,
   acceptAllItems,
+  authenticatedClient,
   serviceBySlug,
   providerIdFor,
 } from "./fixtures";
@@ -92,41 +93,24 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   await rpc(c, "provider_save_onboarding_section", { p_section: "review", p_payload: { confirmed: true } });
   await rpc(c, "provider_submit_onboarding");
 
-  await db
+  const adminSb = authenticatedClient("admin");
+  const providerUp = await adminSb
     .from("providers")
     .update({ onboarding_status: "APPROVED", is_verified: true })
     .eq("id", providerId);
-  await db
+  expect(providerUp.error).toBeNull();
+  const serviceUp = await adminSb
     .from("provider_services")
     .update({ status: "approved" })
     .eq("provider_id", providerId)
     .eq("service_id", quran.id);
-  const capReset = await db
+  expect(serviceUp.error).toBeNull();
+  const { data: caps } = await db
     .from("provider_teaching_capabilities")
-    .update({ status: "pending" })
-    .eq("provider_id", providerId)
-    .select("id");
-  expect(capReset.error).toBeNull();
-  expect(capReset.data?.length).toBeGreaterThan(0);
-  await expect
-    .poll(async () => {
-      const { data: ps } = await db
-        .from("provider_services")
-        .select("status")
-        .eq("provider_id", providerId)
-        .eq("service_id", quran.id)
-        .single();
-      const { data: caps } = await db
-        .from("provider_teaching_capabilities")
-        .select("status")
-        .eq("provider_id", providerId);
-      return (
-        ps?.status === "approved" &&
-        !!caps?.length &&
-        caps.every((row) => row.status === "pending")
-      );
-    })
-    .toBe(true);
+    .select("status")
+    .eq("provider_id", providerId);
+  expect(caps?.length).toBeGreaterThan(0);
+  expect(caps!.every((row) => row.status === "pending")).toBe(true);
 
   const providerSide = await openAsProvider(browser, account);
   await providerSide.page.goto("/pro", { waitUntil: "networkidle" });
