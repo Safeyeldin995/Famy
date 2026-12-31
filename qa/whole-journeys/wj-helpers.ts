@@ -149,6 +149,47 @@ async function bookingPhase(bookingId: string): Promise<ProviderHomeBookingPhase
   return "pending_request";
 }
 
+/** Provider home has no live booking query; refetch after a new pending request is created. */
+async function waitForProviderPendingRequestOnHome(proPage: Page, customerName: string) {
+  const home = proPage.locator("[data-pro-home]");
+  await pwExpect
+    .poll(
+      async () => {
+        await proPage.goto("/pro");
+        await pwExpect(home).toBeVisible({ timeout: 15_000 });
+        const article = home.getByRole("article").filter({ hasText: customerName });
+        if (await article.isVisible().catch(() => false)) return true;
+        const accept = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
+        if (await accept.isVisible().catch(() => false)) return true;
+        await proPage.reload({ waitUntil: "domcontentloaded" });
+        return false;
+      },
+      { timeout: 60_000 },
+    )
+    .toBeTruthy();
+}
+
+async function pickFirstBookableInHomeSlot(page: Page, steps: JourneySteps): Promise<boolean> {
+  const days = await loadedBookingDays(page);
+  const slot = page.locator(".booking-times button:enabled").first();
+  for (let i = 3; i < 12; i += 1) {
+    if (await days.nth(i).isDisabled()) continue;
+    await days.nth(i).click();
+    await pwExpect(days.nth(i)).toHaveAttribute("aria-pressed", "true");
+    try {
+      await pwExpect(slot).toBeVisible({ timeout: 15_000 });
+      await checkBookingSlotNoticeOrGranularity(page, steps);
+      await slot.click();
+      return true;
+    } catch {
+      // try next day
+    }
+  }
+  const picture = await steps.snap(page, "fault-no-booking-slot");
+  recordKnownFault(steps, 1076, "no bookable slot in the offered booking days", picture);
+  return false;
+}
+
 /** After the first booking: request card / upcoming must match payment truth (#1081). */
 export async function assertProviderHomeBookingTruth(
   proPage: Page,
@@ -168,8 +209,9 @@ export async function assertProviderHomeBookingTruth(
   await pwExpect(proPage.locator("[data-pro-home]")).toBeVisible({ timeout: 30_000 });
   const home = proPage.locator("[data-pro-home]");
   if (expected === "pending_request") {
+    await waitForProviderPendingRequestOnHome(proPage, customerName);
     await pwExpect(home.getByRole("article").filter({ hasText: customerName })).toBeVisible({
-      timeout: 30_000,
+      timeout: 15_000,
     });
   } else {
     const upcoming = home.getByText("مواعيدك القادمة").locator("xpath=..");
@@ -803,12 +845,9 @@ export async function bookInHomeCard(
 ) {
   await startInHomeBookingFromProfile(page, providerName, steps);
   await page.getByRole("button", { name: "اختر الموعد" }).click();
-  const days = await loadedBookingDays(page);
-  let open = 3;
-  while (open < 12 && (await days.nth(open).isDisabled())) open += 1;
-  await days.nth(open).click();
-  await checkBookingSlotNoticeOrGranularity(page, steps);
-  await page.locator(".booking-times button:enabled").first().click();
+  if (!(await pickFirstBookableInHomeSlot(page, steps))) {
+    throw new Error("no bookable in-home slot");
+  }
   await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
   await pwExpect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
   await checkElderGenderNotOnBookingStep(page, steps);

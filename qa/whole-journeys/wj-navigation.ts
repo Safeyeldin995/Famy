@@ -402,9 +402,15 @@ export async function startOnlineLessonRequestFromTutorPage(
 }
 
 export async function providerAcceptPendingOnHome(proPage: Page, steps: JourneySteps) {
-  await proPage.goto("/pro");
   const accept = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
-  await pwExpect(accept).toBeVisible({ timeout: 30_000 });
+  await pwExpect
+    .poll(async () => {
+      await proPage.goto("/pro");
+      if (await accept.isVisible().catch(() => false)) return true;
+      await proPage.reload({ waitUntil: "domcontentloaded" });
+      return false;
+    }, { timeout: 60_000 })
+    .toBeTruthy();
   await accept.click();
   await steps.snap(proPage, "provider-accepted-on-home");
 }
