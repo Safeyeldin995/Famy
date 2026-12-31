@@ -11,6 +11,7 @@ import {
   authenticatedClient,
   serviceBySlug,
   providerIdFor,
+  JPEG,
 } from "./fixtures";
 import { decidePendingItems } from "./admin-helpers";
 
@@ -74,13 +75,22 @@ async function seedApprovedTutorWithPendingTeaching(
   teaching: { subjectId: string; curriculumId: string; levelId: string },
 ) {
   await decidePendingItems(providerId);
-  const { error: approveErr } = await authenticatedClient("admin").rpc(
-    "admin_approve_provider_application_all",
-    {
-      p_provider_id: providerId,
-    },
-  );
-  if (approveErr) throw new Error(`admin_approve_provider_application_all: ${approveErr.message}`);
+  const { data: reviewRow } = await db
+    .from("providers")
+    .select("onboarding_status")
+    .eq("id", providerId)
+    .single();
+  const reviewStatus = reviewRow?.onboarding_status;
+  if (reviewStatus === "SUBMITTED" || reviewStatus === "UNDER_REVIEW") {
+    const { error: approveErr } = await authenticatedClient("admin").rpc(
+      "admin_approve_provider_application_all",
+      { p_provider_id: providerId },
+    );
+    if (approveErr)
+      throw new Error(`admin_approve_provider_application_all: ${approveErr.message}`);
+  } else if (reviewStatus !== "APPROVED") {
+    throw new Error(`unexpected onboarding status before approve: ${reviewStatus}`);
+  }
 
   const admin = authenticatedClient("admin");
   const call = async (fn: string, args: Record<string, unknown>) => {
@@ -154,11 +164,36 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   for (const type of ["id_card_front", "id_card_back", "profile_photo"]) {
     await uploadDocument(c, type);
   }
+  const avatarPath = `${account.userId}/avatar.jpg`;
+  const uploaded = await c.storage
+    .from("avatars")
+    .upload(avatarPath, JPEG, { contentType: "image/jpeg", upsert: false });
+  if (uploaded.error) throw uploaded.error;
+  const avatar = await db
+    .from("profiles")
+    .update({ avatar_url: avatarPath })
+    .eq("id", account.userId);
+  if (avatar.error) throw avatar.error;
   await rpc(c, "provider_save_onboarding_section", {
     p_section: "review",
     p_payload: { confirmed: true },
   });
-  await rpc(c, "provider_submit_onboarding");
+  const submittable = (await rpc(c, "provider_onboarding_submittable", {
+    p_provider_id: providerId,
+  })) as {
+    complete?: boolean;
+    missing?: unknown;
+  };
+  if (!submittable.complete) {
+    throw new Error(`application not submittable: ${JSON.stringify(submittable)}`);
+  }
+  const submitted = (await rpc(c, "provider_submit_onboarding")) as {
+    ok?: boolean;
+    already_submitted?: boolean;
+  };
+  if (submitted.ok === false) {
+    throw new Error(`provider_submit_onboarding refused: ${JSON.stringify(submitted)}`);
+  }
 
   await seedApprovedTutorWithPendingTeaching(providerId, c, quran.id, teaching);
   const { data: provider } = await db
