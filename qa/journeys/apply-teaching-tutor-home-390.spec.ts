@@ -6,24 +6,30 @@ import {
   expect,
   snap,
   db,
-  openAs,
   openAsProvider,
   newProviderAccount,
-  acceptAllItems,
   authenticatedClient,
   serviceBySlug,
   providerIdFor,
 } from "./fixtures";
+import { decidePendingItems } from "./admin-helpers";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-async function rpc(client: import("@supabase/supabase-js").SupabaseClient, fn: string, args: Record<string, unknown> = {}) {
+async function rpc(
+  client: import("@supabase/supabase-js").SupabaseClient,
+  fn: string,
+  args: Record<string, unknown> = {},
+) {
   const { data, error } = await client.rpc(fn, args);
   if (error) throw new Error(`${fn}: ${error.message}`);
   return data;
 }
 
-async function uploadDocument(client: import("@supabase/supabase-js").SupabaseClient, type: string) {
+async function uploadDocument(
+  client: import("@supabase/supabase-js").SupabaseClient,
+  type: string,
+) {
   const prepared = (await rpc(client, "provider_prepare_document_upload", {
     p_type: type,
     p_content_type: "image/jpeg",
@@ -60,6 +66,80 @@ async function quranTeachingIds(serviceId: string) {
   };
 }
 
+/** Approved provider with only pending teaching rows (reject at first review, then re-save). */
+async function approveProviderResubmitTeachingPending(
+  providerId: string,
+  c: import("@supabase/supabase-js").SupabaseClient,
+  quranId: string,
+  teaching: { subjectId: string; curriculumId: string; levelId: string },
+) {
+  const admin = authenticatedClient("admin");
+  const call = async (fn: string, args: Record<string, unknown>) => {
+    const { error } = await admin.rpc(fn as never, args as never);
+    if (error) throw new Error(`${fn}: ${error.message}`);
+  };
+  const docs = (
+    await db
+      .from("provider_documents")
+      .select("id")
+      .eq("provider_id", providerId)
+      .eq("status", "pending")
+  ).data;
+  for (const doc of docs ?? []) {
+    await call("admin_review_provider_document", { p_document_id: doc.id, p_status: "approved" });
+  }
+  const services = (
+    await db
+      .from("provider_services")
+      .select("id")
+      .eq("provider_id", providerId)
+      .eq("status", "pending")
+  ).data;
+  for (const row of services ?? []) {
+    await call("admin_set_provider_service_status", {
+      p_id: row.id,
+      p_status: "approved",
+      p_reason: null,
+    });
+  }
+  const groups = (
+    await db
+      .from("provider_teaching_capabilities")
+      .select("id, service_id, subject_id, curriculum_id, session_duration_min, session_price")
+      .eq("provider_id", providerId)
+      .eq("status", "pending")
+  ).data;
+  const byGroup = new Map<string, string[]>();
+  for (const row of groups ?? []) {
+    if (row.service_id !== quranId) continue;
+    const key = [
+      row.service_id,
+      row.subject_id,
+      row.curriculum_id,
+      row.session_duration_min,
+      row.session_price,
+    ].join("|");
+    byGroup.set(key, [...(byGroup.get(key) ?? []), row.id]);
+  }
+  for (const ids of byGroup.values()) {
+    await call("admin_review_teaching_group", {
+      p_ids: ids,
+      p_status: "rejected",
+      p_review_note: "إعادة إرسال للاختبار",
+    });
+  }
+  await call("admin_approve_provider_application_all", { p_provider_id: providerId });
+
+  await rpc(c, "provider_save_teaching_group", {
+    p_service_id: quranId,
+    p_subject_id: teaching.subjectId,
+    p_curriculum_id: teaching.curriculumId,
+    p_level_ids: [teaching.levelId],
+    p_session_duration_min: 60,
+    p_session_price: 400,
+  });
+}
+
 test("tutor home banners after approval at 390px", async ({ browser }) => {
   test.setTimeout(240_000);
   const account = await newProviderAccount("tutor-home-390");
@@ -90,21 +170,19 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   for (const type of ["id_card_front", "id_card_back", "profile_photo"]) {
     await uploadDocument(c, type);
   }
-  await rpc(c, "provider_save_onboarding_section", { p_section: "review", p_payload: { confirmed: true } });
+  await rpc(c, "provider_save_onboarding_section", {
+    p_section: "review",
+    p_payload: { confirmed: true },
+  });
   await rpc(c, "provider_submit_onboarding");
 
-  const adminSb = authenticatedClient("admin");
-  const providerUp = await adminSb
+  await approveProviderResubmitTeachingPending(providerId, c, quran.id, teaching);
+  const { data: provider } = await db
     .from("providers")
-    .update({ onboarding_status: "APPROVED", is_verified: true })
-    .eq("id", providerId);
-  expect(providerUp.error).toBeNull();
-  const serviceUp = await adminSb
-    .from("provider_services")
-    .update({ status: "approved" })
-    .eq("provider_id", providerId)
-    .eq("service_id", quran.id);
-  expect(serviceUp.error).toBeNull();
+    .select("onboarding_status")
+    .eq("id", providerId)
+    .single();
+  expect(provider?.onboarding_status).toBe("APPROVED");
   const { data: caps } = await db
     .from("provider_teaching_capabilities")
     .select("status")
@@ -120,14 +198,7 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
   await snap(providerSide.page, "apply-teaching-tutor-home-pending-review-390");
   await providerSide.context.close();
 
-  const admin = await openAs(browser, "admin");
-  await admin.page.goto(`/admin/provider/${providerId}`);
-  await acceptAllItems(admin.page);
-  await admin.page.getByRole("button", { name: "اعتماد الطلب" }).click();
-  await admin.page.getByRole("dialog").getByRole("button", { name: "اعتماد الطلب" }).click();
-  await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({
-    timeout: 30_000,
-  });
+  await decidePendingItems(providerId);
   await db.from("availability_rules").insert(
     Array.from({ length: 7 }, (_, weekday) => ({
       provider_id: providerId,
@@ -136,7 +207,6 @@ test("tutor home banners after approval at 390px", async ({ browser }) => {
       end_time: "20:00",
     })),
   );
-  await admin.context.close();
 
   const providerReady = await openAsProvider(browser, account);
   await providerReady.page.goto("/pro");
