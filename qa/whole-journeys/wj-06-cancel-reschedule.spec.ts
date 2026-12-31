@@ -73,7 +73,7 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
       "provider-home-pending-booking",
       "pending_request",
     );
-    await providerAcceptPendingOnHome(provider.page, steps);
+    await providerAcceptPendingOnHome(provider.page, customer.fullName, steps);
     await assertProviderHomeBookingTruth(
       provider.page,
       bookingId,
@@ -155,7 +155,7 @@ test("wj-06b reschedule online lesson", async ({ browser }) => {
       "provider-home-pending-booking",
       "pending_request",
     );
-    await providerAcceptPendingOnHome(provider.page, steps);
+    await providerAcceptPendingOnHome(provider.page, customer.fullName, steps);
     await assertProviderHomeBookingTruth(
       provider.page,
       bookingId,

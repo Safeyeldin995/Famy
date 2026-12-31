@@ -891,7 +891,7 @@ export async function completeInHomeVisitCardJourney(
     "provider-home-pending-booking",
     "pending_request",
   );
-  await providerAcceptPendingOnHome(pro.page, steps);
+  await providerAcceptPendingOnHome(pro.page, customer.fullName, steps);
   await pwExpect
     .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
     .toBe("confirmed");

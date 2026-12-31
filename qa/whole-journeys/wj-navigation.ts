@@ -401,17 +401,30 @@ export async function startOnlineLessonRequestFromTutorPage(
   return page.url().match(/lessons\/([0-9a-f-]{36})/)![1];
 }
 
-export async function providerAcceptPendingOnHome(proPage: Page, steps: JourneySteps) {
-  const accept = proPage.getByRole("button", { name: "اقبل الطلب", exact: true }).first();
+export async function providerAcceptPendingOnHome(
+  proPage: Page,
+  customerName: string,
+  steps: JourneySteps,
+) {
+  const home = proPage.locator("[data-pro-home]");
+  const acceptInRequest = () =>
+    home
+      .getByRole("article")
+      .filter({ hasText: customerName })
+      .getByRole("button", { name: "اقبل الطلب", exact: true });
   await pwExpect
     .poll(async () => {
       await proPage.goto("/pro");
-      if (await accept.isVisible().catch(() => false)) return true;
+      if (!(await home.isVisible().catch(() => false))) {
+        await proPage.reload({ waitUntil: "domcontentloaded" });
+        return false;
+      }
+      if (await acceptInRequest().isVisible().catch(() => false)) return true;
       await proPage.reload({ waitUntil: "domcontentloaded" });
       return false;
     }, { timeout: 60_000 })
     .toBeTruthy();
-  await accept.click();
+  await acceptInRequest().click();
   await steps.snap(proPage, "provider-accepted-on-home");
 }
 
