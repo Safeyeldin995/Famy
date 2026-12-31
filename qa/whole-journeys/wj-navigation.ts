@@ -112,25 +112,37 @@ export async function startInHomeBookingFromProfile(
 
 /** Customer role home via bottom nav («الرئيسية»), not a typed URL mid-journey. */
 export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
-  if (/\/home(\?|$|\/)/.test(new URL(page.url()).pathname)) {
+  const path = new URL(page.url()).pathname;
+  if (/\/home(\?|$|\/)/.test(path)) {
     await steps.snap(page, "customer-home");
     return;
   }
   const homeTab = page.getByRole("link", { name: "الرئيسية", exact: true });
-  if (await homeTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
+  const goHomeTab = async () => {
+    await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({
+      timeout: 30_000,
+    });
     await clickCustomerNav(page, homeTab);
     await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
     await steps.snap(page, "customer-home");
+  };
+  if (await homeTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await goHomeTab();
+    return;
+  }
+  if (/^\/booking\/[0-9a-f-]{36}/.test(path) || path === "/bookings" || path.startsWith("/bookings/")) {
+    await goHomeTab();
     return;
   }
   const backToProfile = page.getByRole("link", { name: "رجوع" });
   if (await backToProfile.isVisible({ timeout: 5_000 }).catch(() => false)) {
     await backToProfile.click();
-    await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
-    await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
-    await clickCustomerNav(page, homeTab);
-    await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
-    await steps.snap(page, "customer-home");
+    await pwExpect(page).toHaveURL(/\/(profile|bookings)/, { timeout: 30_000 });
+    if (/\/bookings/.test(new URL(page.url()).pathname)) {
+      await goHomeTab();
+      return;
+    }
+    await goHomeTab();
     return;
   }
 
