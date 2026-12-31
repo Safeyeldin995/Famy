@@ -1,19 +1,24 @@
 /**
  * Contract: reschedule slot rules.
  *
- * Latest definitions (20261218000000_reschedule_slot_guard.sql):
- *   assert_reschedule_slot ... the one slot rule, shared by the three paths below
- *   request_reschedule ....... customer proposes a new time
- *   respond_reschedule ....... accept / reject / counter (provider counter-proposal)
+ * Latest definitions (20261230180000_online_lesson_modification_closed.sql):
+ *   assert_reschedule_slot ... 20261218000000_reschedule_slot_guard.sql
+ *   request_reschedule ....... 20261230180000_online_lesson_modification_closed.sql
+ *   respond_reschedule ....... 20261230180000_online_lesson_modification_closed.sql
  *
  * Rule inventory (rule -> test):
  *  R1 a time outside the provider's working hours is refused when requested .. "rule: out of hours …"
  *  R2 a time that overlaps another booking is refused when requested ......... "rule: overlap …"
  *  R3 the booking being moved never blocks its own new time .................. "rule: own booking excluded …"
- *  R4 a free time inside working hours is saved as a pending request ......... "rule: valid slot OK …"
- *  R5 the provider counter-proposal runs the same check (R1, R2, R4) ......... "rule: counter-proposal …"
- *  R6 accept still re-checks the slot and moves the booking when free ........ "rule: accept unchanged …"
+ *  R4 a free time inside working hours is saved as a pending request (online confirmed only when open)
+ *                                                                           .. "rule: valid slot OK …"
+ *  R5 the provider counter-proposal runs the same check (R1, R2, R4; online open) .. "rule: counter-proposal …"
+ *  R6 accept still re-checks the slot and moves the booking when free (online open) .. "rule: accept unchanged …"
  *  R7 assert_reschedule_slot is internal (not callable by signed-in users) ... "rule: helper is internal"
+ *  R8 online confirmed: request refused from start or both joined ........ "rule: online request closed"
+ *  R9 accept and counter refused; booking times unchanged ................. "rule: online respond closed"
+ *  R10 decline and withdraw still work after start (confirmed online) .... "rule: confirmed request after start"
+ *  R11 in-home and pending online bookings are not affected ............... "rule: in-home and pending online OK"
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
@@ -26,7 +31,10 @@ import {
   tryAsUser,
 } from "../booking-lifecycle.harness";
 import { cairoDatePlusDays } from "../cairo-stable-booking-date";
+import { asServiceRole } from "../booking-lifecycle.harness";
 import { tryAsService, type TryResult } from "./contract.harness";
+
+const MODIFICATION_CLOSED = /ONLINE_LESSON_MODIFICATION_CLOSED/i;
 
 let db: PGlite;
 let dayOffset = 60;
@@ -74,6 +82,47 @@ function counter(requestId: string, day: string, from: string, to: string): Prom
 
 function accept(requestId: string): Promise<TryResult> {
   return tryAsUser(db, IDS.providerUser, `SELECT public.respond_reschedule($1::uuid, 'accept') AS id`, [requestId]);
+}
+
+async function setOnlineInLesson(bookingId: string) {
+  await db.exec(`
+    ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
+    UPDATE public.bookings SET service_mode = 'online', status = 'confirmed',
+      start_at = now() - interval '15 minutes', end_at = now() + interval '1 hour 45 minutes'
+    WHERE id = '${bookingId}';
+    ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
+  `);
+}
+
+async function setOnlinePendingPastStart(bookingId: string) {
+  await db.exec(`
+    ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
+    UPDATE public.bookings SET service_mode = 'online', status = 'pending',
+      start_at = now() - interval '20 minutes', end_at = now() + interval '40 minutes'
+    WHERE id = '${bookingId}';
+    ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
+  `);
+}
+
+async function bookingTimes(bookingId: string) {
+  return queryRows<{ start_at: string; end_at: string }>(
+    db,
+    "SELECT start_at::text, end_at::text FROM public.bookings WHERE id = $1",
+    [bookingId],
+  );
+}
+
+function withdraw(requestId: string): Promise<TryResult> {
+  return tryAsUser(db, IDS.customer, `SELECT public.cancel_reschedule_request($1::uuid)`, [requestId]);
+}
+
+function reject(requestId: string): Promise<TryResult> {
+  return tryAsUser(
+    db,
+    IDS.providerUser,
+    `SELECT public.respond_reschedule($1::uuid, 'reject', 'no')`,
+    [requestId],
+  );
 }
 
 async function openRequests(bookingId: string): Promise<number> {
@@ -197,6 +246,71 @@ describe("reschedule: accept", () => {
     expect(rows[0]?.ok).toBe(true);
   });
 });
+
+describe("reschedule: online lesson modification closed", () => {
+  it("rule: online request closed", async () => {
+    const id = await confirmedBooking();
+    await setOnlineInLesson(id);
+    const r = await request(id, nextDay(), "14:00", "16:00");
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(MODIFICATION_CLOSED);
+    expect(await openRequests(id)).toBe(0);
+  });
+
+  it("rule: online respond closed", async () => {
+    const day = nextDay();
+    const id = await confirmedBooking();
+    await placeBooking(id, day, "14:00", "16:00");
+    const req = await requestFor(id, day);
+    await setOnlineInLesson(id);
+    const before = await bookingTimes(id);
+    const accepted = await accept(req);
+    expect(accepted.ok).toBe(false);
+    expect(accepted.error).toMatch(MODIFICATION_CLOSED);
+    const countered = await counter(req, day, "09:00", "11:00");
+    expect(countered.ok).toBe(false);
+    expect(countered.error).toMatch(MODIFICATION_CLOSED);
+    const after = await bookingTimes(id);
+    expect(after[0]?.start_at).toBe(before[0]?.start_at);
+    expect(after[0]?.end_at).toBe(before[0]?.end_at);
+  });
+
+  it("rule: confirmed request after start", async () => {
+    const day = nextDay();
+    const id = await confirmedBooking();
+    await placeBooking(id, day, "14:00", "16:00");
+    const req = await requestFor(id, day);
+    await setOnlineInLesson(id);
+    expect((await reject(req)).error).toBeUndefined();
+
+    const id2 = await confirmedBooking();
+    const day2 = nextDay();
+    await placeBooking(id2, day2, "14:00", "16:00");
+    const req2 = await requestFor(id2, day2);
+    await setOnlineInLesson(id2);
+    expect((await withdraw(req2)).error).toBeUndefined();
+  });
+
+  it("rule: in-home and pending online OK", async () => {
+    const id = await confirmedBooking();
+    const day = nextDay();
+    expect((await request(id, day, "14:00", "16:00")).error).toBeUndefined();
+    const pending = await confirmedBooking();
+    await setOnlineSlotFuture(pending);
+    const day2 = nextDay();
+    expect((await request(pending, day2, "14:00", "16:00")).error).toBeUndefined();
+  });
+});
+
+async function setOnlineSlotFuture(bookingId: string) {
+  await db.exec(`
+    ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
+    UPDATE public.bookings SET service_mode = 'online', status = 'pending',
+      start_at = now() + interval '3 days', end_at = now() + interval '3 days' + interval '2 hours'
+    WHERE id = '${bookingId}';
+    ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
+  `);
+}
 
 describe("reschedule: helper", () => {
   it("rule: helper is internal", async () => {
