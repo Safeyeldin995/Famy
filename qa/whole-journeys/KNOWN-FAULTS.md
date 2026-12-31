@@ -1,6 +1,6 @@
 # Whole journeys — run results
 
-**Last CI:** `bc7dcb9f` (run 52915621019) — `/booking/{id}` has no bottom nav; harness called «الرئيسية» too early (wj-01–03, 06a). **Fixed:** back to `/bookings` first, then bottom nav.
+**Last CI:** `0dcce55c` (run 52918019730) — lifecycle step failed: home CTA is «تأكيد الوصول» when `arrived`, not «تفاصيل الحجز» (wj-01–03). wj-06a: wallet refund 0 after card cancel (poll added in `cc7c65f2`).
 
 **Prior:** `6ab267dc` — zone pin / #1081 eligibility soft-record.
 

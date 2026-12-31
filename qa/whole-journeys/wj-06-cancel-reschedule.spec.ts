@@ -111,8 +111,9 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
       .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
       .toBe("cancelled");
     await steps.snap(customer.page, "cancelled");
-    const afterWallet = await walletAvailable(customer.userId);
-    expect(afterWallet - beforeWallet).toBe(shownTotal);
+    await expect
+      .poll(() => walletAvailable(customer.userId), { timeout: 45_000 })
+      .toBe(beforeWallet + shownTotal);
   } catch (e) {
     journeyError = e;
   } finally {
