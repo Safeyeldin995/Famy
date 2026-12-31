@@ -69,6 +69,20 @@ it("visible without a request shows the empty sentence and no earnings card at z
   expect(screen.queryByText("أرباح هذا الشهر")).toBeNull();
 });
 
+it("visible with a pending request does not show nothingNow", () => {
+  render(
+    <ProviderHomeStates
+      {...base}
+      state="approved"
+      visibleCount={2}
+      request={{ id: "r", start_at: "2026-12-20T10:00:00Z" }}
+      groups={[]}
+    />,
+  );
+  expect(screen.getByText("request-card")).toBeTruthy();
+  expect(screen.queryByText("لا يلزمك شيء الآن")).toBeNull();
+});
+
 it("vacation is told apart from review", () => {
   const m = visibilityModel([row("a", ["Provider account is inactive, not approved, deleted, or in vacation mode"])], { lang: "ar", vacation: true });
   expect(m.groups[0].id).toBe("vacation");

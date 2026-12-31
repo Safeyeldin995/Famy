@@ -148,7 +148,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
             <p className="mt-1 text-pro-13 text-muted-foreground">
               {t("proHome.visibleCount", { count: p.visibleCount })}
             </p>
-            {!gapGroups.length ? (
+            {!gapGroups.length && !hasRequest ? (
               <p className="mt-2 text-pro-16 font-bold text-success">{t("proHome.nothingNow")}</p>
             ) : null}
           </div>

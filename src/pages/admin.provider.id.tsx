@@ -22,7 +22,7 @@ import { useAdminTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { useAdminProviderCredentials } from "@/lib/db/credential-queries";
 import { groupTeachingRows } from "@/lib/tutoring/teachingGroups";
 import {
-  filterEligibilityRowsForOffering,
+  collapseEligibilityForDisplay,
   providerBookableSummary,
 } from "@/lib/provider/providerMarketplaceVisibility";
 import { mapMarketplaceEligibilityFailureReason } from "@/lib/provider/marketplaceEligibilityReasons";
@@ -138,10 +138,10 @@ function EligibilityDetails({
     service_name_ar?: string | null;
     service_name_en?: string | null;
   }>;
-  const filtered = filterEligibilityRowsForOffering(raw, offeringMode);
+  const displayRows = collapseEligibilityForDisplay(raw, offeringMode);
   const summary = providerBookableSummary(raw, offeringMode);
-  const byService = new Map<string, typeof filtered>();
-  for (const row of filtered) {
+  const byService = new Map<string, typeof displayRows>();
+  for (const row of displayRows) {
     const list = byService.get(row.service_id) ?? [];
     list.push(row);
     byService.set(row.service_id, list);

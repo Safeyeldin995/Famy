@@ -69,27 +69,16 @@ type ServiceModeState = {
   in_person?: MarketplaceEligibilityRpcRow;
 };
 
-function rowIsOnlyUnsupportedDeliveryMode(row: MarketplaceEligibilityRpcRow): boolean {
-  const reasons = row.failure_reasons ?? [];
-  if (!reasons.length) return false;
-  return reasons.every((reason) => {
-    const mapped = mapMarketplaceEligibilityFailureReason(reason, row.service_id);
-    return eligibilityReasonTailIsUnsupportedDeliveryMode(eligibilityReasonI18nTail(mapped));
-  });
-}
-
-function squashUnsupportedModeRows(
-  rows: MarketplaceEligibilityRpcRow[],
+/** Drops failure reasons that only mean this delivery mode does not apply (e.g. babysitting online). */
+function rowWithoutUnsupportedDeliveryFailures(
+  row: MarketplaceEligibilityRpcRow,
 ): MarketplaceEligibilityRpcRow | null {
-  const unsupported = rows.filter(rowIsOnlyUnsupportedDeliveryMode);
-  if (!unsupported.length) return null;
-  const reasons = new Set<string>();
-  for (const row of unsupported) {
-    for (const reason of row.failure_reasons ?? []) reasons.add(reason);
-  }
-  const prefer = [...reasons].find((r) => r.includes("service is not enabled")) ?? [...reasons][0];
-  const base = unsupported.find((r) => r.service_mode === "online") ?? unsupported[0];
-  return { ...base, failure_reasons: prefer ? [prefer] : [] };
+  const failure_reasons = (row.failure_reasons ?? []).filter((reason) => {
+    const mapped = mapMarketplaceEligibilityFailureReason(reason, row.service_id);
+    return !eligibilityReasonTailIsUnsupportedDeliveryMode(eligibilityReasonI18nTail(mapped));
+  });
+  if (!failure_reasons.length) return null;
+  return { ...row, failure_reasons };
 }
 
 function byService(
@@ -143,18 +132,18 @@ export function collapseEligibilityForDisplay(
       });
       for (const m of modes) {
         const row = m === "online" ? state.online : state.in_person;
-        if (row && !row.is_eligible && !rowIsOnlyUnsupportedDeliveryMode(row)) out.push(row);
+        if (row && !row.is_eligible) {
+          const stripped = rowWithoutUnsupportedDeliveryFailures(row);
+          if (stripped) out.push(stripped);
+        }
       }
     } else {
       const failing = modes
         .map((m) => (m === "online" ? state.online : state.in_person))
         .filter((row): row is MarketplaceEligibilityRpcRow => !!row && !row.is_eligible);
-      const substantive = failing.filter((row) => !rowIsOnlyUnsupportedDeliveryMode(row));
-      if (substantive.length) {
-        for (const row of substantive) out.push(row);
-      } else {
-        const squashed = squashUnsupportedModeRows(failing);
-        if (squashed) out.push(squashed);
+      for (const row of failing) {
+        const stripped = rowWithoutUnsupportedDeliveryFailures(row);
+        if (stripped) out.push(stripped);
       }
     }
   }

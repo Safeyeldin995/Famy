@@ -219,7 +219,7 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
           <Text tone="muted" size="sm">
             {t("proHome.visibleCount", { count: model.visibleCount })}
           </Text>
-          {!model.groups.length ? (
+          {!model.groups.length && !hasRequest ? (
             <Text weight="bold" tone="success">
               {t("proHome.nothingNow")}
             </Text>

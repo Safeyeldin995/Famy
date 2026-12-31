@@ -110,14 +110,28 @@ describe("providerMarketplaceVisibility", () => {
     expect(modelTails).toEqual([]);
   });
 
-  it("fully hidden: one line when only delivery mode is unsupported", () => {
+  it("both modes in-home-only: never surfaces online-off reasons", () => {
+    const rpc = [
+      row("sit", "in_person", true),
+      row("sit", "online", false, [
+        "This category is not enabled for online sessions",
+        "This service is not enabled for online sessions",
+      ]),
+    ];
+    const m = visibilityModel(rpc, { lang: "ar", offeringMode: "both" });
+    expect(m.visible).toBe(true);
+    expect(m.groups).toHaveLength(0);
+    const collapsed = collapseEligibilityForDisplay(rpc, "both");
+    expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(0);
+  });
+
+  it("fully hidden: omits rows when every failure is unsupported delivery mode", () => {
     const rpc = [
       row("sit", "online", false, ["This category is not enabled for online sessions"]),
       row("sit", "in_person", false, ["This service is not enabled for online sessions"]),
     ];
     const collapsed = collapseEligibilityForDisplay(rpc, "both");
-    expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(1);
-    expect(collapsed.find((r) => !r.is_eligible)?.failure_reasons).toHaveLength(1);
+    expect(collapsed.filter((r) => !r.is_eligible)).toHaveLength(0);
   });
 
   it("fully hidden when every offered mode fails", () => {
