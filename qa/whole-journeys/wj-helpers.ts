@@ -381,7 +381,6 @@ async function applyCommonPersonal(page: Page, fullName: string, steps: JourneyS
     .first()
     .click();
   await page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo.jpg"));
-  await page.locator("#apply-gender").getByRole("button", { name: "أنثى" }).click();
   await page.getByRole("button", { name: "التالي" }).click();
 }
 
