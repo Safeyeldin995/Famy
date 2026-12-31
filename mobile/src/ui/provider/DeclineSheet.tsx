@@ -7,15 +7,7 @@ import { Text } from "@/ui/Text";
 import { KeyboardSheetFrame } from "@/ui/KeyboardSheetFrame";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
-
-function cancelErrorMessage(error: unknown, t: (key: string) => string) {
-  const message =
-    error && typeof error === "object" && "message" in error
-      ? String((error as { message?: unknown }).message ?? "")
-      : "";
-  if (message.trim()) return message.trim();
-  return t("common.somethingWentWrong");
-}
+import { rpcErrorKey } from "@shared/rpcErrorMessage";
 
 export function DeclineSheet({
   bookingId,
@@ -130,7 +122,7 @@ export function DeclineSheet({
         ) : null}
         {cancel.isError ? (
           <Text tone="danger" accessibilityLiveRegion="polite">
-            {cancelErrorMessage(cancel.error, t)}
+            {t(rpcErrorKey(cancel.error))}
           </Text>
         ) : null}
       </KeyboardSheetFrame>

@@ -1302,6 +1302,8 @@ const en = {
         "This booking has already progressed and can no longer be cancelled. Use support, no-show or dispute instead",
       noShowWindow:
         "A no-show can only be reported while the provider is on the way or has arrived",
+      onlineLessonModificationClosed:
+        "The lesson has started and cancellation is no longer available. If something went wrong, please report it to us",
     },
     error: "Something went wrong. Please try again.",
     errorTitle: "Something went wrong",
@@ -2276,6 +2278,8 @@ const en = {
     noneOpen: "No open reschedule request.",
     sameDuration: "The booking keeps the same length: {{duration}}",
     errors: {
+      modificationClosed:
+        "The lesson has started, so changing the time is no longer available",
       notOpen: "This request is no longer open. Refresh the page.",
       sameLength: "A reschedule must keep the same booking length.",
       notReschedulable: "This booking can no longer be rescheduled.",

@@ -1289,6 +1289,8 @@ const ar: Translation = {
       bookingProgressed:
         "تقدم هذا الحجز ولم يعد ممكنا إلغاؤه، استخدم الدعم أو بلاغ عدم الحضور أو النزاع",
       noShowWindow: "لا يمكن الإبلاغ عن عدم الحضور إلا أثناء توجه مقدم الخدمة أو بعد وصوله",
+      onlineLessonModificationClosed:
+        "بدأت الحصة ولم يعد الإلغاء متاحا، إذا واجهت مشكلة فأبلغنا بها",
     },
     error: "حدث خطأ، حاول مرة أخرى",
     errorTitle: "حدث خطأ ما",
@@ -2242,6 +2244,7 @@ const ar: Translation = {
     noneOpen: "لا يوجد طلب لتغيير الموعد",
     sameDuration: "ستبقى مدة الحجز كما هي: {{duration}}",
     errors: {
+      modificationClosed: "بدأت الحصة، لم يعد تغيير الموعد متاحا",
       notOpen: "هذا الطلب لم يعد مفتوحا، حدث الصفحة",
       sameLength: "يجب أن يحافظ التأجيل على مدة الحجز نفسها",
       notReschedulable: "لم يعد من الممكن تأجيل هذا الحجز",

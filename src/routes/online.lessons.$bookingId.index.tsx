@@ -68,6 +68,8 @@ import { cancelFeeState } from "@/lib/booking/cancelConfirm";
 import { canPayBookingNow } from "@/lib/booking/canPayNow";
 import { RescheduleSection } from "@/components/famio/RescheduleSection";
 import { ProviderRescheduleSection } from "@/components/provider/ProviderRescheduleSection";
+import { useOnlineLessonModificationClosedState } from "@/lib/online/useOnlineLessonModificationClosed";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 
 export const Route = createFileRoute("/online/lessons/$bookingId/")({
   component: OnlineLessonDetail,
@@ -142,6 +144,13 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         userId === String(bookingQ.data?.customer_id ?? "") &&
         ["pending", "confirmed"].includes(String(bookingQ.data?.status ?? ""))),
   );
+  const modificationClosed = useOnlineLessonModificationClosedState({
+    bookingId,
+    serviceMode: bookingQ.data?.service_mode ?? "online",
+    status: bookingQ.data ? String(bookingQ.data.status) : "",
+    startAt: bookingQ.data ? String(bookingQ.data.start_at) : "",
+    enabled: !!bookingQ.data,
+  });
   const cancellationQ = useBookingCancellation(
     bookingQ.data && String(bookingQ.data.status) === "cancelled" ? bookingId : undefined,
   );
@@ -386,10 +395,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     endAt,
     joinAuthOk: joinAuth.ok,
   });
-  const cancelActionVisible = onlineLessonCancelActionVisible({
-    viewer,
-    status: String(booking.status),
-  });
+  const cancelActionVisible =
+    onlineLessonCancelActionVisible({
+      viewer,
+      status: String(booking.status),
+    }) && !modificationClosed.closed;
   const cancelFeeReady =
     cancelFeeQ.isSuccess && !cancelFeeQ.isLoading && !cancelFeeQ.isError;
   const cancelHintKey =
@@ -444,6 +454,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     service:
       (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ??
       null,
+    onlineModificationClosed: modificationClosed.closed,
   };
 
   return (
@@ -552,7 +563,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       <OnlineWebLessonQuietActions
         ariaLabel={t("onlineWeb.lessonDetail.actionsAriaLabel")}
         items={[
-          ...(showReschedule && !openRescheduleRequest
+          ...(showReschedule && !openRescheduleRequest && !modificationClosed.closed
             ? [
                 {
                   key: "reschedule",
@@ -593,7 +604,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
                 },
               ]
             : []),
-          ...(isCustomer && ["pending", "confirmed"].includes(String(booking.status))
+          ...(isCustomer &&
+          ["pending", "confirmed"].includes(String(booking.status)) &&
+          !modificationClosed.closed
             ? [
                 {
                   key: "cancel",
@@ -606,7 +619,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
                 },
               ]
             : []),
-          ...(isProvider && String(booking.status) === "confirmed"
+          ...(isProvider &&
+          String(booking.status) === "confirmed" &&
+          !modificationClosed.closed
             ? [
                 {
                   key: "cancel",
@@ -619,6 +634,12 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
             : []),
         ]}
       />
+
+      {modificationClosed.closed ? (
+        <p className="text-pro-12 text-muted-foreground">
+          {t("common.rpcErrors.onlineLessonModificationClosed")}
+        </p>
+      ) : null}
 
       {showOutboundReschedule
         ? isCustomer
@@ -727,7 +748,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
                 // with booking_id=undefined because the query is still disabled.
                 void bookingQ.refetch();
               },
-              onError: () => toast.error(t("onlineWeb.lessonDetail.cancelFailed")),
+              onError: (e) => toast.error(t(rpcErrorKey(e))),
             },
           )
         }

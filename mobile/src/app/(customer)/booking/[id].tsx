@@ -67,6 +67,7 @@ import { useBookingStatusHistory } from "@/lib/bookingJourneyQueries";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import { moneyHeld } from "@shared/payments/refundOwed";
+import { useOnlineLessonModificationClosedState } from "@/lib/useOnlineLessonModificationClosed";
 
 export default function BookingDetail() {
   const { id, created, educationWarning, paymentWarning, review, presetRating } =
@@ -89,6 +90,13 @@ export default function BookingDetail() {
     }, []),
   );
   const q = useBooking(id, { live: focused });
+  const modificationClosed = useOnlineLessonModificationClosedState({
+    bookingId: id ?? "",
+    serviceMode: q.data?.service_mode,
+    status: q.data?.status,
+    startAt: q.data?.start_at ?? "",
+    enabled: !!q.data && q.data.service_mode === "online",
+  });
   const payment = useBookingPayment(id);
   const rejectedReceiptAt = useLatestRejectedReceiptAt(id);
   const party = useBookingParty(id);
@@ -569,7 +577,11 @@ export default function BookingDetail() {
                 providerServiceId={preparation.data?.id}
               />
             ) : null}
-            <RescheduleSection booking={b} viewer="customer" />
+            <RescheduleSection
+              booking={b}
+              viewer="customer"
+              onlineModificationClosed={modificationClosed.closed}
+            />
             <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
               {(b as { service_mode?: string }).service_mode === "online" &&
               b.status === "confirmed" ? (
@@ -595,6 +607,7 @@ export default function BookingDetail() {
                 initialRating={review === "1" ? initialRating : 0}
                 layout="plain"
                 cancelAsText
+                onlineModificationClosed={modificationClosed.closed}
               />
             </View>
             {bookingCareType === "companion" ? <CompanionCareNotice /> : null}

@@ -6,7 +6,7 @@
  * Server side: request_reschedule keeps the session length and the status rule;
  * respond_reschedule('accept') checks the provider's hours and other bookings.
  */
-import { cairoDateLabel, cairoTimeLabel } from "@/lib/format/cairoTime";
+import { cairoDateLabel, cairoTimeLabel } from "../format/cairoTime";
 import {
   cairoWallTime,
   filterFixedStartSlots,
@@ -21,6 +21,16 @@ export const RESCHEDULABLE_STATUSES = ["pending", "confirmed"] as const;
 
 export function canReschedule(status: string | null | undefined): boolean {
   return (RESCHEDULABLE_STATUSES as readonly string[]).includes(String(status ?? ""));
+}
+
+export function canRescheduleBooking(input: {
+  status: string | null | undefined;
+  serviceMode?: string | null;
+  onlineModificationClosed?: boolean;
+}): boolean {
+  if (!canReschedule(input.status)) return false;
+  if (input.serviceMode === "online" && input.onlineModificationClosed) return false;
+  return true;
 }
 
 /**
