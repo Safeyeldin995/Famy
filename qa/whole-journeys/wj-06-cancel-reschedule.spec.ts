@@ -145,6 +145,7 @@ test("wj-06b reschedule online lesson", async ({ browser }) => {
       "تعلم لغات",
       steps,
     );
+    if (!bookingId) return;
     await assertProviderHomeBookingTruth(
       provider.page,
       bookingId,

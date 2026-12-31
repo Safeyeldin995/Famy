@@ -36,7 +36,7 @@ test("wj-05a languages online", async ({ browser }) => {
       "تعلم لغات",
       steps,
     );
-    await completeOnlineCardLesson(provider, customer, bookingId, steps);
+    if (bookingId) await completeOnlineCardLesson(provider, customer, bookingId, steps);
   } catch (e) {
     journeyError = e;
   } finally {

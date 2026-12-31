@@ -1,8 +1,8 @@
 # Whole journeys — run results
 
-**Last CI:** `00ac7d32` (run 52892697878) — signup/address OK; **wj-01** hard-fails on missing `.customer-filter-picker`; **wj-01–06** provider/tutor cards not found after category filters; **wj-05a/04b/06b** online tutor list without `/online/tutors` filter steps.
+**Last CI:** `3c0633d9` (run 52895765762) — summary-card assert regressed wj-01; in-home listing empty; wj-05a timeout on «إنجليزي» filter; wj-04b/06b blocking throw on #1073.
 
-**This push:** optional service picker (summary card + skip when auto-pick); provider cards via `link`+`hasText` (journey d2); CI parent geolocation for setup map; `/online/tutors` lesson filters before tutor profile (#1074 fallback path).
+**This push:** optional `.customer-filter-picker` only (no summary card); align new customer default address to CI parent zone coords; poll marketplace eligibility after hours; soft online tutor filters; online booking stops at #1073 with `KnownFaults` (no blocking throw).
 
 **#1079:** fixed on `main`; removed from harness (`checkAvailabilitySaveSurvivesReload`).
 

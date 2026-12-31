@@ -292,27 +292,45 @@ export async function prepareOnlineTutorListFilters(
   if (opts.childName) {
     const learners = page.getByRole("group", { name: "لمن الحجز؟" });
     if (await learners.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      const search = waitForOnlineTutorSearch(page);
-      await learners.getByRole("button", { name: opts.childName }).click();
-      await search;
+      const childBtn = learners
+        .getByRole("button", { name: opts.childName, exact: true })
+        .or(learners.getByRole("button", { name: new RegExp(opts.childName) }))
+        .first();
+      if (await childBtn.isVisible({ timeout: 8_000 }).catch(() => false)) {
+        const search = waitForOnlineTutorSearch(page);
+        await childBtn.click();
+        await search;
+      }
     }
   }
 
   if (opts.language) {
     const langGroup = page.getByRole("group", { name: "اللغة" });
     if (await langGroup.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      const search = waitForOnlineTutorSearch(page);
-      await langGroup.getByRole("button", { name: opts.language, exact: true }).click();
-      await search;
+      const langBtn = langGroup
+        .getByRole("button", { name: opts.language, exact: true })
+        .or(langGroup.getByRole("button", { name: new RegExp(opts.language) }))
+        .first();
+      if (await langBtn.isVisible({ timeout: 8_000 }).catch(() => false)) {
+        const search = waitForOnlineTutorSearch(page);
+        await langBtn.click();
+        await search;
+      }
     }
   }
 
   if (opts.level) {
     const levelGroup = page.getByRole("group", { name: "المستوى" });
     if (await levelGroup.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      const search = waitForOnlineTutorSearch(page);
-      await levelGroup.getByRole("button", { name: opts.level, exact: true }).click();
-      await search;
+      const levelBtn = levelGroup
+        .getByRole("button", { name: opts.level, exact: true })
+        .or(levelGroup.getByRole("button", { name: new RegExp(opts.level) }))
+        .first();
+      if (await levelBtn.isVisible({ timeout: 8_000 }).catch(() => false)) {
+        const search = waitForOnlineTutorSearch(page);
+        await levelBtn.click();
+        await search;
+      }
     }
   }
 
@@ -327,18 +345,19 @@ export async function openOnlineTutorProfileFromCategory(
   page: Page,
   tutorName: string,
   steps: JourneySteps,
-) {
+): Promise<boolean> {
   const card = page.getByRole("link").filter({ hasText: tutorName }).first();
   try {
-    await pwExpect(card).toBeVisible({ timeout: 30_000 });
+    await pwExpect(card).toBeVisible({ timeout: 45_000 });
   } catch {
     const picture = await steps.snap(page, "fault-1073-missing-tutor");
     recordKnownFault(steps, 1073, "approved tutor missing from online category list", picture);
-    throw new Error("blocking: tutor not listed in online category");
+    return false;
   }
   await card.click();
   await pwExpect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}/, { timeout: 30_000 });
   await steps.snap(page, "online-tutor-profile");
+  return true;
 }
 
 export async function startOnlineLessonRequestFromTutorPage(

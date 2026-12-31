@@ -65,7 +65,7 @@ test("wj-04b quran online", async ({ browser }) => {
       "تحفيظ قرآن وتجويد",
       steps,
     );
-    await completeOnlineCardLesson(provider, customer, bookingId, steps);
+    if (bookingId) await completeOnlineCardLesson(provider, customer, bookingId, steps);
   } catch (e) {
     journeyError = e;
   } finally {

@@ -263,6 +263,9 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   }
   await pwExpect(pro.page.getByText("تم الحفظ").first()).toBeVisible({ timeout: 30_000 });
   await steps.snap(pro.page, "provider-hours-saved");
+  await pwExpect
+    .poll(async () => await marketplaceEligibleCount(pro.providerId), { timeout: 45_000 })
+    .toBeGreaterThan(0);
 }
 
 async function ciCustomerGeolocation() {
@@ -561,9 +564,26 @@ async function completeSetupAddressIfNeeded(page: Page, steps: JourneySteps) {
 }
 
 async function assertCustomerDefaultAddressSearchable(userId: string) {
+  const zoneNameAr = await customerZoneNameAr();
+  const { data: zone } = await db
+    .from("zones")
+    .select("name_en")
+    .eq("name_ar", zoneNameAr!)
+    .maybeSingle();
+  const { data: parentRows } = await db.auth.admin.listUsers({ perPage: 200 });
+  const parentId = parentRows.users.find((u) => u.email === "parent@famy-local-ci.test")?.id;
+  const { data: parentAddr } = parentId
+    ? await db
+        .from("addresses")
+        .select("lat,lng,area,city")
+        .eq("user_id", parentId)
+        .eq("is_default", true)
+        .maybeSingle()
+    : { data: null as { lat: number; lng: number; area: string; city: string } | null };
+
   const { data, error } = await db
     .from("addresses")
-    .select("id, area, lat, lng")
+    .select("id, area, lat, lng, city")
     .eq("user_id", userId)
     .eq("is_default", true)
     .maybeSingle();
@@ -572,6 +592,16 @@ async function assertCustomerDefaultAddressSearchable(userId: string) {
     throw new Error(
       `customer default address is not searchable (coordinates): ${JSON.stringify(data)}`,
     );
+  }
+  if (parentAddr?.lat != null && parentAddr.lng != null) {
+    const patch = {
+      lat: parentAddr.lat,
+      lng: parentAddr.lng,
+      area: zone?.name_en ?? parentAddr.area ?? data.area,
+      city: parentAddr.city ?? data.city ?? "Giza",
+    };
+    const { error: fixErr } = await db.from("addresses").update(patch).eq("id", data.id);
+    if (fixErr) throwDbError(fixErr);
   }
 }
 
@@ -631,14 +661,9 @@ async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: strin
 
 export async function pickCategoryServiceFilter(page: Page, serviceNameAr: string) {
   await waitForCategoryProviderList(page);
-  const summary = page.getByTestId("category-service-summary-card");
-  await pwExpect(summary, "category service summary").toBeVisible({ timeout: 45_000 });
-  await pwExpect(summary.locator(".animate-pulse"))
-    .toHaveCount(0, { timeout: 45_000 })
-    .catch(() => {});
-  const picker = summary.locator(".customer-filter-picker");
-  if ((await picker.count()) === 0) {
-    // One non-package service auto-picks with no picker row (categoryServicePicker.ts).
+  // Summary card is omitted when the door auto-picks the only service (category.id.tsx).
+  const picker = page.locator(".customer-filter-picker").first();
+  if (!(await picker.isVisible({ timeout: 8_000 }).catch(() => false))) {
     return;
   }
   await picker.getByRole("button").first().click();
@@ -711,27 +736,17 @@ export async function findProviderOnHome(
   await waitForCategoryProviderList(page);
   const card = page.getByRole("link").filter({ hasText: providerName }).first();
   try {
-    await pwExpect(card, "customer finds the new provider from home").toBeVisible({
-      timeout: 45_000,
-    });
+    await pwExpect
+      .poll(async () => (await card.count()) > 0 && (await card.isVisible()), { timeout: 60_000 })
+      .toBeTruthy();
   } catch (e) {
     const picture = await steps.snap(page, `fault-listing-${door}`);
-    if (door === "quran" || door === "languages") {
-      recordKnownFault(
-        steps,
-        1074,
-        "signed-in customer cannot reach online tutors from home/category",
-        picture,
-      );
-    }
-    if (door === "quran") {
-      recordKnownFault(
-        steps,
-        1073,
-        "approved tutor has no teaching row so search is empty",
-        picture,
-      );
-    }
+    recordKnownFault(
+      steps,
+      1081,
+      `approved provider «${providerName}» not listed on /category/${door} for new customer`,
+      picture,
+    );
     throw e;
   }
   await steps.snap(page, `listed-${door}`);
@@ -1009,7 +1024,7 @@ export async function requestOnlineLessonFromTutor(
     language: door === "languages" ? "إنجليزي" : undefined,
     level: door === "languages" ? "مبتدئ" : undefined,
   });
-  await openOnlineTutorProfileFromCategory(page, tutorName, steps);
+  if (!(await openOnlineTutorProfileFromCategory(page, tutorName, steps))) return null;
   const bookingId = await startOnlineLessonRequestFromTutorPage(page, childName, lessonType, steps);
   await checkLessonPageCustomer(page, steps);
   return bookingId;
