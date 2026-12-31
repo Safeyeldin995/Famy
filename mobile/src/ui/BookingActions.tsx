@@ -27,12 +27,14 @@ import { useToast } from "./Toast";
 import { customerRebookParams, shouldShowCustomerRebook } from "@shared/booking/customerRebook";
 import { hapticSuccess } from "./haptics";
 import { cancelBlockReason, cancelFeeState } from "@shared/booking/cancelConfirm";
+import { rpcErrorKey } from "@shared/rpcErrorMessage";
 export function BookingActions({
   booking,
   suppressRebook = false,
   initialRating = 0,
   layout = "card",
   cancelAsText = false,
+  onlineModificationClosed = false,
 }: {
   booking: {
     id: string;
@@ -48,6 +50,7 @@ export function BookingActions({
   layout?: "card" | "plain";
   /** Show cancel as red text (booking detail footer). */
   cancelAsText?: boolean;
+  onlineModificationClosed?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -72,6 +75,9 @@ export function BookingActions({
   const cancelFee = useBookingCancellationFee(booking.id, open);
   const cancelPayment = useBookingPayment(open ? booking.id : undefined);
   const [cancelError, setCancelError] = useState("");
+  useEffect(() => {
+    if (onlineModificationClosed) setOpen(false);
+  }, [onlineModificationClosed]);
   // The fee is only deducted from money already paid (card or InstaPay receipt).
   const feeApplies =
     (cancelFee.data ?? 0) > 0 &&
@@ -101,11 +107,20 @@ export function BookingActions({
   const feeAmount = money(cancelFee.data ?? 0, i18n.language);
   // After the provider set off, cancelling is still possible but has a fee.
   const lateStage = booking.status === "on_the_way" || booking.status === "arrived";
-  const cancellable = booking.status === "pending" || booking.status === "confirmed" || lateStage;
+  const cancellable =
+    (booking.status === "pending" || booking.status === "confirmed" || lateStage) &&
+    !(booking.service_mode === "online" && onlineModificationClosed);
+  const onlineCancelClosed =
+    booking.service_mode === "online" &&
+    onlineModificationClosed &&
+    (booking.status === "pending" || booking.status === "confirmed" || lateStage);
   const shell = layout === "card" ? ui.card : { gap: space.md } as const;
   return (
     <View style={shell}>
       {error && <Text tone="danger">{error}</Text>}
+      {onlineCancelClosed ? (
+        <Text tone="muted">{t("common.rpcErrors.onlineLessonModificationClosed")}</Text>
+      ) : null}
       {booking.status === "arrived" && (
         <>
           <Text weight="bold">{t("bookingDetail.waitingArrivalConfirmTitle")}</Text>
@@ -324,7 +339,7 @@ export function BookingActions({
                           : t("bookingDetail.cancelDoneFree"),
                     );
                   },
-                  onError: () => setCancelError(t("bookingDetail.cancelFailed")),
+                  onError: (e) => setCancelError(t(rpcErrorKey(e))),
                 },
               );
             }}

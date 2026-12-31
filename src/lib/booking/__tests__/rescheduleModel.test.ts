@@ -5,6 +5,7 @@ import {
   cairoHourMinute,
   cairoSlotStart,
   canReschedule,
+  canRescheduleBooking,
   checkRescheduleStart,
   rescheduleChoices,
   rescheduleCounterTimes,
@@ -367,6 +368,12 @@ describe("reschedule rules (shared by web and app)", () => {
     expect(canReschedule("confirmed")).toBe(true);
     expect(canReschedule("in_progress")).toBe(false);
     expect(canReschedule("cancelled")).toBe(false);
+    expect(
+      canRescheduleBooking({ status: "confirmed", serviceMode: "online", onlineModificationClosed: true }),
+    ).toBe(false);
+    expect(
+      canRescheduleBooking({ status: "confirmed", serviceMode: "online", onlineModificationClosed: false }),
+    ).toBe(true);
   });
 });
 

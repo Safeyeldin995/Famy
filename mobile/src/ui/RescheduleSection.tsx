@@ -26,7 +26,7 @@ import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
 import {
   cairoHourMinute,
   cairoSlotStart,
-  canReschedule,
+  canRescheduleBooking,
   checkRescheduleStart,
   rescheduleCounterTimes,
   rescheduleOfferedSlots,
@@ -42,6 +42,7 @@ function rescheduleErrorMessage(error: unknown, t: (key: string) => string) {
 export function RescheduleSection({
   booking,
   viewer = "customer",
+  onlineModificationClosed = false,
 }: {
   booking: {
     id: string;
@@ -57,6 +58,7 @@ export function RescheduleSection({
     service?: PackageService | null;
   };
   viewer?: "customer" | "provider";
+  onlineModificationClosed?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const requests = useRescheduleRequests(booking.id);
@@ -111,7 +113,15 @@ export function RescheduleSection({
       : requestedByCustomer
     : false;
   const isMine = open ? !awaitingMe : false;
-  const eligible = canReschedule(booking.status);
+  const respondClosed =
+    onlineModificationClosed &&
+    booking.service_mode === "online" &&
+    booking.status === "confirmed";
+  const eligible = canRescheduleBooking({
+    status: booking.status,
+    serviceMode: booking.service_mode,
+    onlineModificationClosed,
+  });
   const start = cairoSlotStart(date, time);
   const counter = rescheduleProposal(start, sessionMs);
   const valid = !!counter;
@@ -205,12 +215,14 @@ export function RescheduleSection({
             {awaitingMe ? (
               <View style={{ gap: space.sm }}>
                 <View style={{ flexDirection: "row", gap: space.sm }}>
-                  <Button
-                    style={{ flex: 1 }}
-                    label={t("reschedule.accept")}
-                    disabled={action.isPending}
-                    onPress={() => perform({ type: "accept", requestId: open.id })}
-                  />
+                  {!respondClosed ? (
+                    <Button
+                      style={{ flex: 1 }}
+                      label={t("reschedule.accept")}
+                      disabled={action.isPending}
+                      onPress={() => perform({ type: "accept", requestId: open.id })}
+                    />
+                  ) : null}
                   <Button
                     style={{ flex: 1 }}
                     variant="secondary"
@@ -219,7 +231,7 @@ export function RescheduleSection({
                     onPress={() => setForm("reject")}
                   />
                 </View>
-                {viewer === "provider" ? (
+                {viewer === "provider" && !respondClosed ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("reschedule.proposeOther")}
@@ -319,7 +331,7 @@ export function RescheduleSection({
             />
           </>
         )}
-        {form === "counter" && open && viewer === "provider" && (
+        {form === "counter" && open && viewer === "provider" && !respondClosed && (
           <>
             <DateField label={t("reschedule.proposedTime")} value={date} onChange={setDate} />
             <BottomSheetSelect
