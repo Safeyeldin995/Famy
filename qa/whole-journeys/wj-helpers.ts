@@ -548,7 +548,7 @@ async function addChildViaUi(page: Page, steps: JourneySteps, firstName: string)
     timeout: 30_000,
   });
   await studentsRow.click();
-  await pwExpect(page).toHaveURL(/\/account\/students/, { timeout: 30_000 });
+  await pwExpect(page).toHaveURL(/\/(account\/students|online\/students)/, { timeout: 30_000 });
   await steps.snap(page, "customer-students-page");
   await page
     .getByRole("button", { name: /أضف طفلا/ })

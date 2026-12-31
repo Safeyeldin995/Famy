@@ -84,6 +84,22 @@ export async function customerGoRoleHome(page: Page, steps: JourneySteps) {
     return;
   }
   const homeTab = page.getByRole("link", { name: "الرئيسية", exact: true });
+  if (await homeTab.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await homeTab.click();
+    await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+    await steps.snap(page, "customer-home");
+    return;
+  }
+  // Website «أطفالي» opens /online/students (no app bottom nav); return to profile then home tab.
+  if (/\/online\//.test(page.url())) {
+    await page.goBack();
+    await pwExpect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
+    await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
+    await homeTab.click();
+    await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+    await steps.snap(page, "customer-home");
+    return;
+  }
   await pwExpect(homeTab, "bottom nav الرئيسية leads to /home").toBeVisible({ timeout: 30_000 });
   await homeTab.click();
   await pwExpect(page).toHaveURL(/\/home/, { timeout: 30_000 });
