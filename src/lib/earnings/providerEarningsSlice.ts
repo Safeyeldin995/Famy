@@ -46,12 +46,31 @@ export function parseProviderEarningsSlice(raw: unknown): ProviderEarningsSlice 
 export function earningsRowAmount(row: ProviderEarningsDisplayRow): number {
   const e = row.earnings;
   if (e) return e.amount;
+  if (row.price_provider_net == null) {
+    return (
+      Number(row.price_subtotal ?? 0) +
+      Number(row.price_extras_total ?? 0) +
+      Number(row.price_travel_fee ?? 0)
+    );
+  }
   return 0;
+}
+
+export function earningsRowIsUnsnapshottedCompleted(
+  row: ProviderEarningsDisplayRow & { status?: string | null },
+): boolean {
+  return row.status === "completed" && row.price_provider_net == null;
 }
 
 export function earningsRowLabelKey(
   row: ProviderEarningsDisplayRow,
-): "pro.earnings.yourNet" | "pro.earnings.bookingValue" | "pro.earnings.cancellationFee" | "pro.earnings.underReview" | null {
+):
+  | "pro.earnings.yourNet"
+  | "pro.earnings.bookingValue"
+  | "pro.earnings.cancellationFee"
+  | "pro.earnings.underReview"
+  | "pro.earnings.commissionUnrecorded"
+  | null {
   const e = row.earnings;
   if (!e || e.amount <= 0.005) return null;
   if (e.slice === "cancellation_fee") return "pro.earnings.cancellationFee";
@@ -60,4 +79,11 @@ export function earningsRowLabelKey(
     return e.amount_kind === "booking_value" ? "pro.earnings.bookingValue" : "pro.earnings.yourNet";
   }
   return null;
+}
+
+export function earningsRowLabelKeyForBooking(
+  row: ProviderEarningsDisplayRow & { status?: string | null },
+): ReturnType<typeof earningsRowLabelKey> {
+  if (earningsRowIsUnsnapshottedCompleted(row)) return "pro.earnings.commissionUnrecorded";
+  return earningsRowLabelKey(row);
 }

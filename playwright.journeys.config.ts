@@ -7,7 +7,7 @@ export default defineConfig({
   ...base,
   testDir: "./qa/journeys",
   // Runs side by side in its own step: playwright.sweep.config.ts.
-  testIgnore: /site-visual-sweep\.spec\.ts/,
+  testIgnore: /site-visual-sweep\.spec\.ts|provider-earnings-visual\.spec\.ts/,
   reporter: [
     ["list"],
     ["html", { outputFolder: "qa/report/journeys-html", open: "never" }],

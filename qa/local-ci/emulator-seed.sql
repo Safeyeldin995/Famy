@@ -488,6 +488,114 @@ INSERT INTO public.provider_payout_methods (provider_id, method, holder_name, wa
 SELECT tutor_provider, 'vodafone_cash', 'كريم المدرس', :'tutor_phone' FROM efx;
 RESET ROLE;
 
+-- ---------------------------------------------------------------------------
+-- 7. Provider earnings visual (one provider: Quran tutor — online + at home).
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION pg_temp.ev_capture_paymob(p_booking uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.act_as_system();
+  INSERT INTO public.payments (
+    booking_id, customer_id, payment_method_id, payment_method_type, payment_method_code,
+    method, amount, currency, status
+  )
+  SELECT b.id, b.customer_id, (SELECT id FROM public.payment_methods WHERE code = 'paymob'), 'online', 'paymob',
+         'paymob', b.price_total + COALESCE(b.carried_fees_amount, 0), 'EGP', 'pending'
+  FROM public.bookings b WHERE b.id = p_booking
+    AND NOT EXISTS (SELECT 1 FROM public.payments WHERE booking_id = p_booking);
+  PERFORM set_config('app.ledger_internal_capture', 'on', true);
+  UPDATE public.payments
+  SET status = 'captured', captured_at = now()
+  WHERE booking_id = p_booking AND status <> 'captured';
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION pg_temp.ev_complete_visit(p_booking uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.act_as_system();
+  SET session_replication_role = replica;
+  UPDATE public.bookings
+  SET status = 'completed',
+      completed_at = COALESCE(completed_at, now() - interval '2 hours'),
+      start_at = LEAST(start_at, now() - interval '3 hours'),
+      end_at = LEAST(end_at, now() - interval '2 hours')
+  WHERE id = p_booking;
+  SET session_replication_role = origin;
+  PERFORM public.ledger_apply_booking_shares(p_booking);
+END;
+$$;
+
+SELECT pg_temp.emu_book('ev_card', quran_provider, quran_service, :'quran_id'::uuid,
+  -45, 11, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
+SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_card';
+SELECT pg_temp.ev_complete_visit(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_card';
+
+SELECT pg_temp.emu_book('ev_cash', quran_provider, quran_service, :'quran_id'::uuid,
+  -42, 12, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
+SELECT pg_temp.act_as_system();
+INSERT INTO public.payments (booking_id, customer_id, amount, status, payment_method_id, metadata)
+SELECT b.id, bk.customer_id, bk.price_total, 'pending',
+       (SELECT id FROM public.payment_methods WHERE code = 'cash_on_delivery'), '{}'::jsonb
+FROM emu_bookings b JOIN public.bookings bk ON bk.id = b.booking_id WHERE b.label = 'ev_cash';
+SELECT pg_temp.ev_complete_visit(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_cash';
+SELECT pg_temp.act_as_system();
+SELECT set_config('app.ledger_internal_capture', 'on', true);
+UPDATE public.payments SET status = 'captured', captured_at = now()
+WHERE booking_id = (SELECT booking_id FROM emu_bookings WHERE label = 'ev_cash');
+
+SELECT pg_temp.emu_book('ev_upcoming', quran_provider, quran_service, :'quran_id'::uuid,
+  12, 16, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_upcoming';
+
+SELECT pg_temp.emu_book('ev_cancelled', quran_provider, quran_service, :'quran_id'::uuid,
+  8, 14, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_cancelled';
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+SELECT public.cancel_booking(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'ev_cancelled'),
+  (SELECT id FROM public.cancellation_reasons WHERE code = 'customer_change_of_plans' LIMIT 1),
+  NULL
+);
+RESET ROLE;
+
+SELECT pg_temp.emu_book('ev_late_fee', quran_provider, quran_service, :'quran_id'::uuid,
+  7, 15, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_late_fee';
+SELECT pg_temp.act_as(:'quran_id');
+SET ROLE authenticated;
+UPDATE public.bookings SET status = 'on_the_way' WHERE id = (SELECT booking_id FROM emu_bookings WHERE label = 'ev_late_fee');
+RESET ROLE;
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+SELECT public.cancel_booking(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'ev_late_fee'),
+  (SELECT id FROM public.cancellation_reasons WHERE code = 'customer_change_of_plans' LIMIT 1),
+  NULL
+);
+RESET ROLE;
+SELECT pg_temp.act_as(:'admin_id', 'aal2');
+SET ROLE authenticated;
+SELECT public.admin_record_payment_refund(
+  (SELECT p.id FROM public.payments p JOIN emu_bookings b ON b.booking_id = p.booking_id WHERE b.label = 'ev_late_fee' LIMIT 1),
+  'emulator-ev-late-fee'
+);
+RESET ROLE;
+
+SELECT pg_temp.emu_book('ev_review', quran_provider, quran_service, :'quran_id'::uuid,
+  -38, 13, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_review';
+SELECT pg_temp.ev_complete_visit(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_review';
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+SELECT public.report_online_lesson_issue(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'ev_review'),
+  'absence',
+  'المدرس لم يحضر الحصة'
+);
+RESET ROLE;
+
 -- Report for emulator-seed.mjs (parsed as JSON; ids only).
 \pset tuples_only on
 \pset format unaligned
@@ -513,5 +621,8 @@ SELECT json_build_object(
       WHERE booking_id = bk.id ORDER BY created_at DESC LIMIT 1
     ) py ON true
     WHERE e.label = 'quran_now'
+  ),
+  'earnings_visual', (
+    SELECT (public.provider_earnings_bookings((SELECT quran_provider FROM efx)) -> 'summary')
   )
 );

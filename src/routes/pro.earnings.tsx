@@ -16,8 +16,10 @@ import {
 } from "@/lib/earnings/aggregateProviderEarnings";
 import {
   earningsRowAmount,
-  earningsRowLabelKey,
+  earningsRowLabelKeyForBooking,
+  earningsRowIsUnsnapshottedCompleted,
 } from "@/lib/earnings/providerEarningsSlice";
+import type { ProviderEarningsSlice } from "@/lib/earnings/providerEarningsSlice";
 import { formatEGP } from "@/lib/utils";
 import { ProviderWalletPanel } from "@/components/provider/ProviderWalletPanel";
 import { LaunchCommissionBanner } from "@/components/provider/LaunchCommissionBanner";
@@ -71,14 +73,34 @@ function EarningsPage() {
   const bookingById = new Map(
     ((bookingsQ.data ?? []) as { id: string }[]).map((b) => [b.id, b] as const),
   );
-  const recentEarnings = (e.data?.bookings ?? [])
-    .filter(
-      (b) =>
-        b.earnings &&
-        b.earnings.slice !== "excluded" &&
-        b.earnings.slice !== "upcoming" &&
-        b.earnings.amount > 0.005,
-    )
+  type RecentRow = {
+    id: string;
+    start_at: string;
+    status?: string;
+    price_provider_net?: number | null;
+    price_subtotal?: number | null;
+    price_extras_total?: number | null;
+    price_travel_fee?: number | null;
+    earnings?: ProviderEarningsSlice | null;
+  };
+
+  const recentFromEarnings = (e.data?.bookings ?? []).filter(
+    (b) =>
+      b.earnings &&
+      b.earnings.slice !== "excluded" &&
+      b.earnings.slice !== "upcoming" &&
+      b.earnings.amount > 0.005,
+  );
+
+  const recentUnsnapshotted = ((bookingsQ.data ?? []) as RecentRow[]).filter(
+    (b) =>
+      earningsRowIsUnsnapshottedCompleted(b) &&
+      !recentFromEarnings.some((r) => r.id === b.id),
+  );
+
+  const recentEarnings = [...recentFromEarnings, ...recentUnsnapshotted]
+    .filter((b): b is RecentRow & { id: string } => Boolean(b.id))
+    .sort((a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime())
     .slice(0, 20);
 
   const capturedKind = earningsHeadlineKind(
@@ -210,7 +232,8 @@ function EarningsPage() {
                     ? (detail?.service?.name_ar ?? detail?.service?.name_en)
                     : (detail?.service?.name_en ?? detail?.service?.name_ar);
                 const amount = earningsRowAmount(b);
-                const labelKey = earningsRowLabelKey(b);
+                const labelKey = earningsRowLabelKeyForBooking(b);
+                const unrecordedNote = labelKey === "pro.earnings.commissionUnrecorded";
                 return (
                   <div key={b.id} className="flex items-center gap-3 py-3">
                     <ProfileAvatar
@@ -229,12 +252,15 @@ function EarningsPage() {
                           dateLoc,
                         )}
                       </p>
+                      {unrecordedNote ? (
+                        <p className="mt-1 text-pro-12 text-muted-foreground">{t(labelKey)}</p>
+                      ) : null}
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="whitespace-nowrap text-pro-14 font-extrabold">
                         {formatEGP(amount)}
                       </p>
-                      {labelKey ? (
+                      {labelKey && !unrecordedNote ? (
                         <p className="text-pro-12 text-muted-foreground">{t(labelKey)}</p>
                       ) : null}
                     </div>

@@ -117,6 +117,49 @@ async function makeOnline(bookingId: string) {
   `);
 }
 
+async function insertInstapayPayment(bookingId: string) {
+  const methods = await queryRows<{ id: string }>(
+    db,
+    "SELECT id FROM public.payment_methods WHERE code = 'instapay' LIMIT 1",
+  );
+  const id = randomUUID();
+  await asServiceRole(db, async () => {
+    await db.query(
+      `INSERT INTO public.payments (
+         id, booking_id, customer_id, amount, status, payment_method_id, metadata
+       )
+       SELECT $1, b.id, b.customer_id, b.price_total, 'pending', $3, '{}'::jsonb
+       FROM public.bookings b WHERE b.id = $2`,
+      [id, bookingId, methods[0]!.id],
+    );
+  });
+  return id;
+}
+
+async function captureInstapay(bookingId: string) {
+  await asServiceRole(db, () =>
+    db.exec(`
+      SELECT set_config('app.ledger_internal_capture', 'on', true);
+      UPDATE public.payments SET status = 'captured', captured_at = now()
+      WHERE booking_id = '${bookingId}' AND payment_method_id = (
+        SELECT id FROM public.payment_methods WHERE code = 'instapay' LIMIT 1
+      );
+    `),
+  );
+}
+
+async function ledgerEarnedNet(bookingId: string) {
+  const rows = await queryRows<{ net: string }>(
+    db,
+    `SELECT COALESCE(SUM(CASE WHEN direction = 'credit' THEN amount ELSE -amount END), 0)::text AS net
+     FROM public.provider_ledger_entries
+     WHERE booking_id = $1
+       AND kind IN ('online_provider_share', 'cancellation_fee_provider_share')`,
+    [bookingId],
+  );
+  return Number(rows[0]?.net ?? 0);
+}
+
 async function seedCapturedPaymobOnly(bookingId: string) {
   const method = await queryRows<{ id: string }>(
     db,
@@ -290,6 +333,65 @@ describe("provider_earnings_bookings", { concurrent: false }, () => {
     expect(row?.earnings?.slice).toBe("earned");
     expect(row?.earnings?.amount).toBeLessThan(160);
     expect(row?.earnings?.amount).toBe(row?.earnings?.ledger_amount);
+  });
+
+  it("provider cancel after capture is excluded from earned totals", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    const paymobId = await keepPaymob(bookingId);
+    await asServiceRole(db, () =>
+      db.exec(`
+        SELECT set_config('app.ledger_internal_capture', 'on', true);
+        UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+      `),
+    );
+    const reason = await cancellationReasonFor(db, "provider", ["confirmed"]);
+    await tryAsUser(db, IDS.providerUser, "SELECT public.cancel_booking($1, $2, NULL)", [
+      bookingId,
+      reason,
+    ]);
+
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("excluded");
+    expect(row?.earnings?.amount).toBe(0);
+    expect(row?.earnings?.ledger_amount ?? 0).toBe(0);
+  });
+
+  it("completed InstaPay earnings match the provider ledger", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await insertInstapayPayment(bookingId);
+    await completeHappyPath(db, bookingId);
+    await captureInstapay(bookingId);
+
+    const ledgerNet = await ledgerEarnedNet(bookingId);
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("earned");
+    expect(row?.earnings?.amount).toBeCloseTo(ledgerNet, 2);
+    expect(row?.earnings?.ledger_amount).toBeCloseTo(ledgerNet, 2);
+  });
+
+  it("provider-absent online session earnings follow the ledger (not full lesson net)", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await makeOnline(bookingId);
+    await seedCapturedPaymobOnly(bookingId);
+    await asServiceRole(db, () =>
+      db.query(
+        `INSERT INTO public.session_events (booking_id, participant, joined_at, left_at)
+         SELECT id, 'customer', start_at, end_at FROM public.bookings WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+    await asServiceRole(db, () =>
+      queryRows(db, "SELECT public.settle_online_session_absence($1, 'provider_absent')", [bookingId]),
+    );
+
+    const ledgerNet = await ledgerEarnedNet(bookingId);
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("excluded");
+    expect(row?.earnings?.amount).toBe(0);
+    expect(ledgerNet).toBeCloseTo(0, 2);
   });
 
   it("summary captured net equals rolled-up slice ledger amounts", async () => {

@@ -3870,7 +3870,7 @@ const ar: Translation = {
     earnings: {
       title: "الأرباح",
       loadError: "تعذر تحميل البيانات",
-      truncatedHint: "الإجمالي يشمل كل حجوزاتك. القائمة تعرض أحدث 1000 حجز فقط",
+      truncatedHint: "الإجمالي يشمل كل حجوزاتك، والقائمة تعرض أحدث 1000 حجز فقط",
       cancellationFee: "رسوم إلغاء",
       underReview: "قيد المراجعة",
       yourNet: "صافي أرباحك",
