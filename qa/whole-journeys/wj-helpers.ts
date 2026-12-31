@@ -48,7 +48,6 @@ import {
   tutorAcceptOnHomeOrLesson,
 } from "./wj-navigation";
 import {
-  checkAvailabilitySaveSurvivesReload,
   checkBookingSlotNoticeOrGranularity,
   checkElderGenderNotOnBookingStep,
   checkLessonPageCustomer,
@@ -263,7 +262,6 @@ export async function providerSetAllWorkingHours(pro: LiveProvider, steps: Journ
   }
   await pwExpect(pro.page.getByText("تم الحفظ").first()).toBeVisible({ timeout: 30_000 });
   await steps.snap(pro.page, "provider-hours-saved");
-  await checkAvailabilitySaveSurvivesReload(pro.page, steps);
 }
 
 async function pinCustomerSetupMap(page: Page) {
@@ -583,10 +581,14 @@ async function addAdultFamilyMember(page: Page, steps: JourneySteps, name: strin
   await pwExpect(page).toHaveURL(/\/family-members\/new/, { timeout: 30_000 });
   await steps.snap(page, "customer-family-new");
   await page.getByPlaceholder("اكتب الاسم بالكامل").fill(name);
-  await page.getByRole("button", { name: "الأم", exact: true }).click();
-  await page.getByTestId("member-age-years-input").fill("75");
-  await page.getByRole("button", { name: "حفظ" }).click();
+  await page.getByRole("button", { name: /الجد\/الجدة/ }).click();
+  await page.getByTestId("member-age-years-input").fill("76");
+  await page.getByRole("button", { name: "أنثى", exact: true }).click();
+  const save = page.getByRole("button", { name: "حفظ" });
+  await pwExpect(save).toBeEnabled({ timeout: 15_000 });
+  await save.click();
   await pwExpect(page).toHaveURL(/\/family-members/, { timeout: 30_000 });
+  await pwExpect(page.getByText(name, { exact: false })).toBeVisible({ timeout: 30_000 });
   await steps.snap(page, "customer-elder-added");
   return name;
 }

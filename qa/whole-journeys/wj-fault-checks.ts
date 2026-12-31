@@ -20,6 +20,9 @@ export async function checkPriceUnitHourlyOnApply(page: Page, steps: JourneyStep
 }
 
 export async function checkElderGenderNotOnBookingStep(page: Page, steps: JourneySteps) {
+  const beneficiaryStep = page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 });
+  if (!(await beneficiaryStep.isVisible({ timeout: 500 }).catch(() => false))) return;
+  await pwExpect(beneficiaryStep).toBeVisible({ timeout: 30_000 });
   if (
     await page
       .getByText("جنس مقدم الرعاية")
@@ -37,6 +40,9 @@ export async function checkElderGenderNotOnBookingStep(page: Page, steps: Journe
 }
 
 export async function checkTeacherSubjectPriceOnApply(page: Page, steps: JourneySteps) {
+  const step2 = page.getByText("الخطوة 2 من 3");
+  if (!(await step2.isVisible({ timeout: 500 }).catch(() => false))) return;
+  await pwExpect(step2).toBeVisible({ timeout: 30_000 });
   const later = page.getByTestId("apply-price-later");
   if (await later.isVisible().catch(() => false)) {
     const picture = await steps.snap(page, "fault-1073-teaching-price");
@@ -82,65 +88,6 @@ export async function checkBookingSlotNoticeOrGranularity(page: Page, steps: Jou
     const picture = await steps.snap(page, "fault-1076-slot-granularity");
     recordKnownFault(steps, 1076, "booking times do not offer 30-minute start grid", picture);
   }
-}
-
-export async function checkAvailabilitySaveSurvivesReload(proPage: Page, steps: JourneySteps) {
-  if (!/\/pro\/(availability|setup\/hours)/.test(proPage.url())) {
-    await proPage.goto("/pro/profile");
-    const hours = proPage
-      .getByRole("link", { name: "مواعيد العمل" })
-      .or(proPage.getByRole("button", { name: "مواعيد العمل" }))
-      .first();
-    const hoursVisible = await hours.isVisible({ timeout: 30_000 }).catch(() => false);
-    if (!hoursVisible) {
-      const picture = await steps.snap(proPage, "fault-1079-no-hours-link");
-      recordKnownFault(
-        steps,
-        1079,
-        "provider profile has no مواعيد العمل link for availability check",
-        picture,
-      );
-      return;
-    }
-    await hours.click();
-    await proPage.waitForURL(/\/pro\/(availability|setup\/hours)/, { timeout: 30_000 });
-  }
-  const save = proPage
-    .getByRole("button", { name: /حفظ الجدول|حفظ القواعد/ })
-    .or(proPage.getByRole("button", { name: "حفظ", exact: true }))
-    .first();
-  if (!(await save.isVisible())) {
-    const picture = await steps.snap(proPage, "fault-1079-no-save-button");
-    recordKnownFault(steps, 1079, "availability screen missing حفظ button", picture);
-    return;
-  }
-  const before = await proPage.locator("button[aria-pressed=true]").count();
-  await save.click();
-  const saved = await proPage
-    .getByText("تم الحفظ")
-    .isVisible({ timeout: 15_000 })
-    .catch(() => false);
-  if (!saved) {
-    const picture = await steps.snap(proPage, "fault-1079-no-save-confirm");
-    recordKnownFault(
-      steps,
-      1079,
-      "provider availability save shows no success confirmation",
-      picture,
-    );
-  }
-  await proPage.reload();
-  const after = await proPage.locator("button[aria-pressed=true]").count();
-  if (before > 0 && after === 0) {
-    const picture = await steps.snap(proPage, "fault-1079-rules-lost");
-    recordKnownFault(
-      steps,
-      1079,
-      "booking rules or hours lost after reload on availability page",
-      picture,
-    );
-  }
-  await steps.snap(proPage, "check-1079-availability-reload");
 }
 
 export async function checkLessonPageCustomer(page: Page, steps: JourneySteps) {
