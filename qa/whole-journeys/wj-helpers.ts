@@ -36,6 +36,8 @@ import { recordKnownFault } from "./wj-known-faults";
 import {
   adminOpenProviderReview,
   customerGoRoleHome,
+  assertCustomerHomeHasNoActiveBooking,
+  customerOpenBookingFromBookingsTab,
   customerOpenBookingFromHome,
   customerOpenOnlineLessonFromHome,
   customerOpenProfileFromNav,
@@ -988,7 +990,11 @@ async function rateAndAssertEarnings(
   customerTotal: number,
   steps: JourneySteps,
 ) {
-  await customerOpenBookingFromHome(custPage, steps);
+  await assertCustomerHomeHasNoActiveBooking(custPage, steps);
+  await customerOpenBookingFromBookingsTab(custPage, steps, {
+    bookingId,
+    listTab: "completed",
+  });
   await custPage.getByRole("button", { name: "5 من 5 نجوم" }).click();
   await custPage.getByPlaceholder(/أخبرنا|رأيك/).fill("تجربة رحلة كاملة");
   await custPage.getByRole("button", { name: "إرسال التقييم" }).click();

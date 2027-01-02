@@ -223,12 +223,54 @@ export async function customerOpenBookingFromHome(page: Page, steps: JourneyStep
   const namedCta = page
     .getByRole("link", { name: CUSTOMER_HOME_BOOKING_CTAS })
     .or(page.getByRole("button", { name: CUSTOMER_HOME_BOOKING_CTAS }));
-  const open =
-    (await cardCta.isVisible({ timeout: 5_000 }).catch(() => false)) ? cardCta : namedCta.first();
+  const open = (await cardCta.isVisible({ timeout: 5_000 }).catch(() => false))
+    ? cardCta
+    : namedCta.first();
   await pwExpect(open, "customer home active-booking CTA").toBeVisible({ timeout: 30_000 });
   await open.click();
   await pwExpect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
   await steps.snap(page, "customer-booking-from-home");
+}
+
+/** Completed/cancelled visits are not on the home active card — only in «الحجوزات». */
+export async function assertCustomerHomeHasNoActiveBooking(page: Page, steps: JourneySteps) {
+  await customerGoRoleHome(page, steps);
+  await pwExpect(page.getByTestId("home-active-booking")).toHaveCount(0);
+  await steps.snap(page, "customer-home-no-active-booking");
+}
+
+export async function customerOpenBookingFromBookingsTab(
+  page: Page,
+  steps: JourneySteps,
+  opts: { bookingId: string; listTab?: "completed" | "upcoming" | "cancelled" },
+) {
+  const bookingsTab = page.getByRole("link", { name: "الحجوزات", exact: true });
+  if (!(await bookingsTab.isVisible({ timeout: 3_000 }).catch(() => false))) {
+    await customerGoRoleHome(page, steps);
+  }
+  await pwExpect(bookingsTab, "bottom nav الحجوزات").toBeVisible({ timeout: 30_000 });
+  await clickCustomerNav(page, bookingsTab);
+  await pwExpect(page).toHaveURL(/\/bookings/, { timeout: 30_000 });
+  await pwExpect(page.locator(".animate-pulse").first())
+    .toBeHidden({ timeout: 45_000 })
+    .catch(() => {});
+  const tabLabels = { upcoming: "قادمة", completed: "السجل", cancelled: "ملغاة" } as const;
+  const listTab = opts.listTab ?? "completed";
+  if (listTab !== "upcoming") {
+    const tabBtn = page.getByRole("button", { name: tabLabels[listTab], exact: true });
+    await pwExpect(tabBtn, `bookings tab «${tabLabels[listTab]}»`).toBeVisible({ timeout: 30_000 });
+    await tabBtn.click();
+    await pwExpect(page.locator(".animate-pulse").first())
+      .toBeHidden({ timeout: 45_000 })
+      .catch(() => {});
+  }
+  const link = page.locator(`a[href="/booking/${opts.bookingId}"]`).first();
+  await pwExpect(link, "bookings list row for booking").toBeVisible({ timeout: 30_000 });
+  await link.click();
+  await pwExpect(page).toHaveURL(new RegExp(`/booking/${opts.bookingId.replace(/-/g, "\\-")}`), {
+    timeout: 30_000,
+  });
+  await steps.snap(page, "customer-booking-from-bookings");
 }
 
 export async function customerOpenOnlineLessonFromHome(page: Page, steps: JourneySteps) {
