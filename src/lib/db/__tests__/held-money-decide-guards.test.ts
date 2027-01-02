@@ -434,6 +434,51 @@ describe("lesson_report hold sync with uphold", () => {
   });
 });
 
+describe("lesson report resolved pays provider like rejected", () => {
+  it("syncs provider outcome on the admin money hold row", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await makeOnline(bookingId);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '50 minutes', end_at = now() + interval '10 minutes' WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+    await captureOnlinePaymob(bookingId);
+    await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.report_online_lesson_issue($1, 'connection', 'Dropped connection during lesson')`,
+      [bookingId],
+    );
+    const reportId = (
+      await queryRows<{ id: string }>(
+        db,
+        "SELECT id FROM public.online_lesson_issue_reports WHERE booking_id = $1",
+        [bookingId],
+      )
+    )[0]!.id;
+    expect(
+      (
+        await tryAsUser(
+          db,
+          IDS.adminUser,
+          `SELECT public.admin_resolve_online_lesson_issue($1, 'resolved', 'Provider share is correct after review')`,
+          [reportId],
+        )
+      ).error,
+    ).toBeUndefined();
+    const hold = await queryRows<{ outcome: string; status: string }>(
+      db,
+      `SELECT outcome, status::text AS status FROM public.booking_admin_money_holds
+       WHERE booking_id = $1 AND source = 'lesson_report' ORDER BY created_at DESC LIMIT 1`,
+      [bookingId],
+    );
+    expect(hold[0]!.status).toBe("resolved");
+    expect(hold[0]!.outcome).toBe("provider");
+  });
+});
+
 async function seedOpenCarriedFee(amount = 30) {
   await db.query(
     "UPDATE public.customer_debts SET status = 'waived', carried_booking_id = NULL WHERE customer_id = $1 AND status = 'open'",

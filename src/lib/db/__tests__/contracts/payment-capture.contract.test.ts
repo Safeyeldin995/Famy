@@ -3,7 +3,8 @@
  *
  * Latest definitions:
  *   tg_validate_payment_capture ........ 20261217190000_confirm_receipt_then_refund.sql:473
- *   provider_review_manual_payment ..... 20261217190000_confirm_receipt_then_refund.sql:25
+ *   provider_review_manual_payment ..... 20261231193000_booking_money_admin_hold.sql
+ *   maybe_queue_held_money_after_payment_capture ... 20261231193000_booking_money_admin_hold.sql
  *   paymob_apply_transaction_webhook ... 20261125140300_audit_security_money_batch.sql:451
  *
  * Rule inventory (rule -> test):

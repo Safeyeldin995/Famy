@@ -77,6 +77,48 @@ $$;
 REVOKE ALL ON FUNCTION public.booking_service_started(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.booking_service_started(uuid) TO service_role;
 
+CREATE OR REPLACE FUNCTION public.booking_cancelled_after_service_start(p_booking_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_booking public.bookings%ROWTYPE;
+  v_cancelled_at timestamptz;
+BEGIN
+  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id;
+  IF NOT FOUND OR v_booking.status::text <> 'cancelled' THEN
+    RETURN false;
+  END IF;
+
+  SELECT c.cancelled_at INTO v_cancelled_at
+  FROM public.booking_cancellations c
+  WHERE c.booking_id = p_booking_id
+  ORDER BY c.cancelled_at DESC NULLS LAST
+  LIMIT 1;
+
+  IF v_cancelled_at IS NULL THEN
+    RETURN false;
+  END IF;
+
+  IF v_cancelled_at >= v_booking.start_at THEN
+    RETURN true;
+  END IF;
+
+  IF COALESCE(v_booking.service_mode, 'in_person') = 'online' THEN
+    RETURN public.online_session_participant_present_in_lesson_window(p_booking_id, 'customer')
+      AND public.online_session_participant_present_in_lesson_window(p_booking_id, 'provider');
+  END IF;
+
+  RETURN false;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.booking_cancelled_after_service_start(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.booking_cancelled_after_service_start(uuid) TO service_role;
+
 -- ---------------------------------------------------------------------------
 -- 3) Open / ensure a hold row
 -- ---------------------------------------------------------------------------
@@ -98,6 +140,17 @@ DECLARE
   v_cancel uuid;
 BEGIN
   IF NOT public.booking_money_held(p_booking_id) THEN
+    RETURN NULL;
+  END IF;
+
+  IF p_source IN ('attendance_review', 'lesson_report')
+     AND EXISTS (
+       SELECT 1
+       FROM public.provider_ledger_entries e
+       WHERE e.booking_id = p_booking_id
+         AND e.kind = 'online_provider_share'
+         AND e.direction = 'credit'
+     ) THEN
     RETURN NULL;
   END IF;
 
@@ -219,7 +272,9 @@ DECLARE
   v_provider_user uuid;
   v_amt_c text;
   v_amt_p text;
+  v_body_c_en text;
   v_body_c_ar text;
+  v_body_p_en text;
   v_body_p_ar text;
 BEGIN
   SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
@@ -230,13 +285,25 @@ BEGIN
   v_amt_c := trim(to_char(COALESCE(p_customer, 0), 'FM999999990.##'));
   v_amt_p := trim(to_char(COALESCE(p_provider, 0), 'FM999999990.##'));
 
-  IF p_outcome = 'customer' OR (p_outcome = 'split' AND p_customer > 0) THEN
-    v_body_c_ar := 'بعد مراجعة فامي تقرر رد المبلغ كاملا للعميل';
-    IF p_outcome = 'split' THEN
+  IF p_outcome = 'customer' THEN
+    IF p_customer > 0 THEN
+      v_body_c_en := 'After review, Famy added ' || v_amt_c || ' EGP to your wallet.';
       v_body_c_ar := 'بعد مراجعة فامي أعدنا ' || v_amt_c || ' ج.م إلى محفظتك';
+    ELSE
+      v_body_c_en := 'After review, Famy refunded the full amount to you.';
+      v_body_c_ar := 'بعد مراجعة فامي تقرر رد المبلغ كاملا للعميل';
     END IF;
-  ELSE
+  ELSIF p_outcome = 'provider' THEN
+    v_body_c_en := 'After review, Famy paid the provider.';
     v_body_c_ar := 'بعد مراجعة فامي تقرر دفع المبلغ لمقدم الخدمة';
+  ELSE
+    IF p_customer > 0 THEN
+      v_body_c_en := 'After review, Famy added ' || v_amt_c || ' EGP to your wallet.';
+      v_body_c_ar := 'بعد مراجعة فامي أعدنا ' || v_amt_c || ' ج.م إلى محفظتك';
+    ELSE
+      v_body_c_en := 'After review, Famy paid the provider.';
+      v_body_c_ar := 'بعد مراجعة فامي تقرر دفع المبلغ لمقدم الخدمة';
+    END IF;
   END IF;
 
   INSERT INTO public.notifications (
@@ -247,10 +314,10 @@ BEGIN
     'held_money_decided',
     'booking',
     'Booking money decision',
-    v_body_c_ar,
+    v_body_c_en,
     'Booking money decision',
     'قرار بشأن المبلغ المعلق',
-    v_body_c_ar,
+    v_body_c_en,
     v_body_c_ar,
     jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer, 'provider_amount', p_provider),
     CASE WHEN p_customer > 0 THEN '/wallet' ELSE '/booking/' || p_booking_id::text END,
@@ -259,11 +326,15 @@ BEGIN
 
   IF v_provider_user IS NOT NULL THEN
     IF p_outcome = 'provider' OR (p_outcome = 'split' AND p_provider > 0) THEN
-      v_body_p_ar := 'بعد مراجعة فامي تقرر دفع المبلغ لمقدم الخدمة';
-      IF p_outcome = 'split' THEN
+      IF p_provider > 0 THEN
+        v_body_p_en := 'After review, Famy added ' || v_amt_p || ' EGP to your earnings.';
         v_body_p_ar := 'بعد مراجعة فامي أضيف ' || v_amt_p || ' ج.م إلى رصيدك';
+      ELSE
+        v_body_p_en := 'After review, Famy paid your share for this booking.';
+        v_body_p_ar := 'بعد مراجعة فامي تقرر دفع المبلغ لمقدم الخدمة';
       END IF;
     ELSE
+      v_body_p_en := 'After review, Famy refunded the full amount to the customer.';
       v_body_p_ar := 'بعد مراجعة فامي تقرر رد المبلغ كاملا للعميل';
     END IF;
 
@@ -275,10 +346,10 @@ BEGIN
       'held_money_decided',
       'booking',
       'Booking money decision',
-      v_body_p_ar,
+      v_body_p_en,
       'Booking money decision',
       'قرار بشأن المبلغ المعلق',
-      v_body_p_ar,
+      v_body_p_en,
       v_body_p_ar,
       jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer, 'provider_amount', p_provider),
       '/pro/earnings',
@@ -379,6 +450,8 @@ DECLARE
   v_wallet_already numeric := 0;
   v_ledger_id uuid;
   v_booking_id uuid;
+  v_promo_key text;
+  v_promo_subsidy numeric := 0;
 BEGIN
   IF v_admin IS NULL OR NOT public.has_role(v_admin, 'admin') THEN
     RAISE EXCEPTION 'Admin required.' USING ERRCODE = '42501';
@@ -487,14 +560,7 @@ BEGIN
     RETURN jsonb_build_object('replayed', true, 'hold_id', p_hold_id);
   END IF;
 
-  IF p_outcome = 'provider' THEN
-    IF v_pool + 0.009 < v_provider_net THEN
-      RAISE EXCEPTION 'HELD_MONEY_PROVIDER_NET_TOO_HIGH: The provider share exceeds the held amount.' USING ERRCODE = '23514';
-    END IF;
-    v_provider_ledger := v_provider_net;
-    v_platform_keeps := GREATEST(v_pool - v_provider_net, 0);
-    v_customer_credit := 0;
-  ELSIF p_outcome = 'customer' THEN
+  IF p_outcome = 'customer' THEN
     v_customer_credit := v_pool;
     v_provider_ledger := 0;
     v_platform_keeps := 0;
@@ -537,6 +603,21 @@ BEGIN
     );
     IF v_ledger_id IS NULL THEN
       RAISE EXCEPTION 'LEDGER_IDEMPOTENCY_CONFLICT: The provider share could not be recorded.' USING ERRCODE = '23505';
+    END IF;
+    v_promo_subsidy := GREATEST(v_provider_ledger - v_provider_gross, 0);
+    IF v_promo_subsidy > 0.009 THEN
+      v_promo_key := 'promo_subsidy:' || v_b.id::text;
+      PERFORM public.ledger_insert_entry(
+        v_b.provider_id,
+        v_b.id,
+        'adjustment',
+        'credit',
+        ROUND(v_promo_subsidy, 2),
+        v_method,
+        v_promo_key,
+        v_admin,
+        NULL
+      );
     END IF;
   END IF;
 
@@ -591,6 +672,10 @@ BEGIN
         resolved_by = v_admin
     WHERE booking_id = v_hold.booking_id AND status = 'open';
   END IF;
+
+  UPDATE public.bookings
+  SET provider_payout_held = false
+  WHERE id = v_hold.booking_id AND provider_payout_held IS TRUE;
 
   PERFORM public.admin_notify_held_money_decided(v_hold.booking_id, p_outcome, v_customer_credit, v_provider_ledger);
 
@@ -1701,9 +1786,9 @@ BEGIN
     RAISE EXCEPTION 'Open online lesson issue not found.' USING ERRCODE = '42501';
   END IF;
 
-  PERFORM public.online_lesson_release_payout_hold(v_booking_id, p_status = 'rejected');
+  PERFORM public.online_lesson_release_payout_hold(v_booking_id, p_status IN ('rejected', 'resolved'));
 
-  IF p_status = 'rejected' THEN
+  IF p_status IN ('rejected', 'resolved') THEN
     SELECT COALESCE(SUM(e.amount), 0) INTO v_share
     FROM public.provider_ledger_entries e
     WHERE e.booking_id = v_booking_id
@@ -1716,16 +1801,6 @@ BEGIN
       'provider',
       0,
       v_share,
-      'lesson_report_closed:' || p_id::text
-    );
-  ELSE
-    PERFORM public.sync_lesson_report_admin_money_hold(
-      v_booking_id,
-      v_admin,
-      v_note,
-      'customer',
-      0,
-      0,
       'lesson_report_closed:' || p_id::text
     );
   END IF;
@@ -2039,6 +2114,12 @@ BEGIN
     AND NOT EXISTS (
       SELECT 1 FROM public.booking_admin_money_holds h
       WHERE h.booking_id = v_row.booking_id AND h.status = 'open'
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.provider_ledger_entries e
+      WHERE e.booking_id = v_row.booking_id
+        AND e.kind = 'online_provider_share'
+        AND e.direction = 'credit'
     ) THEN
       INSERT INTO public.booking_admin_money_holds (booking_id, source, review_id, status)
       VALUES (v_row.booking_id, 'attendance_review', v_row.review_id, 'open');
@@ -2059,17 +2140,8 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-DECLARE
-  v_b public.bookings%ROWTYPE;
 BEGIN
-  SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
-  IF NOT FOUND OR v_b.status::text NOT IN ('cancelled', 'no_show') THEN
-    RETURN;
-  END IF;
-  IF NOT public.booking_service_started(p_booking_id) THEN
-    RETURN;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.booking_cancellations c WHERE c.booking_id = p_booking_id) THEN
+  IF NOT public.booking_cancelled_after_service_start(p_booking_id) THEN
     RETURN;
   END IF;
   PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'cancel_after_start', NULL);
@@ -2193,24 +2265,34 @@ BEGIN
         GREATEST(0, EXTRACT(EPOCH FROM (now() - h.created_at)) / 60)::int AS waiting_minutes,
         CASE
           WHEN h.source = 'cancel_after_start' THEN (
-            SELECT bc.reason_name_ar
+            SELECT bc.reason_code
             FROM public.booking_cancellations bc
             WHERE bc.booking_id = h.booking_id
             ORDER BY bc.cancelled_at DESC
             LIMIT 1
           )
           WHEN h.source = 'lesson_report' THEN (
-            SELECT r.category::text || ': ' || left(r.description, 80)
+            SELECT r.category::text
             FROM public.online_lesson_issue_reports r
             WHERE r.id = h.report_id
           )
           WHEN h.source = 'attendance_review' THEN (
-            SELECT left(r.reason, 120)
+            SELECT NULLIF(btrim(split_part(r.reason, ':', 2)), '')
             FROM public.online_session_admin_reviews r
             WHERE r.id = h.review_id
           )
           ELSE NULL
-        END AS row_reason,
+        END AS reason_code,
+        CASE
+          WHEN h.source = 'cancel_after_start' THEN (
+            SELECT bc.reason_name_ar
+            FROM public.booking_cancellations bc
+            WHERE bc.booking_id = h.booking_id
+            ORDER BY bc.cancelled_at DESC
+            LIMIT 1
+          )
+          ELSE NULL
+        END AS cancel_reason_label_ar,
         public.online_session_overlap_minutes(h.booking_id) AS overlap_minutes,
         public.online_session_participant_present(h.booking_id, 'customer') AS customer_joined,
         public.online_session_participant_present(h.booking_id, 'provider') AS provider_joined

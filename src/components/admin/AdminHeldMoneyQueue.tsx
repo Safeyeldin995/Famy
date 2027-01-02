@@ -10,6 +10,7 @@ import { readFailed } from "@/lib/query/readPolicy";
 import {
   useAdminOpenHeldMoney,
   useDecideBookingHeldMoney,
+  type AdminHeldMoneyRow,
 } from "@/lib/db/admin-held-money-queries";
 import { formatEGP } from "@/lib/format";
 
@@ -30,6 +31,25 @@ export function AdminHeldMoneyQueue() {
     Record<string, { customer: string; provider: string }>
   >({});
   const [pending, setPending] = useState<PendingConfirm | null>(null);
+
+  const formatRowReason = (row: AdminHeldMoneyRow) => {
+    if (row.source === "cancel_after_start" && row.cancel_reason_label_ar) {
+      return row.cancel_reason_label_ar;
+    }
+    const code = row.reason_code?.trim();
+    if (!code) return null;
+    if (row.source === "lesson_report") {
+      const key = `onlineLesson.lessonReportCategories.${code}`;
+      const label = t(key);
+      return label !== key ? label : code;
+    }
+    if (row.source === "attendance_review") {
+      const key = `admin.bookings.onlineReviewReasons.${code}`;
+      const label = t(key);
+      return label !== key ? label : code;
+    }
+    return code;
+  };
 
   const splitPreview = useMemo(() => {
     if (!pending || pending.outcome !== "split") return null;
@@ -154,8 +174,10 @@ export function AdminHeldMoneyQueue() {
                   : ""}
               </span>
             ) : null}
-            {row.row_reason ? (
-              <span className="w-full text-[13px] text-muted-foreground">{row.row_reason}</span>
+            {formatRowReason(row) ? (
+              <span className="w-full text-[13px] text-muted-foreground">
+                {formatRowReason(row)}
+              </span>
             ) : null}
             {row.source === "lesson_report" && row.report_id ? (
               <Link

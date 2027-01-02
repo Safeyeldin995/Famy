@@ -109,6 +109,46 @@ test.describe.serial("admin", () => {
     expectNoErrors(errors);
   });
 
+  test("held money split journey (#1090)", async ({ page, errors }) => {
+    const bookingId = seed.bookings.held_cancel.bookingId;
+    await page.goto("/admin/bookings#held-money-queue");
+  const row = page.getByTestId("admin-held-money-row").filter({
+      hasText: bookingCode(bookingId),
+    });
+    await expect(row).toHaveCount(1);
+    await row.locator("textarea").fill("تسوية تجريبية بنسبة مناصفة");
+    await row.getByRole("button", { name: "تقسيم" }).click();
+    const customerInput = row.getByLabel("مبلغ العميل");
+    const providerInput = row.getByLabel("مبلغ مقدم الخدمة");
+    const heldText = await row.locator(".font-semibold").first().textContent();
+    const heldAmount = Number((heldText ?? "").replace(/[^\d.]/g, ""));
+    expect(heldAmount).toBeGreaterThan(0);
+    const half = Math.round(heldAmount / 2);
+    await customerInput.fill(String(half));
+    await providerInput.fill(String(heldAmount - half));
+    await row.getByRole("button", { name: "تطبيق التقسيم" }).click();
+    const confirm = page.getByRole("dialog");
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "تأكيد" }).click();
+    await expect(page.getByText("تم تسوية المبلغ")).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/admin-held-money-split-desktop.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+
+  test("held money split at 390px Arabic (#1090)", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/bookings#held-money-queue");
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/admin-held-money-queue-390.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+
   test("held money queue renders in Arabic at 390px (#1090)", async ({ page, errors }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/bookings#held-money-queue");
@@ -251,6 +291,34 @@ test.describe.serial("admin", () => {
     expect(error).toBeNull();
     const count = Array.isArray(expected) ? expected.length : 0;
     await expect(page.getByText(new RegExp(`ستصل إلى\\s*${count}`))).toBeVisible();
+    expectNoErrors(errors);
+  });
+});
+
+test.describe("held money party screenshots (#1090)", () => {
+  test.use({ storageState: storageStateFor("customer") });
+  test("customer wallet in Arabic at 390px", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/wallet");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/customer-wallet-held-split-390.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+});
+
+test.describe("held money provider screenshot (#1090)", () => {
+  test.use({ storageState: storageStateFor("tutor") });
+  test("provider earnings in Arabic at 390px", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/pro/earnings");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/provider-earnings-held-split-390.png",
+      fullPage: true,
+    });
     expectNoErrors(errors);
   });
 });

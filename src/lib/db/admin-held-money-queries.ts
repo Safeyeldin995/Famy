@@ -15,7 +15,8 @@ export type AdminHeldMoneyRow = {
   provider_name: string | null;
   lesson_start: string | null;
   waiting_minutes: number | null;
-  row_reason: string | null;
+  reason_code: string | null;
+  cancel_reason_label_ar: string | null;
   overlap_minutes: number | null;
   customer_joined: boolean | null;
   provider_joined: boolean | null;
