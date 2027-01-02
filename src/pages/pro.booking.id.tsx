@@ -71,6 +71,8 @@ import {
   ElderCareDetailsCard,
   elderEmbedFromBooking,
 } from "@/components/booking/ElderCareDetailsCard";
+import { BabysittingDetailsCard } from "@/components/booking/BabysittingDetailsCard";
+import { isBabysittingCategorySlug } from "@/lib/booking/babysittingRecipient";
 
 const routeApi = getRouteApi("/pro/booking/$id");
 const DISPUTE_ELIGIBLE_STATUSES = [
@@ -346,13 +348,16 @@ export function ProBookingDetail({ id }: { id: string }) {
               value={teaching}
             />
           )}
-          {hasSupervisionNote(b.supervision_mode) && (
-            <Row
-              icon={<UserIcon className="h-4 w-4" />}
-              label={t("bookFlow.supervision.label")}
-              value={supervisionModeProviderLabel(b.supervision_mode, t) ?? ""}
-            />
-          )}
+          {hasSupervisionNote(b.supervision_mode) &&
+            !isBabysittingCategorySlug(
+              (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+            ) && (
+              <Row
+                icon={<UserIcon className="h-4 w-4" />}
+                label={t("bookFlow.supervision.label")}
+                value={supervisionModeProviderLabel(b.supervision_mode, t) ?? ""}
+              />
+            )}
           {!b.family_member && party?.member_first_name && (
             <Row
               icon={<UserIcon className="h-4 w-4" />}
@@ -410,6 +415,21 @@ export function ProBookingDetail({ id }: { id: string }) {
             elder={elderEmbedFromBooking(b as { elder?: unknown })}
             status={b.status}
             bookingNotes={b.notes}
+          />
+        )}
+
+        {isBabysittingCategorySlug(
+          (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+        ) && (
+          <BabysittingDetailsCard
+            details={(b as { babysitting_details?: unknown }).babysitting_details}
+            childCount={(b as { child_count?: number | null }).child_count}
+            children={
+              (b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] })
+                .children
+            }
+            status={b.status}
+            supervisionMode={b.supervision_mode}
           />
         )}
 

@@ -2,7 +2,7 @@ import { readFailed } from "@/lib/query/readPolicy";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PhoneFrame, Chip, EmptyState } from "@/components/famio/ui";
@@ -31,12 +31,23 @@ import {
   useAddresses,
   useCategories,
   useMarketplaceServices,
+  useDefaultAddress,
   useMyProfile,
   useProviders,
 } from "@/lib/db/queries";
+import { useOnlineSessionsAvailable } from "@/lib/online/useOnlineSessionsAvailable";
+import {
+  categoryOnlineDiscoverable,
+  resolveCategoryDeliveryMode,
+  writeStoredCategoryDeliveryMode,
+} from "@/lib/catalog/categoryDeliveryMode";
+import { categoryAllowsOnlineDiscovery } from "@/lib/catalog/discoveryOnlineDelivery";
+import { CategoryDeliveryModePicker } from "@/components/catalog/CategoryDeliveryModePicker";
+import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
 import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
 import { addressHasPinAreaMismatch } from "@/lib/geo/addressPinArea";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
+import { onlineTeachingCapabilities } from "@/lib/tutoring/teachingCapabilities";
 import { useCustomerEducationProfile } from "@/lib/db/student-education-queries";
 import { useApprovedTeachingCapabilitiesForProviders } from "@/lib/db/teaching-queries";
 import { resolveStudentEducationProfile } from "@/lib/tutoring/studentEducationProfile";
@@ -66,27 +77,37 @@ const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
 export function CategoryPageContent({
   categoryId,
-  serviceMode = "in_person",
+  initialMode,
+  initialServiceId,
 }: {
   categoryId: string;
-  serviceMode?: "in_person" | "online";
+  initialMode?: ServiceDeliveryMode;
+  initialServiceId?: string;
 }) {
   const id = categoryId;
+  const navigate = useNavigate({ from: "/category/$id" });
   const { t } = useTranslation();
   const lang = useLang();
   const catsQ = useCategories();
   const servicesQ = useMarketplaceServices(id);
-  const [serviceId, setServiceId] = useState("");
+  const [serviceId, setServiceId] = useState(initialServiceId ?? "");
   // Open on a service someone actually offers, not the first by name (babysitting opened on
   // «ليوم كامل» with no full-day sitters). Same query as the list before a service is picked.
   const auth = useAuth();
   const isGuest = !auth.loading && !auth.isAuthenticated;
+  const defaultAddress = useDefaultAddress();
+  const onlineCaps = useOnlineSessionsAvailable();
+  const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
+  const [modeTouched, setModeTouched] = useState(Boolean(initialMode));
   const [guestZoneId, setGuestZoneId] = useGuestZoneId();
   const guestZone = isGuest ? guestZoneId : null;
   const offeredQ = useProviders({ categorySlug: id, limit: 50, guestZoneId: guestZone });
   const offeredSettled = offeredQ.isSuccess || offeredQ.isError;
   // Wait for a guest's area and its providers; pick again when the area changes.
   const [autoPick, setAutoPick] = useState<AutoServicePick | null>(null);
+  useEffect(() => {
+    if (initialServiceId) setServiceId(initialServiceId);
+  }, [initialServiceId]);
   useEffect(() => {
     const ready = shouldAutoPickDefaultService({
       authLoading: auth.loading,
@@ -121,31 +142,6 @@ export function CategoryPageContent({
   const schoolMatching = id === "tutoring" && tutoringServiceKind(selectedServiceSlug) !== "skill";
   const [caregiverGenderPreference, setCaregiverGenderPreference] =
     useState<CaregiverGenderPreference>("any");
-  const provsQ = useProviders({
-    categorySlug: id,
-    serviceId: serviceId || undefined,
-    limit: 50,
-    guestZoneId: guestZone,
-    serviceMode,
-    caregiverGenderPreference:
-      id === "elderly-care" && !isGuest ? caregiverGenderPreference : undefined,
-  });
-  // In-home search needs the customer's area: when search_marketplace_providers says there is
-  // no customer-owned address, the customer is asked to add one. Other errors show QueryError.
-  const needsAddress = !isGuest && provsQ.isError && isMissingAddressSearchError(provsQ.error);
-  const addressesQ = useAddresses();
-  const zonesQ = useActiveServiceZones();
-  const searchAddress =
-    !isGuest && addressesQ.data?.length
-      ? (addressesQ.data.find((a) => a.is_default) ?? addressesQ.data[0])
-      : null;
-  const addressPinMismatch =
-    serviceMode === "in_person" &&
-    !!searchAddress &&
-    !!zonesQ.data?.length &&
-    addressHasPinAreaMismatch(searchAddress, zonesQ.data);
-  // An admin or provider account is refused by the customer search: say booking is for customers.
-  const customerOnly = !isGuest && provsQ.isError && isCustomerOnlySearchError(provsQ.error);
   const familyMembersQ = useActiveFamilyMembers();
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();
@@ -157,6 +153,78 @@ export function CategoryPageContent({
     const row = (catsQ.data ?? []).find((c: { slug: string }) => c.slug === id);
     return row ? toUICategory(row) : null;
   }, [catsQ.data, id]);
+  const categoryRow = useMemo(
+    () =>
+      (catsQ.data ?? []).find(
+        (c: { slug: string; online_allowed?: boolean | null }) => c.slug === id,
+      ) as { slug: string; online_allowed?: boolean | null } | undefined,
+    [catsQ.data, id],
+  );
+  const onlineChoosable = categoryOnlineDiscoverable({
+    onlineSessions: Boolean(onlineCaps.data?.onlineSessions),
+    onlineSwitchKnown,
+    categorySlug: id,
+    categoryOnlineAllowed: categoryRow?.online_allowed,
+    categoriesLoaded: catsQ.isSuccess,
+    signedIn: !isGuest,
+  });
+  const addressSettled = isGuest || defaultAddress.isSuccess || defaultAddress.isError;
+  const waitingOnlineCapability =
+    !isGuest &&
+    catsQ.isSuccess &&
+    categoryAllowsOnlineDiscovery(id, categoryRow?.online_allowed) &&
+    (!onlineSwitchKnown || !addressSettled);
+  const deliveryMode = resolveCategoryDeliveryMode({
+    categorySlug: id,
+    urlMode: initialMode,
+    onlineChoosable,
+    hasAddress: Boolean(defaultAddress.data),
+    addressSettled,
+    addressLoadFailed: !isGuest && defaultAddress.isError,
+    modeTouched,
+  });
+  const chooseDeliveryMode = (mode: ServiceDeliveryMode) => {
+    setModeTouched(true);
+    writeStoredCategoryDeliveryMode(id, mode);
+    void navigate({ search: (prev) => ({ ...prev, mode }), replace: true });
+  };
+  const onlineDiscoveryReady = !auth.loading && catsQ.isSuccess && onlineSwitchKnown;
+  useEffect(() => {
+    if (!onlineDiscoveryReady || isGuest) return;
+    if (!onlineChoosable && initialMode === "online") {
+      void navigate({ search: (prev) => ({ ...prev, mode: undefined }), replace: true });
+    }
+  }, [onlineDiscoveryReady, isGuest, onlineChoosable, initialMode, navigate]);
+
+  const provsQ = useProviders({
+    categorySlug: id,
+    serviceId: serviceId || undefined,
+    serviceMode: onlineChoosable && deliveryMode === "online" ? "online" : "in_person",
+    limit: 50,
+    guestZoneId: guestZone,
+    caregiverGenderPreference:
+      id === "elderly-care" && !isGuest ? caregiverGenderPreference : undefined,
+  });
+  // In-home search needs the customer's area: when search_marketplace_providers says there is
+  // no customer-owned address, the customer is asked to add one. Other errors show QueryError.
+  const needsAddress =
+    deliveryMode === "in_person" &&
+    !isGuest &&
+    provsQ.isError &&
+    isMissingAddressSearchError(provsQ.error);
+  const addressesQ = useAddresses();
+  const zonesQ = useActiveServiceZones();
+  const searchAddress =
+    !isGuest && addressesQ.data?.length
+      ? (addressesQ.data.find((a) => a.is_default) ?? addressesQ.data[0])
+      : null;
+  const addressPinMismatch =
+    deliveryMode === "in_person" &&
+    !!searchAddress &&
+    !!zonesQ.data?.length &&
+    addressHasPinAreaMismatch(searchAddress, zonesQ.data);
+  // An admin or provider account is refused by the customer search: say booking is for customers.
+  const customerOnly = !isGuest && provsQ.isError && isCustomerOnlySearchError(provsQ.error);
 
   const list = useMemo(() => (provsQ.data ?? []).map(toUIProvider), [provsQ.data]);
   const studentEducation = useMemo(
@@ -184,9 +252,13 @@ export function CategoryPageContent({
     writeNeedsNursing(value);
   };
   const sorted = useMemo(() => {
-    const base = isElderCategory
-      ? filterProvidersByNursingNeed(list, careTypes, needsNursing)
-      : list;
+    let base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
+    if (deliveryMode === "online" && isTutoring && capsQ.data?.length) {
+      const onlineProviderIds = new Set(
+        onlineTeachingCapabilities(capsQ.data ?? []).map((c) => c.providerId),
+      );
+      base = base.filter((p) => onlineProviderIds.has(p.id));
+    }
     const compare = (a: (typeof list)[number], b: (typeof list)[number]) =>
       sort === "price"
         ? a.hourlyRate - b.hourlyRate
@@ -213,6 +285,8 @@ export function CategoryPageContent({
     sort,
     studentEducation.educationCurriculumId,
     studentEducation.educationLevelId,
+    deliveryMode,
+    isTutoring,
   ]);
   const matchBadge = tutoringMatchBadgeLabel(studentEducation.studentFirstName, t);
   const strictMatching =
@@ -274,6 +348,11 @@ export function CategoryPageContent({
         right={
           <Link
             to={"/search"}
+            search={{
+              serviceId: serviceId || undefined,
+              mode: onlineChoosable && deliveryMode === "online" ? "online" : undefined,
+              door: id,
+            }}
             className="focus-ring tap-scale inline-flex items-center gap-1.5 rounded-full border border-[var(--site-line)] bg-white px-3.5 min-h-11 text-pro-12 font-bold text-brand-text shadow-[var(--site-card-shadow)]"
           >
             <SlidersHorizontal
@@ -288,6 +367,15 @@ export function CategoryPageContent({
 
       <div className="px-5">
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
+        {waitingOnlineCapability ? (
+          <div
+            className="mt-4 h-12 animate-pulse rounded-2xl bg-surface-2"
+            aria-busy="true"
+            data-testid="category-delivery-mode-pending"
+          />
+        ) : onlineChoosable ? (
+          <CategoryDeliveryModePicker value={deliveryMode} onChange={chooseDeliveryMode} />
+        ) : null}
         {showServiceSummaryCard ? (
           <div className={`mt-4 p-4 ${v5Card}`} data-testid="category-service-summary-card">
             <div className="flex items-center justify-between gap-3">
@@ -412,6 +500,7 @@ export function CategoryPageContent({
         </div>
 
         {isGuest && !guestZoneId ? null : provsQ.isLoading ||
+          waitingOnlineCapability ||
           waitingForMatch ||
           (careTypesBlocking && careTypesQ.isLoading) ? (
           <div className="space-y-2.5">
@@ -469,14 +558,22 @@ export function CategoryPageContent({
                 ? t("elderCareBooking.noProvidersGenderTitle")
                 : strictMatching && studentEducation.studentFirstName
                   ? t("studentEducation.noMatchTitle", { name: studentEducation.studentFirstName })
-                  : t("customerRound2.noProviders")
+                  : deliveryMode === "online"
+                    ? t("category.noOnlineTitle")
+                    : onlineChoosable
+                      ? t("category.tryOnlineTitle")
+                      : t("customerRound2.noProviders")
             }
             body={
               isElderCategory && elderGenderEmpty
                 ? t("elderCareBooking.noProvidersGenderBody")
                 : strictMatching
                   ? t("studentEducation.noMatchBody")
-                  : t("customerRound2.noProvidersBody")
+                  : deliveryMode === "online"
+                    ? t("category.noOnlineBody")
+                    : onlineChoosable
+                      ? t("category.tryOnlineBody")
+                      : t("customerRound2.noProvidersBody")
             }
             action={
               isElderCategory && elderGenderEmpty ? (
@@ -487,9 +584,22 @@ export function CategoryPageContent({
                 >
                   {t("elderCareBooking.caregiverGender.any")}
                 </button>
+              ) : deliveryMode === "in_person" && onlineChoosable ? (
+                <button
+                  type="button"
+                  onClick={() => chooseDeliveryMode("online")}
+                  className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+                >
+                  {t("onlineNationwide.showOnline")}
+                </button>
               ) : (
                 <Link
                   to={"/search"}
+                  search={{
+                    serviceId: serviceId || undefined,
+                    mode: deliveryMode === "online" ? "online" : undefined,
+                    door: id,
+                  }}
                   className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
                 >
                   {t("category.filters")}
@@ -506,6 +616,11 @@ export function CategoryPageContent({
                   p={p}
                   subtitle={providerPriceLabel(p, t)}
                   careType={isElderCategory ? (careTypes[p.id] ?? null) : null}
+                  linkTo={
+                    deliveryMode === "online"
+                      ? { to: "/online/tutors/$providerId", params: { providerId: p.id } }
+                      : undefined
+                  }
                 />
                 {matchBadge &&
                   schoolMatching &&
@@ -529,7 +644,6 @@ export function CategoryPageContent({
 
 export function CategoryPage() {
   const { id } = routeApi.useParams();
-  const search = routeApi.useSearch();
-  const serviceMode = search.mode === "online" ? "online" : "in_person";
-  return <CategoryPageContent categoryId={id} serviceMode={serviceMode} />;
+  const { mode, serviceId } = routeApi.useSearch();
+  return <CategoryPageContent categoryId={id} initialMode={mode} initialServiceId={serviceId} />;
 }

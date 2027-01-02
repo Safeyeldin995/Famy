@@ -89,12 +89,15 @@ export function Avatar({
 export function ProviderCard({
   provider: p,
   subtitle,
+  listSessionPriceEgp,
   onPress,
   variant = "card",
   last = false,
 }: {
   provider: Provider;
   subtitle?: string;
+  /** Tutoring discovery list: session price without replacing the role line. */
+  listSessionPriceEgp?: number | null;
   /** Overrides the default navigation (guest browsing opens the guest profile). */
   onPress?: () => void;
   /** `list` = flat 72px row with divider (category discovery). */
@@ -118,6 +121,12 @@ export function ProviderCard({
   );
   const bio = bioSnippet(bioDisplay.text);
   const list = variant === "list";
+  const listPrice =
+    listSessionPriceEgp != null && listSessionPriceEgp > 0
+      ? listSessionPriceEgp
+      : !subtitle
+        ? p.hourly_rate
+        : null;
   const subtitleLine =
     subtitle ??
     ([
@@ -311,21 +320,21 @@ export function ProviderCard({
               </View>
             ))}
           </View>
-          {!subtitle && p.hourly_rate != null ? (
+          {listPrice != null ? (
             <Text weight="bold" style={{ flexShrink: 0 }}>
               {packageInfo
                 ? joinUiParts(
                     [
-                      customerMoney(p.hourly_rate, i18n.language),
+                      customerMoney(listPrice, i18n.language),
                       t(packageInfo.key, packageInfo.values),
                     ],
                     i18n.language,
                   )
                 : isTutoringCategorySlug(service?.category?.slug)
                   ? t("providerPage.perSession", {
-                      price: customerMoney(p.hourly_rate, i18n.language),
+                      price: customerMoney(listPrice, i18n.language),
                     })
-                  : customerMoney(p.hourly_rate, i18n.language, true)}
+                  : customerMoney(listPrice, i18n.language, true)}
             </Text>
           ) : null}
         </View>

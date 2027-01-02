@@ -41,6 +41,7 @@ import {
 } from "@/lib/online/onlineTutorDirectory";
 import { DIRECTORY_TRACKS, type DirectoryTrack } from "@/lib/online/onlineTutorTracks";
 import { v5Card, v5Selection } from "@/lib/web/v5Classes";
+import { teachingCapabilitiesForMode } from "@/lib/tutoring/capabilitySessionPrice";
 
 type TutorsSearch = { curriculum?: string; track?: DirectoryTrack };
 
@@ -113,7 +114,10 @@ function OnlineTutorsIndex() {
   const capsByProvider = useMemo(
     () =>
       groupCapabilitiesByProvider(
-        onlineTeachingCapabilities(capsQ.data ?? []) as DirectoryCapability[],
+        teachingCapabilitiesForMode(
+          onlineTeachingCapabilities(capsQ.data ?? []),
+          "online",
+        ) as DirectoryCapability[],
       ),
     [capsQ.data],
   );
