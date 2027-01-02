@@ -2,7 +2,7 @@
  * Issue #1108: Arabic copy at 390px — provider count, session price unit, countdown wording.
  */
 import { test, expect, openAs, snap } from "./fixtures";
-import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
+import { LOCAL_CI_EMULATOR_USERS, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 
 test.use({ locale: "ar-EG", viewport: { width: 390, height: 844 } });
 
@@ -36,5 +36,15 @@ test("j1108-3 tutor cards use the session price unit", async ({ browser }) => {
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("/ الحصة");
   await expect(card).not.toContainText("/ الساعة");
-  await snap(page, "j1108-3-session-unit-390");
+  await snap(page, "j1108-3-languages-online-390");
+
+  await page.goto("/category/quran");
+  await waitForCategoryProviderListReady(page);
+  const quranCard = page
+    .getByRole("link", { name: new RegExp(LOCAL_CI_EMULATOR_USERS.quranTutor.fullName) })
+    .first();
+  await expect(quranCard).toBeVisible({ timeout: 30_000 });
+  await expect(quranCard).toContainText("/ الحصة");
+  await expect(quranCard).not.toContainText("/ الساعة");
+  await snap(page, "j1108-3-quran-in-person-390");
 });

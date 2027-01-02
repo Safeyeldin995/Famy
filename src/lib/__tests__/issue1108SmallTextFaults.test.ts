@@ -40,7 +40,21 @@ describe("issue #1108 — lesson countdown minutes", () => {
     expect(t("onlineWeb.hub.startsIn", { value: t("onlineWeb.hub.cdMinutes", { count: 2 }) })).toBe(
       "تبدأ بعد دقيقتين",
     );
-    expect(t("onlineWeb.hub.cdMinutesJoin", { count: 2 })).toBe("دقيقتان");
+    const joinParts = (days: number, hours: number, minutes: number) => {
+      const parts: string[] = [];
+      if (days > 0) parts.push(t("onlineWeb.hub.cdDays", { count: days }));
+      if (hours > 0) parts.push(t("onlineWeb.hub.cdHours", { count: hours }));
+      if (days === 0 && minutes > 0) parts.push(t("onlineWeb.hub.cdMinutes", { count: minutes }));
+      return parts.join(" و ");
+    };
+    expect(joinParts(1, 2, 0)).toBe("يوم واحد و ساعتين");
+    expect(t("onlineWeb.hub.startsIn", { value: joinParts(1, 2, 0) })).toBe(
+      "تبدأ بعد يوم واحد و ساعتين",
+    );
+    expect(joinParts(0, 2, 2)).toBe("ساعتين و دقيقتين");
+    expect(t("onlineWeb.hub.startsIn", { value: joinParts(0, 2, 2) })).toBe(
+      "تبدأ بعد ساعتين و دقيقتين",
+    );
   });
 
   it("matches OTP wait minute wording", () => {

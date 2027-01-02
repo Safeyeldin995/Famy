@@ -74,9 +74,7 @@ export function BabysittingDetailsCard({
     >
       <div className="flex items-center gap-2">
         <Baby className="h-4 w-4 shrink-0 text-brand-text" aria-hidden />
-        <h3 className="flex-1 text-pro-14 font-extrabold">
-          {t("babysittingBooking.detailsTitle")}
-        </h3>
+        <h3 className="flex-1 text-pro-14 font-extrabold">{t("babysittingBooking.detailsTitle")}</h3>
         <span className="text-pro-12 text-muted-foreground">
           {t("babysittingBooking.childrenCount", { count })}
         </span>
@@ -107,9 +105,7 @@ export function BabysittingDetailsCard({
                   </p>
                 ) : null}
                 {child.special_needs_note ? (
-                  <p>
-                    {t("babysittingBooking.specialNoteLine", { value: child.special_needs_note })}
-                  </p>
+                  <p>{t("babysittingBooking.specialNoteLine", { value: child.special_needs_note })}</p>
                 ) : null}
                 {child.allergies ? (
                   <p>{t("babysittingBooking.allergies", { value: child.allergies })}</p>
@@ -150,9 +146,7 @@ export function BabysittingDetailsCard({
             </div>
           ))}
       {!rows.length && status === "pending" ? (
-        <p className="text-pro-12 text-muted-foreground">
-          {t("babysittingBooking.namesAfterConfirm")}
-        </p>
+        <p className="text-pro-12 text-muted-foreground">{t("babysittingBooking.namesAfterConfirm")}</p>
       ) : null}
       {footer.map((row) => (
         <Line key={row.label} label={row.label} value={row.value} />

@@ -76,7 +76,7 @@ function useCountdownLabel(start: Date, now: number): string {
   if (days === 0 && hours === 0 && minutes === 0) return t("onlineWeb.hub.cdNow");
   const parts: string[] = [];
   const unit = (base: "cdDays" | "cdHours" | "cdMinutes", count: number) =>
-    t(`onlineWeb.hub.${parts.length === 0 ? base : `${base}Join`}`, { count });
+    t(`onlineWeb.hub.${base}`, { count });
   if (days > 0) parts.push(unit("cdDays", days));
   if (hours > 0) parts.push(unit("cdHours", hours));
   if (days === 0 && minutes > 0) parts.push(unit("cdMinutes", minutes));
