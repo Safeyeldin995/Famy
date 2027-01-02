@@ -11,6 +11,8 @@ import { BookingCountdown } from "./BookingCountdown";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@/lib/booking/supervisionMode";
 import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
+import { BabysittingDetailsCard } from "@/components/booking/BabysittingDetailsCard";
+import { isBabysittingCategorySlug } from "@/lib/booking/babysittingRecipient";
 
 type RequestBooking = {
   id: string;
@@ -27,8 +29,15 @@ type RequestBooking = {
     avatar_url?: string | null;
     avatar_style?: string | null;
   } | null;
-  service?: { name_ar?: string | null; name_en?: string | null } | null;
+  service?: {
+    name_ar?: string | null;
+    name_en?: string | null;
+    category?: { slug?: string | null } | null;
+  } | null;
   party?: BookingParty;
+  babysitting_details?: unknown;
+  child_count?: number | null;
+  children?: Parameters<typeof BabysittingDetailsCard>[0]["children"];
 };
 
 /** Uses only the area and age already returned by the party-checked query. */
@@ -72,17 +81,28 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
             </span>
           </p>
         ) : null}
-        {(area || child || hasSupervisionNote(b.supervision_mode)) && (
+        {(area || child) && (
           <p className="text-pro-13 text-muted-foreground">
-            {[
-              area,
-              child ? `${child} · ${t(age.key, { count: age.count })}` : null,
-              supervisionModeProviderLabel(b.supervision_mode, t),
-            ]
+            {[area, child ? `${child} · ${t(age.key, { count: age.count })}` : null]
               .filter(Boolean)
               .join(" · ")}
           </p>
         )}
+        {!isBabysittingCategorySlug(b.service?.category?.slug) &&
+        hasSupervisionNote(b.supervision_mode) ? (
+          <p className="text-pro-13 text-muted-foreground">
+            {supervisionModeProviderLabel(b.supervision_mode, t)}
+          </p>
+        ) : null}
+        {isBabysittingCategorySlug(b.service?.category?.slug) ? (
+          <BabysittingDetailsCard
+            details={b.babysitting_details}
+            childCount={b.child_count}
+            children={b.children}
+            status="pending"
+            supervisionMode={b.supervision_mode}
+          />
+        ) : null}
         <p className="text-pro-13 text-muted-foreground">
           {formatDate(new Date(b.start_at), undefined, lang)} ·{" "}
           {formatTime(new Date(b.start_at), lang)}

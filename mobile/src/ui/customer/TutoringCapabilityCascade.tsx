@@ -14,6 +14,8 @@ import {
   type CapabilityPickValue,
 } from "@shared/tutoring/providerCapabilityCascade";
 import { formatEGP, formatNumber } from "@shared/format/egp";
+import { capabilitySessionPriceFromOption } from "@shared/tutoring/capabilitySessionPrice";
+import type { ServiceDeliveryMode } from "@shared/online/serviceMode";
 import { BottomSheetSelect } from "@/ui/provider/BottomSheetSelect";
 import { Choices } from "@/ui/Page";
 import { Text } from "@/ui/Text";
@@ -27,9 +29,11 @@ export function TutoringCapabilityCascade({
   capabilityId,
   onPickChange,
   onCapabilityChange,
+  serviceMode = "in_person",
 }: {
   serviceId: string;
   serviceSlug: string | null | undefined;
+  serviceMode?: ServiceDeliveryMode;
   capabilities: TeachingCapabilityOption[];
   pick: CapabilityPickValue;
   capabilityId: string;
@@ -135,7 +139,11 @@ export function TutoringCapabilityCascade({
             value: cap.id,
             label: t("customerBooking.durationPriceChip", {
               minutes: formatNumber(cap.durationMin, lang),
-              price: formatEGP(cap.price, undefined, lang),
+              price: formatEGP(
+                capabilitySessionPriceFromOption(cap, serviceMode),
+                undefined,
+                lang,
+              ),
             }),
           }))}
           layout="chips"

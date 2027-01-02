@@ -14,15 +14,19 @@
  * RPCs (approval and working hours go through the real admin and /pro screens), and a
  * fresh customer with a saved address and a baby in the sitter's age group.
  */
-import { test, expect, db, snap } from "./fixtures";
+import { test, expect, db, snap, openAsProvider } from "./fixtures";
 import { openAsCustomer, money } from "./payments-helpers";
 import { approvedSitter, newInHomeCustomer, bookSitter, sitterAccepts, SITTER_HOURLY } from "./inhome-helpers";
 
-async function bookCash(browser: import("@playwright/test").Browser, label: string) {
+async function bookCash(
+  browser: import("@playwright/test").Browser,
+  label: string,
+  home: "alone" | "family_present" = "family_present",
+) {
   const sitter = await approvedSitter(browser, label);
   const customer = await newInHomeCustomer(label);
   const { page, context } = await openAsCustomer(browser, customer);
-  const booked = await bookSitter(page, sitter.providerId, customer.kidName, "cash", label);
+  const booked = await bookSitter(page, sitter.providerId, customer.kidName, "cash", label, home);
   return { sitter, customer, page, context, ...booked };
 }
 
@@ -43,6 +47,35 @@ test("d-home. in-home babysitting: review total = server total = booking page to
   await snap(page, "dhome-booking-page-cash");
   const { data: pay } = await db.from("payments").select("payment_method_type").eq("booking_id", bookingId);
   expect(pay?.map((p) => p.payment_method_type)).toContain("cash");
+  await context.close();
+});
+
+test("d-home alone. cameras show on the form, review, and provider request", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { sitter, page, context, bookingId } = await bookCash(browser, "dhome-alone", "alone");
+  const cameraLine = "كاميرات مراقبة تعمل في أماكن الأطفال";
+  await expect(page.getByText(cameraLine)).toBeVisible();
+  await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await snap(page, "dhome-alone-customer-booking");
+  const pro = await openAsProvider(browser, sitter.account);
+  await pro.page.goto(`/pro/booking/${bookingId}`);
+  await expect(pro.page.getByTestId("pro-babysitting-details")).toBeVisible({ timeout: 30_000 });
+  await expect(pro.page.getByText(cameraLine)).toBeVisible();
+  await snap(pro.page, "dhome-alone-provider-pending");
+  await pro.context.close();
+  await context.close();
+});
+
+test("d-home what-if. the sitter sees the parent babysitting answers before accepting", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { sitter, page, context, bookingId } = await bookCash(browser, "dhome-wi");
+  const pro = await openAsProvider(browser, sitter.account);
+  await pro.page.goto(`/pro/booking/${bookingId}`);
+  await expect(pro.page.getByTestId("pro-babysitting-details")).toBeVisible({ timeout: 30_000 });
+  await expect(pro.page.getByText("اللعب")).toBeVisible();
+  await expect(pro.page.getByText("يوجد شخص بالغ من العائلة")).toBeVisible();
+  await snap(pro.page, "dhome-wi-provider-pending-details");
+  await pro.context.close();
   await context.close();
 });
 
