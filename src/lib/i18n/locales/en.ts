@@ -2945,6 +2945,7 @@ const en = {
     vacation: "This provider is not accepting bookings on this day",
     dayOff: "This is a day off for this provider",
     hoursEnded: "Today's working hours have ended",
+    durationFit: "No time on this day fits the service duration",
     fullyBooked: "All open times on this day are already taken",
     nearestAvailable: "Nearest available: {{when}}",
     noDaysInRange: "There are no open times in the days you can book",

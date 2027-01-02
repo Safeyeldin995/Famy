@@ -57,6 +57,11 @@ describe("BookingWhen empty day at 390px (Arabic)", () => {
       reason: { kind: "hours_ended" },
       contains: ["انتهت مواعيد اليوم"],
     },
+    {
+      name: "service duration does not fit the day",
+      reason: { kind: "duration_fit" },
+      contains: ["لا يوجد في هذا اليوم وقت يكفي مدة الخدمة"],
+    },
     { name: "day off", reason: { kind: "day_off" }, contains: ["إجازة"] },
     { name: "vacation", reason: { kind: "vacation" }, contains: ["لا يستقبل"] },
     { name: "fully booked", reason: { kind: "fully_booked" }, contains: ["محجوز"] },

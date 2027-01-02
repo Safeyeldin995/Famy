@@ -26,6 +26,7 @@ import {
   slotMinNoticeHours,
   type SlotNoticePolicy,
 } from "./pending-expiry";
+import { slotClock } from "./freeSlots";
 
 export type SlotDayEmptyReason =
   | { kind: "has_slots" }
@@ -34,6 +35,7 @@ export type SlotDayEmptyReason =
   | { kind: "vacation" }
   | { kind: "day_off" }
   | { kind: "hours_ended" }
+  | { kind: "duration_fit" }
   | { kind: "fully_booked" }
   | { kind: "min_notice"; noticeHours: number };
 
@@ -58,7 +60,7 @@ function structuralEmptyReason(
 ):
   | Exclude<
       SlotDayEmptyReason,
-      { kind: "has_slots" | "fully_booked" | "min_notice" | "hours_ended" }
+      { kind: "has_slots" | "fully_booked" | "min_notice" | "hours_ended" | "duration_fit" }
     >
   | null {
   const provider = bundle.provider;
@@ -78,6 +80,53 @@ function resolvedNoticeHours(bundle: AvailableSlotsWindowBundle, opts: Available
   const noticePolicy: SlotNoticePolicy = opts.noticePolicy ?? "create";
   const expiry = parseBookingExpirySettings(bundle.expiryValue);
   return slotMinNoticeHours(noticePolicy, bundle.provider?.min_notice_hours ?? 0, expiry);
+}
+
+function lastWorkingEndOnDay(
+  bundle: AvailableSlotsWindowBundle,
+  day: Date,
+  opts: AvailableSlotsLoadOpts,
+): Date | null {
+  const cairoWallSlots = !!opts.cairoTime;
+  const { weekday } = slotLookupCalendar(day, cairoWallSlots);
+  const rules = rulesForWeekday(bundle.rules, weekday);
+  if (!rules.length) return null;
+  const atTime = slotClock(day, cairoWallSlots);
+  let lastEnd: Date | null = null;
+  for (const rule of rules) {
+    const [eh, em] = rule.end_time.split(":").map(Number);
+    const end = atTime(eh, em);
+    if (!lastEnd || +end > +lastEnd) lastEnd = end;
+  }
+  return lastEnd;
+}
+
+function reasonWhenSlotGridEmpty(
+  bundle: AvailableSlotsWindowBundle,
+  day: Date,
+  slotMinutes: number,
+  opts: AvailableSlotsLoadOpts,
+): Extract<SlotDayEmptyReason, { kind: "hours_ended" | "duration_fit" }> {
+  const now = opts.fixedNow ?? new Date();
+  const cairoWallSlots = !!opts.cairoTime;
+  const gridFullDay = slotsForDayFromWindow(bundle, day, slotMinutes, {
+    ...opts,
+    includeUnavailable: true,
+    ignoreMinNotice: true,
+    earliestFromDayStart: true,
+  });
+  if (gridFullDay.length === 0) {
+    return { kind: "duration_fit" };
+  }
+  const lastEnd = lastWorkingEndOnDay(bundle, day, opts);
+  if (
+    selectedDayIsTodayInCairo(day, now, cairoWallSlots) &&
+    lastEnd &&
+    +now >= +lastEnd
+  ) {
+    return { kind: "hours_ended" };
+  }
+  return { kind: "duration_fit" };
 }
 
 /** Why a day has no bookable times; shared by web, app, online and reschedule pickers. */
@@ -100,7 +149,7 @@ export function classifySlotDayEmpty(
     includeUnavailable: true,
     ignoreMinNotice: true,
   });
-  if (!gridIgnoringNotice.length) return { kind: "hours_ended" };
+  if (!gridIgnoringNotice.length) return reasonWhenSlotGridEmpty(bundle, day, slotMinutes, opts);
 
   const openStarts = filterFixedStartSlots(
     slotsForDayFromWindow(bundle, day, slotMinutes, { ...opts, ignoreMinNotice: true }).filter(
@@ -257,6 +306,8 @@ export function slotDayEmptyMessageKey(
     }
     case "hours_ended":
       return "bookingSlots.hoursEnded";
+    case "duration_fit":
+      return "bookingSlots.durationFit";
     case "day_off":
       return "bookingSlots.dayOff";
     case "vacation":

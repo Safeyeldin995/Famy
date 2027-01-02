@@ -87,6 +87,51 @@ describe("classifySlotDayEmpty other empty days", () => {
     expect(slotDayEmptyMessageKey({ kind: "day_off" })).toBe("bookingSlots.dayOff");
   });
 
+  it("marks duration_fit when a future day has too few working hours for the service", () => {
+    const today = cairoPickerToday();
+    const future = new Date(today);
+    future.setDate(future.getDate() + 3);
+    const futureWeekday = slotLookupCalendar(future, true).weekday;
+    const now = cairoWallTime(today, "10:00");
+    const bundle = weekdayBundle(
+      future,
+      [{ weekday: futureWeekday, start_time: "10:00", end_time: "12:00" }],
+      { provider: openProvider(0) },
+    );
+    expect(
+      classifySlotDayEmpty(bundle, future, 240, { cairoTime: true, fixedNow: now }),
+    ).toEqual({ kind: "duration_fit" });
+    expect(slotDayEmptyMessageKey({ kind: "duration_fit" })).toBe("bookingSlots.durationFit");
+  });
+
+  it("marks duration_fit today when remaining hours cannot fit the service", () => {
+    const day = cairoPickerToday();
+    const weekday = slotLookupCalendar(day, true).weekday;
+    const now = cairoWallTime(day, "10:00");
+    const bundle = weekdayBundle(day, [{ weekday, start_time: "09:00", end_time: "12:00" }], {
+      provider: openProvider(0),
+    });
+    expect(
+      classifySlotDayEmpty(bundle, day, 240, { cairoTime: true, fixedNow: now }),
+    ).toEqual({ kind: "duration_fit" });
+  });
+
+  it("marks duration_fit when the fixed start is outside working hours", () => {
+    const day = cairoPickerToday();
+    const weekday = slotLookupCalendar(day, true).weekday;
+    const now = cairoWallTime(day, "08:00");
+    const bundle = weekdayBundle(day, [{ weekday, start_time: "09:00", end_time: "18:00" }], {
+      provider: openProvider(0),
+    });
+    expect(
+      classifySlotDayEmpty(bundle, day, 60, {
+        cairoTime: true,
+        fixedNow: now,
+        fixedStartTime: "07:00",
+      }),
+    ).toEqual({ kind: "duration_fit" });
+  });
+
   it("marks hours ended when working hours are all in the past", () => {
     const atTime = slotClock(day, true);
     const afterHours = atTime(14, 35);

@@ -43,6 +43,8 @@ export type AvailableSlotsLoadOpts = {
   fixedNow?: Date;
   /** Presentation: treat minimum notice as zero on this day (still respects busy times). */
   ignoreMinNotice?: boolean;
+  /** Presentation: earliest slot start is the day's Cairo midnight, not now (empty-day classification). */
+  earliestFromDayStart?: boolean;
 };
 
 export function slotAddressKey(addressId?: string | null) {
@@ -282,10 +284,12 @@ export function slotsForDayFromWindow(
   const noticeHours = opts.ignoreMinNotice
     ? 0
     : slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry);
-  const earliestAllowed = new Date(now.getTime() + noticeHours * 3600000);
+  const atTime = slotClock(day, cairoWallSlots);
+  const earliestAllowed = opts.earliestFromDayStart
+    ? atTime(0, 0)
+    : new Date(now.getTime() + noticeHours * 3600000);
   const latestAllowed = new Date(now.getTime() + provider.max_advance_days * 86400000);
   const bufferMs = provider.buffer_minutes * 60000;
-  const atTime = slotClock(day, cairoWallSlots);
   const nightEnd = overnightEnd(opts.fixedStartTime, slotMinutes);
   const nextDay = new Date(day);
   nextDay.setDate(nextDay.getDate() + 1);
