@@ -13,6 +13,12 @@ export function cancelDialogCopy(input: {
 }): { title: string; body: string } {
   const { pending, fee, policySummary, formatAmount, t } = input;
   if (pending) {
+    if (fee != null && fee > 0) {
+      return {
+        title: t("onlineWeb.cancel.requestTitle"),
+        body: t("onlineWeb.cancel.requestFeeAfterAccept", { amount: formatAmount(fee) }),
+      };
+    }
     return {
       title: t("onlineWeb.cancel.requestTitle"),
       body: t("onlineWeb.cancel.requestFree"),

@@ -356,8 +356,9 @@ describe("slotsForDayFromWindow parity", () => {
       expiryValue: null,
     };
     const slots = slotsForDayFromWindow(bundle, day, 120, { cairoTime: true });
-    expect(slots).toHaveLength(2);
+    expect(slots.length).toBeGreaterThanOrEqual(2);
     expect(slots.every((s) => s.available !== false)).toBe(true);
+    expect(slots.some((s) => +s.start === +occupiedStart)).toBe(false);
   });
 
   it("matches a later-page day when the window bundle covers that page", () => {

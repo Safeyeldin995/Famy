@@ -33,42 +33,43 @@ export function OnlineLessonRatingCard({ bookingId, providerId }: { bookingId: s
     );
   }
   const existing = reviewQ.data as { rating: number; comment: string | null } | null | undefined;
+  if (existing) {
+    return (
+      <section className={`p-4 ${v5Card}`} data-testid="lesson-rating">
+        <StarRatingInput value={existing.rating} readOnly />
+        {existing.comment ? (
+          <p className="mt-4 rounded-2xl bg-surface-2 p-3 text-pro-14 text-muted-foreground">
+            {existing.comment}
+          </p>
+        ) : null}
+        <p className="mt-3 text-center text-pro-12 font-semibold text-success">
+          {t("bookingDetail.reviewSubmitted")}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className={`p-4 ${v5Card}`} data-testid="lesson-rating">
-      {existing ? (
-        <>
-          <StarRatingInput label={t("bookingDetail.yourRating")} value={existing.rating} readOnly />
-          {existing.comment ? (
-            <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-pro-13 text-muted-foreground">
-              {existing.comment}
-            </p>
-          ) : null}
-          <p className="mt-3 text-pro-13 font-semibold text-success">{t("bookingDetail.reviewSubmitted")}</p>
-        </>
-      ) : (
-        <>
-          <StarRatingInput label={t("bookingDetail.yourRating")} value={rating} onChange={setRating} />
-          <textarea
-            rows={3}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t("bookingDetail.reviewPlaceholder")}
-            className="mt-3 w-full resize-none rounded-2xl bg-surface-2 p-3 text-pro-14 outline-none"
-          />
-          <PrimaryButton
-            className="mt-3"
-            disabled={rating === 0 || submit.isPending}
-            onClick={() =>
-              submit.mutate(
-                { bookingId, providerId, rating, comment },
-                { onError: (e) => toast.error(t(reviewErrorKey(e, "bookingDetail.reviewFailed"))) },
-              )
-            }
-          >
-            {t("bookingDetail.submitReview")}
-          </PrimaryButton>
-        </>
-      )}
+      <StarRatingInput label={t("bookingDetail.yourRating")} value={rating} onChange={setRating} />
+      <textarea
+        rows={3}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={t("bookingDetail.reviewPlaceholder")}
+        className="mt-3 w-full resize-none rounded-2xl bg-surface-2 p-3 text-pro-14 outline-none"
+      />
+      <PrimaryButton
+        className="mt-3"
+        disabled={rating === 0 || submit.isPending}
+        onClick={() =>
+          submit.mutate(
+            { bookingId, providerId, rating, comment },
+            { onError: (e) => toast.error(t(reviewErrorKey(e, "bookingDetail.reviewFailed"))) },
+          )
+        }
+      >
+        {t("bookingDetail.submitReview")}
+      </PrimaryButton>
     </section>
   );
 }

@@ -57,6 +57,13 @@ async function payFromWallet(page: Page, bookingId: string) {
   await expect(pay).toHaveCount(0, { timeout: 30_000 });
 }
 
+async function openLessonChat(page: Page, bookingId: string) {
+  // Same URL with only a hash change does not reload booking times after shiftLessonStart.
+  await page.goto(`/online/lessons/${bookingId}`);
+  await page.goto(`/online/lessons/${bookingId}#chat`);
+  await expect(chat(page)).toBeVisible({ timeout: 30_000 });
+}
+
 async function openSignedOut(browser: Browser) {
   const context = await browser.newContext();
   await stubExternalNetwork(context);
@@ -71,6 +78,7 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   const bookingId = await requestLanguageLesson(page, customer.childName);
   await tutorAccepts(browser, bookingId);
   await payFromWallet(page, bookingId);
+  await openLessonChat(page, bookingId);
 
   await expect(chat(page).getByText("تم تأكيد الحجز"), "the system message is in Arabic").toBeVisible({ timeout: 30_000 });
   const fromCustomer = `مرحبا، هل نبدأ بالمحادثة ${bookingId.slice(0, 6)}`;
@@ -112,7 +120,11 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   const desktop = page.viewportSize()!;
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 740 });
-    const labels = page.getByRole("list", { name: "خطوات الحصة" }).locator("li span:last-child");
+    const steps = page.getByRole("list", { name: "خطوات الحصة" });
+    for (const label of ["تم الطلب", "موافقة المدرس", "الدفع", "الحصة"]) {
+      await expect(steps.getByText(label, { exact: true })).toBeVisible();
+    }
+    const labels = steps.locator("li[data-testid^='online-lesson-progress-'] > span:last-child");
     await expect(labels).toHaveCount(4);
     const clipped = await labels.evaluateAll((els) =>
       els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
@@ -138,9 +150,11 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   for (const width of [360, 390]) {
     await tutor.page.setViewportSize({ width, height: 740 });
     await tutor.page.goto(`/online/lessons/${bookingId}`);
-    await expect(composer(tutor.page)).toBeVisible({ timeout: 30_000 });
     await expect(joinButton(tutor.page), "time and join come first").toBeInViewport();
     await expect(tutor.page.getByText(customer.fullName)).toBeInViewport();
+    await tutor.page.getByRole("button", { name: "المحادثة" }).click();
+    await expect(composer(tutor.page)).toBeVisible({ timeout: 30_000 });
+    await expect(joinButton(tutor.page), "join stays in view with the chat open").toBeInViewport();
     const join = (await joinButton(tutor.page).boundingBox())!;
     const panel = (await chat(tutor.page).boundingBox())!;
     expect(Math.round(join.width), "the join button fills the column").toBe(Math.round(panel.width));
@@ -175,11 +189,11 @@ test("r2. no chat before the tutor accepts; read-only for both after a cancellat
   const customer = await newCustomerAccount("r2");
   const { page, context } = await openAsCustomer(browser, customer);
   const bookingId = await requestLanguageLesson(page, customer.childName);
-  await expect(page.getByText("تفتح المحادثة بعد تأكيد الحجز")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "المحادثة" })).toHaveCount(0);
   await expect(composer(page)).toHaveCount(0);
 
   await tutorAccepts(browser, bookingId);
-  await page.goto(`/online/lessons/${bookingId}`);
+  await openLessonChat(page, bookingId);
   const text = `رسالة قبل الإلغاء ${bookingId.slice(0, 6)}`;
   await expect(composer(page)).toBeVisible({ timeout: 30_000 });
   await write(page, text);
@@ -193,7 +207,8 @@ test("r2. no chat before the tutor accepts; read-only for both after a cancellat
   await expect.poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 }).toBe("cancelled");
 
   const tutor = await openAsLangTutor(browser);
-  await tutor.page.goto(`/online/lessons/${bookingId}`);
+  await openLessonChat(page, bookingId);
+  await openLessonChat(tutor.page, bookingId);
   for (const p of [page, tutor.page]) {
     await expect(chat(p).getByText("أغلقت هذه المحادثة", { exact: false }), "read-only note").toBeVisible({ timeout: 30_000 });
     await expect(chat(p).getByText(text), "the history stays").toBeVisible();

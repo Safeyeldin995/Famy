@@ -1,5 +1,5 @@
 import { formatDateTime } from "@/lib/format";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowRight, CalendarClock, Check, X, RefreshCw } from "lucide-react";
@@ -8,6 +8,9 @@ import { BookingWhen } from "@/components/booking/BookingWhen";
 import "@/components/booking/customerBooking.css";
 import {
   useAvailableSlots,
+  useFirstBookableDay,
+  useNearestBookableDayAfter,
+  useSlotDayEmptyReason,
   useBookingSchedulingSettings,
   useCancelRescheduleRequest,
   useRequestReschedule,
@@ -29,6 +32,7 @@ import {
   rescheduleNoticePolicy,
   rescheduleProposal,
   rescheduleSlotRule,
+  formatRescheduleProposalInterval,
 } from "@/lib/booking/rescheduleModel";
 import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
@@ -53,6 +57,8 @@ export function RescheduleSection({
   serviceMode,
   service,
   compact = false,
+  /** On the web lesson page: open the slot picker immediately (home booking page unchanged). */
+  requestFormOpen = false,
   onlineModificationClosed = false,
 }: {
   bookingId: string;
@@ -68,6 +74,7 @@ export function RescheduleSection({
   /** The booked service row: pricing_model / duration_min / fixed_start_time (fixed packages). */
   service?: PackageService | null;
   compact?: boolean;
+  requestFormOpen?: boolean;
   /** Online only: cancel/reschedule are closed after start or when both have joined. */
   onlineModificationClosed?: boolean;
 }) {
@@ -90,7 +97,7 @@ export function RescheduleSection({
     addressId: online ? null : (addressId ?? null),
     serviceMode: rule.serviceMode,
   };
-  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [showRequestForm, setShowRequestForm] = useState(requestFormOpen);
   const [pickDay, setPickDay] = useState<Date>(() => cairoPickerToday());
   const [pickSlot, setPickSlot] = useState<PickedSlot | null>(null);
   const [reason, setReason] = useState("");
@@ -111,6 +118,55 @@ export function RescheduleSection({
     },
   );
   const choices = rescheduleOfferedSlots(freeSlots.data ?? [], currentStart, rule.service);
+  const slotLoadOpts = useMemo(
+    () => ({
+      ...slotOpts,
+      cairoTime: true as const,
+      fixedStartTime: rule.fixedStartTime,
+      rescheduleBookingId: bookingId,
+      noticePolicy,
+    }),
+    [slotOpts, rule.fixedStartTime, bookingId, noticePolicy],
+  );
+  const firstBookableQ = useFirstBookableDay(
+    slotSource && showRequestForm ? providerId! : undefined,
+    rule.slotMinutes,
+    slotLoadOpts,
+    bookingSettings.data?.max_advance_days,
+    rule.service,
+    slotSource && showRequestForm,
+  );
+  useEffect(() => {
+    if (!showRequestForm || !firstBookableQ.data) return;
+    setPickDay(firstBookableQ.data);
+    setPickSlot(null);
+  }, [showRequestForm, firstBookableQ.data?.toDateString()]);
+  const slotDayEmptyQ = useSlotDayEmptyReason(
+    slotSource && showRequestForm ? providerId : undefined,
+    pickDay,
+    rule.slotMinutes,
+    slotLoadOpts,
+    rule.service,
+    showRequestForm &&
+      !freeSlots.isLoading &&
+      !freeSlots.isFetching &&
+      !freeSlots.isError &&
+      choices.length === 0,
+  );
+  const nearestBookableQ = useNearestBookableDayAfter(
+    slotSource && showRequestForm ? providerId : undefined,
+    pickDay,
+    rule.slotMinutes,
+    slotLoadOpts,
+    bookingSettings.data?.max_advance_days,
+    rule.service,
+    showRequestForm &&
+      !freeSlots.isLoading &&
+      !freeSlots.isFetching &&
+      choices.length === 0 &&
+      !!slotDayEmptyQ.reason &&
+      slotDayEmptyQ.reason.kind !== "has_slots",
+  );
   const requestOk =
     checkRescheduleStart(pickSlot?.start, {
       currentStartAt: currentStart,
@@ -197,7 +253,8 @@ export function RescheduleSection({
     );
   };
 
-  const fmt = (iso: string) => formatDateTime(new Date(iso), lang, "Africa/Cairo");
+  const fmtRange = (startIso: string, endIso: string) =>
+    formatRescheduleProposalInterval(startIso, endIso, lang);
 
   return (
     <Card className="mt-4 p-5">
@@ -209,7 +266,7 @@ export function RescheduleSection({
         <div className="rounded-2xl bg-surface-2 p-3">
           <div className="text-sm font-bold">{t("reschedule.proposedTime", "Proposed time")}</div>
           <div className="mt-0.5 text-sm">
-            {fmt(open.proposed_start_at)} — {fmt(open.proposed_end_at)}
+            {fmtRange(open.proposed_start_at, open.proposed_end_at)}
           </div>
           {open.request_reason && <div className="mt-1 text-xs text-muted-foreground">{open.request_reason}</div>}
 
@@ -282,7 +339,21 @@ export function RescheduleSection({
                 loading={freeSlots.isLoading || freeSlots.isFetching}
                 error={freeSlots.isError}
                 onRetry={() => void freeSlots.refetch()}
-                onDateChange={(day) => { setPickDay(day); setPickSlot(null); }}
+                slotEmptyReason={slotDayEmptyQ.reason}
+                nearestBookableDay={nearestBookableQ.data ?? null}
+                nearestDayLoading={nearestBookableQ.isFetching}
+                onOpenNearestDay={
+                  nearestBookableQ.data
+                    ? () => {
+                        setPickDay(nearestBookableQ.data!);
+                        setPickSlot(null);
+                      }
+                    : undefined
+                }
+                onDateChange={(day) => {
+                  setPickDay(day);
+                  setPickSlot(null);
+                }}
                 onTimeChange={(slot) => setPickSlot(slot)}
               />
             ) : null}
@@ -291,7 +362,12 @@ export function RescheduleSection({
                 {formatDateTime(pickSlot.start, lang, "Africa/Cairo")}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">{t("reschedule.needsApproval", "The provider must approve it")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                online ? "reschedule.needsApprovalOnline" : "reschedule.needsApproval",
+                "The provider must approve it",
+              )}
+            </p>
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("reschedule.reasonOptional", "Reason (optional)")}
               className="h-10 w-full rounded-xl border border-border bg-surface px-2 text-sm" />
             <div className="flex gap-2">
@@ -316,7 +392,7 @@ export function RescheduleSection({
               <li key={r.id} className="text-pro-12 text-muted-foreground">
                 {(r.requested_by === customerId ? t("reschedule.byCustomer", "Customer") : t("reschedule.byProvider", "Provider"))}
                 <ArrowRight className="mx-0.5 inline h-3 w-3 align-text-bottom rtl-flip" aria-hidden />
-                {fmt(r.proposed_start_at)} — {fmt(r.proposed_end_at)} · {String(t(`reschedule.status.${r.status}`, { defaultValue: r.status }))}
+                {fmtRange(r.proposed_start_at, r.proposed_end_at)} · {String(t(`reschedule.status.${r.status}`, { defaultValue: r.status }))}
               </li>
             ))}
           </ul>

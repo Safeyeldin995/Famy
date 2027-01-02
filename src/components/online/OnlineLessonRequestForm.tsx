@@ -1,6 +1,11 @@
 import { readFailed } from "@/lib/query/readPolicy";
 import { QueryError } from "@/components/famio/QueryError";
-import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
+import {
+  useOnlineCancellationPolicySummary,
+  useOnlineCancellationPolicyValues,
+} from "@/lib/online/useOnlineCancellationPolicy";
+import { cancellationFeeForTotal } from "@/lib/customerWallet/cancellationPolicy";
+import { onlineCancellationPolicyForWeb } from "@/lib/online/smoothFlowUx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
@@ -109,6 +114,7 @@ export function OnlineLessonRequestForm({
   const feeDebtsQ = useMyFeeDebts(user?.id);
   const idempotencyKeyRef = useRef(crypto.randomUUID());
   const cancelPolicy = useOnlineCancellationPolicySummary();
+  const cancelPolicyValues = useOnlineCancellationPolicyValues();
   const profileQ = useMyProfile();
   const membersQ = useActiveFamilyMembers();
   const educationQ = useCustomerEducationProfile();
@@ -282,6 +288,17 @@ export function OnlineLessonRequestForm({
     if (!slotStart) return null;
     return availableSlots.find((s) => s.start.getTime() === slotStart.getTime()) ?? null;
   }, [availableSlots, slotStart]);
+
+  const lateCancelFeeLine = useMemo(() => {
+    if (!selectedSlot?.start || priceTotal == null) return null;
+    const hoursToStart = (selectedSlot.start.getTime() - Date.now()) / 3_600_000;
+    const slice = onlineCancellationPolicyForWeb();
+    const freeHours = cancelPolicyValues.hours || slice.free_cancel_hours;
+    if (hoursToStart >= freeHours) return null;
+    const fee = cancellationFeeForTotal(priceTotal, slice);
+    if (fee <= 0) return null;
+    return t("onlineWeb.cancel.requestFeeAfterAccept", { amount: formatEGP(fee, undefined, lang) });
+  }, [cancelPolicyValues.hours, lang, priceTotal, selectedSlot, t]);
 
   const submit = async () => {
     if (
@@ -594,6 +611,9 @@ export function OnlineLessonRequestForm({
               : null}
           </p>
           <p className="mt-2 text-pro-12 text-muted-foreground">{cancelPolicy.summary}</p>
+          {lateCancelFeeLine ? (
+            <p className="mt-2 text-pro-12 font-semibold text-foreground">{lateCancelFeeLine}</p>
+          ) : null}
         </div>
       ) : null}
 

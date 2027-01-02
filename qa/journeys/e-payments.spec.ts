@@ -35,10 +35,13 @@ async function payPanel(page: import("@playwright/test").Page) {
 
 async function expectPaid(page: import("@playwright/test").Page, bookingId: string) {
   await page.goto(`/online/lessons/${bookingId}`);
-  // Paid: the pay panel and the «pay before» deadline are gone, the «دفعت» step shows.
-  await expect(page.getByText("دفعت", { exact: true })).toBeVisible({ timeout: 30_000 });
+  // Paid: the pay panel and the «pay before» deadline are gone, progress shows payment done.
+  await expect(page.getByTestId("online-lesson-headline")).toHaveText(/تم الدفع|الحصة جاهزة/, {
+    timeout: 30_000,
+  });
   await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" }), "the customer sees the lesson as paid").toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByText(/ادفع قبل/)).toHaveCount(0);
+  await expect(page.getByTestId("online-lesson-progress-paid")).toHaveAttribute("data-state", "done");
 }
 
 test("e1. card only: full amount by card, webhook captures, the customer sees paid", async ({ browser }) => {

@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   partyFailed: false,
   partyRefetch: vi.fn(),
   partyIds: [] as unknown[],
+  startOffsetMs: 86_400_000,
+  endOffsetMs: 90_000_000,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -36,6 +38,8 @@ vi.mock("@/integrations/supabase/client", () => ({
       }), } },
 }));
 vi.mock("@/lib/db/queries", () => ({
+  useRescheduleRequests: () => ({ data: [] }),
+  useBookingReview: () => ({ data: null, isLoading: false, isError: false, refetch: vi.fn() }),
   useBooking: () => ({
     isLoading: false,
     isError: false,
@@ -51,8 +55,8 @@ vi.mock("@/lib/db/queries", () => ({
       // `profiles` is readable only by its owner, so the tutor's join comes back empty.
       customer: null,
       service: { name_ar: "حصة لغة" },
-      start_at: new Date(Date.now() + 86_400_000).toISOString(),
-      end_at: new Date(Date.now() + 90_000_000).toISOString(),
+      start_at: new Date(Date.now() + state.startOffsetMs).toISOString(),
+      end_at: new Date(Date.now() + state.endOffsetMs).toISOString(),
       created_at: new Date().toISOString(),
     },
   }),
@@ -77,7 +81,6 @@ vi.mock("@/lib/db/cancellation-queries", () => ({
   useBookingCancellation: () => ({ data: null }),
   useCancelBooking: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock("@/lib/db/settings-queries", () => ({ useBookingCancellationFee: () => ({ data: null }) }));
 vi.mock("@/lib/online/useOnlineCancellationPolicy", () => ({
   useOnlineCancellationPolicySummary: () => ({ summary: "" }),
 }));
@@ -112,8 +115,12 @@ vi.mock("@/components/online/OnlineWebLessonIssueReport", () => ({
 }));
 vi.mock("@/components/booking/FirstLessonGuarantee", () => ({ FirstLessonGuaranteeCard: () => null }));
 vi.mock("@/components/lessonReports/LessonReportSection", () => ({ LessonReportSection: () => null }));
+vi.mock("@/lib/db/settings-queries", () => ({
+  useBookingCancellationFee: () => ({ data: null, isSuccess: true, isLoading: false, isError: false }),
+  useBookingExpirySettings: () => ({ data: undefined }),
+}));
 vi.mock("@/components/provider/BookingRequestActions", () => ({
-  BookingRequestActions: () => <div data-testid="request-actions" />,
+  BookingRequestActions: () => <button data-testid="online-lesson-accept">accept</button>,
 }));
 vi.mock("@/components/online/OnlineWebPushOffer", () => ({ OnlineWebPushOffer: () => null }));
 vi.mock("@/components/famio/RescheduleSection", () => ({ RescheduleSection: () => null }));
@@ -132,11 +139,24 @@ beforeAll(async () => {
     .init({ lng: "ar", resources: { ar: { translation: ar } } });
 });
 beforeEach(() => {
-  Object.assign(state, { userId: "tutor", status: "confirmed", mode: "online", userError: null, party: null, partyLoading: false, partyFailed: false, partyIds: [] });
+  Object.assign(state, {
+    userId: "tutor",
+    status: "confirmed",
+    mode: "online",
+    userError: null,
+    party: null,
+    partyLoading: false,
+    partyFailed: false,
+    partyIds: [],
+    startOffsetMs: 86_400_000,
+    endOffsetMs: 90_000_000,
+  });
 });
 afterEach(cleanup);
 
-async function openPage() {
+async function openPage(opts?: { chat?: boolean; report?: boolean }) {
+  const chat = opts?.chat !== false;
+  window.location.hash = chat ? "#chat" : "";
   const { Route } = await import("../online.lessons.$bookingId.index");
   const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
   render(
@@ -146,6 +166,11 @@ async function openPage() {
       <Page />
     </QueryClientProvider>,
   );
+  if (chat) await screen.findByTestId("chat");
+  if (opts?.report) {
+    fireEvent.click(screen.getByRole("button", { name: "الإبلاغ عن مشكلة" }));
+    await screen.findByTestId("issue-report");
+  }
 }
 
 describe("online lesson page", () => {
@@ -162,7 +187,7 @@ describe("online lesson page", () => {
 
   it("does not show the chat to anyone else", async () => {
     state.userId = "stranger";
-    await openPage();
+    await openPage({ chat: false });
     await screen.findByText(ar.common.pageNotFound);
     expect(screen.queryByTestId("chat")).toBeNull();
   });
@@ -192,12 +217,18 @@ describe("online lesson page", () => {
     expect(state.partyIds.every((id) => id == null)).toBe(true);
   });
 
-  it("puts the chat above the issue report form, and the request actions above the chat", async () => {
-    state.status = "pending";
-    await openPage();
-    await screen.findByTestId("chat");
-    const order = [...document.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"));
-    expect(order).toEqual(["request-actions", "chat", "issue-report"]);
+  it("opens the chat from a #chat link like a notification", async () => {
+    state.status = "confirmed";
+    state.userId = "customer";
+    window.location.hash = "#chat";
+    const { Route } = await import("../online.lessons.$bookingId.index");
+    const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Page />
+      </QueryClientProvider>,
+    );
+    expect((await screen.findByTestId("chat")).dataset.booking).toBe(BOOKING);
   });
 
   it("offers a retry when the name could not be loaded, and keeps a loaded name after a failed refresh", async () => {
@@ -219,7 +250,7 @@ describe("an at-home booking opened from the bell or an email", () => {
     ["tutor", `/pro/booking/${BOOKING}`],
   ])("sends the %s to their own page, only once we know who they are", async (userId, target) => {
     Object.assign(state, { userId, mode: "in_person" });
-    await openPage();
+    await openPage({ chat: false });
     expect(screen.queryByTestId("redirect")).toBeNull();
     expect((await screen.findByTestId("redirect")).textContent).toBe(target);
   });
@@ -229,7 +260,7 @@ describe("an at-home booking opened from the bell or an email", () => {
     ["nobody is signed in", { userId: "" }],
   ])("offers another try and never redirects when %s", async (_, over) => {
     Object.assign(state, { mode: "in_person", ...over });
-    await openPage();
+    await openPage({ chat: false });
     const retry = await screen.findByRole("button", { name: ar.common.tryAgain });
     expect(screen.queryByTestId("redirect")).toBeNull();
     Object.assign(state, { userId: "customer", userError: null });

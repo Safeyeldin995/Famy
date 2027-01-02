@@ -2,10 +2,23 @@ import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Calendar, Loader2 } from "lucide-react";
-import { PrimaryButton, StatusPill, CancelBookingDialog } from "@/components/famio/ui";
+import { OnlineLessonProgress } from "@/components/online/OnlineLessonProgress";
+import { OnlineWebLessonQuietActions } from "@/components/online/OnlineWebLessonDetailActions";
+import { onlineWebLessonActionIcons } from "@/components/online/onlineWebLessonActionIcons";
+import {
+  onlineLessonCancelActionVisible,
+  onlineLessonCancelHintKey,
+  onlineLessonChatAvailable,
+  onlineLessonDetailHeadlineKey,
+  onlineLessonDetailNextLine,
+  onlineLessonIssueReportAvailable,
+  onlineLessonJourneyForBooking,
+  onlineLessonMainAction,
+} from "@/lib/online/onlineLessonDetailPresentation";
+import { PrimaryButton, CancelBookingDialog } from "@/components/famio/ui";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
-import { useBooking } from "@/lib/db/queries";
+import { useBooking, useBookingReview, useRescheduleRequests } from "@/lib/db/queries";
 import { useBookingParty, type BookingParty } from "@/lib/db/booking-parties";
 import { BookingChatPanel } from "@/components/famio/BookingChatPanel";
 import { OnlineLessonRatingCard } from "@/components/online/OnlineLessonRatingCard";
@@ -13,7 +26,6 @@ import { isLessonId } from "@/lib/online/lessonId";
 import { toUIProvider } from "@/lib/db/adapters";
 import { useBookingCancellation, useCancelBooking } from "@/lib/db/cancellation-queries";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
-import { onlineLessonJourneyIndex } from "@/lib/online/onlineLessonJourney";
 import { cancelDialogCopy, cancelSuccessCopy } from "@/lib/online/onlineLessonCancelCopy";
 import { ONLINE_WEB_ROUTE_IDS, onlineWebStudentProgressPath } from "@/lib/web/onlineWebSurface";
 import { assertWebOnlineBookingRow } from "@/lib/web/webOnlineDataBoundary";
@@ -41,16 +53,18 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePaymobReturnPaymentPoll } from "@/hooks/usePaymobReturnPaymentPoll";
 import { useNowTick } from "@/hooks/useNowTick";
-import { v5Card, v5Selection } from "@/lib/web/v5Classes";
+import { onlineLessonCancelledCard } from "@/lib/online/onlineLessonCancelledCard";
+import { v5Card } from "@/lib/web/v5Classes";
 import { OnlineProviderBookingSummary } from "@/components/online/OnlineProviderBookingSummary";
 import type { OnlineProviderBookingSummaryRow } from "@/components/online/OnlineProviderBookingSummary";
 import { OnlineWebLessonIssueReport } from "@/components/online/OnlineWebLessonIssueReport";
 import { FirstLessonGuaranteeCard } from "@/components/booking/FirstLessonGuarantee";
 import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
+import { useLessonReport } from "@/lib/db/lesson-report-queries";
 import { BookingRequestActions } from "@/components/provider/BookingRequestActions";
 import { OnlineWebPushOffer } from "@/components/online/OnlineWebPushOffer";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
-import { useBookingCancellationFee } from "@/lib/db/settings-queries";
+import { useBookingCancellationFee, useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { cancelFeeState } from "@/lib/booking/cancelConfirm";
 import { canPayBookingNow } from "@/lib/booking/canPayNow";
 import { RescheduleSection } from "@/components/famio/RescheduleSection";
@@ -73,8 +87,13 @@ function LessonNotFound() {
   return (
     <div className="space-y-3 py-6" role="alert">
       <h1 className="text-pro-20 font-extrabold">{t("onlineWeb.lessonDetail.notFoundTitle")}</h1>
-      <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.lessonDetail.notFoundBody")}</p>
-      <Link to="/online/lessons" className="focus-ring inline-block text-pro-14 font-bold text-brand-text">
+      <p className="text-pro-14 text-muted-foreground">
+        {t("onlineWeb.lessonDetail.notFoundBody")}
+      </p>
+      <Link
+        to="/online/lessons"
+        className="focus-ring inline-block text-pro-14 font-bold text-brand-text"
+      >
         {t("onlineWeb.lessonDetail.backToLessons")}
       </Link>
     </div>
@@ -112,9 +131,20 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     : (customerRejectedReceiptQ.data ?? null);
   const cancel = useCancelBooking();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [respondedToRequest, setRespondedToRequest] = useState(false);
+  const [providerDeclineOpen, setProviderDeclineOpen] = useState(false);
   const cancelPolicyQ = useOnlineCancellationPolicySummary();
-  const cancelFeeQ = useBookingCancellationFee(bookingId, cancelOpen);
+  const expirySettingsQ = useBookingExpirySettings();
+  const cancelFeeQ = useBookingCancellationFee(
+    bookingId,
+    cancelOpen ||
+      (!!userId &&
+        userId === String(bookingQ.data?.customer_id ?? "") &&
+        ["pending", "confirmed"].includes(String(bookingQ.data?.status ?? ""))),
+  );
   const modificationClosed = useOnlineLessonModificationClosedState({
     bookingId,
     serviceMode: bookingQ.data?.service_mode ?? "online",
@@ -125,10 +155,37 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   const cancellationQ = useBookingCancellation(
     bookingQ.data && String(bookingQ.data.status) === "cancelled" ? bookingId : undefined,
   );
+  const rescheduleReqQ = useRescheduleRequests(
+    bookingQ.data && !["cancelled", "completed"].includes(String(bookingQ.data.status))
+      ? bookingId
+      : undefined,
+  );
+  const reviewQ = useBookingReview(
+    bookingQ.data &&
+      String(bookingQ.data.status) === "completed" &&
+      userQ.data === String(bookingQ.data.customer_id)
+      ? bookingId
+      : undefined,
+  );
+  const lessonReportQ = useLessonReport(
+    bookingId,
+    !!bookingQ.data && String(bookingQ.data.status) === "completed" && isProviderViewer,
+  );
   const lang = currentLang();
   const locale = formatLocale(lang);
 
   const deadlineSettings = useOnlinePaymentDeadlineSettings();
+  useEffect(() => {
+    const openFromHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#chat") setChatOpen(true);
+      if (hash === "#lesson-report") setReportOpen(true);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, []);
+
   const { polling: paymobPolling } = usePaymobReturnPaymentPoll(
     paymob_return,
     paymentQ.refetch,
@@ -163,7 +220,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     return (
       <div className="space-y-3">
         <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.loadError")}</p>
-        <PrimaryButton className="h-10" onClick={() => {
+        <PrimaryButton
+          className="h-10"
+          onClick={() => {
             if (readFailed(bookingQ)) void bookingQ.refetch();
             if (viewerUnknown) void userQ.refetch();
           }}
@@ -250,13 +309,12 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     formatAmount: (n) => formatEGP(n, undefined, lang),
     t,
   });
-  const journeyIndex = onlineLessonJourneyIndex(
-    String(booking.status),
-    captured,
-    Date.now(),
-    String(booking.start_at),
-    String(booking.end_at),
-  );
+  const journeyIndex = onlineLessonJourneyForBooking({
+    status: String(booking.status),
+    paymentCaptured: captured,
+    startAt: String(booking.start_at),
+    endAt: String(booking.end_at),
+  });
   const serviceRow = booking.service as { name_ar?: string; name_en?: string } | null | undefined;
   const serviceLabel =
     lang === "ar"
@@ -290,6 +348,126 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     paymentLoading: paymentQ.isLoading,
     polling: paymobPolling,
   });
+  const viewer = isProvider ? "provider" : "customer";
+  const headlineKey = onlineLessonDetailHeadlineKey({
+    status: String(booking.status),
+    viewer,
+    paymentCaptured: captured,
+    paidHeld: paid,
+    journeyIndex,
+  });
+  const cancelledCard = onlineLessonCancelledCard({
+    cancellation: cancellationQ.data ?? null,
+    cancellationLoading:
+      String(booking.status) === "cancelled" &&
+      (cancellationQ.isLoading || cancellationQ.isFetching),
+    cancellationFailed:
+      String(booking.status) === "cancelled" &&
+      !cancellationQ.isLoading &&
+      !cancellationQ.isFetching &&
+      (cancellationQ.isError || !cancellationQ.data),
+    isProviderView: isProvider,
+    payment: paymentQ.data ?? null,
+    bookingStatus: String(booking.status),
+    bookingTotal: totalDue,
+    formatAmount: (n) => formatEGP(n, undefined, lang),
+    t,
+  });
+  const providerReportPending =
+    isProvider &&
+    String(booking.status) === "completed" &&
+    lessonReportQ.isSuccess &&
+    Boolean(lessonReportQ.data?.eligible && lessonReportQ.data.can_write && !lessonReportQ.data.report);
+  const nextLine = onlineLessonDetailNextLine({
+    status: String(booking.status),
+    viewer,
+    createdAt: String(booking.created_at),
+    startAt,
+    endAt,
+    paymentCaptured: captured,
+    paidHeld: paid,
+    confirmedAt,
+    expirySettings: expirySettingsQ.data,
+    guidance,
+    locale,
+    hasReview: Boolean(reviewQ.data),
+    providerReportPending,
+    t,
+  });
+  const mainAction = onlineLessonMainAction({
+    viewer,
+    status: String(booking.status),
+    paymentCaptured: captured,
+    paidHeld: paid,
+    paymobReturn: paymob_return === "1",
+    paymobFailed: paymob_failed === "1" ? true : undefined,
+    paymentLoading: paymentQ.isLoading,
+    paymobPolling,
+    startAt,
+    endAt,
+    joinAuthOk: joinAuth.ok,
+  });
+  const cancelActionVisible =
+    onlineLessonCancelActionVisible({
+      viewer,
+      status: String(booking.status),
+    }) && !modificationClosed.closed;
+  const cancelFeeReady =
+    cancelFeeQ.isSuccess && !cancelFeeQ.isLoading && !cancelFeeQ.isError;
+  const cancelHintKey =
+    isCustomer && cancelActionVisible
+      ? onlineLessonCancelHintKey({
+          pending: isPendingRequest,
+          fee: cancelFeeQ.data ?? null,
+          feeReady: cancelFeeReady,
+        })
+      : null;
+  const chatAvailable = onlineLessonChatAvailable(String(booking.status));
+  const reportAvailable = onlineLessonIssueReportAvailable(
+    String(booking.start_at),
+    String(booking.end_at),
+  );
+  const showReschedule =
+    (isCustomer || isProvider) && !["cancelled", "completed"].includes(String(booking.status));
+  const openRescheduleRequest = (rescheduleReqQ.data ?? []).find(
+    (row: { status?: string }) => row.status === "pending",
+  );
+  const showInboundReschedule = showReschedule && Boolean(openRescheduleRequest);
+  const showOutboundReschedule = showReschedule && rescheduleOpen && !openRescheduleRequest;
+
+  const openChatFromList = () => {
+    setChatOpen(true);
+    const hash = "#chat";
+    if (window.location.hash !== hash) {
+      const url = `${window.location.pathname}${window.location.search}${hash}`;
+      window.history.replaceState(null, "", url);
+    }
+  };
+  const openReportFromList = () => {
+    setReportOpen(true);
+    if (window.location.hash !== "#lesson-report") {
+      window.location.hash = "lesson-report";
+    } else {
+      requestAnimationFrame(() =>
+        document.getElementById("lesson-report")?.scrollIntoView({ behavior: "smooth" }),
+      );
+    }
+  };
+
+  const rescheduleProps = {
+    bookingId,
+    customerId: String(booking.customer_id),
+    status: String(booking.status),
+    currentStart: String(booking.start_at),
+    currentEnd: String(booking.end_at),
+    providerId: booking.provider_id ? String(booking.provider_id) : null,
+    serviceId: booking.service_id ? String(booking.service_id) : null,
+    serviceMode: "online" as const,
+    service:
+      (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ??
+      null,
+    onlineModificationClosed: modificationClosed.closed,
+  };
 
   return (
     <div className="space-y-6">
@@ -297,16 +475,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         {t("common.back")}
       </Link>
 
-      {String(booking.status) === "cancelled" ? (
-        <CancelledBanner
-          cancellation={cancellationQ.data ?? null}
-          isProviderView={isProvider}
-          formatAmount={(n) => formatEGP(n, undefined, lang)}
-          t={t}
-        />
-      ) : null}
-
       <LessonCard
+        headlineKey={headlineKey}
+        cancelledCard={cancelledCard}
+        nextLine={nextLine}
+        journeyIndex={journeyIndex}
         provider={provider}
         customer={customerPartyQ.party}
         customerLoading={customerPartyQ.isLoading}
@@ -323,58 +496,10 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         totalDue={totalDue}
         lang={lang}
         t={t}
+        onRetryCancelledDetails={
+          cancelledCard?.detailsMissing ? () => void cancellationQ.refetch() : undefined
+        }
       />
-
-      {isCustomer || isProvider ? (() => {
-        // D6: the same reschedule block as the in-home booking page, in Cairo time.
-        const rescheduleProps = {
-          bookingId,
-          customerId: String(booking.customer_id),
-          status: String(booking.status),
-          currentStart: String(booking.start_at),
-          currentEnd: String(booking.end_at),
-          providerId: booking.provider_id ? String(booking.provider_id) : null,
-          serviceId: booking.service_id ? String(booking.service_id) : null,
-          serviceMode: "online",
-          service: (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ?? null,
-          onlineModificationClosed: modificationClosed.closed,
-        };
-        return isCustomer ? (
-          <RescheduleSection {...rescheduleProps} viewer="customer" />
-        ) : (
-          <ProviderRescheduleSection {...rescheduleProps} />
-        );
-      })() : null}
-
-      {userId && (isCustomer || isProvider) ? (
-        <LessonReportSection
-          bookingId={bookingId}
-          bookingStatus={String(booking.status)}
-          tutorName={provider?.name}
-          progressHref={(learnerId, isChild) =>
-            onlineWebStudentProgressPath(isChild ? learnerId : null)
-          }
-        />
-      ) : null}
-
-      {isCustomer && journeyIndex >= 0 ? <LessonSteps current={journeyIndex} t={t} /> : null}
-
-      {isCustomer && String(booking.status) === "completed" ? (
-        <FirstLessonGuaranteeCard bookingId={bookingId} />
-      ) : null}
-
-      {isCustomer && String(booking.status) === "completed" && booking.provider_id ? (
-        <OnlineLessonRatingCard bookingId={bookingId} providerId={String(booking.provider_id)} />
-      ) : null}
-
-      {guidance ? (
-        <div className="rounded-2xl border border-brand/20 bg-brand/5 p-4 text-pro-14">
-          <p className="font-bold text-foreground">
-            {t(guidance.messageKey, guidance.messageParams)}
-          </p>
-          <p className="mt-1 text-pro-12 text-muted-foreground">{t("onlineWeb.timezoneLabel")}</p>
-        </div>
-      ) : null}
 
       {paymobState === "checking" ? (
         <p
@@ -393,7 +518,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
       {readFailed(paymentQ) ? (
         <div className="space-y-2">
-          <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
+          <p className="text-pro-14 text-brand-text">
+            {t("onlineWeb.lessonDetail.paymentLoadError")}
+          </p>
           <button
             type="button"
             className="text-pro-13 font-bold text-brand-text underline"
@@ -404,61 +531,132 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </div>
       ) : null}
 
-      {isCustomer &&
-      canPayBookingNow({ status: String(booking.status), serviceMode: "online" }) &&
-      !paid &&
-      !readFailed(paymentQ) &&
-      paymobState !== "checking" ? (
+      {mainAction === "accept" ? (
+        <BookingRequestActions
+          id={bookingId}
+          hideDeclineButton
+          declineOpen={providerDeclineOpen}
+          onDeclineOpenChange={setProviderDeclineOpen}
+          onResponded={() => setRespondedToRequest(true)}
+        />
+      ) : mainAction === "pay" &&
+        canPayBookingNow({ status: String(booking.status), serviceMode: "online" }) &&
+        !paid &&
+        !readFailed(paymentQ) &&
+        paymobState !== "checking" ? (
         <OnlineWebLessonPaymentPanel
           bookingId={bookingId}
           total={totalDue}
           onPaid={() => void paymentQ.refetch()}
         />
-      ) : null}
-
-      {joinAuth.ok && joinWindow.open ? (
+      ) : mainAction === "join" && joinAuth.ok && joinWindow.open ? (
         <Link
           to="/online/lessons/$bookingId/room"
           className="block"
           params={{ bookingId }}
           search={{ paymob_return: undefined }}
+          data-testid="online-lesson-join"
         >
           <PrimaryButton className="h-12 w-full">
             {t("onlineWeb.walkthrough.joinNow")}
           </PrimaryButton>
         </Link>
-      ) : guidance?.showJoinDisabled ? (
-        <PrimaryButton className="h-12 w-full" disabled>
-          {t("onlineWeb.walkthrough.joinNow")}
-        </PrimaryButton>
       ) : null}
 
-      {isProvider && String(booking.status) === "pending" ? (
-        <BookingRequestActions id={bookingId} onResponded={() => setRespondedToRequest(true)} />
+      {showInboundReschedule
+        ? isCustomer
+          ? (
+            <RescheduleSection {...rescheduleProps} viewer="customer" />
+          ) : (
+            <ProviderRescheduleSection {...rescheduleProps} />
+          )
+        : null}
+
+      {chatOpen && chatAvailable && (isCustomer || isProvider) ? (
+        <div className="scroll-mt-20">
+          <BookingChatPanel
+            bookingId={bookingId}
+            status={String(booking.status)}
+            viewer={isProvider ? "provider" : "customer"}
+            compactUnavailable
+          />
+        </div>
       ) : null}
 
-      {/* Below the time, the join button and the request actions, so on a phone the chat never
-          pushes them down; chat links open the page at #chat. */}
-      {isCustomer || isProvider ? (
-        <BookingChatPanel
-          bookingId={bookingId}
-          status={String(booking.status)}
-          viewer={isProvider ? "provider" : "customer"}
-          compactUnavailable
-        />
-      ) : null}
-
-      {userId && (isCustomer || isProvider) ? (
-        <OnlineWebLessonIssueReport
-          bookingId={bookingId}
-          startAt={String(booking.start_at)}
-          endAt={String(booking.end_at)}
-        />
-      ) : null}
-
-      {/* Browser notifications: customers after sending a request, tutors after answering one. */}
-      {isCustomer ? <OnlineWebPushOffer audience="customer" /> : null}
-      {isProvider ? <OnlineWebPushOffer audience="provider" armed={respondedToRequest} /> : null}
+      <OnlineWebLessonQuietActions
+        ariaLabel={t("onlineWeb.lessonDetail.actionsAriaLabel")}
+        items={[
+          ...(showReschedule && !openRescheduleRequest && !modificationClosed.closed
+            ? [
+                {
+                  key: "reschedule",
+                  label: t("onlineWeb.lessonDetail.actionReschedule"),
+                  icon: onlineWebLessonActionIcons.reschedule,
+                  onClick: () => setRescheduleOpen((open) => !open),
+                },
+              ]
+            : []),
+          ...(chatAvailable
+            ? [
+                {
+                  key: "chat",
+                  label: t("onlineWeb.lessonDetail.actionChat"),
+                  icon: onlineWebLessonActionIcons.chat,
+                  onClick: openChatFromList,
+                },
+              ]
+            : []),
+          ...(reportAvailable
+            ? [
+                {
+                  key: "report",
+                  label: t("onlineWeb.lessonDetail.actionReport"),
+                  icon: onlineWebLessonActionIcons.report,
+                  onClick: openReportFromList,
+                },
+              ]
+            : []),
+          ...(isProvider && String(booking.status) === "pending"
+            ? [
+                {
+                  key: "decline",
+                  label: t("onlineWeb.lessonDetail.actionDecline"),
+                  icon: onlineWebLessonActionIcons.cancel,
+                  tone: "danger" as const,
+                  onClick: () => setProviderDeclineOpen(true),
+                },
+              ]
+            : []),
+          ...(isCustomer &&
+          ["pending", "confirmed"].includes(String(booking.status)) &&
+          !modificationClosed.closed
+            ? [
+                {
+                  key: "cancel",
+                  label: isPendingRequest
+                    ? t("onlineWeb.cancel.requestAction")
+                    : t("onlineWeb.cancel.lessonAction"),
+                  icon: onlineWebLessonActionIcons.cancel,
+                  tone: "danger" as const,
+                  onClick: () => setCancelOpen(true),
+                },
+              ]
+            : []),
+          ...(isProvider &&
+          String(booking.status) === "confirmed" &&
+          !modificationClosed.closed
+            ? [
+                {
+                  key: "cancel",
+                  label: t("onlineWeb.cancel.providerAction"),
+                  icon: onlineWebLessonActionIcons.cancel,
+                  tone: "danger" as const,
+                  onClick: () => setCancelOpen(true),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {modificationClosed.closed ? (
         <p className="text-pro-12 text-muted-foreground">
@@ -466,29 +664,57 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </p>
       ) : null}
 
-      {isCustomer && ["pending", "confirmed"].includes(String(booking.status)) && !modificationClosed.closed ? (
-        <button
-          type="button"
-          className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
-          onClick={() => setCancelOpen(true)}
-        >
-          {isPendingRequest
-            ? t("onlineWeb.cancel.requestAction")
-            : t("onlineWeb.cancel.lessonAction")}
-        </button>
+      {showOutboundReschedule
+        ? isCustomer
+          ? (
+            <RescheduleSection {...rescheduleProps} viewer="customer" requestFormOpen />
+          ) : (
+            <ProviderRescheduleSection {...rescheduleProps} requestFormOpen />
+          )
+        : null}
+
+      {cancelHintKey ? (
+        <p className="text-pro-12 text-muted-foreground" data-testid="online-lesson-cancel-hint">
+          {cancelHintKey === "onlineWeb.lessonDetail.cancelHint.lessonFee" ||
+          cancelHintKey === "onlineWeb.lessonDetail.cancelHint.requestFeeAfterAccept"
+            ? t(cancelHintKey, {
+                amount: formatEGP(cancelFeeQ.data ?? 0, undefined, lang),
+              })
+            : t(cancelHintKey)}
+        </p>
       ) : null}
 
-      {isProvider && String(booking.status) === "confirmed" && !modificationClosed.closed ? (
-        <button
-          type="button"
-          className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
-          onClick={() => setCancelOpen(true)}
-        >
-          {t("onlineWeb.cancel.providerAction")}
-        </button>
+      {userId && (isCustomer || isProvider) ? (
+        <LessonReportSection
+          bookingId={bookingId}
+          bookingStatus={String(booking.status)}
+          tutorName={provider?.name}
+          progressHref={(learnerId, isChild) =>
+            onlineWebStudentProgressPath(isChild ? learnerId : null)
+          }
+        />
       ) : null}
 
-      {isCustomer ? <p className="text-pro-12 text-muted-foreground">{cancelPolicyBody}</p> : null}
+      {isCustomer && String(booking.status) === "completed" ? (
+        <FirstLessonGuaranteeCard bookingId={bookingId} />
+      ) : null}
+
+      {isCustomer && String(booking.status) === "completed" && booking.provider_id ? (
+        <OnlineLessonRatingCard bookingId={bookingId} providerId={String(booking.provider_id)} />
+      ) : null}
+
+      {reportOpen && userId && (isCustomer || isProvider) ? (
+        <div id="lesson-report" className="scroll-mt-20">
+          <OnlineWebLessonIssueReport
+            bookingId={bookingId}
+            startAt={String(booking.start_at)}
+            endAt={String(booking.end_at)}
+          />
+        </div>
+      ) : null}
+
+      {isCustomer ? <OnlineWebPushOffer audience="customer" /> : null}
+      {isProvider ? <OnlineWebPushOffer audience="provider" armed={respondedToRequest} /> : null}
 
       <CancelBookingDialog
         open={cancelOpen}
@@ -496,11 +722,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         bookingStatus={String(booking.status)}
         title={isProvider ? t("onlineWeb.cancel.providerTitle") : cancelDialog.title}
         // cancel_booking records no fee when the provider cancels: the customer is refunded in full.
-        body={
-          isProvider
-            ? t(providerCancelCopyKeys(captured || paid).body)
-            : cancelDialog.body
-        }
+        body={isProvider ? t(providerCancelCopyKeys(captured || paid).body) : cancelDialog.body}
         reasonLabel={t("bookingDetail.cancelReasonLabel")}
         notePlaceholder={t("bookingDetail.cancelReasonPlaceholder")}
         confirmLabel={t("bookingDetail.confirmAction")}
@@ -525,12 +747,14 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
               onSuccess: () => {
                 setCancelOpen(false);
                 toast.success(
-                  isProvider ? t(providerCancelCopyKeys(captured || paid).done) : cancelSuccessCopy({
-                    pending: isPendingRequest,
-                    fee: cancelFee ?? null,
-                    formatAmount: (n) => formatEGP(n, undefined, lang),
-                    t,
-                  }),
+                  isProvider
+                    ? t(providerCancelCopyKeys(captured || paid).done)
+                    : cancelSuccessCopy({
+                        pending: isPendingRequest,
+                        fee: cancelFee ?? null,
+                        formatAmount: (n) => formatEGP(n, undefined, lang),
+                        t,
+                      }),
                   { duration: 8000 },
                 );
                 // The cancellation record loads once the refetched booking reads cancelled
@@ -548,6 +772,10 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 }
 
 function LessonCard({
+  headlineKey,
+  cancelledCard,
+  nextLine,
+  journeyIndex,
   provider,
   customer,
   customerLoading,
@@ -562,7 +790,12 @@ function LessonCard({
   totalDue,
   lang,
   t,
+  onRetryCancelledDetails,
 }: {
+  headlineKey: string;
+  cancelledCard: ReturnType<typeof onlineLessonCancelledCard>;
+  nextLine: string | null;
+  journeyIndex: number;
   provider: ReturnType<typeof toUIProvider> | null;
   /** The customer, for the tutor. */
   customer: BookingParty | null;
@@ -579,6 +812,7 @@ function LessonCard({
   totalDue: number;
   lang: string;
   t: ReturnType<typeof useTranslation>["t"];
+  onRetryCancelledDetails?: () => void;
 }) {
   const displayName = isProviderView
     ? customer?.other_name || (customerLoading ? "" : t("pro.common.customer"))
@@ -590,7 +824,55 @@ function LessonCard({
     lang,
   );
   return (
-    <div className={`p-4 ${v5Card}`}>
+    <div className={`space-y-4 p-4 ${v5Card}`} data-testid="online-lesson-main-card">
+      <div>
+        {cancelledCard ? (
+          <>
+            <h1
+              className="text-pro-20 font-extrabold text-foreground"
+              data-testid="online-lesson-headline"
+            >
+              {cancelledCard.title}
+            </h1>
+            {cancelledCard.lines.map((line, index) => (
+              <p
+                key={`${index}-${line}`}
+                className="mt-1 text-pro-14 text-muted-foreground"
+                {...(index === 0 ? { "data-testid": "online-lesson-next-line" } : {})}
+              >
+                {line}
+              </p>
+            ))}
+            {onRetryCancelledDetails ? (
+              <button
+                type="button"
+                className="focus-ring mt-2 min-h-11 text-pro-13 font-bold text-brand-text underline"
+                onClick={onRetryCancelledDetails}
+              >
+                {t("common.retry")}
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <h1
+              className="text-pro-20 font-extrabold text-foreground"
+              data-testid="online-lesson-headline"
+            >
+              {t(headlineKey)}
+            </h1>
+            {nextLine ? (
+              <p
+                className="mt-1 text-pro-14 text-muted-foreground"
+                data-testid="online-lesson-next-line"
+              >
+                {nextLine}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+      {journeyIndex >= 0 ? <OnlineLessonProgress journeyIndex={journeyIndex} /> : null}
       <div className="flex items-start gap-3">
         <ProfileAvatar
           src={displayAvatar}
@@ -599,10 +881,7 @@ function LessonCard({
           className="h-12 w-12 rounded-full text-pro-16"
         />
         <div className="min-w-0 flex-1">
-          <StatusPill tone="brand">
-            {t(`status.${String(booking.status)}` as "status.pending")}
-          </StatusPill>
-          <p className="mt-1 min-h-6 text-pro-16 font-bold">{displayName}</p>
+          <p className="min-h-6 text-pro-16 font-bold">{displayName}</p>
           {onRetryCustomer ? (
             <button
               type="button"
@@ -647,89 +926,6 @@ function LessonCard({
         </div>
       </div>
     </div>
-  );
-}
-
-function CancelledBanner({
-  cancellation,
-  isProviderView,
-  formatAmount,
-  t,
-}: {
-  cancellation: {
-    cancelled_by_role?: string | null;
-    previous_status?: string | null;
-    cancellation_fee?: number | string | null;
-  } | null;
-  isProviderView: boolean;
-  formatAmount: (n: number) => string;
-  t: ReturnType<typeof useTranslation>["t"];
-}) {
-  const fee = Number(cancellation?.cancellation_fee ?? 0);
-  const byCustomer = cancellation?.cancelled_by_role === "customer";
-  const wasRequest = cancellation?.previous_status === "pending";
-  const who = byCustomer
-    ? isProviderView
-      ? t("onlineWeb.cancelled.byStudent")
-      : t("onlineWeb.cancelled.byYou")
-    : cancellation?.cancelled_by_role === "provider"
-      ? isProviderView
-        ? t("onlineWeb.cancelled.byYou")
-        : t("onlineWeb.cancelled.byTutor")
-      : cancellation?.cancelled_by_role === "admin"
-        ? t("onlineWeb.cancelled.byAdmin")
-        : t("onlineWeb.cancelled.bySystem");
-  return (
-    <div className="space-y-1 rounded-2xl border border-coral/30 bg-coral/5 p-4" role="status">
-      <p className="text-pro-16 font-bold text-foreground">
-        {wasRequest ? t("onlineWeb.cancelled.requestTitle") : t("onlineWeb.cancelled.lessonTitle")}
-      </p>
-      {cancellation ? <p className="text-pro-13 text-muted-foreground">{who}</p> : null}
-      {cancellation ? (
-        <p className="text-pro-13 font-bold text-foreground">
-          {fee > 0
-            ? t("onlineWeb.cancelled.fee", { amount: formatAmount(fee) })
-            : t("onlineWeb.cancelled.noFee")}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-const LESSON_STEP_KEYS = ["requested", "accepted", "paid", "lesson"] as const;
-
-function LessonSteps({
-  current,
-  t,
-}: {
-  current: number;
-  t: ReturnType<typeof useTranslation>["t"];
-}) {
-  // Journey 0 requested, 1 accepted (pay now), 2-3 paid, 4-5 in or after the lesson.
-  const active = current <= 0 ? 0 : current === 1 ? 1 : current <= 3 ? 2 : 3;
-  return (
-    <ol className="grid grid-cols-4 gap-2" aria-label={t("onlineWeb.steps.label")}>
-      {LESSON_STEP_KEYS.map((key, i) => {
-        const done = i < active;
-        const now = i === active;
-        return (
-          <li
-            key={key}
-            aria-current={now ? "step" : undefined}
-            className={`min-w-0 rounded-[0.875rem] p-3 text-center text-pro-12 ${
-              now
-                ? v5Selection(true)
-                : done
-                  ? "border border-[var(--site-line)] bg-white font-bold text-[var(--site-ink)]"
-                  : v5Selection(false)
-            }`}
-          >
-            <span className="block tabular-nums">{i + 1}</span>
-            <span className="block">{t(`onlineWeb.steps.${key}`)}</span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

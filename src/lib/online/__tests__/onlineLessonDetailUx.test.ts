@@ -36,6 +36,23 @@ describe("onlineLessonDetailGuidance", () => {
     expect(guidance?.showJoinDisabled).toBeUndefined();
   });
 
+  it("returns nothing for a cancelled lesson", () => {
+    const startAt = new Date("2030-06-01T14:00:00.000Z");
+    const endAt = new Date("2030-06-01T15:00:00.000Z");
+    expect(
+      onlineLessonDetailGuidance({
+        status: "cancelled",
+        paymentCaptured: true,
+        paidHeld: false,
+        confirmedAt: "2030-06-01T10:00:00.000Z",
+        startAt,
+        endAt,
+        now: new Date("2030-06-01T13:50:00.000Z").getTime(),
+        locale: "en-GB",
+      }),
+    ).toBeNull();
+  });
+
   it("does not show join-from after a paid lesson ends", () => {
     const startAt = new Date("2030-06-01T14:00:00.000Z");
     const endAt = new Date("2030-06-01T15:00:00.000Z");

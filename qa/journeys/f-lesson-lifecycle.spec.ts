@@ -89,7 +89,8 @@ test.describe.serial("f. online lesson lifecycle", () => {
 
     const { page, context } = paid;
     await page.goto(`/online/lessons/${bookingId}`);
-    await expect(page.getByText("مكتملة").first(), "the customer sees the lesson completed").toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("online-lesson-headline"), "the customer sees the lesson completed")
+      .toHaveText("انتهت الحصة", { timeout: 30_000 });
     await snap(page, "f1-customer-lesson-completed");
     await context.close();
 
@@ -108,7 +109,8 @@ test.describe.serial("f. online lesson lifecycle", () => {
 
     const tutor = await openAsLangTutor(browser);
     await tutor.page.goto(`/online/lessons/${bookingId}`);
-    await expect(tutor.page.getByText("مكتملة").first(), "the tutor sees the lesson completed").toBeVisible({ timeout: 30_000 });
+    await expect(tutor.page.getByTestId("online-lesson-headline"), "the tutor sees the lesson completed")
+      .toHaveText("انتهت الحصة", { timeout: 30_000 });
     await tutor.page.goto("/pro/earnings");
     const row = tutor.page
       .getByText(customer.fullName)

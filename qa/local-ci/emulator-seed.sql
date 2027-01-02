@@ -414,6 +414,14 @@ SELECT pg_temp.emu_book('tutor_request', tutor_provider,
   (SELECT id FROM public.family_members
     WHERE customer_id = :'customer_id' AND education_level_id IS NOT NULL
     ORDER BY created_at LIMIT 1)) FROM efx;
+SELECT pg_temp.emu_book('quran_paid_later', quran_provider, quran_service, :'quran_id'::uuid,
+  5, 16, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.emu_book('quran_cancelled_customer', quran_provider, quran_service, :'quran_id'::uuid,
+  8, 14, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.emu_book('quran_cancelled_tutor', quran_provider, quran_service, :'quran_id'::uuid,
+  9, 15, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+SELECT pg_temp.emu_book('quran_completed', quran_provider, quran_service, :'quran_id'::uuid,
+  6, 12, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
 
 -- Pay the first Quran lesson from the wallet, the way checkout does.
 SELECT pg_temp.act_as(:'customer_id');
@@ -445,6 +453,77 @@ SELECT public.admin_wallet_adjust(
 )
 WHERE :emu_wallet_left > 0;
 RESET ROLE;
+
+-- Paid lessons for sweep screenshots (paid before join window, cancelled by each side).
+SELECT pg_temp.act_as(:'admin_id', 'aal2');
+SET ROLE authenticated;
+SELECT public.admin_wallet_adjust(
+  :'customer_id', 'credit', 80000, 'correction', 'رصيد تجربة المحاكي لحصص إضافية', NULL, 'emulator-seed-extra-lessons'
+);
+RESET ROLE;
+
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+WITH targets AS (
+  SELECT e.label, bk.id AS booking_id, bk.price_total + COALESCE(bk.carried_fees_amount, 0) AS amount
+  FROM emu_bookings e
+  JOIN public.bookings bk ON bk.id = e.booking_id
+  WHERE e.label IN ('quran_paid_later', 'quran_cancelled_customer', 'quran_cancelled_tutor', 'quran_completed')
+), ins AS (
+  INSERT INTO public.payments (booking_id, customer_id, payment_method_id, payment_method_type, amount, currency, status)
+  SELECT t.booking_id, :'customer_id',
+    (SELECT id FROM public.payment_methods WHERE code = 'paymob'), 'online', t.amount, 'EGP', 'pending'
+  FROM targets t
+  RETURNING id
+)
+SELECT public.customer_apply_wallet_at_checkout(id) FROM ins;
+RESET ROLE;
+
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+SELECT public.cancel_booking(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'quran_cancelled_customer'),
+  (SELECT id FROM public.cancellation_reasons WHERE code = 'customer_change_of_plans' LIMIT 1),
+  'emulator seed'
+);
+RESET ROLE;
+
+SELECT pg_temp.act_as(:'quran_id');
+SET ROLE authenticated;
+SELECT public.cancel_booking(
+  (SELECT booking_id FROM emu_bookings WHERE label = 'quran_cancelled_tutor'),
+  (SELECT id FROM public.cancellation_reasons WHERE code = 'provider_unavailable' LIMIT 1),
+  'emulator seed'
+);
+RESET ROLE;
+
+SELECT pg_temp.act_as_system();
+SET session_replication_role = replica;
+UPDATE public.bookings b
+SET start_at = now() - interval '4 hours',
+    end_at = now() - interval '3 hours',
+    completed_at = now() - interval '3 hours',
+    status = 'completed'
+FROM emu_bookings e
+WHERE e.label = 'quran_completed' AND b.id = e.booking_id;
+
+INSERT INTO public.reviews (booking_id, customer_id, provider_id, rating, comment)
+SELECT b.id, b.customer_id, b.provider_id, 5, 'حفظ ممتاز وصبور'
+FROM emu_bookings e
+JOIN public.bookings b ON b.id = e.booking_id
+WHERE e.label = 'quran_completed'
+ON CONFLICT (booking_id) DO NOTHING;
+
+INSERT INTO public.booking_reschedule_requests (
+  booking_id, original_start_at, original_end_at, proposed_start_at, proposed_end_at,
+  requested_by, status, request_reason
+)
+SELECT b.id, b.start_at, b.end_at, b.start_at + interval '2 days', b.end_at + interval '2 days',
+  :'customer_id'::uuid, 'pending', 'emulator seed: visual sweep open reschedule'
+FROM emu_bookings e
+JOIN public.bookings b ON b.id = e.booking_id
+WHERE e.label = 'quran_unpaid';
+SET session_replication_role = origin;
 
 -- "Starting in a few minutes" has no app path: move the paid lesson so the
 -- join window is open for the whole emulator run.

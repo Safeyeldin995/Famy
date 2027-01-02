@@ -3,7 +3,7 @@
  *
  * Real routes only. The customer requests an English lesson with the seeded languages
  * tutor (journey d3), the tutor accepts it, then on /online/lessons/<id>:
- *  - the customer opens «طلب موعد آخر», sees the tutor's free slots in Cairo time
+ *  - the customer opens «تغيير الموعد», sees the tutor's free slots in Cairo time
  *    (no free-text time box), picks one and sends the request;
  *  - the tutor opens the same lesson page and taps «قبول»;
  *  - the customer's lesson page shows the new time.
@@ -36,7 +36,7 @@ async function rescheduleOnlineLesson(
   await expect(whenLine).toBeVisible({ timeout: 30_000 });
   const whenBefore = await whenLine.innerText();
 
-  await page.getByRole("button", { name: "طلب موعد آخر" }).click();
+  await page.getByRole("button", { name: "تغيير الموعد" }).click();
   await expect(page.getByText("اختر موعدا آخر")).toBeVisible();
   // No free-text time entry any more: only the tutor's free slots.
   await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
