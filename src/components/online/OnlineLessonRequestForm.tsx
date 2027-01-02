@@ -24,15 +24,14 @@ import { bookingFamilyMemberId } from "@/lib/booking/babysittingRecipient";
 import { onlineWebLessonPath } from "@/lib/web/onlineWebSurface";
 import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 import { OnlineWebCustomerDobGate } from "@/components/online/OnlineWebCustomerDobGate";
-import {
-  isTutoringCategorySlug,
-  onlineTeachingCapabilities,
-} from "@/lib/tutoring/teachingCapabilities";
+import { onlineTeachingCapabilities } from "@/lib/tutoring/teachingCapabilities";
 import { getBookingErrorMessage } from "@/lib/booking/errors";
 import {
   CheckoutPromoPicker,
   type AppliedCheckoutPromo,
 } from "@/components/booking/CheckoutPromoPicker";
+import { checkoutPromoErrorKey } from "@/lib/promo/checkoutPromoError";
+import { onlineTutoringServicesBookableNow } from "@/lib/tutoring/onlineTutorRequestEligibility";
 import {
   cairoDayStrip,
   cairoTodayStart,
@@ -98,12 +97,9 @@ export function OnlineLessonRequestForm({
   const [notes, setNotes] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<AppliedCheckoutPromo | null>(null);
   const [submitNotice, setSubmitNotice] = useState<
-    | "load_failed"
-    | "capability_unavailable"
-    | "session_price_changed"
-    | "promo_invalidated"
-    | null
+    "load_failed" | "capability_unavailable" | "session_price_changed" | "promo_invalidated" | null
   >(null);
+  const [promoInvalidReason, setPromoInvalidReason] = useState<string | null>(null);
   const [refreshingSubmit, setRefreshingSubmit] = useState(false);
   const { user } = useAuth();
   const feeDebtsQ = useMyFeeDebts(user?.id);
@@ -149,16 +145,10 @@ export function OnlineLessonRequestForm({
   }, [learnerId]);
   const parentSupervisionMissing = childNeedsParentSupervision && !parentSupervised;
 
-  const tutoringServices = useMemo(() => {
-    const bookable = bookableQ.data;
-    if (!bookable) return [];
-    return (servicesQ.data ?? []).filter(
-      (row: { service?: { id?: string; slug?: string; category?: { slug?: string } } }) => {
-        const id = row.service?.id;
-        return !!id && bookable.has(id) && isTutoringCategorySlug(row.service?.category?.slug);
-      },
-    );
-  }, [bookableQ.data, servicesQ.data]);
+  const tutoringServices = useMemo(
+    () => onlineTutoringServicesBookableNow(servicesQ.data ?? [], bookableQ.data),
+    [bookableQ.data, servicesQ.data],
+  );
 
   useEffect(() => {
     if (!tutoringServices.length) {
@@ -260,6 +250,7 @@ export function OnlineLessonRequestForm({
 
   useEffect(() => {
     setSubmitNotice(null);
+    setPromoInvalidReason(null);
   }, [capabilityId, slotStart?.toISOString()]);
 
   const quotedCapability = useMemo(
@@ -268,11 +259,7 @@ export function OnlineLessonRequestForm({
   );
   const quote = useMemo(() => {
     if (!quotedCapability || !billingQ.data) return null;
-    return onlineLessonRequestQuote(
-      quotedCapability,
-      billingQ.data,
-      appliedPromo?.discount ?? 0,
-    );
+    return onlineLessonRequestQuote(quotedCapability, billingQ.data, appliedPromo?.discount ?? 0);
   }, [appliedPromo?.discount, billingQ.data, quotedCapability]);
   const carriedFees = feeDebtsQ.data?.total ?? 0;
   const priceTotal = quote?.total ?? null;
@@ -294,6 +281,7 @@ export function OnlineLessonRequestForm({
       return;
     }
     setSubmitNotice(null);
+    setPromoInvalidReason(null);
     setRefreshingSubmit(true);
     let promoToUse = appliedPromo;
     try {
@@ -312,9 +300,11 @@ export function OnlineLessonRequestForm({
         setAppliedPromo(resolved.promo);
         promoToUse = resolved.promo;
         setSubmitNotice(resolved.notice);
+        setPromoInvalidReason(resolved.promoInvalidReason ?? null);
         return;
       }
       promoToUse = resolved.promo;
+      setAppliedPromo(resolved.promo);
       const payload = buildBookingRequest({
         providerId,
         serviceId: resolvedServiceId,
@@ -580,8 +570,7 @@ export function OnlineLessonRequestForm({
             ) : null}
           </dl>
           <p className="text-pro-14 font-extrabold">
-            {t("booking.total")}:{" "}
-            {formatEGP(amountDue ?? priceTotal, undefined, lang)}
+            {t("booking.total")}: {formatEGP(amountDue ?? priceTotal, undefined, lang)}
           </p>
           <p className="mt-1 text-pro-13 text-muted-foreground">
             {t("bookFlow.sessionLine", {
@@ -613,7 +602,10 @@ export function OnlineLessonRequestForm({
             : submitNotice === "capability_unavailable"
               ? t("bookFlow.rebookDropped.capabilityUnavailable")
               : submitNotice === "promo_invalidated"
-                ? t("bookFlow.promoError.min_total")
+                ? t(
+                    checkoutPromoErrorKey(promoInvalidReason ?? undefined),
+                    t("bookFlow.promoError.not_found"),
+                  )
                 : t("bookFlow.sessionPriceChanged")}
         </p>
       ) : null}

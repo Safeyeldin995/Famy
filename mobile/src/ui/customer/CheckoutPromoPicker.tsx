@@ -16,7 +16,9 @@ import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { Button } from "@/ui/Button";
 import { QueryState } from "@/ui/Page";
 
-export type AppliedCheckoutPromo = { id: string; discount: number; code: string };
+import type { AppliedCheckoutPromo } from "@shared/promo/reconcileAppliedCheckoutPromo";
+
+export type { AppliedCheckoutPromo };
 
 const uiLtr = { writingDirection: "ltr" as const, direction: "ltr" as const };
 
@@ -58,7 +60,12 @@ export function CheckoutPromoPicker({
       try {
         const r = await validatePromoCode(trimmed, serviceId, subtotal, serviceMode);
         if (r.ok) {
-          onApplied({ id: r.promo_code_id, discount: r.discount_amount, code: trimmed });
+          onApplied({
+            id: r.promo_code_id,
+            discount: r.discount_amount,
+            code: trimmed,
+            validatedSubtotal: subtotal,
+          });
           setManual("");
           setOpen(false);
         } else {

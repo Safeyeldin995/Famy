@@ -16,8 +16,9 @@ import { currentLang } from "@/lib/i18n";
 import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
 import { formatEGP } from "@/lib/format";
 import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
+import type { AppliedCheckoutPromo } from "@/lib/promo/reconcileAppliedCheckoutPromo";
 
-export type AppliedCheckoutPromo = { id: string; discount: number; code: string };
+export type { AppliedCheckoutPromo };
 
 const promoCodeBadge =
   "rounded-lg border-2 border-dashed border-[var(--site-pink)] bg-[var(--site-pink-tint)] px-2.5 py-1.5 font-mono text-pro-14 font-extrabold text-[var(--site-pink-dark)]";
@@ -60,7 +61,12 @@ export function CheckoutPromoPicker({
       try {
         const result = await validatePromoCode(trimmed, serviceId, subtotal, serviceMode);
         if (result.ok) {
-          onApplied({ id: result.promo_code_id, discount: result.discount_amount, code: trimmed });
+          onApplied({
+            id: result.promo_code_id,
+            discount: result.discount_amount,
+            code: trimmed,
+            validatedSubtotal: subtotal,
+          });
           setManual("");
           setOpen(false);
         } else {

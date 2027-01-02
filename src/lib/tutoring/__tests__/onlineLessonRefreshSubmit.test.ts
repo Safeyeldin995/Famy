@@ -37,7 +37,28 @@ describe("resolveOnlineLessonRefreshBeforeSubmit", () => {
       previousCapability: previous,
       mode: "online",
       eligibleCaps: onlineTeachingCapabilities,
-      appliedPromo: { id: "p1", code: "TEN", discount: 25 },
+      appliedPromo: { id: "p1", code: "TEN", discount: 25, validatedSubtotal: 250 },
+      validatePromo: async () => ({
+        ok: true,
+        promo_code_id: "p1",
+        discount_amount: 30,
+      }),
+    });
+    expect(result.proceed).toBe(false);
+    if (result.proceed) return;
+    expect(result.notice).toBe("session_price_changed");
+    expect(result.promo?.discount).toBe(30);
+  });
+
+  it("recomputes promo when the form already shows the new session price", async () => {
+    const current = cap(300, 300);
+    const result = await resolveOnlineLessonRefreshBeforeSubmit({
+      refetch: { isError: false, data: [current] },
+      capabilityId: current.id,
+      previousCapability: current,
+      mode: "online",
+      eligibleCaps: onlineTeachingCapabilities,
+      appliedPromo: { id: "p1", code: "TEN", discount: 25, validatedSubtotal: 250 },
       validatePromo: async () => ({
         ok: true,
         promo_code_id: "p1",
@@ -59,12 +80,13 @@ describe("resolveOnlineLessonRefreshBeforeSubmit", () => {
       previousCapability: previous,
       mode: "online",
       eligibleCaps: onlineTeachingCapabilities,
-      appliedPromo: { id: "p1", code: "TEN", discount: 25 },
-      validatePromo: async () => ({ ok: false, reason: "min_total" }),
+      appliedPromo: { id: "p1", code: "TEN", discount: 25, validatedSubtotal: 250 },
+      validatePromo: async () => ({ ok: false, reason: "expired" }),
     });
     expect(result.proceed).toBe(false);
     if (result.proceed) return;
     expect(result.notice).toBe("promo_invalidated");
+    expect(result.promoInvalidReason).toBe("expired");
     expect(result.promo).toBeNull();
   });
 });

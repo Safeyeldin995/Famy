@@ -70,6 +70,8 @@ import {
   capabilityForBookingQuote,
   capabilitySessionPriceFromOption,
 } from "@shared/tutoring/capabilitySessionPrice";
+import { checkoutPromoErrorKey } from "@shared/promo/checkoutPromoError";
+import type { AppliedCheckoutPromo } from "@shared/promo/reconcileAppliedCheckoutPromo";
 import { resolveOnlineLessonRefreshBeforeSubmit } from "@shared/tutoring/onlineLessonRefreshSubmit";
 import { validatePromoCode } from "@/lib/bookingQueries";
 import {
@@ -356,9 +358,7 @@ function BookForm({
   const [choices, setChoices] = useState<Record<string, "customer" | "provider">>(
     rebookInitial?.requirementChoices ?? {},
   );
-  const [applied, setApplied] = useState<{ id: string; discount: number; code: string } | null>(
-    null,
-  );
+  const [applied, setApplied] = useState<AppliedCheckoutPromo | null>(null);
   const [error, setError] = useState("");
   const [phoneNeedsVerify, setPhoneNeedsVerify] = useState(false);
   const [fieldHint, setFieldHint] = useState<BookingFieldHint | null>(null);
@@ -926,7 +926,9 @@ function BookForm({
               : resolved.notice === "capability_unavailable"
                 ? t("bookFlow.rebookDropped.capabilityUnavailable")
                 : resolved.notice === "promo_invalidated"
-                  ? t("bookFlow.promoError.min_total")
+                  ? t(checkoutPromoErrorKey(resolved.promoInvalidReason), {
+                      defaultValue: t("bookFlow.promoError.not_found"),
+                    })
                   : t("bookFlow.sessionPriceChanged"),
           );
           return;
