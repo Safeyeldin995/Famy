@@ -263,9 +263,40 @@ export function ProviderWalletPanel({
                   <Text size="sm" tone="muted">
                     {dateTime(m.r.at, lang)}
                   </Text>
+                  {m.r.platformDue?.showBreakdown ? (
+                    <>
+                      {m.r.platformDue.commission != null ? (
+                        <Text size="sm" tone="muted">
+                          {`${t("wallet.pro.commission")}: ${money(m.r.platformDue.commission, lang)}`}
+                        </Text>
+                      ) : null}
+                      {m.r.platformDue.serviceFee != null ? (
+                        <Text size="sm" tone="muted">
+                          {`${t("bookFlow.serviceFee")}: ${money(m.r.platformDue.serviceFee, lang)}`}
+                        </Text>
+                      ) : null}
+                      {m.r.platformDue.vat != null ? (
+                        <Text size="sm" tone="muted">
+                          {`${t("bookFlow.vat")}: ${money(m.r.platformDue.vat, lang)}`}
+                        </Text>
+                      ) : null}
+                      {m.r.platformDue.famySubsidy != null && m.r.platformDue.famySubsidy > 0 ? (
+                        <Text size="sm" tone="muted">
+                          {`${t("wallet.pro.famyPromoSubsidy")}: ${money(m.r.platformDue.famySubsidy, lang)}`}
+                        </Text>
+                      ) : null}
+                      <Text size="sm" weight="bold">
+                        {`${t("wallet.pro.platformDueTotal")}: ${money(m.r.platformDue.total, lang)}`}
+                      </Text>
+                    </>
+                  ) : m.r.platformDue ? (
+                    <Text size="sm" weight="bold">
+                      {`${t("wallet.pro.platformDueTotal")}: ${money(m.r.platformDue.total, lang)}`}
+                    </Text>
+                  ) : null}
                   {m.r.providerNet != null ? (
                     <Text size="sm" tone="muted">
-                      {`${t("wallet.pro.netAfterCommission")}: ${money(m.r.providerNet, lang)}`}
+                      {`${t(m.r.platformDue ? "wallet.pro.providerNet" : "wallet.pro.netAfterCommission")}: ${money(m.r.providerNet, lang)}`}
                     </Text>
                   ) : null}
                 </View>

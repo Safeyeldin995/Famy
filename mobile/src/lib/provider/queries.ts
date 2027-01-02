@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { aggregateProviderEarnings } from "@shared/earnings/aggregateProviderEarnings";
+import { fetchProviderEarningsPage } from "@shared/earnings/mapProviderEarningsBookings";
 import { withCustomerParties } from "./parties";
 import { queryMyProvider, type MyProviderQueryDeps } from "@shared/provider/fetchMyProvider";
 import {
@@ -153,14 +153,10 @@ export function useProviderEarnings(providerId: string | undefined) {
     enabled: !!providerId,
     queryKey: ["provider-earnings", providerId],
     queryFn: async () => {
-      const { data: bookings, error } = await supabase
-        .from("bookings")
-        .select(
-          "id, price_subtotal, price_extras_total, price_travel_fee, price_provider_net, price_commission_percent, price_commission_amount, start_at, status, payments(status, amount, captured_at)",
-        )
-        .eq("provider_id", providerId!);
-      if (error) throw error;
-      return aggregateProviderEarnings(bookings ?? []);
+      return fetchProviderEarningsPage(
+        (fn, args) => (supabase.rpc as any)(fn, args),
+        providerId!,
+      );
     },
   });
 }

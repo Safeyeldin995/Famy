@@ -326,7 +326,11 @@ export function ProviderSetupForm({
       disabled={false}
       busy={busy}
       error={error}
-      missing={!valid ? t(`providerSetup.missing.${item === "elder-care" ? "elderCare" : item}`) : undefined}
+      missing={
+        !valid
+          ? t(`providerSetup.missing.${item === "elder-care" ? "elderCare" : item}`)
+          : undefined
+      }
       readOnlyNotice={locked ? t("providerSetup.readOnlyBanner") : undefined}
     >
       <fieldset disabled={busy || locked} className="contents">
@@ -517,7 +521,9 @@ export function ProviderSetupForm({
               <div key={index} className="grid grid-cols-[minmax(0,1fr)] gap-4">
                 <TextField
                   label={t("pro.onboardingWizard.refName")}
-                  aria-invalid={showErr(!isReferenceEmpty(row) && !row.full_name.trim()) ? true : undefined}
+                  aria-invalid={
+                    showErr(!isReferenceEmpty(row) && !row.full_name.trim()) ? true : undefined
+                  }
                   data-setup-invalid={
                     showErr(!isReferenceEmpty(row) && !row.full_name.trim()) ? "" : undefined
                   }

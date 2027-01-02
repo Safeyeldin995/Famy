@@ -137,10 +137,7 @@ export function ProviderWalletPanel({
   };
 
   return (
-    <section
-      id="provider-account"
-      className="scroll-mt-24 space-y-5 rounded-[18px] bg-surface p-4"
-    >
+    <section id="provider-account" className="scroll-mt-24 space-y-5 rounded-[18px] bg-surface p-4">
       <h2 className="text-base font-extrabold">{t(`${ns}.title`)}</h2>
 
       {balance.isError || ledger.isError ? (
@@ -324,15 +321,52 @@ export function ProviderWalletPanel({
                   </div>
                   <Signed value={r.effect} />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {r.commission != null
-                    ? `${t(`${ns}.commission`)}: ${formatEGP(r.commission)}`
-                    : null}
-                  {r.commission != null && r.providerNet != null ? " · " : null}
-                  {r.providerNet != null
-                    ? `${t(`${ns}.providerNet`)}: ${formatEGP(r.providerNet)}`
-                    : null}
-                </p>
+                {r.platformDue?.showBreakdown ? (
+                  <div className="space-y-0.5 text-xs text-muted-foreground">
+                    {r.platformDue.commission != null ? (
+                      <p>
+                        {t(`${ns}.commission`)}: {formatEGP(r.platformDue.commission)}
+                      </p>
+                    ) : null}
+                    {r.platformDue.serviceFee != null ? (
+                      <p>
+                        {t("bookFlow.serviceFee")}: {formatEGP(r.platformDue.serviceFee)}
+                      </p>
+                    ) : null}
+                    {r.platformDue.vat != null ? (
+                      <p>
+                        {t("bookFlow.vat")}: {formatEGP(r.platformDue.vat)}
+                      </p>
+                    ) : null}
+                    {r.platformDue.famySubsidy != null && r.platformDue.famySubsidy > 0 ? (
+                      <p>
+                        {t(`${ns}.famyPromoSubsidy`)}: {formatEGP(r.platformDue.famySubsidy)}
+                      </p>
+                    ) : null}
+                    <p className="font-bold text-foreground">
+                      {t(`${ns}.platformDueTotal`)}: {formatEGP(r.platformDue.total)}
+                    </p>
+                    {r.providerNet != null ? (
+                      <p>
+                        {t(`${ns}.providerNet`)}: {formatEGP(r.providerNet)}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : r.platformDue ? (
+                  <p className="text-xs font-bold text-foreground">
+                    {t(`${ns}.platformDueTotal`)}: {formatEGP(r.platformDue.total)}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {r.commission != null
+                      ? `${t(`${ns}.commission`)}: ${formatEGP(r.commission)}`
+                      : null}
+                    {r.commission != null && r.providerNet != null ? " · " : null}
+                    {r.providerNet != null
+                      ? `${t(`${ns}.providerNet`)}: ${formatEGP(r.providerNet)}`
+                      : null}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

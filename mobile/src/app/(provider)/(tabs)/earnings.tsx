@@ -2,10 +2,9 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   earningsHeadlineKind,
-  isCommissionSnapshotted,
-  providerBookingValue,
   type EarningsBucket,
 } from "@shared/earnings/aggregateProviderEarnings";
+import { earningsRowAmount, earningsRowLabelKey } from "@shared/earnings/providerEarningsSlice";
 import { useMyProvider, useProviderBookings, useProviderEarnings } from "@/lib/provider/queries";
 import { localized, money } from "@/lib/presentation";
 import {
@@ -79,16 +78,20 @@ export default function ProviderEarnings() {
     capturedKind === "bookingValue"
       ? (e.data?.captured.bookingValue ?? 0)
       : (e.data?.captured.net ?? 0);
-  const completed = ((bookingsQ.data ?? []) as Record<string, unknown>[])
-    .filter((booking) => booking.status === "completed")
-    .sort((a, b) => +new Date(String(b.start_at)) - +new Date(String(a.start_at)))
+  const bookingById = new Map(
+    ((bookingsQ.data ?? []) as { id?: string }[]).map((b) => [String(b.id), b] as const),
+  );
+  const recentRows = (e.data?.bookings ?? [])
+    .filter(
+      (row) =>
+        row.earnings &&
+        row.earnings.slice !== "excluded" &&
+        row.earnings.slice !== "upcoming" &&
+        row.earnings.amount > 0.005,
+    )
     .slice(0, 20);
-  // Recent completed bookings; the badge shows only when a ledger entry exists.
-  const recentCompleted = completed;
   const hasUnrecordedCommission = !!(
-    e.data?.hasUnsnapshottedCaptured ||
-    e.data?.hasUnsnapshottedUpcoming ||
-    completed.some((booking) => !isCommissionSnapshotted(booking))
+    e.data?.hasUnsnapshottedCaptured || e.data?.hasUnsnapshottedUpcoming
   );
   return (
     <Page
@@ -98,6 +101,11 @@ export default function ProviderEarnings() {
       backgroundColor={colors.surface2}
       contentStyle={{ gap: sectionGap }}
     >
+      {e.data?.truncated ? (
+        <Text size="sm" tone="muted">
+          {t("pro.earnings.truncatedHint")}
+        </Text>
+      ) : null}
       <LaunchCommissionBanner enabled={!!provider?.id} />
       <ProviderWalletPanel
         providerId={provider?.id}
@@ -157,19 +165,21 @@ export default function ProviderEarnings() {
           </>
         }
       />
-      {recentCompleted.length ? (
+      {recentRows.length ? (
         <View>
           <Text weight="heavy" size="lg" style={{ minHeight: 44 }}>
             {t("pro.earnings.completedBookings")}
           </Text>
-          {recentCompleted.map((booking) => {
+          {recentRows.map((row) => {
+            const booking = bookingById.get(String(row.id)) as Record<string, unknown> | undefined;
+            if (!booking) return null;
             const customer = booking.customer as
               | { full_name?: string; avatar_url?: string | null; avatar_style?: string | null }
               | undefined;
             const service = booking.service as { name_ar?: string; name_en?: string } | undefined;
-            const snapshotted = isCommissionSnapshotted(booking);
             const breakdown = providerMoneyBreakdown(booking);
             const customerName = customer?.full_name || t("pro.common.customer");
+            const labelKey = earningsRowLabelKey(row);
             return (
               <View
                 key={String(booking.id)}
@@ -194,9 +204,9 @@ export default function ProviderEarnings() {
                   <Text tone="muted" size="sm">
                     {localized(service, i18n.language)}
                   </Text>
-                  {!snapshotted ? (
+                  {labelKey ? (
                     <Text tone="muted" size="sm">
-                      {t("pro.earnings.commissionUnrecorded")}
+                      {t(labelKey)}
                     </Text>
                   ) : null}
                   {bookingRecordedInWallet(String(booking.id), walletQ.data) ? (
@@ -223,12 +233,7 @@ export default function ProviderEarnings() {
                   ) : null}
                 </View>
                 <Text weight="heavy" style={moneyTextStyle(i18n.language)}>
-                  {money(
-                    snapshotted
-                      ? Number(booking.price_provider_net ?? 0)
-                      : providerBookingValue(booking),
-                    i18n.language,
-                  )}
+                  {money(earningsRowAmount(row), i18n.language)}
                 </Text>
               </View>
             );

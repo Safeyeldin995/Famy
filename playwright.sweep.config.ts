@@ -6,7 +6,7 @@ import base from "./playwright.local-ci.config";
 export default defineConfig({
   ...base,
   testDir: "./qa/journeys",
-  testMatch: /site-visual-sweep\.spec\.ts/,
+  testMatch: /(site-visual-sweep|provider-earnings-visual)\.spec\.ts/,
   fullyParallel: true,
   workers: 3,
   reporter: [["list"], ["html", { outputFolder: "qa/report/sweep-html", open: "never" }]],

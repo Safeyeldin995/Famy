@@ -10,6 +10,7 @@ import {
   providerBookingValue,
   type ProviderEarningsBooking,
 } from "../aggregateProviderEarnings";
+import type { ProviderEarningsSlice } from "../providerEarningsSlice";
 
 const NOW = new Date("2026-10-01T12:00:00.000Z");
 
@@ -22,6 +23,10 @@ function row(
     price_travel_fee: 40,
     ...partial,
   };
+}
+
+function slice(partial: ProviderEarningsSlice): ProviderEarningsSlice {
+  return partial;
 }
 
 describe("provider booking value", () => {
@@ -41,104 +46,98 @@ describe("earnings labels", () => {
     expect(earningsLabelKey("bookingValue")).toBe(EARNINGS_LABEL.bookingValue);
     expect(en.pro.earnings.bookingValue.toLowerCase()).not.toMatch(/earn|net/);
     expect(ar.pro.earnings.bookingValue).toBe("قيمة الحجز");
-    expect(ar.pro.earnings.commissionUnrecorded).toBe("العمولة غير مسجلة لهذا الحجز");
-    expect(en.pro.earnings).not.toHaveProperty("totalEarned");
-    expect(ar.pro.earnings).not.toHaveProperty("totalEarned");
+    expect(ar.pro.earnings.cancellationFee).toBe("رسوم إلغاء");
+    expect(en.pro.earnings.underReview).toBe("Under review");
   });
 
   it("uses net labels only for snapshotted amounts", () => {
     expect(isCommissionSnapshotted({ price_provider_net: 258.75 })).toBe(true);
     expect(isCommissionSnapshotted({ price_provider_net: null })).toBe(false);
     expect(earningsLabelKey("net")).toBe("pro.earnings.yourNet");
-    expect(en.pro.earnings.yourNet.toLowerCase()).toContain("net");
   });
 });
 
 describe("aggregateProviderEarnings", () => {
-  it("keeps snapshotted net and unsnapshotted booking value as separate sums", () => {
-    const capturedAt = "2026-10-01T08:00:00.000Z";
+  it("rolls up server slices for captured, mtd, last7 and upcoming", () => {
+    const period = "2026-10-01T08:00:00.000Z";
     const totals = aggregateProviderEarnings(
       [
         row({
-          id: "snap",
+          start_at: period,
           status: "completed",
-          start_at: capturedAt,
-          price_provider_net: 258.75,
-          price_commission_percent: 12.5,
-          price_commission_amount: 31.25,
-          payments: [{ status: "captured", amount: 999, captured_at: capturedAt }],
+          earnings: slice({ slice: "earned", amount: 258.75, amount_kind: "net", period_at: period }),
         }),
         row({
-          id: "hist",
+          start_at: period,
           status: "completed",
-          start_at: capturedAt,
-          price_provider_net: null,
-          payments: [{ status: "captured", amount: 999, captured_at: capturedAt }],
+          earnings: slice({
+            slice: "earned",
+            amount: 290,
+            amount_kind: "booking_value",
+            period_at: period,
+          }),
         }),
         row({
-          id: "upcoming-snap",
-          status: "confirmed",
           start_at: "2026-10-03T10:00:00.000Z",
-          price_provider_net: 175,
-          payments: [{ status: "pending", amount: 400 }],
+          status: "confirmed",
+          earnings: slice({ slice: "upcoming", amount: 175, amount_kind: "net", period_at: null }),
         }),
         row({
-          id: "upcoming-hist",
-          status: "pending",
           start_at: "2026-10-04T10:00:00.000Z",
-          price_provider_net: null,
-          payments: [],
+          status: "pending",
+          earnings: slice({
+            slice: "upcoming",
+            amount: 290,
+            amount_kind: "booking_value",
+            period_at: null,
+          }),
         }),
       ],
       NOW,
     );
 
     expect(totals.captured).toEqual({ net: 258.75, bookingValue: 290 });
-    expect(totals.captured.net + totals.captured.bookingValue).not.toBe(totals.captured.net);
     expect(totals.mtd).toEqual({ net: 258.75, bookingValue: 290 });
     expect(totals.last7).toEqual({ net: 258.75, bookingValue: 290 });
     expect(totals.upcoming).toEqual({ net: 175, bookingValue: 290 });
     expect(totals.completedCount).toBe(2);
-    expect(totals.hasSnapshottedCaptured).toBe(true);
-    expect(totals.hasUnsnapshottedCaptured).toBe(true);
     expect(
       earningsHeadlineKind(totals.hasSnapshottedCaptured, totals.hasUnsnapshottedCaptured),
     ).toBe("mixed");
   });
 
-  it("does not count pending payments as captured", () => {
-    const totals = aggregateProviderEarnings(
-      [
-        row({
-          status: "completed",
-          start_at: "2026-10-01T08:00:00.000Z",
-          price_provider_net: 175,
-          payments: [{ status: "pending", amount: 400 }],
+  it("ignores excluded and under_review slices in totals", () => {
+    const totals = aggregateProviderEarnings([
+      row({
+        start_at: "2026-10-01T08:00:00.000Z",
+        status: "cancelled",
+        earnings: slice({ slice: "excluded", amount: 0, amount_kind: "net", period_at: null }),
+      }),
+      row({
+        start_at: "2026-10-01T08:00:00.000Z",
+        status: "completed",
+        earnings: slice({
+          slice: "under_review",
+          amount: 160,
+          amount_kind: "net",
+          period_at: null,
         }),
-      ],
-      NOW,
-    );
-    expect(totals.captured).toEqual({ net: 0, bookingValue: 0 });
+      }),
+    ]);
+    expect(totals.captured.net).toBe(0);
     expect(totals.completedCount).toBe(0);
-    expect(totals.upcoming.net).toBe(0);
   });
 
-  it("labels an unsnapshotted-only set as booking value, not net", () => {
-    const totals = aggregateProviderEarnings(
-      [
-        row({
-          status: "completed",
-          start_at: "2026-09-30T08:00:00.000Z",
-          price_provider_net: null,
-          payments: [{ status: "captured", captured_at: "2026-09-30T08:00:00.000Z" }],
-        }),
-      ],
-      NOW,
-    );
-    expect(totals.captured).toEqual({ net: 0, bookingValue: 290 });
-    expect(
-      earningsHeadlineKind(totals.hasSnapshottedCaptured, totals.hasUnsnapshottedCaptured),
-    ).toBe("bookingValue");
-    expect(earningsLabelKey("bookingValue")).not.toMatch(/net|earned/i);
+  it("uses completed_at period for mtd, not payment date", () => {
+    const jan = "2027-01-05T10:00:00.000Z";
+    const decPaid = row({
+      start_at: "2026-12-01T08:00:00.000Z",
+      status: "completed",
+      earnings: slice({ slice: "earned", amount: 88, amount_kind: "net", period_at: jan }),
+    });
+    const inJan = aggregateProviderEarnings([decPaid], new Date("2027-01-06T09:00:00.000Z"));
+    expect(inJan.mtd.net).toBe(88);
+    const inDec = aggregateProviderEarnings([decPaid], new Date("2026-12-31T20:00:00.000Z"));
+    expect(inDec.mtd.net).toBe(0);
   });
 });

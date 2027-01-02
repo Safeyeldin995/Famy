@@ -132,8 +132,12 @@ export function ProviderServiceRequestForm({
   const companionRange = companionHourly ? (companionRangeQ.data ?? null) : null;
   // A companion never falls back to the nurse or service range: wait for the server range.
   const companionRangePending = companionHourly && !companionRange;
-  const priceMin = companionHourly ? (companionRange?.min ?? null) : (service.minimum_price ?? null);
-  const priceMax = companionHourly ? (companionRange?.max ?? null) : (service.maximum_price ?? null);
+  const priceMin = companionHourly
+    ? (companionRange?.min ?? null)
+    : (service.minimum_price ?? null);
+  const priceMax = companionHourly
+    ? (companionRange?.max ?? null)
+    : (service.maximum_price ?? null);
   // The home nursing visit is for nurses only: a companion can neither pick it nor request it.
   const nurseOnlyRefused = !careTypeOffersService(
     careTypeFromSnapshot(snapshotProvider?.care_type),
@@ -302,9 +306,7 @@ export function ProviderServiceRequestForm({
           const message =
             e && typeof e === "object" && "message" in e ? String(e.message) : undefined;
           toast.error(
-            key === "common.somethingWentWrong"
-              ? (message ?? t(key))
-              : t(key, rpcErrorParams(e)),
+            key === "common.somethingWentWrong" ? (message ?? t(key)) : t(key, rpcErrorParams(e)),
           );
         },
       },
@@ -453,16 +455,19 @@ export function ProviderServiceRequestForm({
             companionRangeQ.isError ? (
               <QueryError compact onRetry={() => void companionRangeQ.refetch()} />
             ) : (
-              <div className="h-12 animate-pulse rounded-xl bg-surface-2" data-testid="companion-range-loading" />
+              <div
+                className="h-12 animate-pulse rounded-xl bg-surface-2"
+                data-testid="companion-range-loading"
+              />
             )
           ) : (
-          <ServicePricePicker
-            min={priceMin}
-            max={priceMax}
-            value={price}
-            onChange={setPrice}
-            unitLabel={formatProviderPriceUnit(t, service)}
-          />
+            <ServicePricePicker
+              min={priceMin}
+              max={priceMax}
+              value={price}
+              onChange={setPrice}
+              unitLabel={formatProviderPriceUnit(t, service)}
+            />
           )}
         </section>
       )}

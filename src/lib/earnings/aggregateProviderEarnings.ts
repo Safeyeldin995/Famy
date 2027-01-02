@@ -1,9 +1,13 @@
+import { cairoDatePlusDays, cairoYmd } from "../online/onlineWebCairoTime";
+import type { ProviderEarningsSlice } from "./providerEarningsSlice";
+
 /**
  * Provider-facing amounts. Never treat the customer total (platform fee + VAT
  * − discount) as earnings.
  *
  * Booking value = service subtotal + provider-fulfilled extras + travel fee.
- * Snapshotted net = bookings.price_provider_net (base + travel − commission).
+ * Snapshotted net = bookings.price_provider_net (base + travel − commission),
+ * minus tutor ledger debits when present.
  */
 export const EARNINGS_LABEL = {
   net: "pro.earnings.yourNet",
@@ -28,9 +32,11 @@ export type ProviderEarningsBooking = {
   price_provider_net?: number | null;
   price_commission_percent?: number | null;
   price_commission_amount?: number | null;
+  completed_at?: string | null;
   start_at: string;
   status: string;
   payments?: ProviderEarningsPayment[] | null;
+  earnings?: ProviderEarningsSlice | null;
 };
 
 export type EarningsBucket = {
@@ -48,9 +54,9 @@ export type ProviderEarningsTotals = {
   hasUnsnapshottedCaptured: boolean;
   hasSnapshottedUpcoming: boolean;
   hasUnsnapshottedUpcoming: boolean;
+  truncated?: boolean;
+  bookingCount?: number;
 };
-
-const UPCOMING_STATUSES = new Set(["confirmed", "in_progress", "pending"]);
 
 export function providerBookingValue(row: {
   price_subtotal?: number | null;
@@ -84,21 +90,43 @@ export function earningsHeadlineKind(
   return "empty";
 }
 
-export function capturedPayment(row: ProviderEarningsBooking): ProviderEarningsPayment | undefined {
-  return (row.payments ?? []).find((p) => p.status === "captured");
+/** Funding payment for earnings: captured, or partially refunded with net still positive. */
+export function fundingPaymentForEarnings(
+  row: ProviderEarningsBooking,
+): ProviderEarningsPayment | undefined {
+  const p = (row.payments ?? [])[0];
+  if (!p?.status) return undefined;
+  if (p.status === "captured") return p;
+  if (p.status === "partially_refunded" && Number(p.amount ?? 0) > 0) return p;
+  return undefined;
 }
 
-function addToBucket(bucket: EarningsBucket, snapshotted: boolean, row: ProviderEarningsBooking) {
-  if (snapshotted) bucket.net += Number(row.price_provider_net);
-  else bucket.bookingValue += providerBookingValue(row);
+/** @deprecated Server `earnings` slice is authoritative; use earningsRowAmount from providerEarningsSlice. */
+export function providerEarnedNet(row: ProviderEarningsBooking): number {
+  if (row.earnings) return row.earnings.amount;
+  if (!isCommissionSnapshotted(row)) return 0;
+  const base = Number(row.price_provider_net);
+  return Math.max(0, Math.round(base * 100) / 100);
 }
 
+function cairoMonthKey(d: Date): string {
+  return cairoYmd(d).slice(0, 7);
+}
+
+function onOrAfterCairoYmd(instant: string | Date, earliestYmd: string): boolean {
+  return cairoYmd(new Date(instant)) >= earliestYmd;
+}
+
+/**
+ * Rolls up totals from server-provided `earnings` slices only.
+ * Production totals come from `summary` on `provider_earnings_bookings`.
+ */
 export function aggregateProviderEarnings(
   rows: ProviderEarningsBooking[],
   now: Date = new Date(),
 ): ProviderEarningsTotals {
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const startOf7d = now.getTime() - 7 * 24 * 3600e3;
+  const mtdMonth = cairoMonthKey(now);
+  const last7FromYmd = cairoDatePlusDays(cairoYmd(now), -6);
   const captured: EarningsBucket = { net: 0, bookingValue: 0 };
   const mtd: EarningsBucket = { net: 0, bookingValue: 0 };
   const last7: EarningsBucket = { net: 0, bookingValue: 0 };
@@ -110,20 +138,41 @@ export function aggregateProviderEarnings(
   let hasUnsnapshottedUpcoming = false;
 
   for (const row of rows) {
-    const snapshotted = isCommissionSnapshotted(row);
-    const payment = capturedPayment(row);
-    if (payment) {
-      const t = new Date(payment.captured_at ?? row.start_at).getTime();
-      addToBucket(captured, snapshotted, row);
-      if (snapshotted) hasSnapshottedCaptured = true;
-      else hasUnsnapshottedCaptured = true;
-      if (row.status === "completed") completedCount += 1;
-      if (t >= startOfMonth) addToBucket(mtd, snapshotted, row);
-      if (t >= startOf7d) addToBucket(last7, snapshotted, row);
-    } else if (UPCOMING_STATUSES.has(row.status)) {
-      addToBucket(upcoming, snapshotted, row);
-      if (snapshotted) hasSnapshottedUpcoming = true;
-      else hasUnsnapshottedUpcoming = true;
+    const e = row.earnings;
+    if (!e || e.amount <= 0.005) continue;
+    const netLike = e.amount_kind === "net";
+    const period = e.period_at;
+
+    if (e.slice === "earned") {
+      if (netLike) {
+        captured.net += e.amount;
+        hasSnapshottedCaptured = true;
+      } else {
+        captured.bookingValue += e.amount;
+        hasUnsnapshottedCaptured = true;
+      }
+      completedCount += 1;
+      if (period && cairoMonthKey(new Date(period)) === mtdMonth) {
+        if (netLike) mtd.net += e.amount;
+        else mtd.bookingValue += e.amount;
+      }
+      if (period && onOrAfterCairoYmd(period, last7FromYmd)) {
+        if (netLike) last7.net += e.amount;
+        else last7.bookingValue += e.amount;
+      }
+    } else if (e.slice === "cancellation_fee") {
+      captured.net += e.amount;
+      hasSnapshottedCaptured = true;
+      if (period && cairoMonthKey(new Date(period)) === mtdMonth) mtd.net += e.amount;
+      if (period && onOrAfterCairoYmd(period, last7FromYmd)) last7.net += e.amount;
+    } else if (e.slice === "upcoming") {
+      if (netLike) {
+        upcoming.net += e.amount;
+        hasSnapshottedUpcoming = true;
+      } else {
+        upcoming.bookingValue += e.amount;
+        hasUnsnapshottedUpcoming = true;
+      }
     }
   }
 
@@ -137,5 +186,24 @@ export function aggregateProviderEarnings(
     hasUnsnapshottedCaptured,
     hasSnapshottedUpcoming,
     hasUnsnapshottedUpcoming,
+  };
+}
+
+export function parseProviderEarningsSummary(raw: unknown): ProviderEarningsTotals {
+  const s = (raw ?? {}) as Record<string, unknown>;
+  const bucket = (key: string): EarningsBucket => {
+    const b = (s[key] ?? {}) as Record<string, unknown>;
+    return { net: Number(b.net ?? 0), bookingValue: Number(b.bookingValue ?? 0) };
+  };
+  return {
+    captured: bucket("captured"),
+    mtd: bucket("mtd"),
+    last7: bucket("last7"),
+    upcoming: bucket("upcoming"),
+    completedCount: Number(s.completedCount ?? 0),
+    hasSnapshottedCaptured: Boolean(s.hasSnapshottedCaptured),
+    hasUnsnapshottedCaptured: Boolean(s.hasUnsnapshottedCaptured),
+    hasSnapshottedUpcoming: Boolean(s.hasSnapshottedUpcoming),
+    hasUnsnapshottedUpcoming: Boolean(s.hasUnsnapshottedUpcoming),
   };
 }
