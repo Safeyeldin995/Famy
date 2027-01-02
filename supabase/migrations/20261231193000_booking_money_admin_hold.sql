@@ -189,9 +189,9 @@ BEGIN
       'Held booking money needs a decision',
       'A booking needs an admin money decision.',
       'Held booking money needs a decision',
-      'مبلغ معلّق يحتاج قرارا',
+      'مبلغ معلق يحتاج قرارا',
       'A booking needs an admin money decision.',
-      'حجز فيه مبلغ معلّق محتاج قرار من الإدارة',
+      'حجز فيه مبلغ معلق محتاج قرار من الإدارة',
       jsonb_build_object('booking_id', p_booking_id, 'booking_code', v_code),
       '/admin/bookings#held-money-queue',
       p_booking_id
@@ -237,7 +237,7 @@ BEGIN
       'Booking money decision',
       v_amt || ' EGP was returned to your wallet.',
       'Booking money decision',
-      'قرار بشأن المبلغ المعلّق',
+      'قرار بشأن المبلغ المعلق',
       v_amt || ' EGP was returned to your wallet.',
       'بعد مراجعة فامي أعدنا ' || v_amt || ' ج.م إلى محفظتك',
       jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer),
@@ -258,7 +258,7 @@ BEGIN
       'Booking money decision',
       v_amt || ' EGP was added to your balance.',
       'Booking money decision',
-      'قرار بشأن المبلغ المعلّق',
+      'قرار بشأن المبلغ المعلق',
       v_amt || ' EGP was added to your balance.',
       'بعد مراجعة فامي أضيف ' || v_amt || ' ج.م إلى رصيدك',
       jsonb_build_object('outcome', p_outcome, 'provider_amount', p_provider),
@@ -524,6 +524,15 @@ BEGIN
   UPDATE public.online_session_admin_reviews
   SET status = 'resolved', resolved_at = now()
   WHERE booking_id = v_hold.booking_id AND status = 'open';
+
+  IF v_hold.source = 'lesson_report' THEN
+    UPDATE public.online_lesson_issue_reports
+    SET status = 'resolved',
+        admin_notes = v_note,
+        resolved_at = now(),
+        resolved_by = v_admin
+    WHERE booking_id = v_hold.booking_id AND status = 'open';
+  END IF;
 
   PERFORM public.admin_notify_held_money_decided(v_hold.booking_id, p_outcome, v_customer_credit, v_provider_ledger);
 
@@ -819,7 +828,12 @@ BEGIN
   END IF;
 
   IF v_booking.provider_payout_held
-     OR public.booking_admin_money_hold_open(p_booking_id)
+     OR EXISTS (
+       SELECT 1 FROM public.booking_admin_money_holds h
+       WHERE h.booking_id = p_booking_id
+         AND h.status = 'open'
+         AND h.source <> 'lesson_report'
+     )
      OR EXISTS (
        SELECT 1 FROM public.booking_admin_money_holds h
        WHERE h.booking_id = p_booking_id
@@ -1082,7 +1096,7 @@ DECLARE
   v_max numeric := 0;
   v_blocked text;
 BEGIN
-  IF public.booking_admin_money_hold_open(p_booking_id) THEN
+  IF public.booking_admin_money_hold_blocks_parallel_refund(p_booking_id) THEN
     RETURN jsonb_build_object('blocked', 'held_money_pending', 'booking_id', p_booking_id);
   END IF;
 
@@ -1225,7 +1239,7 @@ BEGIN
   SELECT * INTO v_pay FROM public.payments WHERE id = p_payment_id FOR UPDATE;
   SELECT * INTO v_booking FROM public.bookings b WHERE b.id = v_pay.booking_id FOR UPDATE;
 
-  IF public.booking_admin_money_hold_open(v_booking.id) THEN
+  IF public.booking_admin_money_hold_blocks_parallel_refund(v_booking.id) THEN
     RAISE EXCEPTION 'Refund blocked: held money pending admin decision.' USING ERRCODE = '23514';
   END IF;
   IF COALESCE((v_pay.metadata->>'held_money_settled')::boolean, false) THEN
@@ -1289,7 +1303,8 @@ BEGIN
           'carried_fees', v_carried,
           'funded_total', v_funded,
           'recorded_at', now(),
-          'recorded_by', auth.uid()
+          'recorded_by', auth.uid(),
+          'previous_status', v_pay.status
         )
       )
   WHERE id = p_payment_id;
@@ -1471,7 +1486,7 @@ BEGIN
          SELECT 1 FROM public.customer_wallet_entries w
          WHERE w.booking_id = p_booking_id
            AND w.direction = 'credit'
-           AND w.reason IN ('online_no_show_refund', 'admin_lesson_refund')
+           AND w.reason IN ('online_no_show_refund')
        )
        OR EXISTS (
          SELECT 1 FROM public.payments p
@@ -1493,6 +1508,16 @@ BEGIN
   UPDATE public.bookings
   SET provider_payout_held = false
   WHERE id = p_booking_id AND provider_payout_held IS TRUE;
+
+  UPDATE public.booking_admin_money_holds h
+  SET status = 'resolved',
+      outcome = CASE WHEN COALESCE(p_report_rejected, false) THEN 'provider' ELSE 'customer' END,
+      decided_at = now(),
+      decision_note = 'Lesson report payout hold released'
+  WHERE h.booking_id = p_booking_id
+    AND h.status = 'open'
+    AND h.source = 'lesson_report'
+    AND h.decided_at IS NULL;
 
   IF v_b.status <> 'completed' THEN
     RETURN 'released';
@@ -1516,8 +1541,403 @@ BEGIN
       v_b.provider_id, p_booking_id, 'adjustment', 'credit', v_hold,
       NULL, v_release_key, NULL, NULL
     );
-    PERFORM public.ledger_apply_booking_shares(p_booking_id);
   END IF;
+
+  -- Idempotent; applies the share when the report came before completion.
+  PERFORM public.ledger_apply_booking_shares(p_booking_id);
+
   RETURN 'released';
 END;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- 12) Lesson-report holds: parallel refund guard + sync with uphold/reject (#1090)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.booking_admin_money_hold_blocks_parallel_refund(p_booking_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.booking_admin_money_holds h
+    WHERE h.booking_id = p_booking_id
+      AND h.status = 'open'
+      AND h.source <> 'lesson_report'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.booking_admin_money_hold_blocks_parallel_refund(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.booking_admin_money_hold_blocks_parallel_refund(uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.sync_lesson_report_admin_money_hold(
+  p_booking_id uuid,
+  p_admin uuid,
+  p_note text,
+  p_outcome text,
+  p_customer_amount numeric,
+  p_provider_amount numeric,
+  p_decision_key text DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_key text := COALESCE(NULLIF(btrim(p_decision_key), ''), 'lesson_report_sync:' || p_booking_id::text);
+BEGIN
+  UPDATE public.booking_admin_money_holds h
+  SET status = 'resolved',
+      outcome = p_outcome,
+      customer_amount = COALESCE(p_customer_amount, 0),
+      provider_amount = COALESCE(p_provider_amount, 0),
+      decided_at = now(),
+      decided_by = p_admin,
+      decision_note = p_note,
+      decision_key = v_key
+  WHERE h.booking_id = p_booking_id
+    AND h.status = 'open'
+    AND h.source = 'lesson_report';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.sync_lesson_report_admin_money_hold(uuid, uuid, text, text, numeric, numeric, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sync_lesson_report_admin_money_hold(uuid, uuid, text, text, numeric, numeric, text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_resolve_online_lesson_issue(
+  p_id uuid,
+  p_status text,
+  p_admin_notes text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_booking_id uuid;
+  v_note text := btrim(p_admin_notes);
+  v_admin uuid := auth.uid();
+BEGIN
+  IF v_admin IS NULL OR public.has_role(v_admin, 'admin') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Admin authorization required.' USING ERRCODE = '42501';
+  END IF;
+  IF p_status NOT IN ('resolved', 'rejected') THEN
+    RAISE EXCEPTION 'Invalid issue status.' USING ERRCODE = '23514';
+  END IF;
+  IF v_note IS NULL OR v_note = '' THEN
+    RAISE EXCEPTION 'Admin notes are required to close an issue.' USING ERRCODE = '23514';
+  END IF;
+
+  UPDATE public.online_lesson_issue_reports r
+  SET
+    status = p_status,
+    admin_notes = v_note,
+    resolved_at = now(),
+    resolved_by = v_admin
+  WHERE r.id = p_id
+    AND r.status = 'open'
+  RETURNING r.booking_id INTO v_booking_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Open online lesson issue not found.' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM public.online_lesson_release_payout_hold(v_booking_id, p_status = 'rejected');
+
+  PERFORM public.sync_lesson_report_admin_money_hold(
+    v_booking_id,
+    v_admin,
+    v_note,
+    'provider',
+    0,
+    NULL,
+    'lesson_report_closed:' || p_id::text
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_resolve_online_lesson_issue(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_resolve_online_lesson_issue(uuid, text, text) TO authenticated;
+
+-- Re-define uphold: same body as 20261210170000, plus admin money-hold sync (#1090).
+CREATE OR REPLACE FUNCTION public.admin_uphold_online_lesson_issue(
+  p_id uuid,
+  p_refund_amount numeric,
+  p_admin_notes text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_admin uuid := auth.uid();
+  v_note text := NULLIF(btrim(COALESCE(p_admin_notes, '')), '');
+  v_r public.online_lesson_issue_reports%ROWTYPE;
+  v_b public.bookings%ROWTYPE;
+  v_pay public.payments%ROWTYPE;
+  v_terms jsonb;
+  v_max numeric;
+  v_key text := 'lesson_report_upheld:' || p_id::text;
+  v_release text;
+  v_share numeric := 0;
+  v_prior numeric := 0;
+  v_debit numeric := 0;
+  v_ledger_id uuid;
+  v_entry_id uuid;
+  v_already numeric;
+  v_amount_txt text;
+  v_debit_txt text;
+  v_service_ar text;
+  v_service_en text;
+  v_provider_profile uuid;
+  v_hold_outcome text;
+BEGIN
+  IF v_admin IS NULL OR public.has_role(v_admin, 'admin') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Admin authorization required.' USING ERRCODE = '42501';
+  END IF;
+  IF p_refund_amount IS NULL OR p_refund_amount <= 0 OR round(p_refund_amount, 2) <> p_refund_amount THEN
+    RAISE EXCEPTION 'WALLET_AMOUNT_INVALID: The amount must be positive.' USING ERRCODE = '23514';
+  END IF;
+  IF v_note IS NULL THEN
+    RAISE EXCEPTION 'Admin notes are required to close an issue.' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO v_r FROM public.online_lesson_issue_reports WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Open online lesson issue not found.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_r.outcome = 'upheld' THEN
+    IF v_r.refund_amount IS DISTINCT FROM p_refund_amount THEN
+      RAISE EXCEPTION 'WALLET_IDEMPOTENCY_CONFLICT: This report was already upheld with a different amount.'
+        USING ERRCODE = '23505';
+    END IF;
+    RETURN jsonb_build_object(
+      'report_id', v_r.id,
+      'booking_id', v_r.booking_id,
+      'refund_amount', v_r.refund_amount,
+      'provider_debit_amount', v_r.provider_debit_amount,
+      'replayed', true
+    );
+  END IF;
+
+  IF v_r.status <> 'open' THEN
+    RAISE EXCEPTION 'Open online lesson issue not found.' USING ERRCODE = '42501';
+  END IF;
+  IF v_r.reporter_role <> 'customer' THEN
+    RAISE EXCEPTION 'LESSON_REPORT_NOT_CUSTOMER: Only a customer report can be upheld with a refund.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO v_b FROM public.bookings WHERE id = v_r.booking_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Booking not found.' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_b.status IS DISTINCT FROM 'completed' THEN
+    RAISE EXCEPTION 'LESSON_NOT_COMPLETED: The lesson must be completed before the report is upheld.'
+      USING ERRCODE = '23514';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.online_lesson_issue_reports r
+    WHERE r.booking_id = v_b.id AND r.status = 'open' AND r.id <> p_id
+  ) THEN
+    RAISE EXCEPTION 'LESSON_REPORT_OTHER_OPEN: Close the other open report on this booking first.'
+      USING ERRCODE = '23514';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || v_b.id::text, 0));
+  IF public.booking_paymob_money_flag_open(v_b.id) THEN
+    RAISE EXCEPTION 'WALLET_REFUND_BLOCKED:paymob_flag_open' USING ERRCODE = '23514';
+  END IF;
+  PERFORM public.lock_customer_debts(v_b.customer_id);
+  PERFORM public.lock_customer_wallet(v_b.customer_id);
+
+  v_terms := public.admin_booking_refund_terms(v_b.id);
+  IF v_terms->>'blocked' IS NOT NULL THEN
+    RAISE EXCEPTION 'WALLET_REFUND_BLOCKED:%', v_terms->>'blocked' USING ERRCODE = '23514';
+  END IF;
+  SELECT * INTO v_pay FROM public.payments WHERE id = (v_terms->>'payment_id')::uuid FOR UPDATE;
+  v_terms := public.admin_booking_refund_terms(v_b.id);
+  IF v_terms->>'blocked' IS NOT NULL
+     OR (v_terms->>'payment_id')::uuid IS DISTINCT FROM v_pay.id
+     OR v_terms->>'mode' IS DISTINCT FROM 'completed' THEN
+    RAISE EXCEPTION 'WALLET_REFUND_BLOCKED:%', COALESCE(v_terms->>'blocked', 'changed') USING ERRCODE = '23514';
+  END IF;
+  v_max := (v_terms->>'max_refundable')::numeric;
+  IF p_refund_amount > v_max THEN
+    RAISE EXCEPTION 'WALLET_REFUND_TOO_HIGH: At most % can be refunded.', v_max USING ERRCODE = '23514';
+  END IF;
+
+  UPDATE public.online_lesson_issue_reports
+  SET status = 'resolved',
+      outcome = 'upheld',
+      admin_notes = v_note,
+      refund_amount = p_refund_amount,
+      resolved_at = now(),
+      resolved_by = v_admin
+  WHERE id = p_id;
+
+  v_release := public.online_lesson_release_payout_hold(v_b.id, true);
+  IF v_release NOT IN ('released', 'not_held') THEN
+    RAISE EXCEPTION 'WALLET_REFUND_BLOCKED:changed' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_share
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = v_b.id
+    AND e.kind = 'online_provider_share'
+    AND e.direction = 'credit';
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_prior
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = v_b.id
+    AND e.kind = 'adjustment'
+    AND e.direction = 'debit'
+    AND e.note LIKE 'lesson_report_upheld:%';
+
+  v_debit := LEAST(p_refund_amount, GREATEST(v_share - v_prior, 0));
+  IF v_debit > 0 AND NOT EXISTS (
+    SELECT 1 FROM public.provider_ledger_entries e
+    WHERE e.booking_id = v_b.id
+      AND e.kind = 'adjustment'
+      AND e.direction = 'debit'
+      AND e.note = v_key
+  ) THEN
+    v_ledger_id := public.ledger_insert_entry(
+      v_b.provider_id, v_b.id, 'adjustment', 'debit', v_debit,
+      NULL, v_key, v_admin, NULL
+    );
+    IF v_ledger_id IS NULL THEN
+      RAISE EXCEPTION 'LEDGER_IDEMPOTENCY_CONFLICT: The tutor deduction could not be recorded.'
+        USING ERRCODE = '23505';
+    END IF;
+  ELSE
+    v_debit := 0;
+  END IF;
+
+  UPDATE public.online_lesson_issue_reports
+  SET provider_debit_amount = v_debit
+  WHERE id = p_id;
+
+  v_entry_id := public.customer_wallet_insert_entry(
+    v_b.customer_id,
+    'credit',
+    p_refund_amount,
+    'admin_lesson_refund',
+    v_b.id,
+    v_pay.id,
+    v_admin,
+    v_key,
+    jsonb_build_object(
+      'admin_reason', v_note,
+      'note', v_note,
+      'category', 'lesson_refund',
+      'mode', 'completed',
+      'source', 'lesson_report_upheld',
+      'report_id', p_id,
+      'provider_debit', v_debit
+    )
+  );
+
+  PERFORM set_config('app.audit_reason', 'Lesson report upheld: ' || v_note, true);
+  PERFORM set_config('app.wallet_checkout_adjust', 'on', true);
+  PERFORM set_config('app.ledger_internal_capture', 'on', true);
+  v_already := COALESCE((v_pay.metadata->>'wallet_refunded_total')::numeric, 0);
+  UPDATE public.payments
+  SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
+        'wallet_refunded_total', v_already + p_refund_amount,
+        'lesson_report_refunds',
+          COALESCE(metadata->'lesson_report_refunds', '[]'::jsonb) || jsonb_build_array(
+            jsonb_build_object(
+              'report_id', p_id,
+              'amount', p_refund_amount,
+              'provider_debit', v_debit,
+              'wallet_entry_id', v_entry_id,
+              'recorded_at', now(),
+              'recorded_by', v_admin
+            )
+          )
+      )
+  WHERE id = v_pay.id;
+  PERFORM set_config('app.ledger_internal_capture', 'off', true);
+  PERFORM set_config('app.wallet_checkout_adjust', 'off', true);
+
+  SELECT s.name_ar, s.name_en INTO v_service_ar, v_service_en
+  FROM public.services s WHERE s.id = v_b.service_id;
+  v_amount_txt := trim(to_char(p_refund_amount, 'FM999999990.##'));
+  v_debit_txt := trim(to_char(v_debit, 'FM999999990.##'));
+
+  INSERT INTO public.notifications (
+    user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
+    payload, deep_link, booking_id
+  ) VALUES (
+    v_b.customer_id,
+    'wallet_lesson_refund',
+    'booking',
+    'Refund added to your wallet',
+    v_amount_txt || ' EGP for your ' || COALESCE(v_service_en, 'lesson') || ' booking was added to your Famy wallet.',
+    'Refund added to your wallet',
+    'أعدنا مبلغا إلى محفظتك',
+    v_amount_txt || ' EGP for your ' || COALESCE(v_service_en, 'lesson') || ' booking was added to your Famy wallet.',
+    'راجعنا بلاغك وأعدنا إليك ' || v_amount_txt || ' ج.م في محفظتك من حجز ' || COALESCE(v_service_ar, 'الحصة') || '، ويمكنك استخدامها في أي حجز قادم',
+    jsonb_build_object('wallet_entry_id', v_entry_id, 'amount', p_refund_amount, 'booking_id', v_b.id),
+    '/wallet',
+    v_b.id
+  );
+
+  IF v_debit > 0 THEN
+    SELECT p.profile_id INTO v_provider_profile FROM public.providers p WHERE p.id = v_b.provider_id;
+    IF v_provider_profile IS NOT NULL THEN
+      INSERT INTO public.notifications (
+        user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
+        payload, deep_link, booking_id
+      ) VALUES (
+        v_provider_profile,
+        'lesson_report_upheld',
+        'provider',
+        'Lesson report upheld',
+        'After review, ' || v_debit_txt || ' EGP was deducted from your share of a ' || COALESCE(v_service_en, 'lesson') || ' booking and refunded to the customer.',
+        'Lesson report upheld',
+        'قبلنا بلاغا عن حصة',
+        'After review, ' || v_debit_txt || ' EGP was deducted from your share of a ' || COALESCE(v_service_en, 'lesson') || ' booking and refunded to the customer.',
+        'بعد المراجعة خصمنا ' || v_debit_txt || ' ج.م من حقك في حجز ' || COALESCE(v_service_ar, 'الحصة') || ' وأعدناها إلى العميل',
+        jsonb_build_object('report_id', p_id, 'amount', v_debit, 'booking_id', v_b.id),
+        '/pro/earnings',
+        v_b.id
+      );
+    END IF;
+  END IF;
+
+  v_hold_outcome := CASE
+    WHEN v_debit > 0 AND v_debit < v_share THEN 'split'
+    WHEN p_refund_amount > 0 THEN 'customer'
+    ELSE 'provider'
+  END;
+  PERFORM public.sync_lesson_report_admin_money_hold(
+    v_b.id,
+    v_admin,
+    v_note,
+    v_hold_outcome,
+    p_refund_amount,
+    GREATEST(v_share - v_debit, 0),
+    v_key
+  );
+
+  RETURN jsonb_build_object(
+    'report_id', p_id,
+    'booking_id', v_b.id,
+    'refund_amount', p_refund_amount,
+    'provider_debit_amount', v_debit,
+    'wallet_entry_id', v_entry_id,
+    'payout_hold', v_release,
+    'replayed', false
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_uphold_online_lesson_issue(uuid, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_uphold_online_lesson_issue(uuid, numeric, text) TO authenticated, service_role;

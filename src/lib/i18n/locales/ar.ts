@@ -3750,6 +3750,8 @@ const ar: Translation = {
       reasonLabel: "السبب",
       reasonPlaceholder: "اكتب السبب (مطلوب)",
       irreversible: "لا يمكن التراجع عن هذا الإجراء، وقد يؤثر على درجة الثقة",
+      cancelAfterStartMoneyHeld:
+        "الحصة بدأت بالفعل. إذا ألغيت، ستحتفظ فامي بالمبلغ المدفوع للمراجعة قبل أن تقرر كيف تسوى",
       chooseReason: "اختر السبب",
       waitingArrivalConfirm: "بانتظار تأكيد العميل لوصولك",
       waitingCompletionConfirm: "بانتظار تأكيد العميل لانتهاء الحجز",
@@ -4468,7 +4470,7 @@ const ar: Translation = {
       confirm: "تأكيد القرار: {{outcome}}",
       confirmTitle: "تأكيد تسوية المبلغ",
       confirmAction: "تأكيد",
-      awaitingReceipt: "أكّد الإيصال قبل التسوية",
+      awaitingReceipt: "اكد الإيصال قبل التسوية",
       previewSplit: "العميل: {{customer}} — مقدم الخدمة (قبل العمولة): {{provider}}",
       settled: "تم تسوية المبلغ",
       customerAmount: "مبلغ العميل",
@@ -4484,6 +4486,8 @@ const ar: Translation = {
         attendance_review: "مراجعة الحضور",
         lesson_report: "بلاغ الحصة",
       },
+      waitingMinutes: "في الانتظار {{count}} د",
+      openReport: "بلاغ الحصة",
     },
     onlineLessonIssues: {
       title: "بلاغات الحصص الأونلاين",

@@ -114,9 +114,35 @@ export function AdminHeldMoneyQueue() {
             >
               <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
             </Link>
+            {(row.customer_name || row.provider_name) && (
+              <span className="text-muted-foreground">
+                {[row.customer_name, row.provider_name].filter(Boolean).join(" · ")}
+              </span>
+            )}
             <span className="text-muted-foreground">
               {t(`admin.heldMoney.sources.${row.source}`)}
             </span>
+            {row.lesson_start ? (
+              <span className="text-muted-foreground">
+                {operationDate(row.lesson_start, i18n.language)}
+              </span>
+            ) : null}
+            {row.waiting_minutes != null ? (
+              <span className="text-muted-foreground">
+                {t("admin.heldMoney.waitingMinutes", { count: row.waiting_minutes })}
+              </span>
+            ) : null}
+            {row.row_reason ? (
+              <span className="w-full text-[13px] text-muted-foreground">{row.row_reason}</span>
+            ) : null}
+            {row.source === "lesson_report" && row.report_id ? (
+              <Link
+                to="/admin/reports"
+                className="text-[13px] font-semibold text-brand-text hover:underline"
+              >
+                {t("admin.heldMoney.openReport")}
+              </Link>
+            ) : null}
             {row.amount_held != null ? (
               <span className="font-semibold">{formatEGP(row.amount_held)}</span>
             ) : (

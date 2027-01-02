@@ -81,7 +81,9 @@ async function captureOnlinePaymob(bookingId: string, total = 500, net = 400) {
       [bookingId, total, net, total - net],
     ),
   );
-  await asServiceRole(db, () => db.query("DELETE FROM public.payments WHERE booking_id = $1", [bookingId]));
+  await asServiceRole(db, () =>
+    db.query("DELETE FROM public.payments WHERE booking_id = $1", [bookingId]),
+  );
   const method = await queryRows<{ id: string }>(
     db,
     "SELECT id FROM public.payment_methods WHERE code = 'paymob' LIMIT 1",
@@ -112,7 +114,10 @@ async function captureOnlinePaymob(bookingId: string, total = 500, net = 400) {
 
 async function holdAfterCustomerCancel(bookingId: string) {
   const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
-  await tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, NULL)", [bookingId, reason]);
+  await tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, NULL)", [
+    bookingId,
+    reason,
+  ]);
   const holds = await queryRows<{ id: string }>(
     db,
     "SELECT id FROM public.booking_admin_money_holds WHERE booking_id = $1 AND status = 'open'",
@@ -166,25 +171,30 @@ describe("A2 no double refund paths", () => {
   it("blocks admin_record_payment_refund while hold is open", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
-      db.query(`UPDATE public.bookings SET start_at = now() - interval '1 hour', end_at = now() + interval '2 hours' WHERE id = $1`, [
-        bookingId,
-      ]),
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '1 hour', end_at = now() + interval '2 hours' WHERE id = $1`,
+        [bookingId],
+      ),
     );
     const { paymobId } = await captureInHome(bookingId);
     const holdId = await holdAfterCustomerCancel(bookingId);
     expect(holdId).toBeTruthy();
-    const refund = await tryAsUser(db, IDS.adminUser, "SELECT public.admin_record_payment_refund($1, 'X')", [
-      paymobId,
-    ]);
+    const refund = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_record_payment_refund($1, 'X')",
+      [paymobId],
+    );
     expect(refund.error).toMatch(/held money pending|held_money|HELD_MONEY/i);
   });
 
   it("blocks admin_refund_booking_to_wallet while hold is open", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
-      db.query(`UPDATE public.bookings SET start_at = now() - interval '1 hour', end_at = now() + interval '2 hours' WHERE id = $1`, [
-        bookingId,
-      ]),
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '1 hour', end_at = now() + interval '2 hours' WHERE id = $1`,
+        [bookingId],
+      ),
     );
     await captureInHome(bookingId);
     await holdAfterCustomerCancel(bookingId);
@@ -242,9 +252,10 @@ describe("A3 split must equal held amount", () => {
   it("rejects a split that leaves part of the hold unassigned", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
-      db.query(`UPDATE public.bookings SET start_at = now() - interval '30 minutes', end_at = now() + interval '2 hours' WHERE id = $1`, [
-        bookingId,
-      ]),
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '30 minutes', end_at = now() + interval '2 hours' WHERE id = $1`,
+        [bookingId],
+      ),
     );
     const { total } = await captureInHome(bookingId, 200, 160);
     const holdId = await holdAfterCustomerCancel(bookingId);
@@ -276,9 +287,10 @@ describe("B1 admin cancel after start opens a hold", () => {
   it("lists an open hold when admin cancels after lesson start", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
-      db.query(`UPDATE public.bookings SET start_at = now() - interval '10 minutes', end_at = now() + interval '2 hours' WHERE id = $1`, [
-        bookingId,
-      ]),
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '10 minutes', end_at = now() + interval '2 hours' WHERE id = $1`,
+        [bookingId],
+      ),
     );
     await captureInHome(bookingId);
     const adminReason = await queryRows<{ id: string }>(
@@ -320,13 +332,48 @@ describe("B2 report_online_lesson_issue opens hold when money captured", () => {
   });
 });
 
+describe("lesson_report hold sync with uphold", () => {
+  it("closes the lesson_report money hold when admin upholds the report", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "completed" });
+    await makeOnline(bookingId);
+    const { total } = await captureOnlinePaymob(bookingId);
+    const report = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.report_online_lesson_issue($1, 'connection', 'Connection dropped many times during lesson')`,
+      [bookingId],
+    );
+    expect(report.error).toBeUndefined();
+    const reportRows = await queryRows<{ id: string }>(
+      db,
+      "SELECT id FROM public.online_lesson_issue_reports WHERE booking_id = $1 AND status = 'open'",
+      [bookingId],
+    );
+    const reportId = reportRows[0]!.id;
+    const uphold = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_uphold_online_lesson_issue($1, $2, 'uptest note for uphold sync')`,
+      [reportId, Math.min(50, total * 0.5)],
+    );
+    expect(uphold.error).toBeUndefined();
+    const holds = await queryRows<{ status: string }>(
+      db,
+      "SELECT status FROM public.booking_admin_money_holds WHERE booking_id = $1 AND source = 'lesson_report'",
+      [bookingId],
+    );
+    expect(holds.every((h) => h.status === "resolved")).toBe(true);
+  });
+});
+
 describe("C admin notification on hold open", () => {
   it("inserts an admin-facing notification when a hold opens", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
-      db.query(`UPDATE public.bookings SET start_at = now() - interval '5 minutes', end_at = now() + interval '2 hours' WHERE id = $1`, [
-        bookingId,
-      ]),
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '5 minutes', end_at = now() + interval '2 hours' WHERE id = $1`,
+        [bookingId],
+      ),
     );
     await captureInHome(bookingId);
     await holdAfterCustomerCancel(bookingId);

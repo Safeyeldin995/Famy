@@ -8,6 +8,7 @@ import {
   queryRows,
   seedLifecycleBooking,
   seedPaymentsForBooking,
+  setBookingLessonNotStartedYet,
   setBookingStatusAsSystem,
   tryAsUser,
 } from "./booking-lifecycle.harness";
@@ -43,7 +44,10 @@ async function paidBooking(status: "confirmed" | "on_the_way") {
       UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
     `),
   );
-  if (status === "on_the_way") await setBookingStatusAsSystem(db, bookingId, "on_the_way");
+  if (status === "on_the_way") {
+    await setBookingLessonNotStartedYet(db, bookingId);
+    await setBookingStatusAsSystem(db, bookingId, "on_the_way");
+  }
   const total = await queryRows<{ t: string }>(
     db,
     "SELECT price_total::text AS t FROM public.bookings WHERE id = $1",
