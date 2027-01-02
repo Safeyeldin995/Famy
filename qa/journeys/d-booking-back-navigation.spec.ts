@@ -102,6 +102,48 @@ test("booking exit shows the site dialog once at 390px", async ({ browser }) => 
   await context.close();
 });
 
+test("reload on whereWho keeps every draft answer", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const sitter = await approvedSitter(browser, "back-reload-who");
+  const { page, context, customer } = await openBook390(browser, sitter.providerId);
+  await walkToWhereWhoWithNote(page, customer.kidName);
+  await expect(page.getByRole("textbox").first()).toHaveValue("ملاحظة الاختبار");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole("textbox").first()).toHaveValue("ملاحظة الاختبار");
+  await context.close();
+});
+
+test("reload on review keeps every draft answer", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const sitter = await approvedSitter(browser, "back-reload-review");
+  const { page, context, customer } = await openBook390(browser, sitter.providerId);
+  await completeBabysittingWhereWho(page, customer.kidName);
+  await page.getByRole("button", { name: /الدفع نقدا عند الزيارة/ }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "راجع وأكد", level: 1 })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText("ملاحظة الاختبار")).toBeVisible();
+  await context.close();
+});
+
+test("browser back after a booking never reopens the booking form", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const sitter = await approvedSitter(browser, "back-goback");
+  const customer = await newInHomeCustomer("back-goback");
+  const { page, context } = await openAsCustomer(browser, customer);
+  await bookSitter(page, sitter.providerId, customer.kidName, "cash", "back-goback");
+  await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/);
+  for (let i = 0; i < 2; i += 1) {
+    await page.goBack({ waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toHaveCount(0);
+  }
+  await context.close();
+});
+
 test("after a finished booking, a new visit starts a fresh form", async ({ browser }) => {
   test.setTimeout(240_000);
   const sitter = await approvedSitter(browser, "back-done");

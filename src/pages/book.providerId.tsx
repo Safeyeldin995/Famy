@@ -68,7 +68,12 @@ import {
   packageLabel,
 } from "@/lib/pricing/servicePackages";
 import { Link, useBlocker, useNavigate, getRouteApi } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ensureBookingPopstateListener,
+  isBackForwardDocumentNavigation,
+  isRecentPopstateNavigation,
+} from "@/lib/booking/bookingDocumentNavigation";
 import { PhoneFrame, Card, EmptyState } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import {
@@ -193,7 +198,6 @@ import type { RebookPrefillNotice } from "@/lib/booking/rebookPrefill";
 import { useRebookSeedGuard } from "@/lib/booking/rebookSeedGuard";
 import { BookRebookGate } from "@/components/booking/BookRebookGate";
 import { bookingBackAction } from "@/lib/booking/bookingBack";
-import { isBackForwardDocumentNavigation } from "@/lib/booking/bookingDocumentNavigation";
 import {
   clearBookingDraft,
   clearCreatedBooking,
@@ -570,7 +574,7 @@ function BookContentForm({
     ],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (searchRebookFrom || draftHydratedRef.current) return;
     draftHydratedRef.current = true;
     const draft = customerId ? readBookingDraft(customerId, providerId) : null;
@@ -629,7 +633,7 @@ function BookContentForm({
   }, [searchScreen, requestedStep]);
 
   useEffect(() => {
-    if (searchRebookFrom) return;
+    if (searchRebookFrom || !draftHydratedRef.current) return;
     const draft: StoredBookingDraft = {
       v: 1,
       at: Date.now(),
@@ -690,18 +694,20 @@ function BookContentForm({
   ]);
 
   useEffect(() => {
+    ensureBookingPopstateListener();
     if (!customerId) return;
-    if (isBackForwardDocumentNavigation()) {
-      const existing = peekCreatedBooking(customerId, providerId);
-      if (existing) {
-        createdBookingIdRef.current = existing;
-        void nav({
-          to: "/booking/$id",
-          params: { id: existing },
-          search: { created: "1" },
-          replace: true,
-        });
-      }
+    const existing = peekCreatedBooking(customerId, providerId);
+    if (
+      existing &&
+      (isBackForwardDocumentNavigation() || isRecentPopstateNavigation())
+    ) {
+      createdBookingIdRef.current = existing;
+      void nav({
+        to: "/booking/$id",
+        params: { id: existing },
+        search: { created: "1" },
+        replace: true,
+      });
       return;
     }
     clearCreatedBooking(customerId, providerId);
@@ -1003,11 +1009,25 @@ function BookContentForm({
 
   useEffect(() => {
     if (searchRebookFrom || !draftHydratedRef.current || !missingPrerequisiteStep) return;
+    if (
+      missingPrerequisiteStep === "schedule" &&
+      (slotsQ.isLoading || slotsQ.isFetching)
+    ) {
+      return;
+    }
     const targetScreen = bookingScreenForStep(missingPrerequisiteStep, isTutoring);
     if (BOOKING_SCREENS.indexOf(targetScreen) < BOOKING_SCREENS.indexOf(stepKey)) {
       pushScreen(targetScreen, true);
     }
-  }, [searchRebookFrom, missingPrerequisiteStep, stepKey, isTutoring, pushScreen]);
+  }, [
+    searchRebookFrom,
+    missingPrerequisiteStep,
+    stepKey,
+    isTutoring,
+    pushScreen,
+    slotsQ.isLoading,
+    slotsQ.isFetching,
+  ]);
 
   const otherProviders = (
     <Link

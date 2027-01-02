@@ -9,3 +9,24 @@ export function isBackForwardDocumentNavigation(): boolean {
     return false;
   }
 }
+
+let lastPopstateAt = 0;
+let popstateListenerReady = false;
+
+/** SPA back does not update PerformanceNavigationTiming; track popstate instead. */
+export function ensureBookingPopstateListener() {
+  if (popstateListenerReady || typeof window === "undefined") return;
+  popstateListenerReady = true;
+  window.addEventListener("popstate", () => {
+    lastPopstateAt = Date.now();
+  });
+}
+
+export function isRecentPopstateNavigation(withinMs = 750) {
+  return Date.now() - lastPopstateAt < withinMs;
+}
+
+export function resetBookingPopstateClockForTests() {
+  lastPopstateAt = 0;
+  popstateListenerReady = false;
+}

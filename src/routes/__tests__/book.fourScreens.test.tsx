@@ -669,6 +669,33 @@ describe("four-screen booking journey", () => {
     await waitFor(() => expect(state.bookingRedirectId).toBe("old-booking"));
   });
 
+  it("redirects when the in-app router pops back onto the book page after success", async () => {
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "pop-booking", at: Date.now() }),
+    );
+    window.dispatchEvent(new Event("popstate"));
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBe("pop-booking"));
+  });
+
+  it("keeps saved time on review after reload while provider data is still loading", async () => {
+    const timeLabel = await toReview();
+    const key = "famy:bookingDraft:v1:customer-1:p1";
+    const saved = JSON.parse(state.storage.get(key)!);
+    expect(saved.time).toBeTruthy();
+    cleanup();
+    state.providerLoading = true;
+    state.storage.set(key, JSON.stringify(saved));
+    const view = render(<BookContent providerId="p1" />);
+    const whileLoading = JSON.parse(state.storage.get(key)!);
+    expect(whileLoading.time).toBe(saved.time);
+    state.providerLoading = false;
+    view.rerender(<BookContent providerId="p1" />);
+    await waitFor(() => expect(title("review")).toBeTruthy());
+    expect(screen.getByText(timeLabel!)).toBeTruthy();
+  });
+
   it("opens the site exit dialog instead of window.confirm", async () => {
     render(<BookContent providerId="p1" />);
     next();
