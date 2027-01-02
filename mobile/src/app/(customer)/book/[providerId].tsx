@@ -50,6 +50,9 @@ import {
 } from "@/lib/queries";
 import {
   useAvailableSlots,
+  useFirstBookableDay,
+  useNearestBookableDayAfter,
+  useSlotDayEmptyReason,
   useProviderBookingSettings,
   useResolveZone,
   useFixedPackageRate,
@@ -477,13 +480,17 @@ function BookForm({
     serviceId: eligibilityServiceId,
     addressId: isOnlineBooking ? null : addressId || null,
   });
-  const slots = useAvailableSlots(providerId, date, duration || 120, {
-    serviceId: service?.service.id,
-    addressId: isOnlineBooking ? null : addressId || null,
-    // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (issue 802).
-    cairoTime: true,
-    fixedStartTime: fixed ? service?.service.fixed_start_time : null,
-  });
+  const slotMinutes = duration || 120;
+  const slotLoadOpts = useMemo(
+    () => ({
+      serviceId: service?.service.id,
+      addressId: isOnlineBooking ? null : addressId || null,
+      cairoTime: true as const,
+      fixedStartTime: fixed ? service?.service.fixed_start_time : null,
+    }),
+    [service?.service.id, isOnlineBooking, addressId, fixed, service?.service.fixed_start_time],
+  );
+  const slots = useAvailableSlots(providerId, date, slotMinutes, slotLoadOpts);
   const available = useMemo(
     () =>
       bookableBookingSlots(
@@ -492,6 +499,35 @@ function BookForm({
         slots.dataUpdatedAt ?? 0,
       ),
     [slots.data, slots.dataUpdatedAt, service?.service, refusedSlots],
+  );
+  const firstBookableDayQ = useFirstBookableDay(
+    providerId,
+    slotMinutes,
+    slotLoadOpts,
+    settings.data?.max_advance_days,
+    service?.service ?? null,
+    step === 1 && !userDate.current,
+  );
+  const slotDayEmptyQ = useSlotDayEmptyReason(
+    providerId,
+    date,
+    slotMinutes,
+    slotLoadOpts,
+    service?.service ?? null,
+    !slots.isLoading && !slots.isFetching && !slots.isError && available.length === 0,
+  );
+  const nearestBookableQ = useNearestBookableDayAfter(
+    providerId,
+    date,
+    slotMinutes,
+    slotLoadOpts,
+    settings.data?.max_advance_days,
+    service?.service ?? null,
+    !slots.isLoading &&
+      !slots.isFetching &&
+      available.length === 0 &&
+      !!slotDayEmptyQ.reason &&
+      slotDayEmptyQ.reason.kind !== "has_slots",
   );
   const requirements = useRequirementsForService(service?.service.id);
   const required = (requirements.data ?? []).filter((r) => r.required_during_booking);
@@ -592,24 +628,19 @@ function BookForm({
     if (fixed && service?.service.fixed_start_time)
       setSlot(!slots.isFetching && !slots.isError ? (available[0] ?? null) : null);
   }, [fixed, service?.service.fixed_start_time, slots.isFetching, slots.isError, available]);
+  const whenScheduleInit = useRef(false);
   useEffect(() => {
-    if (step !== 1 || userDate.current || slots.isFetching || slots.isError || available.length)
+    if (step !== 1) {
+      whenScheduleInit.current = false;
       return;
-    const today = cairoPickerToday();
-    today.setHours(0, 0, 0, 0);
-    const n = Math.round((+date - +today) / 86400000);
-    if (n + 1 < Math.min(14, settings.data?.max_advance_days ?? 12)) {
-      setDate(new Date(+date + 86400000));
-      setSlot(null);
     }
-  }, [
-    step,
-    date,
-    slots.isFetching,
-    slots.isError,
-    available.length,
-    settings.data?.max_advance_days,
-  ]);
+    if (userDate.current || whenScheduleInit.current) return;
+    if (firstBookableDayQ.isLoading || firstBookableDayQ.isFetching) return;
+    whenScheduleInit.current = true;
+    if (firstBookableDayQ.data) {
+      setDate(firstBookableDayQ.data);
+    }
+  }, [step, firstBookableDayQ.data, firstBookableDayQ.isFetching, firstBookableDayQ.isLoading]);
   const currentSlot =
     slot && available.some((s) => +s.start === +slot.start && +s.end === +slot.end) ? slot : null;
   const { session } = useSession();
@@ -1624,9 +1655,25 @@ function BookForm({
               date={date}
               selected={currentSlot}
               slots={available}
-              loading={slots.isLoading || slots.isFetching}
+              loading={
+                slots.isLoading ||
+                slots.isFetching ||
+                (firstBookableDayQ.isFetching && !userDate.current)
+              }
               error={slots.isError}
               onRetry={() => slots.refetch()}
+              slotEmptyReason={slotDayEmptyQ.reason}
+              nearestBookableDay={nearestBookableQ.data ?? null}
+              nearestDayLoading={nearestBookableQ.isFetching}
+              onOpenNearestDay={
+                nearestBookableQ.data
+                  ? () => {
+                      userDate.current = true;
+                      setDate(nearestBookableQ.data!);
+                      setSlot(null);
+                    }
+                  : undefined
+              }
               onDateChange={(day) => {
                 userDate.current = true;
                 setDate(day);

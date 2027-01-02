@@ -250,6 +250,16 @@ export function AvailabilityPage() {
             </span>
           </button>
           <p className="text-xs text-muted-foreground">{t("pro.schedule.vacationSub")}</p>
+          {updateProv.isError && updateProv.variables?.vacation_mode != null ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {t("pro.common.saveFailed")}
+            </p>
+          ) : null}
+          {updateProv.isSuccess &&
+          !updateProv.isPending &&
+          updateProv.variables?.vacation_mode != null ? (
+            <p className="mt-2 text-sm text-success">{t("pro.common.saved")}</p>
+          ) : null}
         </Card>
         {(["vacation", "holiday"] as const).map((kind) => (
           <section key={kind}>

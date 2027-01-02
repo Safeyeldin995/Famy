@@ -9,6 +9,9 @@
  */
 import { cairoWallTime, packageRuleStart } from "../pricing/servicePackages";
 
+/** Flexible services offer a start every 30 minutes; fixed-start packages keep lesson-length steps. */
+export const FLEX_SLOT_GRID_MINUTES = 30;
+
 export type FreeSlot = { label: string; start: Date; end: Date; available?: boolean };
 export type AvailabilityRule = { start_time: string; end_time: string };
 export type BlockedWindow = { start_time: string | null; end_time: string | null };
@@ -42,13 +45,21 @@ export function buildCandidateSlots(input: {
   cairoTime?: boolean;
 }): FreeSlot[] {
   const { atTime, slotMinutes, bufferMs } = input;
+  const flexGrid = !input.fixedStartTime;
+  const stepMs = (flexGrid ? FLEX_SLOT_GRID_MINUTES : slotMinutes) * 60000;
   const slots: FreeSlot[] = [];
+  const seenStarts = new Set<number>();
   for (const rule of input.rules) {
     const alignedStart = packageRuleStart(rule.start_time, input.fixedStartTime);
     if (!alignedStart) continue;
     const [sh, sm] = alignedStart.split(":").map(Number);
     const [eh, em] = rule.end_time.split(":").map(Number);
     let cursor = atTime(sh, sm);
+    if (flexGrid) {
+      const startMin = sh * 60 + sm;
+      const rem = startMin % FLEX_SLOT_GRID_MINUTES;
+      if (rem) cursor = new Date(+cursor + (FLEX_SLOT_GRID_MINUTES - rem) * 60000);
+    }
     const ruleEnd = atTime(eh, em);
 
     while (+cursor + slotMinutes * 60000 <= +ruleEnd) {
@@ -66,23 +77,29 @@ export function buildCandidateSlots(input: {
         return +cursor < +atTime(xeh, xem) && +slotEnd > +atTime(xsh, xsm);
       });
       const available = withinWindow && !overlapsBooking && !overlapsException;
-      // Opt-in presentation only: the normal booking query still returns available slots only.
-      if (available || input.includeUnavailable) {
-        slots.push({
-          label: cursor.toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-            ...(input.cairoTime ? { timeZone: "Africa/Cairo" } : {}),
-          }),
-          start: new Date(cursor),
-          end: slotEnd,
-          ...(input.includeUnavailable ? { available } : {}),
-        });
+      const showTaken =
+        input.includeUnavailable && withinWindow && overlapsBooking && !overlapsException;
+      // Opt-in presentation only: show unavailable taken times, not notice or exception noise.
+      if (available || showTaken) {
+        const startKey = +cursor;
+        if (!seenStarts.has(startKey)) {
+          seenStarts.add(startKey);
+          slots.push({
+            label: cursor.toLocaleTimeString([], {
+              hour: "numeric",
+              minute: "2-digit",
+              ...(input.cairoTime ? { timeZone: "Africa/Cairo" } : {}),
+            }),
+            start: new Date(cursor),
+            end: slotEnd,
+            ...(input.includeUnavailable ? { available } : {}),
+          });
+        }
       }
-      cursor = new Date(+cursor + slotMinutes * 60000);
+      cursor = new Date(+cursor + stepMs);
     }
   }
-  return slots;
+  return slots.sort((a, b) => +a.start - +b.start);
 }
 
 /** "HH:MM[:SS]" -> minutes after midnight ("24:00" -> 1440). */

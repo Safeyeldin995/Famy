@@ -178,6 +178,22 @@ vi.mock("@/lib/db/queries", () => ({
   },
   useBooking: () => query(null),
   useCreateBooking: () => ({ mutateAsync: state.create, isPending: false }),
+  useFirstBookableDay: () => ({
+    ...query(null),
+    isFetching: false,
+    isLoading: false,
+  }),
+  useSlotDayEmptyReason: () => ({
+    ...query(null),
+    reason: { kind: "has_slots" as const },
+    isFetching: false,
+    isLoading: false,
+  }),
+  useNearestBookableDayAfter: () => ({
+    ...query(null),
+    isFetching: false,
+    isLoading: false,
+  }),
 }));
 vi.mock("@/lib/translation/useTextTranslations", () => ({
   translationKey: (id: string, field: string) => `${id}:${field}`,

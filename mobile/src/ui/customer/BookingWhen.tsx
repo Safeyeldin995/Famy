@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react-native";
@@ -26,6 +26,12 @@ import {
   displayBookingWhenSlots,
   type RefusedBookingSlot,
 } from "@shared/booking/bookingRefusedSlot";
+import {
+  nearestBookableDayLabel,
+  slotDayEmptyMessageKey,
+  slotDayEmptyMessageParams,
+  type SlotDayEmptyReason,
+} from "@shared/booking/slotDayPresentation";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
   providerId: string;
@@ -56,6 +62,10 @@ type Props = {
   noticePolicy?: SlotNoticePolicy;
   refusedSlots?: readonly RefusedBookingSlot[];
   slotsDataUpdatedAt?: number;
+  slotEmptyReason?: SlotDayEmptyReason | null;
+  nearestBookableDay?: Date | null;
+  nearestDayLoading?: boolean;
+  onOpenNearestDay?: () => void;
 };
 function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
@@ -114,6 +124,9 @@ export function CustomerBookingWhen(props: Props) {
   const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
   const pageCount = bookingDayPageCount(days.length);
   const [page, setPage] = useState(() => bookingDayPageOf(days, props.date));
+  useEffect(() => {
+    setPage(bookingDayPageOf(days, props.date));
+  }, [days, props.date]);
   const visible = bookingDayPage(days, page);
   const candidates = useAvailableSlots(props.providerId, props.date, props.durationMinutes, {
     serviceId: props.serviceId,
@@ -136,6 +149,18 @@ export function CustomerBookingWhen(props: Props) {
     slotsAge,
     props.date,
     props.cairoTime,
+  );
+  const nearestDayButtonLabel = useMemo(
+    () =>
+      props.nearestBookableDay
+        ? nearestBookableDayLabel(
+            props.nearestBookableDay,
+            props.locale,
+            props.cairoTime,
+            t,
+          )
+        : null,
+    [props.nearestBookableDay, props.locale, props.cairoTime, t],
   );
   return (
     <View style={{ gap: space.md }}>
@@ -185,7 +210,47 @@ export function CustomerBookingWhen(props: Props) {
       <QueryState
         query={{ isLoading: props.loading, isError: props.error, refetch: props.onRetry }}
       >
-        {!bookable.length && <Text tone="muted">{t("customerRound2.noSlots")}</Text>}
+        {!bookable.length ? (
+          <View style={{ gap: space.sm }} testID="booking-empty-day">
+            <Text tone="muted">
+              {props.slotEmptyReason &&
+              slotDayEmptyMessageKey(props.slotEmptyReason, {
+                day: props.date ?? undefined,
+                cairoTime: props.cairoTime,
+              })
+                ? t(
+                    slotDayEmptyMessageKey(props.slotEmptyReason, {
+                      day: props.date ?? undefined,
+                      cairoTime: props.cairoTime,
+                    })!,
+                    slotDayEmptyMessageParams(props.slotEmptyReason, props.locale),
+                  )
+                : t("customerRound2.noSlots")}
+            </Text>
+            {props.nearestDayLoading ? (
+              <Text tone="muted">{t("bookFlow.scanningDates")}</Text>
+            ) : props.nearestBookableDay && props.onOpenNearestDay && nearestDayButtonLabel ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={nearestDayButtonLabel}
+                onPress={props.onOpenNearestDay}
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: space.md,
+                }}
+              >
+                <Text weight="bold" tone="brand">
+                  {nearestDayButtonLabel}
+                </Text>
+              </Pressable>
+            ) : props.slotEmptyReason &&
+              props.slotEmptyReason.kind !== "has_slots" &&
+              !props.nearestBookableDay ? (
+              <Text tone="muted">{t("bookingSlots.noDaysInRange")}</Text>
+            ) : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {display.map((slot) => {
             const available = bookable.find((s) => +s.start === +slot.start);
