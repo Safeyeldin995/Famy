@@ -55,6 +55,7 @@ import { Page, QueryState, ActionError, moneyTextStyle } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
+import { isBabysittingCategorySlug } from "@shared/booking/babysittingRecipient";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { useToast } from "@/ui/Toast";
@@ -530,7 +531,10 @@ export default function ProBookingDetail() {
                   )}
                 </Text>
               </KeyValueRow>
-              {party?.member_first_name ? (
+              {party?.member_first_name &&
+              !isBabysittingCategorySlug(
+                (b as { service?: { category?: { slug?: string } } }).service?.category?.slug,
+              ) ? (
                 <KeyValueRow label={t("pro.booking.forWhom")}>
                   <Text weight="bold">
                     {joinUiParts(

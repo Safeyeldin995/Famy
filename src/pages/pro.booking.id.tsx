@@ -1,7 +1,11 @@
 import { QueryError } from "@/components/famio/QueryError";
 import { readFailed } from "@/lib/query/readPolicy";
 import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
-import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
+import {
+  providerEarningLabelKey,
+  providerEarningKind,
+  type ProviderEarningBooking,
+} from "@/lib/support/generalTicket";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
 import { memberAgeTranslation, bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { BookingActionDock } from "@/components/provider/BookingActionDock";
@@ -116,7 +120,7 @@ export function ProBookingDetail({ id }: { id: string }) {
     }
   }, [q.data, id, nav]);
   // Re-render on a clock so a time-locked step unlocks by itself.
-  const [nowMs, setNowMs] = useState(() => (Date.now()));
+  const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
@@ -358,13 +362,17 @@ export function ProBookingDetail({ id }: { id: string }) {
                 value={supervisionModeProviderLabel(b.supervision_mode, t) ?? ""}
               />
             )}
-          {!b.family_member && party?.member_first_name && (
-            <Row
-              icon={<UserIcon className="h-4 w-4" />}
-              label={t("pro.booking.forWhom", "Service is for")}
-              value={`${party.member_first_name} · ${t(bookingMemberAgeTranslation(party).key, { count: bookingMemberAgeTranslation(party).count })}`}
-            />
-          )}
+          {!b.family_member &&
+            party?.member_first_name &&
+            !isBabysittingCategorySlug(
+              (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+            ) && (
+              <Row
+                icon={<UserIcon className="h-4 w-4" />}
+                label={t("pro.booking.forWhom", "Service is for")}
+                value={`${party.member_first_name} · ${t(bookingMemberAgeTranslation(party).key, { count: bookingMemberAgeTranslation(party).count })}`}
+              />
+            )}
           <Row
             icon={<MapPin className="h-4 w-4" />}
             label={t("pro.booking.address")}
@@ -519,7 +527,10 @@ export function ProBookingDetail({ id }: { id: string }) {
           status={b.status}
           currentStart={b.start_at}
           currentEnd={b.end_at}
-          service={(b as { service?: import("@/lib/pricing/servicePackages").PackageService | null }).service ?? null}
+          service={
+            (b as { service?: import("@/lib/pricing/servicePackages").PackageService | null })
+              .service ?? null
+          }
         />
 
         <Card className="space-y-3 p-4">
@@ -531,7 +542,14 @@ export function ProBookingDetail({ id }: { id: string }) {
           </div>
           {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-pro-14 font-bold">{t(providerEarningLabelKey(b.status, providerEarningKind(b as ProviderEarningBooking)))}</span>
+              <span className="text-pro-14 font-bold">
+                {t(
+                  providerEarningLabelKey(
+                    b.status,
+                    providerEarningKind(b as ProviderEarningBooking),
+                  ),
+                )}
+              </span>
               <span className="whitespace-nowrap text-pro-16 font-extrabold">
                 {formatEGP(Number(b.price_provider_net))}
               </span>

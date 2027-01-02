@@ -6,6 +6,7 @@ import { formatEgyptPhoneInternationalDisplay } from "@/lib/otp/normalizePhone";
 import {
   babysittingCardFooterLines,
   shouldShowBabysittingDetailsCard,
+  babysittingSpecialNeedsLabelKey,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -20,6 +21,7 @@ type ChildRow = {
   special_needs_note: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  gender?: string | null;
 };
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -72,11 +74,16 @@ export function BabysittingDetailsCard({
     >
       <div className="flex items-center gap-2">
         <Baby className="h-4 w-4 shrink-0 text-brand-text" aria-hidden />
-        <h3 className="flex-1 text-pro-14 font-extrabold">{t("babysittingBooking.detailsTitle")}</h3>
+        <h3 className="flex-1 text-pro-14 font-extrabold">
+          {t("babysittingBooking.detailsTitle")}
+        </h3>
         <span className="text-pro-12 text-muted-foreground">
           {t("babysittingBooking.childrenCount", { count })}
         </span>
       </div>
+      {!rows.length && summary.length > 0 ? (
+        <p className="text-pro-12 font-extrabold">{t("babysittingBooking.recipientTitle")}</p>
+      ) : null}
       {rows.length
         ? rows.map((child) => {
             const age = child.date_of_birth
@@ -95,10 +102,14 @@ export function BabysittingDetailsCard({
                   )}
                 </p>
                 {child.special_needs ? (
-                  <p className="font-bold text-brand-text">{t("babysittingBooking.specialYes")}</p>
+                  <p className="font-bold text-brand-text">
+                    {t(babysittingSpecialNeedsLabelKey(child.gender))}
+                  </p>
                 ) : null}
                 {child.special_needs_note ? (
-                  <p>{t("babysittingBooking.specialNoteLine", { value: child.special_needs_note })}</p>
+                  <p>
+                    {t("babysittingBooking.specialNoteLine", { value: child.special_needs_note })}
+                  </p>
                 ) : null}
                 {child.allergies ? (
                   <p>{t("babysittingBooking.allergies", { value: child.allergies })}</p>
@@ -139,7 +150,9 @@ export function BabysittingDetailsCard({
             </div>
           ))}
       {!rows.length && status === "pending" ? (
-        <p className="text-pro-12 text-muted-foreground">{t("babysittingBooking.namesAfterConfirm")}</p>
+        <p className="text-pro-12 text-muted-foreground">
+          {t("babysittingBooking.namesAfterConfirm")}
+        </p>
       ) : null}
       {footer.map((row) => (
         <Line key={row.label} label={row.label} value={row.value} />

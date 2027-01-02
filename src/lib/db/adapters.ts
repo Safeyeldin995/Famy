@@ -1,6 +1,7 @@
 import { normalizeAvatarStyle, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
 import { formatEGP } from "@/lib/utils";
+import { formatProviderPriceWithAmount } from "@/lib/pricing/providerPriceUnit";
 /**
  * Map raw Supabase rows into the UI shapes the Famy screens already render.
  * Keeping this in one place lets the rest of the app stay decoupled from the
@@ -83,7 +84,8 @@ export function toUIProvider(row: any): UIProvider {
     services: (row.services ?? [])
       .filter((ps: any) => ps.status === "approved" || ps.status === "pending")
       .map((ps: any) => ({
-        name: (lang === "ar" ? ps.service?.name_ar : ps.service?.name_en) || ps.service?.name_en || "",
+        name:
+          (lang === "ar" ? ps.service?.name_ar : ps.service?.name_en) || ps.service?.name_en || "",
         status: ps.status,
       })),
     // Providers cannot upload work photos yet; never show stock images.
@@ -119,15 +121,23 @@ export function toUICategory(row: any): UICategory {
     title: (lang === "ar" ? row.name_ar : row.name_en) || row.name_en,
     subtitle: (lang === "ar" ? row.name_ar : row.name_en) || row.name_en,
     description:
-      (lang === "ar" ? row.description_ar : row.description_en) ||
-      row.description_en ||
-      "",
+      (lang === "ar" ? row.description_ar : row.description_en) || row.description_en || "",
     ...visuals,
   };
 }
 
-export function providerPriceLabel(provider: UIProvider, t: (key: string, options?: Record<string, unknown>) => string) {
-  if (!isFixedPackage(provider.servicePricing)) return formatEGP(provider.hourlyRate, { perHour: true });
-  const label = packageLabel(provider.servicePricing!);
-  return `${formatEGP(provider.hourlyRate)} · ${t(label.key, label.values)}`;
+export function providerPriceLabel(
+  provider: UIProvider,
+  t: (key: string, options?: Record<string, unknown>) => string,
+) {
+  if (isFixedPackage(provider.servicePricing)) {
+    const label = packageLabel(provider.servicePricing!);
+    return `${formatEGP(provider.hourlyRate)} · ${t(label.key, label.values)}`;
+  }
+  return formatProviderPriceWithAmount(
+    t,
+    provider.hourlyRate,
+    provider.servicePricing,
+    currentLang(),
+  );
 }

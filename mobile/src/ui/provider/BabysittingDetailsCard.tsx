@@ -9,6 +9,7 @@ import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { proCard } from "./cards";
 import {
   babysittingCardFooterLines,
+  babysittingSpecialNeedsLabelKey,
   shouldShowBabysittingDetailsCard,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
@@ -24,6 +25,7 @@ type ChildRow = {
   special_needs_note: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  gender?: string | null;
 };
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -88,6 +90,11 @@ export function BabysittingDetailsCard({
           {t("babysittingBooking.childrenCount", { count })}
         </Text>
       </View>
+      {!rows.length && summary.length > 0 ? (
+        <Text size="sm" weight="bold">
+          {t("babysittingBooking.recipientTitle")}
+        </Text>
+      ) : null}
       {rows.length
         ? rows.map((child) => {
             const age = child.date_of_birth
@@ -115,7 +122,7 @@ export function BabysittingDetailsCard({
                 </Text>
                 {child.special_needs ? (
                   <Text size="sm" tone="brand" weight="bold">
-                    {t("babysittingBooking.specialYes")}
+                    {t(babysittingSpecialNeedsLabelKey(child.gender))}
                   </Text>
                 ) : null}
                 {child.special_needs_note ? (
