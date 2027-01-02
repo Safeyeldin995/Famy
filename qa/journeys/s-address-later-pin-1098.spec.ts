@@ -51,14 +51,19 @@ test.describe.serial("address later and pin mismatch (#1098)", () => {
     await expect(page).toHaveURL(/\/home/, { timeout: 60_000 });
 
     await page.goto("/category/quran?mode=online");
+    await expect(page.getByTestId("category-delivery-mode-pending")).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    await expect(
+      page.getByTestId("category-delivery-mode").getByRole("button", { name: "أونلاين" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/متاح 1 مقدم خدمة/)).toBeVisible({ timeout: 60_000 });
     const tutorCard = page.getByRole("link", { name: new RegExp(TUTOR_NAME) }).first();
     await expect(tutorCard).toBeVisible();
     await tutorCard.click();
+    await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}(\/)?$/);
 
-    const providerId = page.url().match(/\/provider\/([0-9a-f-]{36})/i)?.[1];
-    expect(providerId).toBeTruthy();
-    await page.goto(`/online/tutors/${providerId}/request`);
+    await page.getByRole("link", { name: /^احجز مع / }).first().click();
     await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}\/request/);
     await expect(page.getByText("أضف عنوان")).toHaveCount(0);
     const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });
