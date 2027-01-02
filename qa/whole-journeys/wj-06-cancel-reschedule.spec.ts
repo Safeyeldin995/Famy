@@ -112,7 +112,13 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
       .poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 })
       .toBe("cancelled");
     await steps.snap(customer.page, "cancelled");
-    await expect.poll(() => walletAvailable(customer.userId), { timeout: 45_000 }).catch(() => {});
+    try {
+      await expect
+        .poll(() => walletAvailable(customer.userId), { timeout: 45_000 })
+        .toBe(beforeWallet + shownTotal);
+    } catch {
+      // #1090: refund may stay on admin hold; measure actual delta below.
+    }
     const refundDelta = (await walletAvailable(customer.userId)) - beforeWallet;
     if (refundDelta !== shownTotal) {
       const picture = await steps.snap(customer.page, "fault-1090-card-cancel-refund");

@@ -1,6 +1,6 @@
 # Whole journeys — run results
 
-**Reference CI:** `655a51ca` (run 52920102785). **Passed** = reached provider earnings without a harness break.
+**Reference CI:** `cb9d0da` (run 53301491080). **Passed** = reached provider earnings without a harness break. Shard reds are **KnownFaults** (#1081 on wj-01–03 after full visit; expected until #1081 ships). **Harness fix:** wj-06a `expect.poll().catch` → try/catch (TypeError in cb9d0da).
 
 | Journey | Last good step (655a51ca) | Steps after known fault? | Notes |
 | --- | --- | --- | --- |
