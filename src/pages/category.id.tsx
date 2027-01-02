@@ -235,6 +235,13 @@ export function CategoryPageContent({
     setNeedsNursing(value);
     writeNeedsNursing(value);
   };
+  const pricedCatalogService = useMemo(
+    () =>
+      (servicesQ.data ?? []).find((row: { id: string }) => row.id === serviceId) as
+        | PackageService
+        | undefined,
+    [servicesQ.data, serviceId],
+  );
   const sorted = useMemo(() => {
     let base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
     if (deliveryMode === "online" && isTutoring && capsQ.data?.length) {
@@ -581,7 +588,7 @@ export function CategoryPageContent({
                 <ProviderCard
                   grouped
                   p={p}
-                  subtitle={providerPriceLabel(p, t)}
+                  subtitle={providerPriceLabel(p, t, pricedCatalogService)}
                   careType={isElderCategory ? (careTypes[p.id] ?? null) : null}
                   linkTo={
                     deliveryMode === "online"

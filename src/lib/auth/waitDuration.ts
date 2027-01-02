@@ -17,7 +17,7 @@ export function arabicSecondsLabel(n: number): string {
 }
 
 export function arabicMinutesLabel(n: number): string {
-  return arabicCount(n, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة");
+  return arabicCount(n, "دقيقة واحدة", "دقيقتين", "دقائق", "دقيقة");
 }
 
 export function arabicHoursLabel(n: number): string {

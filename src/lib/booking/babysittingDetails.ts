@@ -264,12 +264,12 @@ export function babysittingAnswerSummaryRows(
     "tasks" in source && Array.isArray(source.tasks) && source.tasks.length
       ? joinParts(source.tasks.map((k) => t(`babysittingBooking.tasks.${k}`)))
       : "";
-  const homePresence = "homePresence" in source ? source.homePresence : source.home_presence;
+  const homePresence =
+    "homePresence" in source ? source.homePresence : source.home_presence;
   const home = homePresence ? t(`babysittingBooking.home.${homePresence}`) : "";
   const petsRaw = "pets" in source && Array.isArray(source.pets) ? source.pets : source.pets;
-  const pets = petsRaw?.length
-    ? joinParts(petsRaw.map((k) => t(`babysittingBooking.pets.${k}`)))
-    : "";
+  const pets =
+    petsRaw?.length ? joinParts(petsRaw.map((k) => t(`babysittingBooking.pets.${k}`))) : "";
   const rows: { label: string; value: string }[] = [];
   if (tasks) rows.push({ label: t("babysittingBooking.summaryTasks"), value: tasks });
   if (home) rows.push({ label: t("babysittingBooking.summaryHome"), value: home });
@@ -286,7 +286,11 @@ export function babysittingAnswerSummaryRows(
   const camerasLine = babysittingSupervisionDisplayValue(supervision, t);
   if (supervision === "cameras" && camerasLine) {
     rows.push({ label: t("babysittingBooking.summarySupervision"), value: camerasLine });
-  } else if (homePresence === "alone" && storedSupervision && storedSupervision !== "cameras") {
+  } else if (
+    homePresence === "alone" &&
+    storedSupervision &&
+    storedSupervision !== "cameras"
+  ) {
     const value = babysittingSupervisionDisplayValue(storedSupervision, t);
     if (value) rows.push({ label: t("babysittingBooking.summarySupervision"), value });
   }
@@ -316,5 +320,7 @@ export function babysittingCardFooterLines(
     return babysittingAnswerSummaryRows(parsed, t, joinParts, { supervisionMode });
   }
   const value = babysittingSupervisionDisplayValue(supervisionMode, t);
-  return value ? [{ label: t("babysittingBooking.summarySupervision"), value }] : [];
+  return value
+    ? [{ label: t("babysittingBooking.summarySupervision"), value }]
+    : [];
 }

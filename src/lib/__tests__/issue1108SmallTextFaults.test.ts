@@ -31,17 +31,21 @@ describe("issue #1108 — lesson countdown minutes", () => {
   it("uses «دقيقة واحدة» instead of «1 دقيقة» in Arabic hub countdown parts", async () => {
     const t = await arT();
     expect(t("onlineWeb.hub.cdMinutes", { count: 1 })).toBe("دقيقة واحدة");
-    expect(t("onlineWeb.hub.cdMinutes", { count: 2 })).toBe("دقيقتان");
+    expect(t("onlineWeb.hub.cdMinutes", { count: 2 })).toBe("دقيقتين");
     expect(t("onlineWeb.hub.cdMinutes", { count: 5 })).toBe("5 دقائق");
     expect(t("onlineWeb.hub.cdMinutes", { count: 11 })).toBe("11 دقيقة");
     expect(t("onlineWeb.hub.startsIn", { value: t("onlineWeb.hub.cdMinutes", { count: 1 }) })).toBe(
       "تبدأ بعد دقيقة واحدة",
     );
+    expect(t("onlineWeb.hub.startsIn", { value: t("onlineWeb.hub.cdMinutes", { count: 2 }) })).toBe(
+      "تبدأ بعد دقيقتين",
+    );
+    expect(t("onlineWeb.hub.cdMinutesJoin", { count: 2 })).toBe("دقيقتان");
   });
 
   it("matches OTP wait minute wording", () => {
     expect(arabicMinutesLabel(1)).toBe("دقيقة واحدة");
-    expect(arabicMinutesLabel(2)).toBe("دقيقتان");
+    expect(arabicMinutesLabel(2)).toBe("دقيقتين");
   });
 });
 
@@ -63,8 +67,9 @@ describe("issue #1108 — tutor category card price unit", () => {
         },
       ],
     });
-    expect(providerPriceLabel(ui, t)).toContain("/ الحصة");
-    expect(providerPriceLabel(ui, t)).not.toContain("/ الساعة");
+    const lesson = { slug: "quran-lessons", pricing_model: "hourly", category: { slug: "quran" } };
+    expect(providerPriceLabel(ui, t, lesson)).toContain("/ الحصة");
+    expect(providerPriceLabel(ui, t, lesson)).not.toContain("/ الساعة");
   });
 });
 
