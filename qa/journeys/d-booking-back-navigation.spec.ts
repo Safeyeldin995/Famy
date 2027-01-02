@@ -4,7 +4,7 @@
  * and double confirm creates a single booking.
  */
 import type { Browser, Page } from "@playwright/test";
-import { test, expect, snap, loadedBookingDays } from "./fixtures";
+import { test, expect, snap, loadedBookingDays, db } from "./fixtures";
 import { approvedSitter, bookSitter, newInHomeCustomer } from "./inhome-helpers";
 import { openAsCustomer } from "./payments-helpers";
 
@@ -87,8 +87,12 @@ test("booking exit shows the site dialog once at 390px", async ({ browser }) => 
   const sitter = await approvedSitter(browser, "back-exit");
   const { page, context } = await openBook390(browser, sitter.providerId);
   await pickWhenSlot(page);
+  await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
   const back = page.getByRole("button", { name: "رجوع" });
   await back.click();
+  await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
+  await back.click();
+  await expect(page.getByText("الخطوة 1 من 4")).toBeVisible();
   await back.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByText("الخروج من الحجز؟")).toBeVisible();
@@ -127,13 +131,17 @@ test("double confirm creates only one booking", async ({ browser }) => {
   await completeBabysittingWhereWho(page, customer.kidName);
   await page.getByRole("button", { name: /الدفع نقدا عند الزيارة/ }).click();
   const confirm = page.getByRole("button", { name: /^تأكيد الحجز/ });
-  await Promise.all([
-    page.waitForURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 }),
-    (async () => {
-      await confirm.click();
-      await confirm.click();
-    })(),
-  ]);
+  await confirm.evaluate((b) => {
+    b.click();
+    b.click();
+  });
+  await page.waitForURL(/\/booking\/[0-9a-f-]{36}/, { timeout: 30_000 });
   expect(creates).toBe(1);
+  const { count, error } = await db
+    .from("bookings")
+    .select("*", { count: "exact", head: true })
+    .eq("customer_id", customer.userId);
+  expect(error).toBeNull();
+  expect(count).toBe(1);
   await context.close();
 });
