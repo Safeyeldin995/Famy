@@ -4348,6 +4348,7 @@ const ar: Translation = {
     cardBrandsSubtitle: "Visa · Mastercard · Meeza",
     cashVisitSubtitle: "عند الزيارة",
     payWithWallet: "رصيد المحفظة",
+    heldForAdminReview: "المبلغ محفوظ لدى فامي حتى نراجع ما حدث",
     refundOnTheWay:
       "تم إلغاء الحجز بعد الدفع، وستعيد فامي المبلغ إليك بطريقة الدفع نفسها بعد خصم رسوم الإلغاء إذا كان الإلغاء متأخرا",
     refundedToWallet:
@@ -4458,6 +4459,27 @@ const ar: Translation = {
         critical: "حرجة",
       },
       dismissIncident: "إغلاق دون إجراء",
+    },
+    heldMoney: {
+      title: "فلوس معلقة",
+      reviewHint: "لا تُغلق مراجعة الحصة قبل تسوية المبلغ من القائمة أعلاه",
+      reasonLabel: "سبب القرار (مطلوب لكل التسويات)",
+      reasonRequired: "اكتب سبب القرار أولا",
+      confirm: "تأكيد القرار: {{outcome}}",
+      settled: "تم تسوية المبلغ",
+      customerAmount: "مبلغ العميل",
+      providerAmount: "مبلغ المدرس",
+      applySplit: "تطبيق التقسيم",
+      outcomes: {
+        customer: "كله للعميل",
+        provider: "كله للمدرس",
+        split: "تقسيم",
+      },
+      sources: {
+        cancel_after_start: "إلغاء بعد البداية",
+        attendance_review: "مراجعة الحضور",
+        lesson_report: "بلاغ الحصة",
+      },
     },
     onlineLessonIssues: {
       title: "بلاغات الحصص الأونلاين",

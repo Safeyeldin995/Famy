@@ -70,7 +70,17 @@ export function transferAwaitingConfirmation(p: PaymentLike & { bookingStatus?: 
   );
 }
 
+export function moneyHeldPendingAdminReview(p: PaymentLike & { bookingStatus?: string | null }): boolean {
+  const meta = p.metadata as { held_money_pending?: boolean } | undefined | null;
+  return (
+    CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") &&
+    meta?.held_money_pending === true &&
+    moneyConfirmed(p)
+  );
+}
+
 export function refundOwed(p: PaymentLike & { bookingStatus?: string | null }): boolean {
+  if (moneyHeldPendingAdminReview(p)) return false;
   if (settledViaWallet(p)) return false;
   if (p.paymentStatus === "refunded" || p.paymentStatus === "partially_refunded") return false;
   return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && moneyConfirmed(p);

@@ -4450,6 +4450,7 @@ const en = {
     cardBrandsSubtitle: "Visa · Mastercard · Meeza",
     cashVisitSubtitle: "On visit",
     payWithWallet: "Famy wallet balance",
+    heldForAdminReview: "Famy is holding the amount while we review what happened",
     refundOnTheWay:
       "The booking was cancelled after you paid. Famy will send the money back the same way you paid, minus the cancellation fee if you cancelled late",
     refundedToWallet:
@@ -4563,6 +4564,27 @@ const en = {
         critical: "Critical",
       },
       dismissIncident: "Close with no action",
+    },
+    heldMoney: {
+      title: "Held money",
+      reviewHint: "Do not close an online lesson review until the amount is settled in the list above",
+      reasonLabel: "Reason for the decision (required for every settlement)",
+      reasonRequired: "Enter a reason for the decision first",
+      confirm: "Confirm decision: {{outcome}}",
+      settled: "The amount has been settled",
+      customerAmount: "Customer amount",
+      providerAmount: "Provider amount",
+      applySplit: "Apply split",
+      outcomes: {
+        customer: "All to customer",
+        provider: "All to provider",
+        split: "Split",
+      },
+      sources: {
+        cancel_after_start: "Cancelled after start",
+        attendance_review: "Attendance review",
+        lesson_report: "Lesson report",
+      },
     },
     onlineLessonIssues: {
       title: "Online lesson reports",

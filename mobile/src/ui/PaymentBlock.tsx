@@ -3,7 +3,12 @@ import { runPaymobReturnPolling } from "@shared/paymob/paymobReturnPolling";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AppState, Linking, Pressable, View } from "react-native";
 import { instapayConfig } from "@shared/payout/payoutMethods";
-import { refundedToWallet, refundOwed, transferAwaitingConfirmation } from "@shared/payments/refundOwed";
+import {
+  moneyHeldPendingAdminReview,
+  refundedToWallet,
+  refundOwed,
+  transferAwaitingConfirmation,
+} from "@shared/payments/refundOwed";
 import {
   checkoutButtonKey,
   checkoutWalletSplit,
@@ -153,6 +158,7 @@ export function PaymentBlock({
     metadata: (p?.metadata ?? null) as Record<string, unknown> | null,
     bookingStatus: status,
   };
+  const heldForAdminReview = moneyHeldPendingAdminReview(refundInput);
   const refundOnTheWay = refundOwed(refundInput);
   const transferUnconfirmed = transferAwaitingConfirmation(refundInput);
   const refundInWallet = refundedToWallet(refundInput);
@@ -391,6 +397,7 @@ export function PaymentBlock({
               <Text tone="muted">{t("payment.closedBooking")}</Text>
             )
           )}
+          {heldForAdminReview && <Text weight="bold">{t("payment.heldForAdminReview")}</Text>}
           {refundOnTheWay && <Text weight="bold">{t("payment.refundOnTheWay")}</Text>}
           {transferUnconfirmed && <Text weight="bold">{t("payment.cancelledTransferUnderReview")}</Text>}
           {refundInWallet && <Text weight="bold">{t("payment.refundedToWallet")}</Text>}
