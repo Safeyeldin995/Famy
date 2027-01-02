@@ -84,7 +84,7 @@ export function onlineLessonCancelledCard(
 
   if (fee > 0) {
     lines.push(input.t("onlineWeb.cancelled.fee", { amount: input.formatAmount(fee) }));
-  } else if (!customerPaid) {
+  } else {
     lines.push(input.t("onlineWeb.cancelled.noFee"));
   }
 

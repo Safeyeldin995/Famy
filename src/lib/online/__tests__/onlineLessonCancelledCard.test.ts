@@ -21,7 +21,7 @@ const baseCancellation = {
 };
 
 describe("onlineLessonCancelledCard", () => {
-  it("shows no fee only when nothing was paid", () => {
+  it("not paid: shows no cancellation fee and no wallet line", () => {
     const card = onlineLessonCancelledCard({
       cancellation: { ...baseCancellation, cancellation_fee: 0 } as never,
       cancellationLoading: false,
@@ -37,7 +37,7 @@ describe("onlineLessonCancelledCard", () => {
     expect(card?.lines.some((l) => l.includes("refundedToWallet"))).toBe(false);
   });
 
-  it("shows wallet refund with amount after a paid cancellation", () => {
+  it("paid without a fee: shows no fee then wallet refund", () => {
     const card = onlineLessonCancelledCard({
       cancellation: { ...baseCancellation, cancellation_fee: 0 } as never,
       cancellationLoading: false,
@@ -53,13 +53,18 @@ describe("onlineLessonCancelledCard", () => {
       formatAmount: (n) => `${n} EGP`,
       t,
     });
+    expect(card?.lines).toContain("onlineWeb.cancelled.noFee");
     expect(card?.lines.some((l) => l.includes("onlineWeb.cancelled.refundedToWallet:310 EGP"))).toBe(
       true,
     );
-    expect(card?.lines).not.toContain("onlineWeb.cancelled.noFee");
+    const noFeeIdx = card!.lines.indexOf("onlineWeb.cancelled.noFee");
+    const refundIdx = card!.lines.findIndex((l) =>
+      l.includes("onlineWeb.cancelled.refundedToWallet"),
+    );
+    expect(refundIdx).toBeGreaterThan(noFeeIdx);
   });
 
-  it("shows fee and net wallet refund when a fee was kept", () => {
+  it("paid with a fee: shows fee then net wallet refund", () => {
     const card = onlineLessonCancelledCard({
       cancellation: { ...baseCancellation, cancellation_fee: 50 } as never,
       cancellationLoading: false,
@@ -75,9 +80,15 @@ describe("onlineLessonCancelledCard", () => {
       formatAmount: (n) => `${n} EGP`,
       t,
     });
-    expect(card?.lines.some((l) => l.includes("onlineWeb.cancelled.fee"))).toBe(true);
+    const feeIdx = card!.lines.findIndex((l) => l.includes("onlineWeb.cancelled.fee"));
+    const refundIdx = card!.lines.findIndex((l) =>
+      l.includes("onlineWeb.cancelled.refundedToWallet"),
+    );
+    expect(feeIdx).toBeGreaterThanOrEqual(0);
+    expect(refundIdx).toBeGreaterThan(feeIdx);
     expect(card?.lines.some((l) => l.includes("onlineWeb.cancelled.refundedToWallet:260 EGP"))).toBe(
       true,
     );
+    expect(card?.lines).not.toContain("onlineWeb.cancelled.noFee");
   });
 });
