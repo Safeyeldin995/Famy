@@ -51,14 +51,13 @@ test("wj-06a cancellation: card-paid babysitting refund amount", async ({ browse
       steps,
       async (page) => {
         await page.getByRole("button", { name: new RegExp(customer.childName) }).click();
-        await page.getByRole("button", { name: /فرد بالغ موجود/ }).click();
         await page
           .getByRole("group", { name: "المطلوب من الجليسة" })
           .getByRole("button", { name: "اللعب" })
           .click();
         await page
           .getByRole("group", { name: "من الموجود في المنزل؟" })
-          .getByRole("button", { name: "يوجد أحد من العائلة" })
+          .getByRole("button", { name: "يوجد شخص بالغ من العائلة" })
           .click();
         await page
           .getByRole("group", { name: "هل توجد حيوانات أليفة؟" })
