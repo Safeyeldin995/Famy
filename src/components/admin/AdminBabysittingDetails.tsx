@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { joinUiParts } from "@/lib/format/uiJoin";
 import {
+  babysittingCardFooterLines,
+  shouldShowBabysittingDetailsCard,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -23,25 +25,30 @@ export function AdminBabysittingDetails({
   details,
   childCount,
   children,
+  supervisionMode,
 }: {
   details: unknown;
   childCount: number | null | undefined;
   children: ChildRow[] | null | undefined;
+  supervisionMode?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const parsed: StoredBabysittingDetails = parseStoredBabysittingDetails(details);
   const rows = [...(children ?? [])].sort((a, b) => a.position - b.position);
-  if (!parsed && (childCount ?? 1) <= 1 && rows.length <= 1) return null;
-  const list = (keys: string[] | null | undefined, prefix: string) =>
-    keys?.length
-      ? joinUiParts(
-          keys.map((k) => t(`${prefix}.${k}`)),
-          i18n.language,
-        )
-      : "";
-  const tasks = list(parsed?.tasks, "babysittingBooking.tasks");
-  const pets = list(parsed?.pets, "babysittingBooking.pets");
-  const home = parsed?.home_presence ? t(`babysittingBooking.home.${parsed.home_presence}`) : "";
+  if (
+    !shouldShowBabysittingDetailsCard({
+      parsed,
+      childCount,
+      childrenLength: rows.length,
+      supervisionMode,
+    })
+  ) {
+    return null;
+  }
+
+  const footer = babysittingCardFooterLines(parsed, supervisionMode, t, (parts) =>
+    joinUiParts(parts, i18n.language),
+  );
 
   return (
     <div className="mb-3 space-y-2 rounded-xl border border-border/60 bg-surface p-3 text-xs">
@@ -79,22 +86,11 @@ export function AdminBabysittingDetails({
           )}
         </div>
       ))}
-      {tasks && (
-        <p>
-          <span className="text-muted-foreground">{t("babysittingBooking.tasksTitle")}:</span>{" "}
-          {tasks}
+      {footer.map((row) => (
+        <p key={row.label}>
+          <span className="text-muted-foreground">{row.label}:</span> {row.value}
         </p>
-      )}
-      {home && (
-        <p>
-          <span className="text-muted-foreground">{t("babysittingBooking.homeTitle")}</span> {home}
-        </p>
-      )}
-      {pets && (
-        <p>
-          <span className="text-muted-foreground">{t("babysittingBooking.petsTitle")}</span> {pets}
-        </p>
-      )}
+      ))}
     </div>
   );
 }

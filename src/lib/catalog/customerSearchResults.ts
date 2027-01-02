@@ -9,6 +9,8 @@ export function buildCustomerSearchResults(args: {
   babysitters: Row[];
   teachers: Row[];
   elderCare: Row[];
+  /** When set, the tutoring filter shows only this teaching category door. */
+  teachingDoorSlug?: string | null;
 }): CustomerProvider[] {
   const list = customerProviders(
     args.filter === "tutoring"
@@ -22,6 +24,9 @@ export function buildCustomerSearchResults(args: {
     if (args.filter === "babysitting" && !p.categorySlugs.includes("babysitting")) return false;
     if (args.filter === "tutoring" && !p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)))
       return false;
+    if (args.filter === "tutoring" && args.teachingDoorSlug) {
+      if (!p.categorySlugs.includes(args.teachingDoorSlug)) return false;
+    }
     if (args.filter === "elderly-care" && !p.categorySlugs.includes("elderly-care")) return false;
     if (args.filter === "top" && p.rating < 4.85) return false;
     if (!term) return true;

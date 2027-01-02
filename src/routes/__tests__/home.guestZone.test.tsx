@@ -37,6 +37,15 @@ vi.mock("@/lib/provider/onboarding-queries", () => ({
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: state.blocking }),
 }));
+vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
+  useOnlineSessionsAvailable: () => ({
+    data: { onlineSessions: false },
+    isLoading: false,
+    isSuccess: true,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
 vi.mock("@/components/home/GuestZonePicker", () => ({
   GuestZonePicker: () => <div data-testid="guest-zone-picker" />,
 }));

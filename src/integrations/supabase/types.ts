@@ -5004,6 +5004,10 @@ export type Database = {
         Args: { p_booking_id: string };
         Returns: number;
       };
+      online_lesson_modification_closed_for_party: {
+        Args: { p_booking_id: string };
+        Returns: boolean;
+      };
       cancellation_policy: {
         Args: Record<PropertyKey, never>;
         Returns: { fee_mode: string; fee_value: number; free_cancel_hours: number }[];

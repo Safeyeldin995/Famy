@@ -14,6 +14,11 @@ import { pathToFileURL } from "node:url";
 import { loadLocalCiEnv } from "./env.mjs";
 
 loadLocalCiEnv();
+if (process.argv.includes("--no-livekit")) {
+  delete process.env.LIVEKIT_URL;
+  delete process.env.LIVEKIT_API_KEY;
+  delete process.env.LIVEKIT_API_SECRET;
+}
 // Server-only values for the app's server functions. The service role key is
 // the local stack's development key; it never reaches the browser bundle.
 process.env.SUPABASE_SERVICE_ROLE_KEY ??= process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY;

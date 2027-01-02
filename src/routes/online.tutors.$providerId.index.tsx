@@ -26,6 +26,7 @@ import { translationKey, useTextTranslations } from "@/lib/translation/useTextTr
 import { v5Card, v5StickyBar } from "@/lib/web/v5Classes";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { summarizeTutorTeaching, type DirectoryCapability } from "@/lib/online/onlineTutorDirectory";
+import { teachingCapabilitiesForMode } from "@/lib/tutoring/capabilitySessionPrice";
 import { groupTeaching, teachingGroupPrice } from "@/lib/provider/teachingGroups";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/components/provider/ProviderTrust";
 import { ProviderCredentialsSection } from "@/components/provider/ProviderCredentialsSection";
@@ -80,7 +81,8 @@ function OnlineTutorProfile() {
   const capsQ = useApprovedTeachingCapabilities(roleKnown && !isTutorAccount ? providerId : undefined);
   // Online profile: only what can be taught online (no music at-home-only lessons — #641).
   const caps = onlineTeachingCapabilities(capsQ.data ?? []);
-  const summary = summarizeTutorTeaching(caps as DirectoryCapability[]);
+  const onlineCaps = teachingCapabilitiesForMode(caps, "online");
+  const summary = summarizeTutorTeaching(onlineCaps as DirectoryCapability[]);
   const curriculaQ = useCurriculaWithStyle();
   const styleByCurriculum = new Map(
     (curriculaQ.data ?? []).map((c) => [c.code, c.level_label_style] as const),
@@ -149,7 +151,7 @@ function OnlineTutorProfile() {
   const priceLabel = providerPriceLabel(ui, t);
   const firstName = (ui.name || t("provider2.unnamed")).split(" ")[0];
   const bookLabel = t("providerProfile.bookWith", { name: firstName });
-  const groups = groupTeaching(caps as DirectoryCapability[], styleByCurriculum, lang);
+  const groups = groupTeaching(onlineCaps as DirectoryCapability[], styleByCurriculum, lang);
   // #721: «محفظ» wording when the tutor only teaches Quran online.
   const capCategories = [...new Set(caps.map((c) => c.categorySlug).filter(Boolean))];
   const singleCategory = capCategories.length === 1 ? (capCategories[0] ?? null) : null;
