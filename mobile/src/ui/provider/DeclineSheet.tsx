@@ -14,11 +14,13 @@ export function DeclineSheet({
   visible,
   onClose,
   title,
+  bodyExtra,
 }: {
   bookingId: string;
   visible: boolean;
   onClose: () => void;
   title: string;
+  bodyExtra?: string;
 }) {
   const { t, i18n } = useTranslation();
   const reasons = useCancellationReasons("provider");
@@ -77,6 +79,11 @@ export function DeclineSheet({
           </View>
         }
       >
+        {bodyExtra ? (
+          <Text tone="muted" size="sm">
+            {bodyExtra}
+          </Text>
+        ) : null}
         <Text tone="muted" size="sm">
           {t("pro.booking.irreversible")}
         </Text>

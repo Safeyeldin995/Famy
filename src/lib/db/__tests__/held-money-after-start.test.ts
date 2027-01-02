@@ -24,9 +24,11 @@ let nextTxn = 9_600_000;
 
 beforeAll(async () => {
   db = await createBookingLifecycleDb();
-  await tryAsService(db, "UPDATE public.settings SET value = $1::jsonb WHERE key = 'cancellation_policy'", [
-    JSON.stringify({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 48 }),
-  ]);
+  await tryAsService(
+    db,
+    "UPDATE public.settings SET value = $1::jsonb WHERE key = 'cancellation_policy'",
+    [JSON.stringify({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 48 })],
+  );
   await tryAsUser(
     db,
     IDS.adminUser,
@@ -40,7 +42,11 @@ afterAll(async () => {
 });
 
 async function balance(): Promise<number> {
-  const r = await tryAsService(db, "SELECT public.customer_wallet_balance_internal($1::uuid)::text AS b", [IDS.customer]);
+  const r = await tryAsService(
+    db,
+    "SELECT public.customer_wallet_balance_internal($1::uuid)::text AS b",
+    [IDS.customer],
+  );
   return Number((r.rows?.[0] as { b: string }).b);
 }
 
@@ -104,7 +110,10 @@ const cancel = async (user: string, bookingId: string) => {
     user === IDS.providerUser
       ? await cancellationReasonFor(db, "provider", ["confirmed"])
       : await cancellationReasonFor(db, "customer", ["confirmed"]);
-  return tryAsUser(db, user, "SELECT public.cancel_booking($1::uuid, $2::uuid, NULL) AS id", [bookingId, reason]);
+  return tryAsUser(db, user, "SELECT public.cancel_booking($1::uuid, $2::uuid, NULL) AS id", [
+    bookingId,
+    reason,
+  ]);
 };
 
 const decide = (
@@ -176,7 +185,11 @@ describe("cancel after start holds money", () => {
 });
 
 describe("admin_decide_booking_held_money", () => {
-  async function cancelledAfterStartWithHold(): Promise<{ bookingId: string; holdId: string; amount: number }> {
+  async function cancelledAfterStartWithHold(): Promise<{
+    bookingId: string;
+    holdId: string;
+    amount: number;
+  }> {
     const bookingId = await inHomeConfirmedAtStartOffset(-1);
     const { amount } = await captureCard(bookingId);
     expect((await cancel(IDS.customer, bookingId)).error).toBeUndefined();
@@ -188,8 +201,12 @@ describe("admin_decide_booking_held_money", () => {
   it("pays all held money to the customer wallet once", async () => {
     const { bookingId, holdId, amount } = await cancelledAfterStartWithHold();
     const before = await balance();
-    expect((await decide(holdId, "customer", amount, null, "k-customer-all")).error).toBeUndefined();
-    expect((await decide(holdId, "customer", amount, null, "k-customer-all")).rows?.[0]?.r).toMatchObject({
+    expect(
+      (await decide(holdId, "customer", amount, null, "k-customer-all")).error,
+    ).toBeUndefined();
+    expect(
+      (await decide(holdId, "customer", amount, null, "k-customer-all")).rows?.[0]?.r,
+    ).toMatchObject({
       replayed: true,
     });
     expect(Number((await credits(bookingId))[0]!.amount)).toBeCloseTo(amount, 2);
@@ -200,7 +217,9 @@ describe("admin_decide_booking_held_money", () => {
   it("refuses a second decision with a different key", async () => {
     const { holdId, amount } = await cancelledAfterStartWithHold();
     expect((await decide(holdId, "customer", amount, null, "k1")).error).toBeUndefined();
-    expect((await decide(holdId, "provider", null, amount, "k2")).error).toMatch(/already resolved|HELD_MONEY_ALREADY/);
+    expect((await decide(holdId, "provider", null, amount, "k2")).error).toMatch(
+      /already resolved|HELD_MONEY_ALREADY/,
+    );
   });
 
   it("refuses amounts above what was paid", async () => {
@@ -215,7 +234,9 @@ describe("admin_decide_booking_held_money", () => {
     const customerPart = 120;
     const providerPart = amount - customerPart;
     expect(providerPart + customerPart).toBeCloseTo(amount, 2);
-    expect((await decide(holdId, "split", customerPart, providerPart, "k-split")).error).toBeUndefined();
+    expect(
+      (await decide(holdId, "split", customerPart, providerPart, "k-split")).error,
+    ).toBeUndefined();
     expect(Number((await credits(bookingId))[0]!.amount)).toBeCloseTo(customerPart, 2);
     const ledger = await queryRows<{ direction: string; amount: string }>(
       db,
@@ -223,9 +244,49 @@ describe("admin_decide_booking_held_money", () => {
       [bookingId],
     );
     const net =
-      ledger.reduce((s, r) => s + (r.direction === "credit" ? Number(r.amount) : -Number(r.amount)), 0) +
-      customerPart;
+      ledger.reduce(
+        (s, r) => s + (r.direction === "credit" ? Number(r.amount) : -Number(r.amount)),
+        0,
+      ) + customerPart;
     expect(net).toBeGreaterThan(0);
+  });
+});
+
+describe("manual transfer captured after post-start cancel", () => {
+  it("opens an admin money hold when an admin confirms the receipt after cancel", async () => {
+    const bookingId = await inHomeConfirmedAtStartOffset(-30);
+    const amount = (
+      await queryRows<{ total: string }>(
+        db,
+        "SELECT price_total::text AS total FROM public.bookings WHERE id = $1",
+        [bookingId],
+      )
+    )[0]!.total;
+    const paymentId = randomUUID();
+    await asServiceRole(db, () =>
+      db.query(
+        `INSERT INTO public.payments (id, booking_id, customer_id, amount, status, payment_method_id, proof_path, metadata, payment_method_type, payment_method_code)
+         SELECT $1::uuid, $2::uuid, b.customer_id, b.price_total, 'pending_review', m.id, 'receipts/' || $1 || '.jpg', '{}'::jsonb, 'manual_transfer', 'instapay'
+         FROM public.bookings b
+         JOIN public.payment_methods m ON m.code = 'instapay'
+         WHERE b.id = $2`,
+        [paymentId, bookingId],
+      ),
+    );
+    expect((await cancel(IDS.customer, bookingId)).error).toBeUndefined();
+    const beforeHolds = await openHolds(bookingId);
+    expect(beforeHolds.length).toBe(0);
+    const cap = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.provider_review_manual_payment($1::uuid, 'capture') AS payload",
+      [paymentId],
+    );
+    expect(cap.error).toBeUndefined();
+    const afterHolds = await openHolds(bookingId);
+    expect(afterHolds.length).toBe(1);
+    expect(await paymentStatus(db, paymentId)).toBe("captured");
+    expect(Number(amount)).toBeGreaterThan(0);
   });
 });
 
@@ -240,10 +301,11 @@ describe("admin_resolve_online_session_review", () => {
        VALUES ($1, $2, 'test: admin_review_overlap', 'open')`,
       [reviewId, bookingId],
     );
-    await tryAsService(db, "SELECT public.ensure_booking_admin_money_hold($1::uuid, 'attendance_review', $2::uuid)", [
-      bookingId,
-      reviewId,
-    ]);
+    await tryAsService(
+      db,
+      "SELECT public.ensure_booking_admin_money_hold($1::uuid, 'attendance_review', $2::uuid)",
+      [bookingId, reviewId],
+    );
     const dismiss = await tryAsUser(
       db,
       IDS.adminUser,

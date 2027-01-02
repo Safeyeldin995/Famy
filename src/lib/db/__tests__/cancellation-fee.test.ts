@@ -144,6 +144,14 @@ describe("cancellation fee policy", () => {
     expect(ledger).toEqual([
       { kind: "cancellation_fee_provider_share", direction: "credit", amount: "50.00" },
     ]);
+
+    const recordRefund = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_record_payment_refund($1, 'should be blocked')",
+      [paymobId],
+    );
+    expect(recordRefund.error).toMatch(/wallet|refund|settled/i);
   });
 
   it("charges nothing when the provider cancels or the provider didn't show up", async () => {

@@ -132,6 +132,28 @@ export function AdminHeldMoneyQueue() {
                 {t("admin.heldMoney.waitingMinutes", { count: row.waiting_minutes })}
               </span>
             ) : null}
+            {row.carried_fees_amount != null && row.carried_fees_amount > 0 ? (
+              <span className="text-muted-foreground">
+                {t("admin.heldMoney.carriedFeesLine", {
+                  amount: formatEGP(row.carried_fees_amount),
+                })}
+              </span>
+            ) : null}
+            {row.customer_joined != null && row.provider_joined != null ? (
+              <span className="w-full text-[13px] text-muted-foreground">
+                {t("admin.heldMoney.sessionJoined", {
+                  customer: row.customer_joined
+                    ? t("admin.heldMoney.joinedYes")
+                    : t("admin.heldMoney.joinedNo"),
+                  provider: row.provider_joined
+                    ? t("admin.heldMoney.joinedYes")
+                    : t("admin.heldMoney.joinedNo"),
+                })}
+                {row.overlap_minutes != null
+                  ? ` · ${t("admin.heldMoney.overlapMinutes", { count: row.overlap_minutes })}`
+                  : ""}
+              </span>
+            ) : null}
             {row.row_reason ? (
               <span className="w-full text-[13px] text-muted-foreground">{row.row_reason}</span>
             ) : null}

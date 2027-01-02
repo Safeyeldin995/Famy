@@ -191,7 +191,7 @@ BEGIN
       'Held booking money needs a decision',
       'مبلغ معلق يحتاج قرارا',
       'A booking needs an admin money decision.',
-      'حجز فيه مبلغ معلق محتاج قرار من الإدارة',
+      'حجز فيه مبلغ معلق يحتاج قرارا من الإدارة',
       jsonb_build_object('booking_id', p_booking_id, 'booking_code', v_code),
       '/admin/bookings#held-money-queue',
       p_booking_id
@@ -217,37 +217,56 @@ AS $$
 DECLARE
   v_b public.bookings%ROWTYPE;
   v_provider_user uuid;
-  v_amt text;
+  v_amt_c text;
+  v_amt_p text;
+  v_body_c_ar text;
+  v_body_p_ar text;
 BEGIN
   SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
   IF NOT FOUND THEN
     RETURN;
   END IF;
   SELECT profile_id INTO v_provider_user FROM public.providers WHERE id = v_b.provider_id;
-  v_amt := trim(to_char(COALESCE(p_customer, 0), 'FM999999990.##'));
+  v_amt_c := trim(to_char(COALESCE(p_customer, 0), 'FM999999990.##'));
+  v_amt_p := trim(to_char(COALESCE(p_provider, 0), 'FM999999990.##'));
 
-  IF p_customer > 0 THEN
-    INSERT INTO public.notifications (
-      user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
-      payload, deep_link, booking_id
-    ) VALUES (
-      v_b.customer_id,
-      'held_money_decided',
-      'booking',
-      'Booking money decision',
-      v_amt || ' EGP was returned to your wallet.',
-      'Booking money decision',
-      'قرار بشأن المبلغ المعلق',
-      v_amt || ' EGP was returned to your wallet.',
-      'بعد مراجعة فامي أعدنا ' || v_amt || ' ج.م إلى محفظتك',
-      jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer),
-      '/wallet',
-      p_booking_id
-    );
+  IF p_outcome = 'customer' OR (p_outcome = 'split' AND p_customer > 0) THEN
+    v_body_c_ar := 'بعد مراجعة فامي تقرر رد المبلغ كاملا للعميل';
+    IF p_outcome = 'split' THEN
+      v_body_c_ar := 'بعد مراجعة فامي أعدنا ' || v_amt_c || ' ج.م إلى محفظتك';
+    END IF;
+  ELSE
+    v_body_c_ar := 'بعد مراجعة فامي تقرر دفع المبلغ لمقدم الخدمة';
   END IF;
 
-  IF v_provider_user IS NOT NULL AND p_provider > 0 THEN
-    v_amt := trim(to_char(p_provider, 'FM999999990.##'));
+  INSERT INTO public.notifications (
+    user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
+    payload, deep_link, booking_id
+  ) VALUES (
+    v_b.customer_id,
+    'held_money_decided',
+    'booking',
+    'Booking money decision',
+    v_body_c_ar,
+    'Booking money decision',
+    'قرار بشأن المبلغ المعلق',
+    v_body_c_ar,
+    v_body_c_ar,
+    jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer, 'provider_amount', p_provider),
+    CASE WHEN p_customer > 0 THEN '/wallet' ELSE '/booking/' || p_booking_id::text END,
+    p_booking_id
+  );
+
+  IF v_provider_user IS NOT NULL THEN
+    IF p_outcome = 'provider' OR (p_outcome = 'split' AND p_provider > 0) THEN
+      v_body_p_ar := 'بعد مراجعة فامي تقرر دفع المبلغ لمقدم الخدمة';
+      IF p_outcome = 'split' THEN
+        v_body_p_ar := 'بعد مراجعة فامي أضيف ' || v_amt_p || ' ج.م إلى رصيدك';
+      END IF;
+    ELSE
+      v_body_p_ar := 'بعد مراجعة فامي تقرر رد المبلغ كاملا للعميل';
+    END IF;
+
     INSERT INTO public.notifications (
       user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
       payload, deep_link, booking_id
@@ -256,13 +275,13 @@ BEGIN
       'held_money_decided',
       'booking',
       'Booking money decision',
-      v_amt || ' EGP was added to your balance.',
+      v_body_p_ar,
       'Booking money decision',
       'قرار بشأن المبلغ المعلق',
-      v_amt || ' EGP was added to your balance.',
-      'بعد مراجعة فامي أضيف ' || v_amt || ' ج.م إلى رصيدك',
-      jsonb_build_object('outcome', p_outcome, 'provider_amount', p_provider),
-      '/pro/wallet',
+      v_body_p_ar,
+      v_body_p_ar,
+      jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer, 'provider_amount', p_provider),
+      '/pro/earnings',
       p_booking_id
     );
   END IF;
@@ -274,23 +293,36 @@ GRANT EXECUTE ON FUNCTION public.admin_notify_held_money_decided(uuid, text, num
 
 CREATE OR REPLACE FUNCTION public.booking_admin_decidable_amount(p_booking_id uuid)
 RETURNS numeric
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE((
-    SELECT public.payment_held_after_card_refund(p)
-    FROM public.payments p
-    WHERE p.booking_id = p_booking_id
-      AND p.status = 'captured'
-      AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
-    ORDER BY p.captured_at DESC NULLS LAST, p.created_at DESC
-    LIMIT 1
-  ), 0);
+DECLARE
+  v_held numeric := 0;
+  v_carried numeric := 0;
+BEGIN
+  IF auth.uid() IS NULL OR public.has_role(auth.uid(), 'admin') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Admin required.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(public.payment_held_after_card_refund(p), 0) INTO v_held
+  FROM public.payments p
+  WHERE p.booking_id = p_booking_id
+    AND p.status = 'captured'
+    AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+  ORDER BY p.captured_at DESC NULLS LAST, p.created_at DESC
+  LIMIT 1;
+
+  SELECT COALESCE(b.carried_fees_amount, 0) INTO v_carried
+  FROM public.bookings b
+  WHERE b.id = p_booking_id;
+
+  RETURN GREATEST(v_held - LEAST(v_carried, v_held), 0);
+END;
 $$;
 
-REVOKE ALL ON FUNCTION public.booking_admin_decidable_amount(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.booking_admin_decidable_amount(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.booking_admin_decidable_amount(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.booking_admin_money_hold_open(p_booking_id uuid)
@@ -343,7 +375,10 @@ DECLARE
   v_idem text;
   v_method text;
   v_carried numeric := 0;
+  v_pool numeric := 0;
   v_wallet_already numeric := 0;
+  v_ledger_id uuid;
+  v_booking_id uuid;
 BEGIN
   IF v_admin IS NULL OR NOT public.has_role(v_admin, 'admin') THEN
     RAISE EXCEPTION 'Admin required.' USING ERRCODE = '42501';
@@ -358,6 +393,15 @@ BEGIN
     RAISE EXCEPTION 'HELD_MONEY_OUTCOME_INVALID' USING ERRCODE = '23514';
   END IF;
 
+  SELECT h.booking_id INTO v_booking_id
+  FROM public.booking_admin_money_holds h
+  WHERE h.id = p_hold_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'HELD_MONEY_NOT_FOUND' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT * INTO v_b FROM public.bookings WHERE id = v_booking_id FOR UPDATE;
+
   SELECT * INTO v_hold FROM public.booking_admin_money_holds WHERE id = p_hold_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'HELD_MONEY_NOT_FOUND' USING ERRCODE = 'P0002';
@@ -370,8 +414,6 @@ BEGIN
     END IF;
     RAISE EXCEPTION 'HELD_MONEY_ALREADY_RESOLVED: This hold was already settled.' USING ERRCODE = '23514';
   END IF;
-
-  SELECT * INTO v_b FROM public.bookings WHERE id = v_hold.booking_id FOR UPDATE;
   PERFORM public.lock_customer_debts(v_b.customer_id);
   PERFORM public.lock_customer_wallet(v_b.customer_id);
   PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || v_hold.booking_id::text, 0));
@@ -403,24 +445,35 @@ BEGIN
     RAISE EXCEPTION 'HELD_MONEY_BOOKING_PRICING: Booking price is missing.' USING ERRCODE = '23514';
   END IF;
 
+  v_method := COALESCE(v_pay.payment_method_code, v_pay.payment_method_type);
+  v_carried := LEAST(COALESCE(v_b.carried_fees_amount, 0), v_held);
+  IF v_carried > 0 THEN
+    v_carried := public.settle_carried_fees(v_b.id, v_method, v_admin);
+    IF v_carried <= 0 THEN
+      RAISE EXCEPTION 'HELD_MONEY_CARRIED_FEES: Carried fees could not be settled for this booking.' USING ERRCODE = '23514';
+    END IF;
+    v_carried := LEAST(v_carried, v_held);
+  END IF;
+  v_pool := GREATEST(v_held - v_carried, 0);
+
   IF p_outcome = 'customer' THEN
-    v_customer_gross := v_held;
+    v_customer_gross := v_pool;
     v_provider_gross := 0;
   ELSIF p_outcome = 'provider' THEN
     v_customer_gross := 0;
-    v_provider_gross := v_held;
+    v_provider_gross := v_pool;
   ELSE
     IF v_customer_gross < 0 OR v_provider_gross < 0 OR v_customer_gross + v_provider_gross <= 0 THEN
       RAISE EXCEPTION 'HELD_MONEY_SPLIT_INVALID' USING ERRCODE = '23514';
     END IF;
-    IF abs((v_customer_gross + v_provider_gross) - v_held) > 0.009 THEN
-      RAISE EXCEPTION 'HELD_MONEY_SPLIT_MUST_EQUAL_HELD: Customer and provider parts must equal the held amount (%).', v_held
+    IF abs((v_customer_gross + v_provider_gross) - v_pool) > 0.009 THEN
+      RAISE EXCEPTION 'HELD_MONEY_SPLIT_MUST_EQUAL_HELD: Customer and provider parts must equal the settled amount (%).', v_pool
         USING ERRCODE = '23514';
     END IF;
   END IF;
 
-  IF v_customer_gross + v_provider_gross > v_held + 0.009 THEN
-    RAISE EXCEPTION 'HELD_MONEY_TOO_HIGH: At most % can be settled.', v_held USING ERRCODE = '23514';
+  IF v_customer_gross + v_provider_gross > v_pool + 0.009 THEN
+    RAISE EXCEPTION 'HELD_MONEY_TOO_HIGH: At most % can be settled.', v_pool USING ERRCODE = '23514';
   END IF;
 
   IF v_provider_gross > 0 AND v_provider_net <= 0 THEN
@@ -434,17 +487,19 @@ BEGIN
     RETURN jsonb_build_object('replayed', true, 'hold_id', p_hold_id);
   END IF;
 
-  v_method := COALESCE(v_pay.payment_method_code, v_pay.payment_method_type);
-
-  IF v_customer_gross > 0 THEN
-    v_carried := LEAST(COALESCE(v_b.carried_fees_amount, 0), v_customer_gross);
-    IF v_carried > 0 THEN
-      v_carried := LEAST(public.settle_carried_fees(v_b.id, v_method, v_admin), v_customer_gross);
+  IF p_outcome = 'provider' THEN
+    IF v_pool + 0.009 < v_provider_net THEN
+      RAISE EXCEPTION 'HELD_MONEY_PROVIDER_NET_TOO_HIGH: The provider share exceeds the held amount.' USING ERRCODE = '23514';
     END IF;
-    v_customer_credit := GREATEST(v_customer_gross - v_carried, 0);
-  END IF;
-
-  IF v_provider_gross > 0 THEN
+    v_provider_ledger := v_provider_net;
+    v_platform_keeps := GREATEST(v_pool - v_provider_net, 0);
+    v_customer_credit := 0;
+  ELSIF p_outcome = 'customer' THEN
+    v_customer_credit := v_pool;
+    v_provider_ledger := 0;
+    v_platform_keeps := 0;
+  ELSE
+    v_customer_credit := v_customer_gross;
     v_provider_ledger := ROUND(
       v_provider_gross * (v_provider_net / NULLIF(v_b.price_total, 0)),
       2
@@ -469,7 +524,7 @@ BEGIN
   END IF;
 
   IF v_provider_ledger > 0 THEN
-    PERFORM public.ledger_insert_entry(
+    v_ledger_id := public.ledger_insert_entry(
       v_b.provider_id,
       v_b.id,
       'online_provider_share',
@@ -480,6 +535,9 @@ BEGIN
       v_admin,
       NULL
     );
+    IF v_ledger_id IS NULL THEN
+      RAISE EXCEPTION 'LEDGER_IDEMPOTENCY_CONFLICT: The provider share could not be recorded.' USING ERRCODE = '23505';
+    END IF;
   END IF;
 
   PERFORM public.release_unheld_carried_fees(v_b.id);
@@ -489,7 +547,7 @@ BEGIN
   PERFORM set_config('app.ledger_internal_capture', 'on', true);
   UPDATE public.payments
   SET status = CASE
-        WHEN v_customer_gross >= v_held - 0.009 AND v_provider_gross <= 0.009 THEN 'refunded'::public.payment_status
+        WHEN v_customer_gross >= v_pool - 0.009 AND v_provider_gross <= 0.009 THEN 'refunded'::public.payment_status
         WHEN v_customer_credit > 0 AND v_provider_gross <= 0.009 THEN 'refunded'::public.payment_status
         ELSE status
       END,
@@ -535,10 +593,6 @@ BEGIN
   END IF;
 
   PERFORM public.admin_notify_held_money_decided(v_hold.booking_id, p_outcome, v_customer_credit, v_provider_ledger);
-
-  IF v_provider_gross > 0 THEN
-    PERFORM public.online_lesson_release_payout_hold(v_hold.booking_id, false);
-  END IF;
 
   RETURN jsonb_build_object(
     'hold_id', p_hold_id,
@@ -1035,24 +1089,10 @@ BEGIN
     RAISE EXCEPTION 'Open online session review not found.' USING ERRCODE = '42501';
   END IF;
 
-  IF public.booking_money_held(v_review.booking_id) THEN
-    IF public.booking_admin_money_hold_open(v_review.booking_id) THEN
-      RAISE EXCEPTION 'HELD_MONEY_DECISION_REQUIRED: Settle the held money before closing this review.'
-        USING ERRCODE = '23514';
-    ELSIF NOT EXISTS (
-      SELECT 1 FROM public.booking_admin_money_holds h
-      WHERE h.booking_id = v_review.booking_id AND h.status = 'resolved'
-    ) AND EXISTS (
-      SELECT 1 FROM public.payments p
-      WHERE p.booking_id = v_review.booking_id
-        AND p.status = 'captured'
-        AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
-        AND public.payment_held_after_card_refund(p) > 0.009
-    ) THEN
-      PERFORM public.ensure_booking_admin_money_hold(v_review.booking_id, 'attendance_review', v_review.id);
-      RAISE EXCEPTION 'HELD_MONEY_DECISION_REQUIRED: Settle the held money before closing this review.'
-        USING ERRCODE = '23514';
-    END IF;
+  IF public.booking_money_held(v_review.booking_id)
+     AND public.booking_admin_money_hold_open(v_review.booking_id) THEN
+    RAISE EXCEPTION 'HELD_MONEY_DECISION_REQUIRED: Settle the held money before closing this review.'
+      USING ERRCODE = '23514';
   END IF;
 
   UPDATE public.online_session_admin_reviews r
@@ -1436,7 +1476,10 @@ BEGIN
       END IF;
     END IF;
 
-    PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'lesson_report', v_id);
+    -- Completed lessons: uphold / reject only (lesson_report payout hold), no admin money queue (#1090).
+    IF v_booking.status IS DISTINCT FROM 'completed' THEN
+      PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'lesson_report', v_id);
+    END IF;
   END IF;
 
   RETURN v_id;
@@ -1509,16 +1552,6 @@ BEGIN
   SET provider_payout_held = false
   WHERE id = p_booking_id AND provider_payout_held IS TRUE;
 
-  UPDATE public.booking_admin_money_holds h
-  SET status = 'resolved',
-      outcome = CASE WHEN COALESCE(p_report_rejected, false) THEN 'provider' ELSE 'customer' END,
-      decided_at = now(),
-      decision_note = 'Lesson report payout hold released'
-  WHERE h.booking_id = p_booking_id
-    AND h.status = 'open'
-    AND h.source = 'lesson_report'
-    AND h.decided_at IS NULL;
-
   IF v_b.status <> 'completed' THEN
     RETURN 'released';
   END IF;
@@ -1572,6 +1605,25 @@ $$;
 REVOKE ALL ON FUNCTION public.booking_admin_money_hold_blocks_parallel_refund(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.booking_admin_money_hold_blocks_parallel_refund(uuid) TO service_role;
 
+CREATE OR REPLACE FUNCTION public.clear_booking_held_money_pending(p_booking_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  PERFORM set_config('app.wallet_checkout_adjust', 'on', true);
+  UPDATE public.payments
+  SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('held_money_pending', false)
+  WHERE booking_id = p_booking_id
+    AND status = 'captured';
+  PERFORM set_config('app.wallet_checkout_adjust', 'off', true);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.clear_booking_held_money_pending(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.clear_booking_held_money_pending(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.sync_lesson_report_admin_money_hold(
   p_booking_id uuid,
   p_admin uuid,
@@ -1601,6 +1653,8 @@ BEGIN
   WHERE h.booking_id = p_booking_id
     AND h.status = 'open'
     AND h.source = 'lesson_report';
+
+  PERFORM public.clear_booking_held_money_pending(p_booking_id);
 END;
 $$;
 
@@ -1621,6 +1675,7 @@ DECLARE
   v_booking_id uuid;
   v_note text := btrim(p_admin_notes);
   v_admin uuid := auth.uid();
+  v_share numeric := 0;
 BEGIN
   IF v_admin IS NULL OR public.has_role(v_admin, 'admin') IS NOT TRUE THEN
     RAISE EXCEPTION 'Admin authorization required.' USING ERRCODE = '42501';
@@ -1648,15 +1703,34 @@ BEGIN
 
   PERFORM public.online_lesson_release_payout_hold(v_booking_id, p_status = 'rejected');
 
-  PERFORM public.sync_lesson_report_admin_money_hold(
-    v_booking_id,
-    v_admin,
-    v_note,
-    'provider',
-    0,
-    NULL,
-    'lesson_report_closed:' || p_id::text
-  );
+  IF p_status = 'rejected' THEN
+    SELECT COALESCE(SUM(e.amount), 0) INTO v_share
+    FROM public.provider_ledger_entries e
+    WHERE e.booking_id = v_booking_id
+      AND e.kind = 'online_provider_share'
+      AND e.direction = 'credit';
+    PERFORM public.sync_lesson_report_admin_money_hold(
+      v_booking_id,
+      v_admin,
+      v_note,
+      'provider',
+      0,
+      v_share,
+      'lesson_report_closed:' || p_id::text
+    );
+  ELSE
+    PERFORM public.sync_lesson_report_admin_money_hold(
+      v_booking_id,
+      v_admin,
+      v_note,
+      'customer',
+      0,
+      0,
+      'lesson_report_closed:' || p_id::text
+    );
+  END IF;
+
+  PERFORM public.clear_booking_held_money_pending(v_booking_id);
 END;
 $$;
 
@@ -1926,6 +2000,7 @@ BEGIN
     GREATEST(v_share - v_debit, 0),
     v_key
   );
+  PERFORM public.clear_booking_held_money_pending(v_b.id);
 
   RETURN jsonb_build_object(
     'report_id', p_id,
@@ -1941,3 +2016,212 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_uphold_online_lesson_issue(uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_uphold_online_lesson_issue(uuid, numeric, text) TO authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 13) Audit 2 Jan 2026 — backfill review holds, capture-after-cancel queue, admin list
+-- ---------------------------------------------------------------------------
+DO $backfill$
+DECLARE
+  v_row record;
+BEGIN
+  FOR v_row IN
+    SELECT r.id AS review_id, r.booking_id
+    FROM public.online_session_admin_reviews r
+    WHERE r.status = 'open'
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM public.payments p
+      WHERE p.booking_id = v_row.booking_id
+        AND p.status = 'captured'
+        AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+        AND public.payment_held_after_card_refund(p) > 0.009
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.booking_admin_money_holds h
+      WHERE h.booking_id = v_row.booking_id AND h.status = 'open'
+    ) THEN
+      INSERT INTO public.booking_admin_money_holds (booking_id, source, review_id, status)
+      VALUES (v_row.booking_id, 'attendance_review', v_row.review_id, 'open');
+      PERFORM public.admin_notify_money_hold_opened(v_row.booking_id);
+      PERFORM set_config('app.wallet_checkout_adjust', 'on', true);
+      UPDATE public.payments
+      SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('held_money_pending', true)
+      WHERE booking_id = v_row.booking_id AND status = 'captured';
+      PERFORM set_config('app.wallet_checkout_adjust', 'off', true);
+    END IF;
+  END LOOP;
+END;
+$backfill$;
+
+CREATE OR REPLACE FUNCTION public.maybe_queue_held_money_after_payment_capture(p_booking_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_b public.bookings%ROWTYPE;
+BEGIN
+  SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
+  IF NOT FOUND OR v_b.status::text NOT IN ('cancelled', 'no_show') THEN
+    RETURN;
+  END IF;
+  IF NOT public.booking_service_started(p_booking_id) THEN
+    RETURN;
+  END IF;
+  PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'cancel_after_start', NULL);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.maybe_queue_held_money_after_payment_capture(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.maybe_queue_held_money_after_payment_capture(uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.provider_review_manual_payment(
+  p_payment_id uuid,
+  p_action text,
+  p_rejection_reason text DEFAULT NULL::text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_pay public.payments%ROWTYPE;
+  v_booking_status public.booking_status;
+  v_result jsonb;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+  IF p_action NOT IN ('capture', 'reject') THEN
+    RAISE EXCEPTION 'Invalid payment review action.' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT p.* INTO v_pay FROM public.payments p WHERE p.id = p_payment_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payment not found.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.bookings b
+    JOIN public.providers pr ON pr.id = b.provider_id
+    WHERE b.id = v_pay.booking_id AND pr.profile_id = v_uid
+  ) AND NOT public.has_role(v_uid, 'admin') THEN
+    RAISE EXCEPTION 'Payment review not authorized.' USING ERRCODE = '42501';
+  END IF;
+
+  IF COALESCE(v_pay.payment_method_type, '') = 'online'
+     OR COALESCE(v_pay.payment_method_code, '') = 'paymob'
+     OR v_pay.method::text = 'paymob' THEN
+    RAISE EXCEPTION 'Online payments can only be updated by the payment gateway.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_pay.status NOT IN ('pending', 'pending_review') THEN
+    RAISE EXCEPTION 'Payment is not awaiting review.' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT b.status INTO v_booking_status FROM public.bookings b WHERE b.id = v_pay.booking_id;
+
+  IF p_action = 'capture' THEN
+    IF v_booking_status::text <> 'completed' THEN
+      IF NOT (
+        v_booking_status::text IN ('cancelled', 'no_show')
+        AND public.has_role(v_uid, 'admin')
+        AND COALESCE(v_pay.payment_method_type, '') = 'manual_transfer'
+        AND v_pay.status = 'pending_review'
+        AND NULLIF(btrim(COALESCE(v_pay.proof_path, '')), '') IS NOT NULL
+      ) THEN
+        RAISE EXCEPTION 'Payment cannot be captured until the booking is completed.' USING ERRCODE = '23514';
+      END IF;
+    END IF;
+    UPDATE public.payments
+    SET status = 'captured', captured_at = now(), reviewed_at = now(), reviewed_by = v_uid, rejection_reason = NULL
+    WHERE id = p_payment_id;
+    PERFORM public.maybe_queue_held_money_after_payment_capture(v_pay.booking_id);
+  ELSE
+    UPDATE public.payments
+    SET status = 'rejected', captured_at = NULL, reviewed_at = now(), reviewed_by = v_uid,
+        rejection_reason = NULLIF(btrim(p_rejection_reason), '')
+    WHERE id = p_payment_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'payment_id', p_payment_id,
+    'status', (SELECT status::text FROM public.payments WHERE id = p_payment_id)
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.provider_review_manual_payment(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.provider_review_manual_payment(uuid, text, text) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_list_open_held_money()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_admin uuid := auth.uid();
+BEGIN
+  IF v_admin IS NULL OR public.has_role(v_admin, 'admin') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Admin required.' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN COALESCE((
+    SELECT jsonb_agg(row_to_json(t) ORDER BY t.created_at ASC)
+    FROM (
+      SELECT
+        h.id,
+        h.booking_id,
+        h.source,
+        h.status,
+        h.created_at,
+        h.report_id,
+        h.review_id,
+        public.booking_admin_decidable_amount(h.booking_id) AS amount_held,
+        COALESCE(b.carried_fees_amount, 0) AS carried_fees_amount,
+        cp.full_name AS customer_name,
+        pp.full_name AS provider_name,
+        b.start_at AS lesson_start,
+        GREATEST(0, EXTRACT(EPOCH FROM (now() - h.created_at)) / 60)::int AS waiting_minutes,
+        CASE
+          WHEN h.source = 'cancel_after_start' THEN (
+            SELECT bc.reason_name_ar
+            FROM public.booking_cancellations bc
+            WHERE bc.booking_id = h.booking_id
+            ORDER BY bc.cancelled_at DESC
+            LIMIT 1
+          )
+          WHEN h.source = 'lesson_report' THEN (
+            SELECT r.category::text || ': ' || left(r.description, 80)
+            FROM public.online_lesson_issue_reports r
+            WHERE r.id = h.report_id
+          )
+          WHEN h.source = 'attendance_review' THEN (
+            SELECT left(r.reason, 120)
+            FROM public.online_session_admin_reviews r
+            WHERE r.id = h.review_id
+          )
+          ELSE NULL
+        END AS row_reason,
+        public.online_session_overlap_minutes(h.booking_id) AS overlap_minutes,
+        public.online_session_participant_present(h.booking_id, 'customer') AS customer_joined,
+        public.online_session_participant_present(h.booking_id, 'provider') AS provider_joined
+      FROM public.booking_admin_money_holds h
+      JOIN public.bookings b ON b.id = h.booking_id
+      JOIN public.profiles cp ON cp.id = b.customer_id
+      JOIN public.providers pr ON pr.id = b.provider_id
+      JOIN public.profiles pp ON pp.id = pr.profile_id
+      WHERE h.status = 'open'
+      ORDER BY h.created_at ASC
+    ) t
+  ), '[]'::jsonb);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_list_open_held_money() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_list_open_held_money() TO authenticated, service_role;

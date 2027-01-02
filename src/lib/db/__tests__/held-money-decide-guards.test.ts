@@ -207,36 +207,17 @@ describe("A2 no double refund paths", () => {
     expect(refund.error).toMatch(/held_money|HELD_MONEY|WALLET_REFUND_BLOCKED/i);
   });
 
-  it("blocks ledger_apply_booking_shares after customer-only held-money decision on completed booking", async () => {
-    const { bookingId } = await seedLifecycleBooking(db, { status: "completed" });
-    await makeOnline(bookingId);
+  it("blocks ledger_apply_booking_shares after customer-only held-money decision", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
-      db.query(`UPDATE public.bookings SET provider_payout_held = true WHERE id = $1`, [bookingId]),
-    );
-    const { total } = await captureOnlinePaymob(bookingId, 200, 160);
-    const holdId = (
-      await queryRows<{ id: string }>(
-        db,
-        "SELECT id FROM public.booking_admin_money_holds WHERE booking_id = $1",
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '1 hour', end_at = now() + interval '2 hours' WHERE id = $1`,
         [bookingId],
-      )
-    )[0]?.id;
-    const opened = await tryAsService(
-      db,
-      "SELECT public.ensure_booking_admin_money_hold($1::uuid, 'lesson_report', NULL)",
-      [bookingId],
+      ),
     );
-    expect(opened.error).toBeUndefined();
-    const id =
-      holdId ??
-      (
-        await queryRows<{ id: string }>(
-          db,
-          "SELECT id FROM public.booking_admin_money_holds WHERE booking_id = $1 AND status = 'open'",
-          [bookingId],
-        )
-      )[0]!.id;
-    expect((await decide(id, "customer", total, null, "a2-ledger")).error).toBeUndefined();
+    const { total } = await captureInHome(bookingId, 200, 160);
+    const holdId = await holdAfterCustomerCancel(bookingId);
+    expect((await decide(holdId, "customer", total, null, "a2-ledger")).error).toBeUndefined();
     await tryAsService(db, "SELECT public.ledger_apply_booking_shares($1::uuid)", [bookingId]);
     const shares = await queryRows<{ n: string }>(
       db,
@@ -311,10 +292,41 @@ describe("B1 admin cancel after start opens a hold", () => {
   });
 });
 
-describe("B2 report_online_lesson_issue opens hold when money captured", () => {
-  it("creates a lesson_report hold on a completed paid online lesson", async () => {
+describe("B2 report_online_lesson_issue on completed lesson", () => {
+  it("does not open an admin money hold (uphold or reject only)", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "completed" });
     await makeOnline(bookingId);
+    await captureOnlinePaymob(bookingId);
+    const report = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.report_online_lesson_issue($1, 'connection', 'Connection dropped many times during lesson')`,
+      [bookingId],
+    );
+    expect(report.error).toBeUndefined();
+    const holds = await queryRows<{ source: string }>(
+      db,
+      "SELECT source FROM public.booking_admin_money_holds WHERE booking_id = $1 AND status = 'open'",
+      [bookingId],
+    );
+    expect(holds).toHaveLength(0);
+    const held = await queryRows<{ v: string }>(
+      db,
+      "SELECT provider_payout_held::text AS v FROM public.bookings WHERE id = $1",
+      [bookingId],
+    );
+    expect(held[0]!.v).toBe("true");
+  });
+
+  it("opens a lesson_report hold when the lesson is not completed yet", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await makeOnline(bookingId);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '20 minutes', end_at = now() + interval '40 minutes' WHERE id = $1`,
+        [bookingId],
+      ),
+    );
     await captureOnlinePaymob(bookingId);
     const report = await tryAsUser(
       db,
@@ -333,10 +345,10 @@ describe("B2 report_online_lesson_issue opens hold when money captured", () => {
 });
 
 describe("lesson_report hold sync with uphold", () => {
-  it("closes the lesson_report money hold when admin upholds the report", async () => {
+  it("clears held_money_pending when admin upholds a completed-lesson report", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "completed" });
     await makeOnline(bookingId);
-    const { total } = await captureOnlinePaymob(bookingId);
+    const { paymobId, total } = await captureOnlinePaymob(bookingId);
     const report = await tryAsUser(
       db,
       IDS.customer,
@@ -362,7 +374,134 @@ describe("lesson_report hold sync with uphold", () => {
       "SELECT status FROM public.booking_admin_money_holds WHERE booking_id = $1 AND source = 'lesson_report'",
       [bookingId],
     );
+    expect(holds).toHaveLength(0);
+    const pending = await queryRows<{ v: string }>(
+      db,
+      "SELECT metadata->>'held_money_pending' AS v FROM public.payments WHERE id = $1",
+      [paymobId],
+    );
+    expect(pending[0]?.v).not.toBe("true");
+  });
+
+  it("closes the lesson_report money hold when admin upholds after the hold opened mid-lesson", async () => {
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await makeOnline(bookingId);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '45 minutes', end_at = now() + interval '15 minutes' WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+    const { total } = await captureOnlinePaymob(bookingId);
+    await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.report_online_lesson_issue($1, 'connection', 'Connection dropped many times during lesson')`,
+      [bookingId],
+    );
+    const holdOpen = await queryRows<{ id: string }>(
+      db,
+      "SELECT id FROM public.booking_admin_money_holds WHERE booking_id = $1 AND source = 'lesson_report' AND status = 'open'",
+      [bookingId],
+    );
+    expect(holdOpen.length).toBe(1);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET status = 'completed', end_at = now() - interval '5 minutes' WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+    const reportId = (
+      await queryRows<{ id: string }>(
+        db,
+        "SELECT id FROM public.online_lesson_issue_reports WHERE booking_id = $1 AND status = 'open'",
+        [bookingId],
+      )
+    )[0]!.id;
+    const uphold = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_uphold_online_lesson_issue($1, $2, 'uptest note for open hold')`,
+      [reportId, Math.min(50, total * 0.5)],
+    );
+    expect(uphold.error).toBeUndefined();
+    const holds = await queryRows<{ status: string }>(
+      db,
+      "SELECT status FROM public.booking_admin_money_holds WHERE booking_id = $1 AND source = 'lesson_report'",
+      [bookingId],
+    );
     expect(holds.every((h) => h.status === "resolved")).toBe(true);
+  });
+});
+
+async function seedOpenCarriedFee(amount = 30) {
+  await db.query(
+    "UPDATE public.customer_debts SET status = 'waived', carried_booking_id = NULL WHERE customer_id = $1 AND status = 'open'",
+    [IDS.customer],
+  );
+  const { bookingId: oldBookingId } = await seedLifecycleBooking(db, { status: "cancelled" });
+  await db.query(
+    `INSERT INTO public.customer_debts (id, customer_id, booking_id, provider_id, kind, amount)
+     VALUES ($1, $2, $3, $4, 'late_cancellation', $5)`,
+    [randomUUID(), IDS.customer, oldBookingId, IDS.provider, amount],
+  );
+}
+
+describe("carried fees settle before split", () => {
+  it("provider outcome credits exactly price_provider_net when carried fees are in the hold", async () => {
+    await seedOpenCarriedFee(30);
+    const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET start_at = now() - interval '1 hour', end_at = now() + interval '2 hours',
+         price_total = 200, price_provider_net = 160, price_commission_amount = 40 WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+    const carriedRow = await queryRows<{ c: string }>(
+      db,
+      "SELECT carried_fees_amount::text AS c FROM public.bookings WHERE id = $1",
+      [bookingId],
+    );
+    expect(Number(carriedRow[0]!.c)).toBe(30);
+    const { paymobId, net } = await captureInHome(bookingId, 200, 160);
+    const paid = await queryRows<{ a: string }>(
+      db,
+      "SELECT amount::text AS a FROM public.payments WHERE id = $1",
+      [paymobId],
+    );
+    expect(Number(paid[0]!.a)).toBe(230);
+    const decidable = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.booking_admin_decidable_amount($1)::text AS a",
+      [bookingId],
+    );
+    expect(Number((decidable.rows?.[0] as { a: string }).a)).toBeCloseTo(200, 2);
+    const holdId = await holdAfterCustomerCancel(bookingId);
+    const before = await providerNet();
+    expect((await decide(holdId, "provider", null, null, "carried-prov")).error).toBeUndefined();
+    const share = await queryRows<{ kind: string; amount: string }>(
+      db,
+      `SELECT kind, amount::text AS amount FROM public.provider_ledger_entries
+       WHERE booking_id = $1 AND kind = 'online_provider_share'`,
+      [bookingId],
+    );
+    expect(share).toEqual([{ kind: "online_provider_share", amount: "160.00" }]);
+    expect((await providerNet()) - before).toBeGreaterThanOrEqual(net);
+  });
+});
+
+describe("booking_admin_decidable_amount permission", () => {
+  it("refuses non-admin callers", async () => {
+    const { bookingId } = await seedLifecycleBooking(db);
+    const r = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT public.booking_admin_decidable_amount($1)",
+      [bookingId],
+    );
+    expect(r.error).toMatch(/Admin required/i);
   });
 });
 

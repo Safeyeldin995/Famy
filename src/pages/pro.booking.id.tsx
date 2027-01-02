@@ -743,7 +743,7 @@ export function ProBookingDetail({ id }: { id: string }) {
         }
         body={
           dialog === "cancel" && lessonStartedWhileConfirmed
-            ? `${t("pro.booking.cancelAfterStartMoneyHeld")} ${t("pro.booking.irreversible")}`
+            ? `${t("pro.booking.cancelAfterStartMoneyHeldLead")} ${t("pro.booking.cancelAfterStartMoneyHeldFollow")} ${t("pro.booking.irreversible")}`
             : t("pro.booking.irreversible")
         }
         reasonLabel={t("pro.booking.reasonLabel")}
