@@ -5,7 +5,12 @@
  */
 import type { Browser, Page } from "@playwright/test";
 import { test, expect, snap, loadedBookingDays, db } from "./fixtures";
-import { approvedSitter, bookSitter, newInHomeCustomer } from "./inhome-helpers";
+import {
+  approvedSitter,
+  answerBabysittingBookWhereWho,
+  bookSitter,
+  newInHomeCustomer,
+} from "./inhome-helpers";
 import { openAsCustomer } from "./payments-helpers";
 
 async function openBook390(browser: Browser, providerId: string) {
@@ -51,20 +56,9 @@ async function walkToWhereWhoWithNote(page: Page, kidName: string) {
 }
 
 async function completeBabysittingWhereWho(page: Page, kidName: string) {
-  await walkToWhereWhoWithNote(page, kidName);
-  await page.getByRole("button", { name: /فرد بالغ موجود/ }).click();
-  await page
-    .getByRole("group", { name: "المطلوب من الجليسة" })
-    .getByRole("button", { name: "اللعب" })
-    .click();
-  await page
-    .getByRole("group", { name: "من الموجود في المنزل؟" })
-    .getByRole("button", { name: "يوجد أحد من العائلة" })
-    .click();
-  await page
-    .getByRole("group", { name: "هل توجد حيوانات أليفة؟" })
-    .getByRole("button", { name: "لا", exact: true })
-    .click();
+  await pickWhenSlot(page);
+  await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
+  await answerBabysittingBookWhereWho(page, kidName, { note: "ملاحظة الاختبار" });
   await page.getByRole("button", { name: "راجع وأكد" }).click();
   await expect(page.getByRole("heading", { name: "راجع وأكد", level: 1 })).toBeVisible();
 }
