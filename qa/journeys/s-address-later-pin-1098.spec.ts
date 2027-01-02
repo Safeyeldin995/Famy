@@ -2,6 +2,7 @@
  * #1098: new customer can skip home address, browse online lessons, then must fix the
  * address before in-home search works.
  */
+import { execFileSync } from "node:child_process";
 import { test, expect, db, openAs, seed, signUpCustomerViaPhone, snap390 } from "./fixtures";
 import { LOCAL_CI_EMULATOR_AREA, LOCAL_CI_EMULATOR_USERS } from "../local-ci/fixtures.mjs";
 import type { Page } from "@playwright/test";
@@ -11,6 +12,32 @@ const TUTOR_NAME = LOCAL_CI_EMULATOR_USERS.quranTutor.fullName;
 const MISMATCH_TITLE = "الموقع على الخريطة لا يطابق منطقة العنوان";
 const CAIRO_PIN = { lat: 30.0444, lng: 31.2357 };
 const DOB_LEAD = "نحتاج تاريخ ميلادك لنتأكد أن عمرك 18 سنة أو أكثر";
+
+/** Simulate a legacy row whose pin no longer matches its area (trigger bypass, same as PGlite tests). */
+function seedLegacyPinMismatch(
+  addressId: string,
+  patch: { area: string; lat: number; lng: number },
+) {
+  const area = patch.area.replace(/'/g, "''");
+  execFileSync(
+    "psql",
+    [
+      "--no-psqlrc",
+      "-X",
+      "-q",
+      "-v",
+      "ON_ERROR_STOP=1",
+      process.env.LOCAL_DB_URL!,
+      "-c",
+      `SET session_replication_role = replica;
+UPDATE public.addresses
+SET area = '${area}', lat = ${patch.lat}, lng = ${patch.lng}
+WHERE id = '${addressId}'::uuid;
+SET session_replication_role = origin;`,
+    ],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+}
 
 /** A birth date that clears the 18+ account rule (same idea as OnlineWebCustomerDobGate tests). */
 function adultBirthDate(): string {
@@ -107,15 +134,11 @@ test.describe.serial("address later and pin mismatch (#1098)", () => {
       .single();
     if (addressErr || !address) throw addressErr ?? new Error("missing default address");
 
-    const wrong = await db
-      .from("addresses")
-      .update({
-        area: LOCAL_CI_EMULATOR_AREA.nameEn,
-        lat: CAIRO_PIN.lat,
-        lng: CAIRO_PIN.lng,
-      })
-      .eq("id", address.id);
-    if (wrong.error) throw wrong.error;
+    seedLegacyPinMismatch(address.id, {
+      area: LOCAL_CI_EMULATOR_AREA.nameEn,
+      lat: CAIRO_PIN.lat,
+      lng: CAIRO_PIN.lng,
+    });
 
     const { context, page } = await openAs(browser, "customer");
     await page.goto("/search");
