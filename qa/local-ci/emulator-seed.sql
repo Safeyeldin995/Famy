@@ -598,13 +598,7 @@ SELECT public.cancel_booking(
   NULL
 );
 RESET ROLE;
-SELECT pg_temp.act_as(:'admin_id', 'aal2');
-SET ROLE authenticated;
-SELECT public.admin_record_payment_refund(
-  (SELECT p.id FROM public.payments p JOIN emu_bookings b ON b.booking_id = p.booking_id WHERE b.label = 'ev_late_fee' LIMIT 1),
-  'emulator-ev-late-fee'
-);
-RESET ROLE;
+-- Online prepaid cancels refund to the wallet in cancel_booking; no admin_record_payment_refund.
 
 SELECT pg_temp.emu_book('ev_review', quran_provider, quran_service, :'quran_id'::uuid,
   22, 13, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
