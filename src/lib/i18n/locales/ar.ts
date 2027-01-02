@@ -2997,6 +2997,9 @@ const ar: Translation = {
     feesCheckFailed: "تعذر التحقق من رسوم الإلغاء السابقة، حاول مرة أخرى",
     paymentMethodUnavailable: "طريقة الدفع التي اخترتها غير متاحة الآن، اختر طريقة أخرى",
     feesChanged: "تغيرت رسوم الإلغاء السابقة، راجع الإجمالي الجديد واضغط تأكيد مرة أخرى",
+    sessionPriceChanged:
+      "تغير سعر الحصة، راجع الإجمالي الجديد واضغط تأكيد مرة أخرى",
+    capabilityRefreshFailed: "تعذر تحميل السعر، حاول مرة أخرى",
     promoApplied: "تم تطبيق الكود، خصم {{amount}}",
     promoAppliedNote: "تم تطبيق الكود، خصم {{amount}} من الإجمالي",
     payCash: "نقدا",

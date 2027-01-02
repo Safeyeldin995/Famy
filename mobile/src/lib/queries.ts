@@ -1097,6 +1097,7 @@ export type ProviderTeachingCapabilityRow = {
   level_id: string;
   session_duration_min: number;
   session_price: number;
+  online_session_price?: number | null;
   status: "pending" | "approved" | "rejected" | "suspended";
   submitted_at: string;
   learner_audience?: "kids" | "adults" | "all" | null;
@@ -1130,7 +1131,7 @@ export type AdminTeachingCapabilityRow = ProviderTeachingCapabilityRow & {
 };
 
 const CAPABILITY_SELECT =
-  "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar), service:services(online_allowed, category:categories(slug, online_allowed))";
+  "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, online_session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar), service:services(online_allowed, category:categories(slug, online_allowed))";
 
 export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): TeachingCapabilityOption {
   return {
@@ -1150,6 +1151,7 @@ export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): Teachin
     levelNameAr: row.level?.name_ar ?? "",
     durationMin: row.session_duration_min,
     price: row.session_price,
+    onlineSessionPrice: row.online_session_price ?? null,
     status: row.status,
     maxSessionDurationMin: row.subject?.max_session_duration_min ?? 120,
     audience: row.learner_audience ?? "all",
