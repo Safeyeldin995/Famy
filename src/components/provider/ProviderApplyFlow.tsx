@@ -40,6 +40,7 @@ import {
 import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
+import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { ApplyTeachingSetup, applyTeachingServiceRows } from "@/components/provider/ApplyTeachingSetup";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions } from "@/lib/geo/egyptGovernorates";
@@ -738,7 +739,8 @@ export function ProviderApplyFlow({
                         </button>
                         {selected &&
                         !needsServicePrice(service) &&
-                        service.provider_pricing_allowed === false ? (
+                        service.provider_pricing_allowed === false &&
+                        !isTutoringCategorySlug(service.category?.slug) ? (
                           <p className="apply-hint" data-testid="apply-price-famy">
                             {t("proHome.famyPriceNote")}
                           </p>

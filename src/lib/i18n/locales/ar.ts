@@ -730,6 +730,7 @@ const ar: Translation = {
     requiredField: "هذا الحقل مطلوب",
     subjectsTitle: "ماذا تدرس؟",
     chooseSubjectFirst: "اختر المادة أولا لتظهر المستويات",
+    addSubject: "أضف مادة",
     addSubjectGroup: "أضف مادة أخرى",
     approvedPriceLocked: "السعر والمدة ثابتان للمستويات المعتمدة",
     maxChildren: "أقصى عدد أطفال في الحجز",

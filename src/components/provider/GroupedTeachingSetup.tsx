@@ -241,7 +241,7 @@ export function GroupedTeachingSetup({
   }, [onUnsavedDraftChange, subjectId, missing, editingGroupKey, saved.length]);
   const editor = (
       <fieldset className="contents" disabled={busy}>
-        {!!missingTeachingServices(services, rows).length && (
+        {variant !== "embedded" && !!missingTeachingServices(services, rows).length && (
           <p role="status" className="text-sm text-amber-800">
             {t("providerClarity.missingSubjects", {
               services: missingTeachingServices(services, rows)
@@ -357,7 +357,9 @@ export function GroupedTeachingSetup({
             ))}
           </ul>
         )}
-        <p className="apply-label">{t("providerSetup.addSubjectGroup")}</p>
+        <p className="apply-label">
+          {t(savedGroups.length === 0 ? "providerSetup.addSubject" : "providerSetup.addSubjectGroup")}
+        </p>
         <div className="apply-list">
           {services.map((row) => {
             const missing = missingTeachingServices([row], rows).length > 0;
@@ -411,9 +413,17 @@ export function GroupedTeachingSetup({
               reset();
             }}
           />
-        ) : (
-          <p className="apply-label">{t("teaching.subject")}</p>
-        )}
+        ) : null}
+        {variant === "embedded" && missing === "subject" ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("teaching.missing.subject")}
+          </p>
+        ) : null}
+        {variant === "embedded" && requiresCurriculum && missing === "curriculum" ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("teaching.missing.curriculum")}
+          </p>
+        ) : null}
         {requiresCurriculum ? (
           <BottomSheetSelect
             label={t("teaching.curriculum")}
@@ -443,9 +453,11 @@ export function GroupedTeachingSetup({
             }))}
             onChange={setSelected}
           />
-        ) : (
+        ) : variant === "embedded" && missing === "level" ? (
+          <p className="text-sm text-muted-foreground">{t("teaching.missing.level")}</p>
+        ) : variant === "screen" ? (
           <p className="text-sm text-muted-foreground">{t("providerSetup.chooseSubjectFirst")}</p>
-        )}
+        ) : null}
         {!!diff.lockedApproved.length && (
           <p className="text-xs text-muted-foreground">{t("providerSetup.approvedLocked")}</p>
         )}
@@ -479,7 +491,10 @@ export function GroupedTeachingSetup({
         />
         {variant === "embedded" ? (
           <>
-            {missing ? (
+            {missing &&
+            missing !== "subject" &&
+            missing !== "curriculum" &&
+            missing !== "level" ? (
               <p role="status" className="text-sm text-muted-foreground">
                 {t(`teaching.missing.${missing}`)}
               </p>

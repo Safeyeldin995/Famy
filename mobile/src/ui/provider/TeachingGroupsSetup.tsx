@@ -418,7 +418,9 @@ export function TeachingGroupsSetup({
           </View>
         );
       })}
-      <Text weight="bold">{t("providerSetup.addSubjectGroup")}</Text>
+      <Text weight="bold">
+        {t(groups.length === 0 ? "providerSetup.addSubject" : "providerSetup.addSubjectGroup")}
+      </Text>
       {!services.length && <Text tone="muted">{t("providerSetup.noTeachingServices")}</Text>}
       <BottomSheetSelect
         label={t("teaching.service")}
@@ -429,9 +431,6 @@ export function TeachingGroupsSetup({
           resetChoice();
         }}
       />
-      {isLessonServiceSlug(service?.slug) ? (
-        <Text weight="bold">{t("teaching.subject")}</Text>
-      ) : null}
       <LessonSubjectChips
         serviceSlug={service?.slug}
         subjects={availableSubjects as SubjectRow[]}
@@ -454,6 +453,16 @@ export function TeachingGroupsSetup({
             setLevelIds([]);
           }}
         />
+      ) : null}
+      {missingChoice === "subject" ? (
+        <Text tone="muted" size="sm">
+          {t("teaching.missing.subject")}
+        </Text>
+      ) : null}
+      {requiresCurriculum && missingChoice === "curriculum" ? (
+        <Text tone="muted" size="sm">
+          {t("teaching.missing.curriculum")}
+        </Text>
       ) : null}
       {requiresCurriculum ? (
         <BottomSheetSelect
@@ -497,9 +506,11 @@ export function TeachingGroupsSetup({
             </Text>
           )}
         </View>
-      ) : (
-        <Text tone="muted">{t("providerSetup.chooseSubjectFirst")}</Text>
-      )}
+      ) : missingChoice === "level" ? (
+        <Text tone="muted" size="sm">
+          {t("teaching.missing.level")}
+        </Text>
+      ) : null}
       <Text weight="bold">{t("providerSetup.duration")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {[...new Set([...durations, ...(locked ? [locked.session_duration_min] : [])])].map(
@@ -528,7 +539,11 @@ export function TeachingGroupsSetup({
         disabled={!!locked}
         unitLabel={formatProviderPriceUnit(t, service ?? undefined)}
       />
-      {embedded && missingChoice ? (
+      {embedded &&
+      missingChoice &&
+      missingChoice !== "subject" &&
+      missingChoice !== "curriculum" &&
+      missingChoice !== "level" ? (
         <Text tone="muted" size="sm">
           {t(`teaching.missing.${missingChoice}`)}
         </Text>

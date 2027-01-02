@@ -733,6 +733,7 @@ const en = {
     requiredField: "This field is required",
     subjectsTitle: "What do you teach?",
     chooseSubjectFirst: "Choose a subject first to see the levels",
+    addSubject: "Add a subject",
     addSubjectGroup: "Add another subject",
     approvedPriceLocked: "Price and duration are fixed for approved levels",
     maxChildren: "Maximum children per booking",

@@ -93,6 +93,7 @@ export default defineConfig({
       "src/ui/__tests__/signInExit.test.tsx",
       "src/ui/__tests__/providerApplyChangeType.test.tsx",
       "src/ui/__tests__/providerApplyTeachingMissing.test.tsx",
+      "src/ui/__tests__/TeachingGroupsSetup.copy.test.tsx",
       "src/ui/provider/__tests__/ProviderPriceStepper.test.tsx",
       "src/ui/__tests__/ownBirthDateForm.test.tsx",
       "src/ui/__tests__/lessonRecipientChoices.test.tsx",

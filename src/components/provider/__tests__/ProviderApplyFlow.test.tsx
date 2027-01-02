@@ -344,6 +344,58 @@ it("elder care: a companion is not offered the home nursing visit, and a picked 
   expect(onSave.mock.calls[0]![1]).toMatchObject({ careType: "companion", services: ["daily"] });
 });
 
+it("does not show the famy price note on lesson services in step 2", () => {
+  const quranFamyPriced = {
+    ...services[1],
+    provider_pricing_allowed: false,
+  };
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={[quranFamyPriced]}
+      initialStep={2}
+      onSave={vi.fn()}
+      initial={{
+        ...empty,
+        mode: "online",
+        governorate: "cairo",
+        name: "T",
+        birthDate: "1990-01-01",
+        services: ["quran"],
+      }}
+    />,
+  );
+  expect(screen.queryByTestId("apply-price-famy")).toBeNull();
+});
+
+it("shows the famy price note when famy sets the service price and it is not a lesson", () => {
+  const babysittingFamyPriced = {
+    ...services[0],
+    provider_pricing_allowed: false,
+  };
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={[babysittingFamyPriced]}
+      initialStep={2}
+      onSave={vi.fn()}
+      initial={{
+        ...empty,
+        mode: "in_person",
+        governorate: "cairo",
+        zones: ["z"],
+        name: "T",
+        birthDate: "1990-01-01",
+        services: ["baby"],
+        maxChildren: 2,
+        ageGroups: ["toddler"],
+      }}
+    />,
+  );
+  expect(screen.getByTestId("apply-price-famy")).toBeTruthy();
+  expect(screen.getByText("proHome.famyPriceNote")).toBeTruthy();
+});
+
 it("shows the teaching editor when a lesson service is picked on step 2 in the same visit", async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
   const quranOnly = services.filter((s) => s.id === "quran");
