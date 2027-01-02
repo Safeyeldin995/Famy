@@ -13,7 +13,9 @@ import { customerBookingListWhen, localized, money } from "@/lib/presentation";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { joinUiParts } from "@shared/format/uiJoin";
 import type { BookingParty } from "@/lib/provider/parties";
-import { supervisionModeProviderLabel } from "@shared/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
+import { isBabysittingCategorySlug } from "@shared/booking/babysittingRecipient";
+import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
 import { providerHomeActiveBookingStatusKey } from "@shared/home/activeHomeBookings";
 import { requestCountdown } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
@@ -32,12 +34,19 @@ export type ProviderCardBooking = {
   /** Server-stored provider net for this booking (never computed in the app). */
   price_provider_net?: number | null;
   supervision_mode?: string | null;
+  babysitting_details?: unknown;
+  child_count?: number | null;
+  children?: Parameters<typeof BabysittingDetailsCard>[0]["children"];
   customer?: {
     full_name?: string | null;
     avatar_url?: string | null;
     avatar_style?: string | null;
   } | null;
-  service?: { name_ar?: string | null; name_en?: string | null } | null;
+  service?: {
+    name_ar?: string | null;
+    name_en?: string | null;
+    category?: { slug?: string | null } | null;
+  } | null;
   party?: BookingParty;
 };
 
@@ -96,11 +105,14 @@ export function ProviderBookingCard({
   const duration = booking.end_at
     ? formatBookingDurationLabel(booking.start_at, booking.end_at, language, t)
     : "";
+  const babysitting = isBabysittingCategorySlug(booking.service?.category?.slug);
   const areaPart = joinUiParts(
     [
       area,
       child ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
-      supervisionModeProviderLabel(booking.supervision_mode, t) ?? "",
+      !babysitting && hasSupervisionNote(booking.supervision_mode)
+        ? (supervisionModeProviderLabel(booking.supervision_mode, t) ?? "")
+        : "",
     ].filter((part): part is string => Boolean(part)),
     language,
   );
@@ -176,6 +188,15 @@ export function ProviderBookingCard({
                 {money(net, language)}
               </Text>
             </View>
+          ) : null}
+          {babysitting ? (
+            <BabysittingDetailsCard
+              details={booking.babysitting_details}
+              childCount={booking.child_count}
+              children={booking.children}
+              status="pending"
+              supervisionMode={booking.supervision_mode}
+            />
           ) : null}
         </Pressable>
         <BookingRequestActions id={booking.id} />

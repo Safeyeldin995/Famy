@@ -2,7 +2,7 @@
  * Contract: cancellations and refunds to the customer wallet.
  *
  * Latest definitions:
- *   cancel_booking ............................. 20261216200000_inhome_wallet_cancel_refund.sql:17
+ *   cancel_booking ............................. 20261230180000_online_lesson_modification_closed.sql:232
  *   credit_customer_wallet_customer_cancelled .. 20261216200000_inhome_wallet_cancel_refund.sql:109
  *   credit_customer_wallet_provider_cancelled .. 20261127031500_admin_audit_fixes.sql:1074
  *   admin_refund_booking_to_wallet ............. 20261126170000_admin_wallet_ops.sql:234
@@ -18,6 +18,15 @@
  *   K5 reason active, for this role, for this status .... "rule: reason must fit the role and the status"
  *   K6 note when the reason requires one ................ "rule: a reason that needs a note is refused without one"
  *   K7 the cancellation row records role and fee ........ "rule: cancellation is recorded with its fee"
+ *   K8 online confirmed: customer and tutor refused from start_at or both joined in the prestart window;
+ *      wallet, payment and booking stay the same ......... "rule: online modification closed blocks cancel"
+ *   K9 admin can still cancel during the lesson .......... "rule: admin cancel during online lesson"
+ *   K10 online pending after start: either side may still cancel ............ "rule: pending online after start"
+ *   K11 in-home after start is unchanged ................. "rule: in-home late cancel unchanged"
+ *   K12 online cancel enqueues room close; failures do not roll back
+ *      .. "rule: online cancel enqueues room close ticket"
+ *      .. "rule: room close failure is non-blocking"
+ *      .. "rule: room close ticket insert failure is non-blocking"
  *  refunds
  *   R1 customer, free window, in-home wallet-paid: whole amount back to the wallet, once
  *                                                        "rule: free-window customer cancel refunds the wallet once"
@@ -41,10 +50,11 @@
  *   B3 only captured online / transfer money ............ "rule: bank refund only for captured money"
  */
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   cancellationReasonFor,
+  asServiceRole,
   createBookingLifecycleDb,
   IDS,
   paymentStatus,
@@ -360,6 +370,227 @@ describe("admin_refund_booking_to_wallet", () => {
     expect(second.ok).toBe(false);
     expect(second.error).toMatch(/WALLET_REFUND_BLOCKED|WALLET_REFUND_TOO_HIGH/);
     expect(await balance()).toBeCloseTo(before + amount, 2);
+  });
+});
+
+const MODIFICATION_CLOSED = /ONLINE_LESSON_MODIFICATION_CLOSED/i;
+
+async function setOnlineSlot(
+  bookingId: string,
+  when: "future" | "in_lesson" | "pending_past_start",
+) {
+  const body =
+    when === "future"
+      ? `service_mode = 'online',
+           start_at = now() + interval '2 days',
+           end_at = now() + interval '2 days' + interval '2 hours',
+           status = 'confirmed'`
+      : when === "in_lesson"
+        ? `service_mode = 'online', status = 'confirmed',
+           start_at = now() - interval '20 minutes', end_at = now() + interval '40 minutes'`
+        : `service_mode = 'online', status = 'pending',
+           start_at = now() - interval '30 minutes', end_at = now() + interval '30 minutes'`;
+  await db.exec(`
+    ALTER TABLE public.bookings DISABLE TRIGGER trg_lock_booking_service_mode;
+    UPDATE public.bookings SET ${body} WHERE id = '${bookingId}';
+    ALTER TABLE public.bookings ENABLE TRIGGER trg_lock_booking_service_mode;
+  `);
+}
+
+async function joinBothBeforeStart(bookingId: string) {
+  await asServiceRole(db, () =>
+    db.query(
+      `INSERT INTO public.session_events (booking_id, participant, joined_at, source)
+       SELECT id, 'customer', start_at - interval '5 minutes', 'poll'
+       FROM public.bookings WHERE id = $1
+       UNION ALL
+       SELECT id, 'provider', start_at - interval '4 minutes', 'poll'
+       FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    ),
+  );
+}
+
+const NET_HTTP_POST_STUB = `
+CREATE OR REPLACE FUNCTION net.http_post(
+  url text,
+  body jsonb DEFAULT '{}'::jsonb,
+  params jsonb DEFAULT '{}'::jsonb,
+  headers jsonb DEFAULT '{}'::jsonb,
+  timeout_milliseconds integer DEFAULT 5000
+)
+RETURNS bigint
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'simulated pg_net failure';
+END;
+$$;
+`;
+
+const NET_HTTP_POST_RESTORE = `
+CREATE OR REPLACE FUNCTION net.http_post(
+  url text,
+  body jsonb DEFAULT '{}'::jsonb,
+  params jsonb DEFAULT '{}'::jsonb,
+  headers jsonb DEFAULT '{}'::jsonb,
+  timeout_milliseconds integer DEFAULT 5000
+)
+RETURNS bigint
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  INSERT INTO net._http_journal (url, headers) VALUES (url, headers::text);
+  RETURN 1;
+END;
+$$;
+`;
+
+const BLOCK_ROOM_TICKET_INSERT = `
+CREATE OR REPLACE FUNCTION public._contract_block_room_close_ticket_insert()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'contract: ticket insert blocked';
+END;
+$$;
+DROP TRIGGER IF EXISTS contract_block_room_close_ticket ON public.online_session_room_close_tickets;
+CREATE TRIGGER contract_block_room_close_ticket
+  BEFORE INSERT ON public.online_session_room_close_tickets
+  FOR EACH ROW EXECUTE FUNCTION public._contract_block_room_close_ticket_insert();
+`;
+
+const UNBLOCK_ROOM_TICKET_INSERT = `
+DROP TRIGGER IF EXISTS contract_block_room_close_ticket ON public.online_session_room_close_tickets;
+DROP FUNCTION IF EXISTS public._contract_block_room_close_ticket_insert();
+`;
+
+describe("online lesson cancel guards (cancel_booking)", () => {
+  afterEach(async () => {
+    await db.exec(NET_HTTP_POST_RESTORE);
+    await db.exec(UNBLOCK_ROOM_TICKET_INSERT);
+  });
+  it("rule: online modification closed blocks cancel", async () => {
+    const id = await bookingStartingIn("free");
+    const { paymentId, amount } = await payByCard(id);
+    await setOnlineSlot(id, "in_lesson");
+    const before = await balance();
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    const r = await cancel(IDS.customer, id, reason);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(MODIFICATION_CLOSED);
+    const row = await queryRows<{ status: string }>(
+      db,
+      "SELECT status::text AS status FROM public.bookings WHERE id = $1",
+      [id],
+    );
+    expect(row[0]?.status).toBe("confirmed");
+    expect(await paymentStatus(db, paymentId)).toBe("captured");
+    expect(await balance()).toBeCloseTo(before, 2);
+    expect(await credits(id)).toHaveLength(0);
+    await joinBothBeforeStart(id);
+    const r2 = await cancel(IDS.providerUser, id, await cancellationReasonFor(db, "provider", ["confirmed"]));
+    expect(r2.ok).toBe(false);
+    expect(r2.error).toMatch(MODIFICATION_CLOSED);
+    expect(Number(amount)).toBeGreaterThan(0);
+  });
+
+  it("rule: admin cancel during online lesson", async () => {
+    const id = await bookingStartingIn("free");
+    await setOnlineSlot(id, "in_lesson");
+    const adminReason = await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.cancellation_reasons
+       WHERE is_active AND actor_type IN ('admin', 'any')
+         AND 'confirmed'::public.booking_status = ANY(applicable_statuses)
+       ORDER BY display_order LIMIT 1`,
+    );
+    const r = await cancel(IDS.adminUser, id, adminReason[0]!.id, "admin");
+    expect(r.error).toBeUndefined();
+    const row = await queryRows<{ status: string }>(
+      db,
+      "SELECT status::text AS status FROM public.bookings WHERE id = $1",
+      [id],
+    );
+    expect(row[0]?.status).toBe("cancelled");
+  });
+
+  it("rule: pending online after start", async () => {
+    const id = await bookingStartingIn("free", "pending");
+    await setOnlineSlot(id, "pending_past_start");
+    const customerReason = await cancellationReasonFor(db, "customer", ["pending"]);
+    expect((await cancel(IDS.customer, id, customerReason)).error).toBeUndefined();
+    const id2 = await bookingStartingIn("free", "pending");
+    await setOnlineSlot(id2, "pending_past_start");
+    const providerReason = await cancellationReasonFor(db, "provider", ["pending"]);
+    expect((await cancel(IDS.providerUser, id2, providerReason)).error).toBeUndefined();
+  });
+
+  it("rule: in-home late cancel unchanged", async () => {
+    const id = await bookingStartingIn("free");
+    await payFromWallet(id);
+    await db.query(
+      `UPDATE public.bookings
+       SET service_mode = 'in_person',
+           start_at = now() - interval '3 hours',
+           end_at = now() - interval '1 hour'
+       WHERE id = $1`,
+      [id],
+    );
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
+    const fee = await queryRows<{ fee: string }>(
+      db,
+      "SELECT cancellation_fee::text AS fee FROM public.booking_cancellations WHERE booking_id = $1",
+      [id],
+    );
+    expect(Number(fee[0]!.fee)).toBeGreaterThan(0);
+  });
+
+  it("rule: online cancel enqueues room close ticket", async () => {
+    const id = await bookingStartingIn("free");
+    await setOnlineSlot(id, "future");
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
+    const tickets = await queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.online_session_room_close_tickets WHERE booking_id = $1`,
+      [id],
+    );
+    expect(Number(tickets[0]?.n)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("rule: room close failure is non-blocking", async () => {
+    const id = await bookingStartingIn("free");
+    await setOnlineSlot(id, "future");
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    await db.exec(NET_HTTP_POST_STUB);
+    expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
+    const row = await queryRows<{ status: string }>(
+      db,
+      "SELECT status::text AS status FROM public.bookings WHERE id = $1",
+      [id],
+    );
+    expect(row[0]?.status).toBe("cancelled");
+  });
+
+  it("rule: room close ticket insert failure is non-blocking", async () => {
+    const id = await bookingStartingIn("free");
+    await setOnlineSlot(id, "future");
+    const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+    await db.exec(BLOCK_ROOM_TICKET_INSERT);
+    expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
+    const row = await queryRows<{ status: string }>(
+      db,
+      "SELECT status::text AS status FROM public.bookings WHERE id = $1",
+      [id],
+    );
+    expect(row[0]?.status).toBe("cancelled");
+    const tickets = await queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.online_session_room_close_tickets WHERE booking_id = $1`,
+      [id],
+    );
+    expect(Number(tickets[0]?.n)).toBe(0);
   });
 });
 

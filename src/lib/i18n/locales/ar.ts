@@ -365,6 +365,8 @@ const ar: Translation = {
     addressHintTeachers: "أضف عنوانك لترى المدرسين القريبين منك",
     profileEdit: "تعديل الاسم والعنوان",
     chooseArea: "اختر منطقتك",
+    onlineLessonsCta: "دروس أونلاين",
+    onlineLessonsHint: "احجز حصة فيديو مع مدرس موثق من أي مكان في مصر",
     addressHint: "أضف عنوانك لترى جليسات الأطفال والمدرسين المتاحين في منطقتك",
     nearby: "متاحون في منطقتك",
     empty: "لا يوجد مقدمو خدمة متاحون لهذا العنوان حاليا، جرب عنوانا آخر محفوظا",
@@ -586,8 +588,14 @@ const ar: Translation = {
     homeTitle: "من الموجود في المنزل؟",
     home: {
       alone: "الجليسة وحدها مع الأطفال",
-      family_present: "يوجد أحد من العائلة",
+      family_present: "يوجد شخص بالغ من العائلة",
     },
+    homeAloneHint: "يجب أن تعمل كاميرات المراقبة في الأماكن التي سيوجد فيها الأطفال",
+    supervisionCamerasLine: "كاميرات مراقبة تعمل في أماكن الأطفال",
+    summaryTasks: "المطلوب من الجليسة",
+    summaryHome: "في المنزل",
+    summaryPets: "الحيوانات الأليفة",
+    summarySupervision: "المتابعة",
     petsTitle: "هل توجد حيوانات أليفة؟",
     pets: {
       none: "لا",
@@ -1289,6 +1297,8 @@ const ar: Translation = {
       bookingProgressed:
         "تقدم هذا الحجز ولم يعد ممكنا إلغاؤه، استخدم الدعم أو بلاغ عدم الحضور أو النزاع",
       noShowWindow: "لا يمكن الإبلاغ عن عدم الحضور إلا أثناء توجه مقدم الخدمة أو بعد وصوله",
+      onlineLessonModificationClosed:
+        "بدأت الحصة ولم يعد الإلغاء متاحا، إذا واجهت مشكلة فأبلغنا بها",
     },
     error: "حدث خطأ، حاول مرة أخرى",
     errorTitle: "حدث خطأ ما",
@@ -2241,6 +2251,7 @@ const ar: Translation = {
     noneOpen: "لا يوجد طلب لتغيير الموعد",
     sameDuration: "ستبقى مدة الحجز كما هي: {{duration}}",
     errors: {
+      modificationClosed: "بدأت الحصة، لم يعد تغيير الموعد متاحا",
       notOpen: "هذا الطلب لم يعد مفتوحا، حدث الصفحة",
       sameLength: "يجب أن يحافظ التأجيل على مدة الحجز نفسها",
       notReschedulable: "لم يعد من الممكن تأجيل هذا الحجز",
@@ -2466,6 +2477,12 @@ const ar: Translation = {
     available: "{{count}} متاحون",
     fromPriceHr: "ابتداء من {{price}}/س",
     filters: "تصفية",
+    deliveryLabel: "أين الحصة؟",
+    tryOnlineTitle: "جرب الحصص الأونلاين",
+    tryOnlineBody:
+      "لا يوجد مقدمو خدمة للمنزل في منطقتك، لكن يمكنك حجز حصة أونلاين من أي مكان في مصر",
+    noOnlineTitle: "لا يوجد مدرس أونلاين متاح الآن",
+    noOnlineBody: "لا يوجد مدرس أونلاين لهذه الخدمة حاليا، جرب خدمة أخرى أو عد لاحقا",
     filterTrust: "التوثيق",
     sortTop: "الأعلى تقييما",
     sortPrice: "الأقل سعرا",
@@ -2994,6 +3011,9 @@ const ar: Translation = {
     feesCheckFailed: "تعذر التحقق من رسوم الإلغاء السابقة، حاول مرة أخرى",
     paymentMethodUnavailable: "طريقة الدفع التي اخترتها غير متاحة الآن، اختر طريقة أخرى",
     feesChanged: "تغيرت رسوم الإلغاء السابقة، راجع الإجمالي الجديد واضغط تأكيد مرة أخرى",
+    sessionPriceChanged:
+      "تغير سعر الحصة، راجع الإجمالي الجديد واضغط تأكيد مرة أخرى",
+    capabilityRefreshFailed: "تعذر تحميل السعر، حاول مرة أخرى",
     promoApplied: "تم تطبيق الكود، خصم {{amount}}",
     promoAppliedNote: "تم تطبيق الكود، خصم {{amount}} من الإجمالي",
     payCash: "نقدا",
@@ -3043,6 +3063,8 @@ const ar: Translation = {
       AVAILABILITY_CHANGED: "تغيرت المواعيد أثناء الحجز، اختر وقتا جديدا",
       INVALID_PROMO: "كود الخصم لم يعد صالحا لهذا الحجز",
       INVALID_BOOKING_REQUEST: "تعذر إتمام طلب الحجز، راجع التفاصيل وحاول مرة أخرى",
+      BABYSITTING_SUPERVISION_MISMATCH:
+        "إجابتك عمن في المنزل لا تتفق مع المتابعة المختارة، راجع الإجابة",
       SUPERVISION_REQUIRED: "لأمان أطفالك، يجب اختيار طريقة متابعة قبل تأكيد الحجز",
       DEBT_OUTSTANDING: "عليك رسوم إلغاء من حجز سابق، ادفعها أولا لتتمكن من الحجز",
       PHONE_REQUIRED: "أضف رقم هاتفك إلى حسابك أولا لتتمكن من الحجز",
@@ -7340,6 +7362,7 @@ Object.assign(ar, {
     nav: {
       label: "حصص أونلاين",
       menu: "القائمة",
+      hubLessons: "الحصص الأونلاين",
       tutors: "المدرسون",
       lessons: "حصصي",
       wallet: "المحفظة",

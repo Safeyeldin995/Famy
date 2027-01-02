@@ -19,6 +19,8 @@ import {
   type CapabilityPickValue,
 } from "@/lib/tutoring/providerCapabilityCascade";
 import { formatEGP, formatNumber } from "@/lib/format";
+import { capabilitySessionPriceFromOption } from "@/lib/tutoring/capabilitySessionPrice";
+import type { ServiceDeliveryMode } from "@/lib/online/serviceMode";
 
 export function TutoringCapabilityCascadeFields({
   serviceId,
@@ -28,9 +30,11 @@ export function TutoringCapabilityCascadeFields({
   capabilityId,
   onPickChange,
   onCapabilityChange,
+  serviceMode = "in_person",
 }: {
   serviceId: string;
   serviceSlug: string | null | undefined;
+  serviceMode?: ServiceDeliveryMode;
   capabilities: TeachingCapabilityOption[];
   pick: CapabilityPickValue;
   capabilityId: string | null;
@@ -142,7 +146,11 @@ export function TutoringCapabilityCascadeFields({
               >
                 {t("customerBooking.durationPriceChip", {
                   minutes: formatNumber(cap.durationMin, lang),
-                  price: formatEGP(cap.price, undefined, lang),
+                  price: formatEGP(
+                    capabilitySessionPriceFromOption(cap, serviceMode),
+                    undefined,
+                    lang,
+                  ),
                 })}
               </CheckChip>
             ))}

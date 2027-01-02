@@ -44,6 +44,11 @@ import { formatEGP, formatDate, formatTime, formatLocale, formatNumber } from "@
 import { currentLang } from "@/lib/i18n";
 import type { CapabilityPickValue } from "@/lib/tutoring/providerCapabilityCascade";
 import type { TeachingCapabilityOption } from "@/lib/tutoring/teachingCapabilities";
+import { capabilityForBookingQuote } from "@/lib/tutoring/capabilitySessionPrice";
+import { resolveOnlineLessonRefreshBeforeSubmit } from "@/lib/tutoring/onlineLessonRefreshSubmit";
+import { validatePromoCode } from "@/lib/db/promo-codes-queries";
+import { useMyFeeDebts } from "@/lib/db/debt-queries";
+import { useAuth } from "@/lib/auth/useAuth";
 import { useMyProfile } from "@/lib/db/queries";
 import { useActiveFamilyMembers } from "@/lib/db/family-members-queries";
 import { useCustomerEducationProfile } from "@/lib/db/student-education-queries";
@@ -92,6 +97,16 @@ export function OnlineLessonRequestForm({
   const [slotStart, setSlotStart] = useState<Date | null>(null);
   const [notes, setNotes] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<AppliedCheckoutPromo | null>(null);
+  const [submitNotice, setSubmitNotice] = useState<
+    | "load_failed"
+    | "capability_unavailable"
+    | "session_price_changed"
+    | "promo_invalidated"
+    | null
+  >(null);
+  const [refreshingSubmit, setRefreshingSubmit] = useState(false);
+  const { user } = useAuth();
+  const feeDebtsQ = useMyFeeDebts(user?.id);
   const idempotencyKeyRef = useRef(crypto.randomUUID());
   const cancelPolicy = useOnlineCancellationPolicySummary();
   const profileQ = useMyProfile();
@@ -243,15 +258,25 @@ export function OnlineLessonRequestForm({
     setAppliedPromo(null);
   }, [resolvedServiceId, capabilityId]);
 
+  useEffect(() => {
+    setSubmitNotice(null);
+  }, [capabilityId, slotStart?.toISOString()]);
+
+  const quotedCapability = useMemo(
+    () => (selectedCapability ? capabilityForBookingQuote(selectedCapability, "online") : null),
+    [selectedCapability],
+  );
   const quote = useMemo(() => {
-    if (!selectedCapability || !billingQ.data) return null;
+    if (!quotedCapability || !billingQ.data) return null;
     return onlineLessonRequestQuote(
-      { durationMin: selectedCapability.durationMin, price: selectedCapability.price },
+      quotedCapability,
       billingQ.data,
       appliedPromo?.discount ?? 0,
     );
-  }, [appliedPromo?.discount, billingQ.data, selectedCapability]);
+  }, [appliedPromo?.discount, billingQ.data, quotedCapability]);
+  const carriedFees = feeDebtsQ.data?.total ?? 0;
   const priceTotal = quote?.total ?? null;
+  const amountDue = priceTotal != null ? priceTotal + carriedFees : null;
 
   const selectedSlot = useMemo(() => {
     if (!slotStart) return null;
@@ -259,8 +284,37 @@ export function OnlineLessonRequestForm({
   }, [availableSlots, slotStart]);
 
   const submit = async () => {
-    if (!resolvedServiceId || !selectedSlot || !selectedCapability || create.isPending) return;
+    if (
+      !resolvedServiceId ||
+      !selectedSlot ||
+      !selectedCapability ||
+      create.isPending ||
+      refreshingSubmit
+    ) {
+      return;
+    }
+    setSubmitNotice(null);
+    setRefreshingSubmit(true);
+    let promoToUse = appliedPromo;
     try {
+      const freshCaps = await capabilitiesQ.refetch();
+      const resolved = await resolveOnlineLessonRefreshBeforeSubmit({
+        refetch: freshCaps,
+        capabilityId: selectedCapability.id,
+        previousCapability: selectedCapability,
+        mode: "online",
+        eligibleCaps: onlineTeachingCapabilities,
+        appliedPromo,
+        validatePromo: (code, subtotal) =>
+          validatePromoCode(code, resolvedServiceId, subtotal, "online"),
+      });
+      if (!resolved.proceed) {
+        setAppliedPromo(resolved.promo);
+        promoToUse = resolved.promo;
+        setSubmitNotice(resolved.notice);
+        return;
+      }
+      promoToUse = resolved.promo;
       const payload = buildBookingRequest({
         providerId,
         serviceId: resolvedServiceId,
@@ -269,8 +323,8 @@ export function OnlineLessonRequestForm({
         forWhom: learnerId,
         start: selectedSlot.start,
         end: selectedSlot.end,
-        promoStatus: appliedPromo ? "applied" : "none",
-        appliedPromoId: appliedPromo?.id ?? null,
+        promoStatus: promoToUse ? "applied" : "none",
+        appliedPromoId: promoToUse?.id ?? null,
         notes: notes.trim(),
         eitherRequirements: [],
         requirementChoices: {},
@@ -295,6 +349,8 @@ export function OnlineLessonRequestForm({
       nav({ to: onlineWebLessonPath(result.id), replace: true });
     } catch (error) {
       toast.error(getBookingErrorMessage(error, (key, fallback) => t(key, fallback ?? key)));
+    } finally {
+      setRefreshingSubmit(false);
     }
   };
 
@@ -399,6 +455,7 @@ export function OnlineLessonRequestForm({
       <TutoringCapabilityCascadeFields
         serviceId={resolvedServiceId}
         serviceSlug={serviceSlug}
+        serviceMode="online"
         capabilities={capabilities}
         pick={capabilityPick}
         capabilityId={capabilityId}
@@ -484,7 +541,7 @@ export function OnlineLessonRequestForm({
         <CheckoutPromoPicker
           serviceId={resolvedServiceId}
           serviceMode="online"
-          subtotal={selectedCapability.price}
+          subtotal={quotedCapability?.price ?? selectedCapability.price}
           applied={appliedPromo}
           onApplied={setAppliedPromo}
         />
@@ -515,9 +572,16 @@ export function OnlineLessonRequestForm({
                 <dd className="tabular-nums">−{formatEGP(quote.discount, undefined, lang)}</dd>
               </div>
             ) : null}
+            {carriedFees > 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("bookFlow.carriedFees")}</dt>
+                <dd className="tabular-nums">{formatEGP(carriedFees, undefined, lang)}</dd>
+              </div>
+            ) : null}
           </dl>
           <p className="text-pro-14 font-extrabold">
-            {t("booking.total")}: {formatEGP(priceTotal, undefined, lang)}
+            {t("booking.total")}:{" "}
+            {formatEGP(amountDue ?? priceTotal, undefined, lang)}
           </p>
           <p className="mt-1 text-pro-13 text-muted-foreground">
             {t("bookFlow.sessionLine", {
@@ -542,14 +606,30 @@ export function OnlineLessonRequestForm({
         }
       />
 
+      {submitNotice ? (
+        <p className="text-pro-14 font-bold text-destructive" role="alert">
+          {submitNotice === "load_failed"
+            ? t("bookFlow.capabilityRefreshFailed")
+            : submitNotice === "capability_unavailable"
+              ? t("bookFlow.rebookDropped.capabilityUnavailable")
+              : submitNotice === "promo_invalidated"
+                ? t("bookFlow.promoError.min_total")
+                : t("bookFlow.sessionPriceChanged")}
+        </p>
+      ) : null}
+
       <PrimaryButton
         className="h-[54px] w-full"
         disabled={
-          !selectedSlot || !selectedCapability || create.isPending || parentSupervisionMissing
+          !selectedSlot ||
+          !selectedCapability ||
+          create.isPending ||
+          refreshingSubmit ||
+          parentSupervisionMissing
         }
         onClick={() => void submit()}
       >
-        {t("onlineWeb.walkthrough.requestLesson")}
+        {refreshingSubmit ? t("common.loading") : t("onlineWeb.walkthrough.requestLesson")}
       </PrimaryButton>
     </div>
   );

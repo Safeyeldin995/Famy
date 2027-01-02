@@ -67,6 +67,7 @@ import {
 } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
 import { providerBookingDockHasContent } from "@/lib/provider/providerBookingDock";
+import { useOnlineLessonModificationClosedState } from "@/lib/useOnlineLessonModificationClosed";
 
 export default function ProBookingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -74,6 +75,14 @@ export default function ProBookingDetail() {
   const toast = useToast();
   const { session } = useSession();
   const q = useProviderBooking(id);
+  const modificationClosed = useOnlineLessonModificationClosedState({
+    bookingId: id ?? "",
+    serviceMode: (q.data as { service_mode?: string } | undefined)?.service_mode,
+    status: (q.data as { status?: string } | undefined)?.status,
+    startAt: (q.data as { start_at?: string } | undefined)?.start_at ?? "",
+    enabled:
+      !!q.data && (q.data as { service_mode?: string }).service_mode === "online",
+  });
   const partyQ = useBookingParty(id);
   const paymentQ = useBookingPayment(id);
   const supportQ = useSupportContact();
@@ -286,12 +295,18 @@ export default function ProBookingDetail() {
               {windowClosedNotice}
             </View>
           ) : null}
-          <Button
-            variant="ghost"
-            label={t("pro.booking.cancelJob")}
-            disabled={mut.isPending}
-            onPress={() => setDialog("cancel")}
-          />
+          {isOnline && modificationClosed.closed ? (
+            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+              {t("common.rpcErrors.onlineLessonModificationClosed")}
+            </Text>
+          ) : (
+            <Button
+              variant="ghost"
+              label={t("pro.booking.cancelJob")}
+              disabled={mut.isPending}
+              onPress={() => setDialog("cancel")}
+            />
+          )}
         </>
       ) : null}
       {status === "on_the_way" && !isOnline ? (
@@ -535,22 +550,28 @@ export default function ProBookingDetail() {
                   <Text weight="bold">{bookingTeachingSummary(b, i18n.language)}</Text>
                 </KeyValueRow>
               ) : null}
-              {hasSupervisionNote(b.supervision_mode as string | null | undefined) ? (
+              {(b as { service?: { category?: { slug?: string } } }).service?.category?.slug !==
+                "babysitting" &&
+              hasSupervisionNote(b.supervision_mode as string | null | undefined) ? (
                 <KeyValueRow label={t("bookFlow.supervision.label")}>
                   <Text weight="bold">
                     {supervisionModeProviderLabel(String(b.supervision_mode), t)}
                   </Text>
                 </KeyValueRow>
               ) : null}
-              <BabysittingDetailsCard
-                details={(b as { babysitting_details?: unknown }).babysitting_details}
-                childCount={(b as { child_count?: number | null }).child_count}
-                children={
-                  (b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] })
-                    .children
-                }
-                status={status}
-              />
+              {(b as { service?: { category?: { slug?: string } } }).service?.category?.slug ===
+              "babysitting" ? (
+                <BabysittingDetailsCard
+                  details={(b as { babysitting_details?: unknown }).babysitting_details}
+                  childCount={(b as { child_count?: number | null }).child_count}
+                  children={
+                    (b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] })
+                      .children
+                  }
+                  status={status}
+                  supervisionMode={b.supervision_mode as string | null | undefined}
+                />
+              ) : null}
               <ElderCareDetailsCard
                 details={(b as { elder_care_details?: unknown }).elder_care_details}
                 caregiverGenderPreference={
@@ -659,12 +680,14 @@ export default function ProBookingDetail() {
             {typeof b.customer_id === "string" ? (
               <RescheduleSection
                 viewer="provider"
+                onlineModificationClosed={modificationClosed.closed}
                 booking={{
                   id: String(b.id),
                   customer_id: String(b.customer_id),
                   status,
                   start_at: String(b.start_at),
                   end_at: String(b.end_at),
+                  service_mode: (b.service_mode as string | null) ?? "online",
                   service:
                     (
                       b as {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rpcErrorKey, rpcErrorParams } from "../rpcErrorMessage";
+import { rescheduleErrorKey, rpcErrorKey, rpcErrorParams } from "../rpcErrorMessage";
 import ar from "../i18n/locales/ar";
 import en from "../i18n/locales/en";
 
@@ -24,6 +24,9 @@ describe("rpcErrorKey", () => {
         message: "A no-show can only be reported while the provider is on the way or has arrived.",
       }),
     ).toBe("common.rpcErrors.noShowWindow");
+    expect(rpcErrorKey({ message: "ONLINE_LESSON_MODIFICATION_CLOSED: locked" })).toBe(
+      "common.rpcErrors.onlineLessonModificationClosed",
+    );
   });
 
   it("maps provider onboarding errors", () => {
@@ -59,10 +62,19 @@ describe("rpcErrorKey", () => {
       "common.rpcErrors.elderCareTypeRequired",
       "common.rpcErrors.elderCareSkillInvalid",
       "common.rpcErrors.providerAuthRequired",
+      "common.rpcErrors.onlineLessonModificationClosed",
     ]) {
       expect(typeof get(en, key)).toBe("string");
       expect(typeof get(ar, key)).toBe("string");
     }
+  });
+});
+
+describe("rescheduleErrorKey", () => {
+  it("maps online lesson modification closed to the reschedule copy", () => {
+    expect(rescheduleErrorKey({ message: "ONLINE_LESSON_MODIFICATION_CLOSED: locked" })).toBe(
+      "reschedule.errors.modificationClosed",
+    );
   });
 });
 

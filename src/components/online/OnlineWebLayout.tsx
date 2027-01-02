@@ -11,6 +11,8 @@ import { useOnlineWebSessionGate } from "@/lib/web/useOnlineWebSessionGate";
 import { OnlineWebAccountMenu } from "@/components/online/OnlineWebAccountMenu";
 import { OnlineWebNotificationsBell } from "@/components/online/OnlineWebNotificationsBell";
 import { OnlineWebFooter } from "@/components/online/OnlineWebFooter";
+import { useAuth } from "@/lib/auth/useAuth";
+import { useBookingEntry } from "@/lib/auth/accountRole";
 import { v5SegmentedTab, v5SegmentedTrack } from "@/lib/web/v5Classes";
 import "@/components/site/siteMarketing.css";
 
@@ -26,6 +28,9 @@ export function OnlineWebLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const tabs = useOnlineWebNavTabs();
   const canRenderPage = useOnlineWebSessionGate();
+  const { isAuthenticated } = useAuth();
+  const bookingEntry = useBookingEntry();
+  const customerHomeHref = isAuthenticated && bookingEntry.kind === "book" ? "/home" : "/";
   const [compactNav, setCompactNav] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -67,7 +72,7 @@ export function OnlineWebLayout() {
           </Link>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
-              to="/"
+              to={customerHomeHref}
               className="focus-ring hidden min-h-11 items-center text-pro-13 font-semibold text-muted-foreground hover:text-foreground sm:inline-flex"
             >
               {t("site.nav.home")}
@@ -101,6 +106,17 @@ export function OnlineWebLayout() {
                 aria-label={t("onlineWeb.nav.label")}
               >
                 <ul className="flex flex-col gap-1">
+                  {isAuthenticated && bookingEntry.kind === "book" ? (
+                    <li>
+                      <Link
+                        to={customerHomeHref}
+                        data-testid="online-web-nav-customer-home"
+                        className={`${tabLinkClass(path === "/home" || path === "/home/")} block w-full text-center`}
+                      >
+                        {t("site.nav.home")}
+                      </Link>
+                    </li>
+                  ) : null}
                   {tabs.map((tab) => {
                     const active = isTabActive(path, tab.to);
                     return (

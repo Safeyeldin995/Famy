@@ -5,6 +5,8 @@ import { joinUiParts } from "../format/uiJoin";
 import { isFixedPackage, packageLabel, type PackageService } from "../pricing/servicePackages";
 import { formatEGP } from "../format/egp";
 import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "../tutoring/capabilitySessionPrice";
+import type { ServiceDeliveryMode } from "../online/serviceMode";
 
 type ServiceRow = {
   price_override: number | null;
@@ -37,13 +39,18 @@ export function providerProfilePriceLine(
     hourlyRate?: number | null;
     bookableRate?: number | null;
     capability?: TeachingCapabilityOption | null;
+    serviceMode?: ServiceDeliveryMode;
   },
 ): string {
   const service = row.service;
   const tutoring = isTutoringCategorySlug(service.category?.slug);
   if (opts.capability) {
+    const sessionPrice = capabilitySessionPriceFromOption(
+      opts.capability,
+      opts.serviceMode ?? "in_person",
+    );
     return t("providerPage.session", {
-      price: formatEGP(opts.capability.price, undefined, language),
+      price: formatEGP(sessionPrice, undefined, language),
       minutes: String(opts.capability.durationMin),
     });
   }
