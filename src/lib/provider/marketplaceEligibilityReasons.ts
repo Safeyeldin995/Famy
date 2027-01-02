@@ -81,7 +81,87 @@ const EXACT_REASON_MAP: Record<string, MappedEligibilityReason> = {
     i18nKey: "pro.profile.eligibilityReasons.babysittingUndeclared",
     action: { kind: "link", path: "/pro/setup/babysitting" },
   },
+  "Identity conflict or missing Provider role": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.identityConflict",
+    action: { kind: "info" },
+  },
+  "Provider is suspended": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.suspended",
+    action: { kind: "info" },
+  },
+  "This category is not enabled for online sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.categoryOnlineOff",
+    action: { kind: "info" },
+  },
+  "This service is not enabled for online sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.serviceOnlineOff",
+    action: { kind: "info" },
+  },
+  "Provider does not offer online sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.noOnlineSessions",
+    action: { kind: "info" },
+  },
+  "Provider does not offer in-person sessions": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.noInPersonSessions",
+    action: { kind: "info" },
+  },
+  "Customer address is outside applicable active coverage": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.addressOutOfCoverage",
+    action: { kind: "info" },
+  },
+  "Working hours do not cover this package's fixed time": {
+    owner: "provider",
+    i18nKey: "pro.profile.eligibilityReasons.fixedPackageHours",
+    action: { kind: "link", path: "/pro/setup/hours" },
+  },
+  "Provider has a blocking operational incident": {
+    owner: "famy",
+    i18nKey: "pro.profile.eligibilityReasons.operationalIncident",
+    action: { kind: "info" },
+  },
 };
+
+/** Reasons that mean this delivery mode does not apply to the service (not a provider setup step). */
+const UNSUPPORTED_DELIVERY_MODE_TAILS = new Set(["categoryOnlineOff", "serviceOnlineOff"]);
+
+/** Famy is actively reviewing; shows «قيد المراجعة» on provider home only for these tails. */
+const IN_REVIEW_BADGE_TAILS = new Set([
+  "servicePending",
+  "serviceNotApproved",
+  "subjectPending",
+  "notApproved",
+  "notVerified",
+]);
+
+export function eligibilityReasonI18nTail(mapped: MappedEligibilityReason): string {
+  return mapped.i18nKey.split(".").pop() ?? "unmapped";
+}
+
+export function eligibilityReasonTailIsUnsupportedDeliveryMode(tail: string): boolean {
+  return UNSUPPORTED_DELIVERY_MODE_TAILS.has(tail);
+}
+
+export function eligibilityReasonShowsInReviewBadge(tail: string): boolean {
+  return IN_REVIEW_BADGE_TAILS.has(tail);
+}
+
+/** Every mapped tail from EXACT_REASON_MAP plus derived keys used in maps/tests. */
+export function allMarketplaceEligibilityReasonTails(): string[] {
+  const tails = new Set<string>(
+    Object.values(EXACT_REASON_MAP).map((m) => eligibilityReasonI18nTail(m)),
+  );
+  tails.add("unmapped");
+  tails.add("subjectPending");
+  tails.add("zoneUnavailable");
+  return [...tails].sort();
+}
 
 export function mapMarketplaceEligibilityFailureReason(
   reason: string,
@@ -93,7 +173,9 @@ export function mapMarketplaceEligibilityFailureReason(
     return {
       owner: "provider",
       i18nKey: "pro.profile.eligibilityReasons.requirementsIncomplete",
-      action: serviceId ? { kind: "requirements", serviceId } : { kind: "link", path: "/pro/profile", hash: "requirements" },
+      action: serviceId
+        ? { kind: "requirements", serviceId }
+        : { kind: "link", path: "/pro/profile", hash: "requirements" },
     };
   }
   if (reason === "No approved teaching subject with a valid session price" && teachingPending) {
@@ -108,10 +190,7 @@ export function mapMarketplaceEligibilityFailureReason(
   }
   const exact = EXACT_REASON_MAP[reason];
   if (exact) {
-    if (
-      exact.i18nKey === "pro.profile.eligibilityReasons.invalidPrice" &&
-      serviceId
-    ) {
+    if (exact.i18nKey === "pro.profile.eligibilityReasons.invalidPrice" && serviceId) {
       return { ...exact, action: { kind: "service", serviceId } };
     }
     if (exact.i18nKey === "pro.profile.eligibilityReasons.serviceRejected" && serviceId) {
@@ -134,7 +213,7 @@ export function mapMarketplaceEligibilityFailureReason(
   }
   return {
     owner: "famy",
-    i18nKey: "pro.profile.eligibilityReasons.generic",
+    i18nKey: "pro.profile.eligibilityReasons.unmapped",
     action: { kind: "info" },
   };
 }
@@ -161,7 +240,9 @@ export function dedupeEligibilityReasons(
           ? `${mapped.action.path}#${mapped.action.hash ?? ""}`
           : mapped.action.kind === "service"
             ? "service"
-            : mapped.action.kind === "requirements" ? "requirements" : "info"
+            : mapped.action.kind === "requirements"
+              ? "requirements"
+              : "info"
       }`;
       const existing = byKey.get(key);
       if (existing) {
@@ -191,6 +272,10 @@ export function marketplaceEligibilityStatus(
   return {
     visible,
     i18nKey: visible ? "pro.profile.visibleToCustomers" : "pro.profile.notVisibleToCustomers",
-    stepsLeft: visible ? 0 : dedupeEligibilityReasons(rows, providerZoneCount, pendingTeachingServices).filter((entry) => entry.mapped.owner === "provider").length,
+    stepsLeft: visible
+      ? 0
+      : dedupeEligibilityReasons(rows, providerZoneCount, pendingTeachingServices).filter(
+          (entry) => entry.mapped.owner === "provider",
+        ).length,
   };
 }

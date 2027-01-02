@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  allMarketplaceEligibilityReasonTails,
   dedupeEligibilityReasons,
+  eligibilityReasonShowsInReviewBadge,
   mapMarketplaceEligibilityFailureReason,
   marketplaceEligibilityStatus,
 } from "@/lib/provider/marketplaceEligibilityReasons";
+import { MARKETPLACE_DB_FAILURE_REASONS } from "@/lib/provider/marketplaceDbFailureReasons";
 
 describe("marketplaceEligibilityReasons", () => {
   it("maps known RPC strings to i18n keys and actions", () => {
@@ -105,6 +108,27 @@ describe("marketplaceEligibilityReasons", () => {
       stepsLeft: 0,
     });
   });
+});
+
+it("documents which eligibility reason keys show the in-review badge", () => {
+  const withBadge = new Set([
+    "servicePending",
+    "serviceNotApproved",
+    "subjectPending",
+    "notApproved",
+    "notVerified",
+  ]);
+  for (const tail of allMarketplaceEligibilityReasonTails()) {
+    expect(eligibilityReasonShowsInReviewBadge(tail)).toBe(withBadge.has(tail));
+  }
+});
+
+it("maps every database marketplace failure reason to a dedicated i18n key", () => {
+  for (const reason of MARKETPLACE_DB_FAILURE_REASONS) {
+    const mapped = mapMarketplaceEligibilityFailureReason(reason, "svc");
+    expect(mapped.i18nKey).not.toBe("pro.profile.eligibilityReasons.unmapped");
+    expect(mapped.i18nKey).not.toBe("pro.profile.eligibilityReasons.generic");
+  }
 });
 
 it("classifies every known reason and fallback with an owner and a provider action", () => {

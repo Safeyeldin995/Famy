@@ -39,7 +39,11 @@ export function Pill({ tone, children }: { tone: "wait" | "ok"; children: ReactN
         backgroundColor: tone === "ok" ? colors.successTint : colors.warningTint,
       }}
     >
-      <Text size="sm" weight="bold" style={{ color: tone === "ok" ? colors.success : colors.warning }}>
+      <Text
+        size="sm"
+        weight="bold"
+        style={{ color: tone === "ok" ? colors.success : colors.warningText }}
+      >
         {children}
       </Text>
     </View>
@@ -83,7 +87,11 @@ export function ChevronRow({
 /** Read-only row: small grey label, dark value, no chevron, no input. */
 export function LockedRow({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ minHeight: 56, justifyContent: "center" }} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View
+      style={{ minHeight: 56, justifyContent: "center" }}
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+    >
       <Text tone="muted" size="sm">
         {label}
       </Text>
@@ -93,14 +101,24 @@ export function LockedRow({ label, value }: { label: string; value: string }) {
 }
 
 /** Under review: one status block, nothing locked as a task, optional card, help row. */
-export function ReviewBlock({ provider, hoursMissing }: { provider: Record<string, unknown>; hoursMissing: boolean }) {
+export function ReviewBlock({
+  provider,
+  hoursMissing,
+}: {
+  provider: Record<string, unknown>;
+  hoursMissing: boolean;
+}) {
   const { t } = useTranslation();
   const profile = provider.profile as { avatar_url?: string | null } | undefined;
   const steps = ["trackSent", "trackReview", "trackStart"] as const;
   const optional = hoursMissing
     ? { body: t("proHome.prepareHours"), btn: t("proHome.hours.btn"), to: "/schedule" }
     : !profile?.avatar_url
-      ? { body: t("proHome.preparePhoto"), btn: t("proHome.preparePhotoBtn"), to: "/pro-profile-edit" }
+      ? {
+          body: t("proHome.preparePhoto"),
+          btn: t("proHome.preparePhotoBtn"),
+          to: "/pro-profile-edit",
+        }
       : null;
   return (
     <View style={{ gap: space.lg }} testID="pro-home-review">
@@ -123,7 +141,11 @@ export function ReviewBlock({ provider, hoursMissing }: { provider: Record<strin
                   backgroundColor: i <= 1 ? colors.brand : colors.surface2,
                 }}
               />
-              <Text size="sm" weight={i === 1 ? "heavy" : "regular"} tone={i === 1 ? undefined : "muted"}>
+              <Text
+                size="sm"
+                weight={i === 1 ? "heavy" : "regular"}
+                tone={i === 1 ? undefined : "muted"}
+              >
                 {t(`proHome.${s}`)}
               </Text>
             </View>
@@ -135,11 +157,19 @@ export function ReviewBlock({ provider, hoursMissing }: { provider: Record<strin
           <Pill tone="wait">{t("proHome.optionalPill")}</Pill>
           <Text weight="heavy">{t("proHome.prepareTitle")}</Text>
           <Text tone="muted">{optional.body}</Text>
-          <Button variant="secondary" label={optional.btn} onPress={() => router.push(optional.to as never)} />
+          <Button
+            variant="secondary"
+            label={optional.btn}
+            onPress={() => router.push(optional.to as never)}
+          />
         </View>
       ) : null}
       <View style={v5Card}>
-        <ChevronRow label={t("proHome.helpTitle")} value={t("proHome.helpBody")} onPress={() => router.push("/pro-help")} />
+        <ChevronRow
+          label={t("proHome.helpTitle")}
+          value={t("proHome.helpBody")}
+          onPress={() => router.push("/pro-help")}
+        />
       </View>
     </View>
   );
@@ -165,7 +195,9 @@ export function ProStateHome({
         {t(rejected ? "proHome.rejectedTitle" : "proHome.suspendedTitle")}
       </Text>
       <Text>{t(rejected ? "proHome.rejectedBody" : "proHome.suspendedBody")}</Text>
-      {provider.review_reason_public ? <Text tone="muted">{String(provider.review_reason_public)}</Text> : null}
+      {provider.review_reason_public ? (
+        <Text tone="muted">{String(provider.review_reason_public)}</Text>
+      ) : null}
       <Button label={t("proHome.contactSupport")} onPress={() => router.push("/pro-help")} />
     </View>
   );
@@ -179,19 +211,89 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
   const Chev = useChevron();
   if (model.visible)
     return (
-      <View accessibilityRole="summary" testID="pro-home-visible">
-        <Text weight="heavy" tone="success" size="lg">
-          {t("proHome.visibleTitle")}
-        </Text>
-        <Text tone="muted" size="sm">
-          {t("proHome.visibleCount", { count: model.visibleCount })}
-        </Text>
+      <View style={{ gap: space.lg }} accessibilityRole="summary" testID="pro-home-visible">
+        <View>
+          <Text weight="heavy" tone="success" size="lg">
+            {t(model.headlineKey ?? "proHome.visibleTitle")}
+          </Text>
+          <Text tone="muted" size="sm">
+            {t("proHome.visibleCount", { count: model.visibleCount })}
+          </Text>
+          {!model.groups.length && !hasRequest ? (
+            <Text weight="bold" tone="success">
+              {t("proHome.nothingNow")}
+            </Text>
+          ) : null}
+        </View>
+        {model.groups.length ? (
+          <View style={v5Card}>
+            {model.groups.map((g) => (
+              <View key={g.id} style={{ gap: space.xs, paddingTop: space.sm }}>
+                <Text weight="bold">{t(g.titleKey)}</Text>
+                {g.bodyKey ? (
+                  <Text tone="muted" size="sm">
+                    {t(g.bodyKey)}
+                  </Text>
+                ) : null}
+                {g.inReview ? <Pill tone="wait">{t("proHome.inReview")}</Pill> : null}
+                {g.services.length ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                    {g.services.map((s) => (
+                      <View
+                        key={s}
+                        style={{
+                          backgroundColor: colors.surface2,
+                          borderRadius: radius.pill,
+                          paddingHorizontal: space.md,
+                          paddingVertical: space.xs,
+                        }}
+                      >
+                        <Text size="sm" weight="bold">
+                          {s}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+                {g.button ? (
+                  g.primary && !hasRequest ? (
+                    <Button
+                      label={t(g.button.labelKey)}
+                      onPress={() => router.push(proWebPathToNative(g.button!.to) as never)}
+                    />
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t(g.button.labelKey)}
+                      onPress={() => router.push(proWebPathToNative(g.button!.to) as never)}
+                      style={{
+                        minHeight: 48,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Text weight="heavy" tone="brand">
+                        {t(g.button.labelKey)}
+                      </Text>
+                      <Chev size={20} color={colors.muted} />
+                    </Pressable>
+                  )
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
     );
   return (
     <View style={v5Card} accessibilityRole="summary" testID="pro-home-hidden">
       <Text weight="heavy" size="lg" accessibilityRole="header">
-        {t(model.groups.some((g) => g.id === "vacation") ? "proHome.vacationTitle" : "proHome.notVisibleTitle")}
+        {t(
+          model.groups.some((g) => g.id === "vacation")
+            ? "proHome.vacationTitle"
+            : "proHome.notVisibleTitle",
+        )}
       </Text>
       {model.groups.length === 0 ? <Text>{t("proHome.reviewingServices")}</Text> : null}
       {model.groups.map((g) => (
@@ -202,10 +304,19 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
               {t(g.bodyKey)}
             </Text>
           ) : null}
+          {g.inReview ? <Pill tone="wait">{t("proHome.inReview")}</Pill> : null}
           {g.services.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {g.services.map((s) => (
-                <View key={s} style={{ backgroundColor: colors.surface2, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs }}>
+                <View
+                  key={s}
+                  style={{
+                    backgroundColor: colors.surface2,
+                    borderRadius: radius.pill,
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.xs,
+                  }}
+                >
                   <Text size="sm" weight="bold">
                     {s}
                   </Text>
@@ -215,13 +326,21 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
           ) : null}
           {g.button ? (
             g.primary && !hasRequest ? (
-              <Button label={t(g.button.labelKey)} onPress={() => router.push(proWebPathToNative(g.button!.to) as never)} />
+              <Button
+                label={t(g.button.labelKey)}
+                onPress={() => router.push(proWebPathToNative(g.button!.to) as never)}
+              />
             ) : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t(g.button.labelKey)}
                 onPress={() => router.push(proWebPathToNative(g.button!.to) as never)}
-                style={{ minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+                style={{
+                  minHeight: 48,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
               >
                 <Text weight="heavy" tone="brand">
                   {t(g.button.labelKey)}
@@ -237,8 +356,17 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
 }
 
 const EMPTY_DATA = {
-  hours: true, photo: true, about: true, personal: true, reference: true, babysitting: true,
-  needsBabysitting: false, elderCare: true, needsElderCare: false, subjects: true, needsSubjects: false,
+  hours: true,
+  photo: true,
+  about: true,
+  personal: true,
+  reference: true,
+  babysitting: true,
+  needsBabysitting: false,
+  elderCare: true,
+  needsElderCare: false,
+  subjects: true,
+  needsSubjects: false,
 };
 
 /** Needs changes: Famy's reason, only the flagged parts, each opens its exact apply step. */
@@ -265,7 +393,9 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
   const flagged = model.applicationItems.filter((i) => i.highlighted);
   const setupKeys = flaggedSetupKeys(reasonCodes);
   const items = flagged.length ? flagged : setupKeys.length ? [] : model.applicationItems;
-  const reason = provider.review_reason_public ? String(provider.review_reason_public) : t("providerChanges.reasonFallback");
+  const reason = provider.review_reason_public
+    ? String(provider.review_reason_public)
+    : t("providerChanges.reasonFallback");
   return (
     <View style={{ gap: space.lg }} testID="pro-home-changes">
       <View style={v5Card}>
@@ -279,7 +409,11 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
         {readFailed(q) ? (
           <>
             <Text>{t("proHome.loadError")}</Text>
-            <Button variant="secondary" label={t("common.retry")} onPress={() => void q.refetch()} />
+            <Button
+              variant="secondary"
+              label={t("common.retry")}
+              onPress={() => void q.refetch()}
+            />
           </>
         ) : q.isLoading ? null : (
           <>
@@ -298,7 +432,9 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
                 testID={`pro-fix-${key}`}
                 label={t(key === "hours" ? "providerSetup.titles.hours" : `providerApply.${key}`)}
                 value={`${t("proHome.complete")} · ${t("providerChanges.fixRow")}`}
-                onPress={() => router.push((key === "hours" ? "/schedule" : `/pro-setup/${key}`) as never)}
+                onPress={() =>
+                  router.push((key === "hours" ? "/schedule" : `/pro-setup/${key}`) as never)
+                }
               />
             ))}
           </>

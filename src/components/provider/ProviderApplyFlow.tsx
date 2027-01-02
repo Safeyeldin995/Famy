@@ -727,7 +727,8 @@ export function ProviderApplyFlow({
                         ) : null}
                         {selected &&
                         !needsServicePrice(service) &&
-                        service.provider_pricing_allowed === false ? (
+                        service.provider_pricing_allowed === false &&
+                        !isTutoringCategorySlug(service.category?.slug) ? (
                           <p className="apply-hint" data-testid="apply-price-famy">
                             {t("proHome.famyPriceNote")}
                           </p>

@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { aggregateProviderEarnings } from "@shared/earnings/aggregateProviderEarnings";
 import { withCustomerParties } from "./parties";
+import {
+  attachProviderBookingPayments,
+  fetchProviderBookingsPaymentMap,
+} from "@shared/provider/fetchProviderBookingsPayments";
 import { queryMyProvider, type MyProviderQueryDeps } from "@shared/provider/fetchMyProvider";
 import {
   MY_PROVIDER_MOBILE_SELECT,
@@ -93,7 +97,10 @@ export function useProviderBookings(providerId: string | undefined) {
         .order("start_at", { ascending: false })
         .limit(200);
       if (error) throw error;
-      return withCustomerParties(data ?? []);
+      const base = await withCustomerParties(data ?? []);
+      const ids = base.map((row) => row.id);
+      const { loaded, byBookingId } = await fetchProviderBookingsPaymentMap(supabase, ids);
+      return attachProviderBookingPayments(base, loaded, byBookingId);
     },
   });
 }

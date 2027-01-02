@@ -15,7 +15,7 @@ import {
   useProviderBookings,
   useProviderEarnings,
 } from "@/lib/provider/queries";
-import { useProviderDocuments } from "@/lib/provider/profileQueries";
+import { useMyProviderServicesDetailed, useProviderDocuments } from "@/lib/provider/profileQueries";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { cairoBookingDayKey } from "@shared/provider/providerJobsList";
 import { money } from "@/lib/presentation";
@@ -32,7 +32,9 @@ import { ProviderNextActionStrip } from "@/ui/provider/ProviderNextActionStrip";
 import { LetterAvatar } from "@/ui/provider/v5";
 import { colors, radius, sectionGap, space } from "@/ui/theme";
 import { proState, visibilityModel } from "@shared/provider/proHomeModel";
+import { pendingTeachingServiceIds } from "@shared/provider/pendingTeachingServices";
 import { useMyMarketplaceEligibility, useMyProviderZones } from "@/lib/provider/proHomeQueries";
+import { useMyTeachingCapabilities } from "@/lib/provider/teachingQueries";
 import { ProStateHome, VisibilityBlock } from "@/ui/provider/ProHome";
 import { useProviderAvailability } from "@/lib/provider/queries";
 import { Button } from "@/ui/Button";
@@ -45,15 +47,37 @@ function ApprovedDashboard() {
   const bookingsQ = useProviderBookings(providerId);
   const earningsQ = useProviderEarnings(providerId);
   const servicesQ = useMyProviderServices(providerId);
+  const servicesDetailedQ = useMyProviderServicesDetailed(providerId);
   const docsQ = useProviderDocuments(providerId);
   const unreadQ = useProUnreadNotificationCount();
   const conversationsQ = useConversations();
   const eligibilityQ = useMyMarketplaceEligibility(providerId);
   const zonesQ = useMyProviderZones(providerId);
+  const teachingQ = useMyTeachingCapabilities(providerId);
+  const pendingTeaching = useMemo(
+    () =>
+      pendingTeachingServiceIds(
+        teachingQ.data ?? [],
+        (servicesDetailedQ.data ?? []).map((row) => {
+          const svc = (Array.isArray(row.service) ? row.service[0] : row.service) as
+            | { minimum_price?: number | null; maximum_price?: number | null }
+            | null
+            | undefined;
+          return {
+            id: row.service_id,
+            minimum_price: svc?.minimum_price,
+            maximum_price: svc?.maximum_price,
+          };
+        }),
+      ),
+    [teachingQ.data, servicesDetailedQ.data],
+  );
   const visibility = visibilityModel(eligibilityQ.data ?? [], {
     zoneCount: zonesQ.data?.length ?? 0,
     vacation: !!provider?.vacation_mode,
     lang: i18n.language.startsWith("ar") ? "ar" : "en",
+    offeringMode: provider?.offering_mode as string | undefined,
+    pendingTeaching,
   });
   const messageUnread = unreadConversationCount(conversationsQ.data);
   const profile = provider?.profile as

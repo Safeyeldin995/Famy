@@ -1,4 +1,8 @@
-import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
+import {
+  providerEarningLabelKey,
+  providerEarningKind,
+  type ProviderEarningBooking,
+} from "@/lib/support/generalTicket";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { bookingMemberAgeTranslation } from "@shared/familyMemberAge";
@@ -19,15 +23,18 @@ import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
 import { providerHomeActiveBookingStatusKey } from "@shared/home/activeHomeBookings";
 import { requestCountdown } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
+import { providerUpcomingBookingSubtitle } from "@shared/provider/providerUpcomingPayment";
 
 export type ProviderCardBooking = {
   id: string;
   created_at?: string | null;
+  status_changed_at?: string | null;
   start_at: string;
   end_at?: string;
   session_started_at?: string | null;
   arrival_confirmed_at?: string | null;
   status?: string;
+  service_mode?: string | null;
   price_subtotal?: number | null;
   price_extras_total?: number | null;
   price_travel_fee?: number | null;
@@ -48,6 +55,13 @@ export type ProviderCardBooking = {
     category?: { slug?: string | null } | null;
   } | null;
   party?: BookingParty;
+  provider_payment?: {
+    status?: string | null;
+    payment_method_type?: string | null;
+    reviewed_at?: string | null;
+    receipt_rejected_at?: string | null;
+  } | null;
+  provider_payments_loaded?: boolean;
 };
 
 /** «باقي 11 ساعة للرد»: hours only on cards (full precision stays on the detail screen). */
@@ -116,7 +130,15 @@ export function ProviderBookingCard({
     ].filter((part): part is string => Boolean(part)),
     language,
   );
-  const meta = joinUiParts([service, when, duration, areaPart].filter(Boolean), language);
+  const payHint = providerUpcomingBookingSubtitle(
+    booking,
+    booking.provider_payment,
+    expiryQ.data,
+    language.startsWith("ar") ? "ar" : "en",
+    { paymentsLoaded: booking.provider_payments_loaded === true },
+  );
+  const payPart = payHint ? t(payHint.key, payHint.params) : "";
+  const meta = joinUiParts([service, when, duration, areaPart, payPart].filter(Boolean), language);
   const net = providerNetValue(booking);
   const openBooking = () =>
     router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } });
@@ -178,7 +200,12 @@ export function ProviderBookingCard({
               }}
             >
               <Text size="sm" tone="muted">
-                {t(providerEarningLabelKey(status, providerEarningKind(booking as ProviderEarningBooking)))}
+                {t(
+                  providerEarningLabelKey(
+                    status,
+                    providerEarningKind(booking as ProviderEarningBooking),
+                  ),
+                )}
               </Text>
               <Text
                 weight="heavy"

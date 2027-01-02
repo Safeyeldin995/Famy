@@ -13,6 +13,7 @@ import { ProviderServicePricePanel } from "@/components/provider/ProviderService
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
 import { isPriceInRange } from "@/components/provider/ServicePricePicker";
+import { pendingTeachingServiceIds } from "@/lib/provider/pendingTeachingServices";
 import { providerPriceNeedsAdminReview } from "@/lib/provider/providerPriceChangeRequest";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -82,6 +83,7 @@ import {
   marketplaceEligibilityStatus,
   type MappedEligibilityReason,
 } from "@/lib/provider/marketplaceEligibilityReasons";
+import { collapseEligibilityForDisplay } from "@/lib/provider/providerMarketplaceVisibility";
 import { providerProfileSaveErrorKey } from "@/lib/provider/providerProfileSaveErrors";
 import { ProviderServiceLifecycleActions } from "@/components/provider/ProviderServiceLifecycleActions";
 import {
@@ -170,32 +172,21 @@ function ProProfile() {
 
   const pendingTeachingServices = useMemo(
     () =>
-      new Set(
-        (teachingQ.data ?? [])
-          .filter((row) => {
-            const service = services.data?.find((s) => s.id === row.service_id);
-            return (
-              row.status === "pending" &&
-              service &&
-              isPriceInRange(row.session_price, service.minimum_price, service.maximum_price)
-            );
-          })
-          .map((row) => row.service_id),
-      ),
+      pendingTeachingServiceIds(teachingQ.data ?? [], services.data ?? []),
     [teachingQ.data, services.data],
   );
 
   const dedupedReasons = useMemo(
     () =>
       dedupeEligibilityReasons(
-        (eligibilityQ.data ?? []) as Array<{
+        collapseEligibilityForDisplay(eligibilityQ.data ?? [], provider?.offering_mode) as Array<{
           service_id: string;
           failure_reasons?: string[] | null;
         }>,
         providerZonesQ.data?.length ?? 0,
         pendingTeachingServices,
       ),
-    [eligibilityQ.data, providerZonesQ.data, pendingTeachingServices],
+    [eligibilityQ.data, provider?.offering_mode, providerZonesQ.data, pendingTeachingServices],
   );
 
   const [bioEn, setBioEn] = useState("");
@@ -311,7 +302,10 @@ function ProProfile() {
       },
     );
 
-  const eligibilityRows = eligibilityQ.data ?? [];
+  const eligibilityRows = collapseEligibilityForDisplay(
+    eligibilityQ.data ?? [],
+    provider.offering_mode,
+  );
   const eligibilityStatus = marketplaceEligibilityStatus(
     eligibilityRows,
     providerZonesQ.data?.length ?? 0,

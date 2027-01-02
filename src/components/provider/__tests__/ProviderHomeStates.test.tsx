@@ -65,7 +65,22 @@ it("visible: request card, upcoming rows and real earnings only", () => {
 it("visible without a request shows the empty sentence and no earnings card at zero", () => {
   render(<ProviderHomeStates {...base} state="approved" visibleCount={1} />);
   expect(screen.getByText("لا توجد طلبات جديدة")).toBeTruthy();
+  expect(screen.getByText("لا يلزمك شيء الآن")).toBeTruthy();
   expect(screen.queryByText("أرباح هذا الشهر")).toBeNull();
+});
+
+it("visible with a pending request does not show nothingNow", () => {
+  render(
+    <ProviderHomeStates
+      {...base}
+      state="approved"
+      visibleCount={2}
+      request={{ id: "r", start_at: "2026-12-20T10:00:00Z" }}
+      groups={[]}
+    />,
+  );
+  expect(screen.getByText("request-card")).toBeTruthy();
+  expect(screen.queryByText("لا يلزمك شيء الآن")).toBeNull();
 });
 
 it("vacation is told apart from review", () => {
@@ -78,6 +93,67 @@ it("nav items per state", () => {
   expect(proNavKeys("DRAFT")).toEqual(["dashboard", "profile"]);
   expect(proNavKeys("UNDER_REVIEW")).toEqual(["dashboard", "profile"]);
   expect(proNavKeys("APPROVED")).toHaveLength(4);
+});
+
+it("partial online visibility shows in-person gaps under the green headline", () => {
+  const m = visibilityModel(
+    [
+      {
+        service_id: "q",
+        service_mode: "online",
+        is_eligible: true,
+        failure_reasons: [],
+        service_name_ar: "قرآن",
+        service_name_en: "quran",
+      },
+      {
+        service_id: "q",
+        service_mode: "in_person",
+        is_eligible: false,
+        failure_reasons: ["Active Provider and Service zone coverage is missing"],
+        service_name_ar: "قرآن",
+        service_name_en: "quran",
+      },
+    ],
+    { lang: "ar", offeringMode: "both", zoneCount: 0 },
+  );
+  render(
+    <ProviderHomeStates
+      {...base}
+      state="approved"
+      visibleCount={m.visibleCount}
+      headlineKey={m.headlineKey}
+      groups={m.groups}
+    />,
+  );
+  expect(screen.getByText("ملفك ظاهر للعملاء أونلاين")).toBeTruthy();
+  expect(screen.getByText("خدمة لم تبدأ في منطقتك بعد")).toBeTruthy();
+});
+
+it("partial online visibility uses the online headline", () => {
+  const m = visibilityModel(
+    [
+      {
+        service_id: "q",
+        service_mode: "online",
+        is_eligible: true,
+        failure_reasons: [],
+        service_name_ar: "قرآن",
+        service_name_en: "quran",
+      },
+      {
+        service_id: "q",
+        service_mode: "in_person",
+        is_eligible: false,
+        failure_reasons: ["Active Provider and Service zone coverage is missing"],
+        service_name_ar: "قرآن",
+        service_name_en: "quran",
+      },
+    ],
+    { lang: "ar", offeringMode: "both" },
+  );
+  expect(m.headlineKey).toBe("proHome.visibleTitleOnline");
+  expect(m.visible).toBe(true);
 });
 
 it("every proHome key exists in ar and en", () => {

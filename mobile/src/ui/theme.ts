@@ -33,6 +33,8 @@ export const colors = {
   disabledFill: "#EFE9EC",
   success: "#1F9D63",
   warning: "#D88A0B",
+  /** Contrast-safe on `warningTint` (matches site `warning-text`). */
+  warningText: "#945800",
   ratingGold: "#F5B301",
   destructive: "#D6342C",
   lavender: "#8E6CD8",

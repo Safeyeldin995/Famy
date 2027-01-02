@@ -5113,6 +5113,7 @@ export type Database = {
           service_name_en: string;
           verified: boolean;
           zone_covered: boolean;
+          service_mode: string;
         }[];
       };
       provider_onboarding_submittable: {
