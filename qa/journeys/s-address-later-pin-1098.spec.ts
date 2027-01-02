@@ -66,10 +66,8 @@ test.describe.serial("address later and pin mismatch (#1098)", () => {
     await page.getByRole("link", { name: /^احجز مع / }).first().click();
     await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}\/request/);
     await expect(page.getByText("أضف عنوان")).toHaveCount(0);
-    const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });
-    await expect(forWhom.getByRole("button", { name: "أنا" })).toBeVisible();
-    await forWhom.getByRole("button", { name: "أنا" }).click();
-    await expect(forWhom.getByRole("button", { name: "أنا" })).toHaveAttribute("aria-pressed", "true");
+    // Fresh phone sign-up has no children: the form books for «أنا» without showing لمن الحجز؟
+    await expect(page.getByRole("group", { name: "لمن الحجز؟" })).toHaveCount(0);
     await completeSelfBookingDobGate(page);
     await pickQuranOnlineCapability(page);
     await pickFreeLessonTime(page);
