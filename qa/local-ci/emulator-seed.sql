@@ -603,7 +603,7 @@ RESET ROLE;
 SELECT pg_temp.emu_book('ev_review', quran_provider, quran_service, :'quran_id'::uuid,
   22, 13, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
 SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_review';
-SELECT pg_temp.ev_complete_visit(b.booking_id, now() - interval '38 days')
+SELECT pg_temp.ev_complete_visit(b.booking_id, now() - interval '2 hours')
 FROM emu_bookings b WHERE b.label = 'ev_review';
 SELECT pg_temp.act_as(:'customer_id');
 SET ROLE authenticated;
