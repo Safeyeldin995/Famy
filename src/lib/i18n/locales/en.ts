@@ -2940,8 +2940,11 @@ const en = {
   bookingSlots: {
     minNoticeToday:
       "This provider needs at least {{hoursLabel}} notice before an appointment, and nothing fits today",
+    minNoticeThisDay:
+      "This provider needs at least {{hoursLabel}} notice before an appointment, and nothing fits on this day",
     vacation: "This provider is not accepting bookings on this day",
     dayOff: "This is a day off for this provider",
+    hoursEnded: "Today's working hours have ended",
     fullyBooked: "All open times on this day are already taken",
     nearestAvailable: "Nearest available: {{when}}",
     noDaysInRange: "There are no open times in the days you can book",

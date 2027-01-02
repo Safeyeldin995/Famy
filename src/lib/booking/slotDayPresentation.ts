@@ -33,6 +33,7 @@ export type SlotDayEmptyReason =
   | { kind: "vacation_mode" }
   | { kind: "vacation" }
   | { kind: "day_off" }
+  | { kind: "hours_ended" }
   | { kind: "fully_booked" }
   | { kind: "min_notice"; noticeHours: number };
 
@@ -54,7 +55,12 @@ function structuralEmptyReason(
   bundle: AvailableSlotsWindowBundle,
   day: Date,
   opts: AvailableSlotsLoadOpts,
-): Exclude<SlotDayEmptyReason, { kind: "has_slots" | "fully_booked" | "min_notice" }> | null {
+):
+  | Exclude<
+      SlotDayEmptyReason,
+      { kind: "has_slots" | "fully_booked" | "min_notice" | "hours_ended" }
+    >
+  | null {
   const provider = bundle.provider;
   if (!provider || provider.is_active === false) return { kind: "provider_inactive" };
   if (provider.vacation_mode) return { kind: "vacation_mode" };
@@ -94,7 +100,7 @@ export function classifySlotDayEmpty(
     includeUnavailable: true,
     ignoreMinNotice: true,
   });
-  if (!gridIgnoringNotice.length) return { kind: "day_off" };
+  if (!gridIgnoringNotice.length) return { kind: "hours_ended" };
 
   const openStarts = filterFixedStartSlots(
     slotsForDayFromWindow(bundle, day, slotMinutes, { ...opts, ignoreMinNotice: true }).filter(
@@ -221,12 +227,36 @@ export function findNextBookableDayAfter(
   );
 }
 
-export function slotDayEmptyMessageKey(reason: SlotDayEmptyReason): string | null {
+export type SlotDayEmptyMessageContext = {
+  day?: Date;
+  cairoTime?: boolean;
+  now?: Date;
+};
+
+export function selectedDayIsTodayInCairo(day: Date, now: Date, cairoTime: boolean): boolean {
+  return (
+    slotLookupCalendar(day, cairoTime).dateStr === slotLookupCalendar(now, cairoTime).dateStr
+  );
+}
+
+export function slotDayEmptyMessageKey(
+  reason: SlotDayEmptyReason,
+  context?: SlotDayEmptyMessageContext,
+): string | null {
   switch (reason.kind) {
     case "has_slots":
       return null;
-    case "min_notice":
+    case "min_notice": {
+      const day = context?.day;
+      const now = context?.now ?? new Date();
+      const cairoTime = context?.cairoTime ?? true;
+      if (day && !selectedDayIsTodayInCairo(day, now, cairoTime)) {
+        return "bookingSlots.minNoticeThisDay";
+      }
       return "bookingSlots.minNoticeToday";
+    }
+    case "hours_ended":
+      return "bookingSlots.hoursEnded";
     case "day_off":
       return "bookingSlots.dayOff";
     case "vacation":

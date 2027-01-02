@@ -213,9 +213,16 @@ export function CustomerBookingWhen(props: Props) {
         {!bookable.length ? (
           <View style={{ gap: space.sm }} testID="booking-empty-day">
             <Text tone="muted">
-              {props.slotEmptyReason && slotDayEmptyMessageKey(props.slotEmptyReason)
+              {props.slotEmptyReason &&
+              slotDayEmptyMessageKey(props.slotEmptyReason, {
+                day: props.date ?? undefined,
+                cairoTime: props.cairoTime,
+              })
                 ? t(
-                    slotDayEmptyMessageKey(props.slotEmptyReason)!,
+                    slotDayEmptyMessageKey(props.slotEmptyReason, {
+                      day: props.date ?? undefined,
+                      cairoTime: props.cairoTime,
+                    })!,
                     slotDayEmptyMessageParams(props.slotEmptyReason, props.locale),
                   )
                 : t("customerRound2.noSlots")}

@@ -44,11 +44,18 @@ describe("BookingWhen empty day at 390px (Arabic)", () => {
     reason: SlotDayEmptyReason;
     contains: string[];
     noNearest?: boolean;
+    useTodayAsDate?: boolean;
   }[] = [
     {
       name: "too late for today (minimum notice)",
       reason: { kind: "min_notice", noticeHours: 4 },
       contains: ["4 ساعات", "اليوم"],
+      useTodayAsDate: true as const,
+    },
+    {
+      name: "hours ended for today",
+      reason: { kind: "hours_ended" },
+      contains: ["انتهت مواعيد اليوم"],
     },
     { name: "day off", reason: { kind: "day_off" }, contains: ["إجازة"] },
     { name: "vacation", reason: { kind: "vacation" }, contains: ["لا يستقبل"] },
@@ -61,12 +68,19 @@ describe("BookingWhen empty day at 390px (Arabic)", () => {
     },
   ];
 
-  it.each(cases)("shows $name copy without horizontal overflow", ({ reason, contains, noNearest }) => {
+  it.each(cases)("shows $name copy without horizontal overflow", ({
+    reason,
+    contains,
+    noNearest,
+    useTodayAsDate,
+  }) => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     const next = new Date(2030, 5, 11);
+  const testDate = useTodayAsDate ? new Date() : baseProps.date;
     const { container } = render(
       <BookingWhen
         {...baseProps}
+        date={testDate}
         slotEmptyReason={reason}
         nearestBookableDay={noNearest ? null : next}
         onOpenNearestDay={noNearest ? undefined : vi.fn()}

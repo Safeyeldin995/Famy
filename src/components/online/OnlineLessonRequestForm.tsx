@@ -13,6 +13,7 @@ import {
   useAvailableSlots,
   useBookableServiceIds,
   useCreateBooking,
+  useFirstBookableDay,
   useNearestBookableDayAfter,
   useProviderBookingSettings,
   useProviderServices,
@@ -101,6 +102,8 @@ export function OnlineLessonRequestForm({
   const [notes, setNotes] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<AppliedCheckoutPromo | null>(null);
   const idempotencyKeyRef = useRef(crypto.randomUUID());
+  const userPickedDateRef = useRef(false);
+  const whenScheduleInitRef = useRef(false);
   const cancelPolicy = useOnlineCancellationPolicySummary();
   const profileQ = useMyProfile();
   const membersQ = useActiveFamilyMembers();
@@ -250,6 +253,14 @@ export function OnlineLessonRequestForm({
       !slotsQ.isError &&
       (slotsQ.data ?? []).length === 0,
   );
+  const firstBookableDayQ = useFirstBookableDay(
+    providerId,
+    slotMinutes || 60,
+    slotLoadOpts,
+    onlineSettings.data?.max_advance_days,
+    activeService?.service ?? null,
+    !!selectedCapability && !userPickedDateRef.current,
+  );
   const nearestBookableQ = useNearestBookableDayAfter(
     providerId,
     slotsDay,
@@ -272,6 +283,28 @@ export function OnlineLessonRequestForm({
   useEffect(() => {
     setSlotStart(null);
   }, [capabilityId, day]);
+
+  useEffect(() => {
+    if (!userPickedDateRef.current) whenScheduleInitRef.current = false;
+  }, [capabilityId, resolvedServiceId]);
+
+  useEffect(() => {
+    if (!selectedCapability) {
+      whenScheduleInitRef.current = false;
+      return;
+    }
+    if (userPickedDateRef.current || whenScheduleInitRef.current) return;
+    if (firstBookableDayQ.isLoading || firstBookableDayQ.isFetching) return;
+    whenScheduleInitRef.current = true;
+    if (firstBookableDayQ.data) {
+      setDay(firstBookableDayQ.data);
+    }
+  }, [
+    selectedCapability,
+    firstBookableDayQ.data,
+    firstBookableDayQ.isFetching,
+    firstBookableDayQ.isLoading,
+  ]);
 
   useEffect(() => {
     idempotencyKeyRef.current = crypto.randomUUID();
@@ -461,7 +494,10 @@ export function OnlineLessonRequestForm({
                 type="button"
                 disabled={!selectedCapability}
                 className={`shrink-0 rounded-[0.875rem] px-3 py-2 text-pro-13 ${v5Selection(active)}`}
-                onClick={() => setDay(d)}
+                onClick={() => {
+                  userPickedDateRef.current = true;
+                  setDay(d);
+                }}
               >
                 {formatDate(
                   d,
@@ -492,9 +528,16 @@ export function OnlineLessonRequestForm({
         ) : availableSlots.length === 0 ? (
           <div className="mt-2 space-y-2 text-pro-13 text-muted-foreground">
             <p>
-              {slotDayEmptyQ.reason && slotDayEmptyMessageKey(slotDayEmptyQ.reason)
+              {slotDayEmptyQ.reason &&
+              slotDayEmptyMessageKey(slotDayEmptyQ.reason, {
+                day: slotsDay,
+                cairoTime: true,
+              })
                 ? t(
-                    slotDayEmptyMessageKey(slotDayEmptyQ.reason)!,
+                    slotDayEmptyMessageKey(slotDayEmptyQ.reason, {
+                      day: slotsDay,
+                      cairoTime: true,
+                    })!,
                     slotDayEmptyMessageParams(slotDayEmptyQ.reason, lang),
                   )
                 : t("onlineWeb.request.noSlots")}
@@ -505,7 +548,10 @@ export function OnlineLessonRequestForm({
               <button
                 type="button"
                 className="font-bold text-brand-text underline"
-                onClick={() => setDay(nearestBookableQ.data!)}
+                onClick={() => {
+                  userPickedDateRef.current = true;
+                  setDay(nearestBookableQ.data!);
+                }}
               >
                 {nearestBookableDayLabel(nearestBookableQ.data, locale, true, t)}
               </button>

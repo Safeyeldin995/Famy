@@ -177,9 +177,16 @@ export function BookingWhen(props: Props) {
       ) : bookable.length === 0 ? (
         <div className="apply-note" data-testid="booking-empty-day">
           <p>
-            {props.slotEmptyReason && slotDayEmptyMessageKey(props.slotEmptyReason)
+            {props.slotEmptyReason &&
+            slotDayEmptyMessageKey(props.slotEmptyReason, {
+              day: props.date ?? undefined,
+              cairoTime: props.cairoTime,
+            })
               ? t(
-                  slotDayEmptyMessageKey(props.slotEmptyReason)!,
+                  slotDayEmptyMessageKey(props.slotEmptyReason, {
+                    day: props.date ?? undefined,
+                    cairoTime: props.cairoTime,
+                  })!,
                   slotDayEmptyMessageParams(props.slotEmptyReason, i18n.language),
                 )
               : t("customerRound2.noSlots")}

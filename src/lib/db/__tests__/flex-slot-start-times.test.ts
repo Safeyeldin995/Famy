@@ -50,13 +50,13 @@ async function checkSlot(cairoDate: string, startTime: string, minutes: number) 
 
 describe("check_booking_slot accepts 30-minute start grid", () => {
   it("allows 21:00 and 21:30 starts for a 90-minute session inside 00:30–23:30 hours", async () => {
-    const day = stableCairoBookingBaseDate(new Date("2026-12-30"));
+    const day = stableCairoBookingBaseDate();
     await expect(checkSlot(day, "21:00", 90)).resolves.toBeDefined();
     await expect(checkSlot(day, "21:30", 90)).resolves.toBeDefined();
   }, 120_000);
 
   it("accepts a :30 start but refuses a second one-hour booking that overlaps the first", async () => {
-    const day = stableCairoBookingBaseDate(new Date("2026-12-30"));
+    const day = stableCairoBookingBaseDate();
     await db.exec(`UPDATE public.providers SET buffer_minutes = 0 WHERE id = '${IDS.provider}'`);
     await expect(checkSlot(day, "10:30", 60)).resolves.toBeDefined();
     await db.query(

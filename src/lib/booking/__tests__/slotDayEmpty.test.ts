@@ -47,7 +47,9 @@ describe("classifySlotDayEmpty at 19:32 Cairo with 4h notice", () => {
     const bundle = weekdayBundle(today, [{ weekday, start_time: "00:30", end_time: "23:30" }]);
     const reason = classifySlotDayEmpty(bundle, today, 90, { cairoTime: true, fixedNow: now });
     expect(reason).toEqual({ kind: "min_notice", noticeHours: 4 });
-    expect(slotDayEmptyMessageKey(reason)).toBe("bookingSlots.minNoticeToday");
+    expect(slotDayEmptyMessageKey(reason, { day: today, cairoTime: true, now })).toBe(
+      "bookingSlots.minNoticeToday",
+    );
     expect(slotDayEmptyMessageParams(reason, "ar").hoursLabel).toBe("4 ساعات");
 
     const tomorrow = new Date(today);
@@ -83,6 +85,65 @@ describe("classifySlotDayEmpty other empty days", () => {
       kind: "day_off",
     });
     expect(slotDayEmptyMessageKey({ kind: "day_off" })).toBe("bookingSlots.dayOff");
+  });
+
+  it("marks hours ended when working hours are all in the past", () => {
+    const atTime = slotClock(day, true);
+    const afterHours = atTime(14, 35);
+    const bundle = weekdayBundle(day, [{ weekday, start_time: "09:00", end_time: "12:00" }], {
+      provider: openProvider(0),
+    });
+    expect(
+      classifySlotDayEmpty(bundle, day, 60, { cairoTime: true, fixedNow: afterHours }),
+    ).toEqual({ kind: "hours_ended" });
+    expect(slotDayEmptyMessageKey({ kind: "hours_ended" })).toBe("bookingSlots.hoursEnded");
+  });
+
+  it("still offers afternoon slots between split shifts on the same day", () => {
+    const atTime = slotClock(day, true);
+    const inLunchGap = atTime(13, 0);
+    const bundle = weekdayBundle(
+      day,
+      [
+        { weekday, start_time: "09:00", end_time: "12:00" },
+        { weekday, start_time: "14:00", end_time: "18:00" },
+      ],
+      { provider: openProvider(0) },
+    );
+    expect(
+      classifySlotDayEmpty(bundle, day, 60, { cairoTime: true, fixedNow: inLunchGap }),
+    ).toEqual({ kind: "has_slots" });
+  });
+
+  it("uses «في هذا اليوم» for minimum notice on a day other than today", () => {
+    const today = cairoPickerToday();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const now = cairoWallTime(today, "10:00");
+    const reason = { kind: "min_notice" as const, noticeHours: 48 };
+    expect(
+      slotDayEmptyMessageKey(reason, { day: tomorrow, cairoTime: true, now }),
+    ).toBe("bookingSlots.minNoticeThisDay");
+    expect(slotDayEmptyMessageKey(reason, { day: today, cairoTime: true, now })).toBe(
+      "bookingSlots.minNoticeToday",
+    );
+  });
+
+  it("ends the Cairo day after the last slot near midnight", () => {
+    vi.useFakeTimers();
+    process.env.TZ = "Africa/Cairo";
+    const today = cairoPickerToday();
+    const atTime = slotClock(today, true);
+    const lateNight = atTime(23, 45);
+    vi.setSystemTime(lateNight);
+    const weekday = slotLookupCalendar(today, true).weekday;
+    const bundle = weekdayBundle(today, [{ weekday, start_time: "09:00", end_time: "23:00" }], {
+      provider: openProvider(0),
+    });
+    expect(
+      classifySlotDayEmpty(bundle, today, 60, { cairoTime: true, fixedNow: lateNight }),
+    ).toEqual({ kind: "hours_ended" });
+    vi.useRealTimers();
   });
 
   it("marks a vacation date", () => {
