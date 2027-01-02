@@ -400,9 +400,12 @@ export function useProviders(opts: {
   caregiverGenderPreference?: "male" | "female" | "any";
   /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
   guestZoneId?: string | null;
+  enabled?: boolean;
 } = {}) {
+  const { enabled = true, ...providerOpts } = opts;
   return useQuery({
-    queryKey: ['providers', opts],
+    queryKey: ["providers", providerOpts],
+    enabled,
     retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
@@ -413,26 +416,32 @@ export function useProviders(opts: {
         p_service_mode?: string;
         p_caregiver_gender_preference?: string;
       } = {};
-      if (opts.serviceId) args.p_service_id = opts.serviceId;
-      if (opts.addressId && opts.serviceMode !== "online") args.p_address_id = opts.addressId;
-      if (opts.serviceMode) args.p_service_mode = opts.serviceMode;
-      if (opts.caregiverGenderPreference && opts.caregiverGenderPreference !== "any") {
-        args.p_caregiver_gender_preference = opts.caregiverGenderPreference;
+      if (providerOpts.serviceId) args.p_service_id = providerOpts.serviceId;
+      if (providerOpts.addressId && providerOpts.serviceMode !== "online")
+        args.p_address_id = providerOpts.addressId;
+      if (providerOpts.serviceMode) args.p_service_mode = providerOpts.serviceMode;
+      if (
+        providerOpts.caregiverGenderPreference &&
+        providerOpts.caregiverGenderPreference !== "any"
+      ) {
+        args.p_caregiver_gender_preference = providerOpts.caregiverGenderPreference;
       }
       const { data: auth } = await supabase.auth.getSession();
       if (!auth.session) {
         // Guests never call the customer-only search; without an area there is nothing to show.
-        if (!opts.guestZoneId || opts.serviceMode === "online") return [];
+        if (!providerOpts.guestZoneId || providerOpts.serviceMode === "online") return [];
         const { data, error } = await supabase.rpc('guest_search_marketplace_providers' as never, {
-          p_zone_id: opts.guestZoneId,
-          p_service_id: opts.serviceId ?? null,
+          p_zone_id: providerOpts.guestZoneId,
+          p_service_id: providerOpts.serviceId ?? null,
         } as never);
         if (error) throw error;
-        return marketplaceRowsWithPackages(selectMarketplaceProviderRows((data ?? []) as any[], opts));
+        return marketplaceRowsWithPackages(
+          selectMarketplaceProviderRows((data ?? []) as any[], providerOpts),
+        );
       }
       const { data, error } = await supabase.rpc('search_marketplace_providers', args as never);
       if (error) throw error;
-      return marketplaceRowsWithPackages(selectMarketplaceProviderRows(data ?? [], opts));
+      return marketplaceRowsWithPackages(selectMarketplaceProviderRows(data ?? [], providerOpts));
     },
   });
 }
