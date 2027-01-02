@@ -7,7 +7,10 @@ import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { bookingCode, operationDate } from "@/components/admin/operations";
 import { opsButton, opsPrimary } from "@/components/admin/ops/OpsKit";
 import { readFailed } from "@/lib/query/readPolicy";
-import { useAdminOpenHeldMoney, useDecideBookingHeldMoney } from "@/lib/db/admin-held-money-queries";
+import {
+  useAdminOpenHeldMoney,
+  useDecideBookingHeldMoney,
+} from "@/lib/db/admin-held-money-queries";
 import { formatEGP } from "@/lib/format";
 
 type PendingConfirm = {
@@ -23,7 +26,9 @@ export function AdminHeldMoneyQueue() {
   const q = useAdminOpenHeldMoney();
   const decide = useDecideBookingHeldMoney();
   const [notesByHold, setNotesByHold] = useState<Record<string, string>>({});
-  const [splitByHold, setSplitByHold] = useState<Record<string, { customer: string; provider: string }>>({});
+  const [splitByHold, setSplitByHold] = useState<
+    Record<string, { customer: string; provider: string }>
+  >({});
   const [pending, setPending] = useState<PendingConfirm | null>(null);
 
   const splitPreview = useMemo(() => {
@@ -97,7 +102,11 @@ export function AdminHeldMoneyQueue() {
       <p className="text-[17px] font-bold">{t("admin.heldMoney.title")}</p>
       <ul className="divide-y divide-border/60 text-[14px]">
         {q.data.map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center gap-2 py-3" data-testid="admin-held-money-row">
+          <li
+            key={row.id}
+            className="flex flex-wrap items-center gap-2 py-3"
+            data-testid="admin-held-money-row"
+          >
             <Link
               to="/admin/bookings"
               search={{ booking: row.booking_id }}
@@ -105,13 +114,17 @@ export function AdminHeldMoneyQueue() {
             >
               <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
             </Link>
-            <span className="text-muted-foreground">{t(`admin.heldMoney.sources.${row.source}`)}</span>
+            <span className="text-muted-foreground">
+              {t(`admin.heldMoney.sources.${row.source}`)}
+            </span>
             {row.amount_held != null ? (
               <span className="font-semibold">{formatEGP(row.amount_held)}</span>
             ) : (
               <span className="text-muted-foreground">{t("admin.heldMoney.awaitingReceipt")}</span>
             )}
-            <span className="text-muted-foreground">{operationDate(row.created_at, i18n.language)}</span>
+            <span className="text-muted-foreground">
+              {operationDate(row.created_at, i18n.language)}
+            </span>
             <label className="w-full text-[13px] text-muted-foreground">
               {t("admin.heldMoney.reasonLabel")}
               <textarea
@@ -226,7 +239,12 @@ export function AdminHeldMoneyQueue() {
               <button type="button" className={opsButton} onClick={() => setPending(null)}>
                 {t("common.cancel")}
               </button>
-              <button type="button" className={opsPrimary} disabled={decide.isPending} onClick={runDecision}>
+              <button
+                type="button"
+                className={opsPrimary}
+                disabled={decide.isPending}
+                onClick={runDecision}
+              >
                 {t("admin.heldMoney.confirmAction")}
               </button>
             </div>
