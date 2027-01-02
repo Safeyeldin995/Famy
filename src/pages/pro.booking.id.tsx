@@ -437,7 +437,10 @@ export function ProBookingDetail({ id }: { id: string }) {
           />
         )}
 
-        {b.family_member && (
+        {b.family_member &&
+          proBookingShowsFamilyMemberSnapshotCard(
+            (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+          ) && (
           <Card className="space-y-3 p-4">
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t("pro.booking.forWhom", "Service is for")}
@@ -819,6 +822,13 @@ export function proBookingShowsStandaloneCustomerNotes(
   categorySlug: string | undefined,
 ): boolean {
   return Boolean(notes?.trim()) && categorySlug !== "elderly-care";
+}
+
+/** Babysitting lists every child in {@link BabysittingDetailsCard}, not the legacy snapshot row. */
+export function proBookingShowsFamilyMemberSnapshotCard(
+  categorySlug: string | null | undefined,
+): boolean {
+  return !isBabysittingCategorySlug(categorySlug);
 }
 
 function Row({

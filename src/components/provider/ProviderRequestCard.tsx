@@ -47,8 +47,9 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
   const ar = lang.startsWith("ar");
   const expiry = useBookingExpirySettings();
   const name = b.customer?.full_name || t("pro.common.customer");
+  const babysitting = isBabysittingCategorySlug(b.service?.category?.slug);
   const area = (ar ? b.party?.zone_name_ar : b.party?.zone_name_en) || b.party?.area;
-  const child = b.party?.member_first_name;
+  const child = babysitting ? null : b.party?.member_first_name;
   const age = bookingMemberAgeTranslation(b.party);
   return (
     <article className="overflow-hidden rounded-2xl border border-border/50 bg-surface">
@@ -88,13 +89,12 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
               .join(" · ")}
           </p>
         )}
-        {!isBabysittingCategorySlug(b.service?.category?.slug) &&
-        hasSupervisionNote(b.supervision_mode) ? (
+        {!babysitting && hasSupervisionNote(b.supervision_mode) ? (
           <p className="text-pro-13 text-muted-foreground">
             {supervisionModeProviderLabel(b.supervision_mode, t)}
           </p>
         ) : null}
-        {isBabysittingCategorySlug(b.service?.category?.slug) ? (
+        {babysitting ? (
           <BabysittingDetailsCard
             details={b.babysitting_details}
             childCount={b.child_count}
