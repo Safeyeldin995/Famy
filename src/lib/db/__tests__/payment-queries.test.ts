@@ -9,23 +9,29 @@ describe("booking payment visibility", () => {
 });
 
 describe("mapPaymentInsertError", () => {
-  it("maps known trigger and ownership failures", () => {
+  it("maps known trigger and ownership failures to i18n keys", () => {
     expect(
       mapPaymentInsertError(new Error("Payment amount must match the booking total (123 vs 456)")),
-    ).toBe("Payment amount does not match the booking total.");
+    ).toBe("bookFlow.paymentAmountMismatch");
     expect(mapPaymentInsertError(new Error("Payment customer does not match booking owner"))).toBe(
-      "You cannot record payment for this booking.",
+      "bookFlow.paymentCustomerMismatch",
     );
     expect(mapPaymentInsertError(new Error("Booking not found for this payment"))).toBe(
-      "Booking not found for this payment.",
+      "bookFlow.paymentBookingNotFound",
     );
   });
 
-  it("returns generic message for unknown errors and logs internally", () => {
+  it("returns an empty key marker when the booking already has a payment row", () => {
+    expect(
+      mapPaymentInsertError(new Error("A payment already exists for this booking.")),
+    ).toBe("");
+  });
+
+  it("returns a generic key for unknown errors and logs internally", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(
       mapPaymentInsertError(new Error("23505 duplicate key value violates unique constraint")),
-    ).toBe("Could not record payment method");
+    ).toBe("bookFlow.paymentRecordFailed");
     expect(spy).toHaveBeenCalledWith(
       "[payment.insert] unmapped error:",
       "23505 duplicate key value violates unique constraint",

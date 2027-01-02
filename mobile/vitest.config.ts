@@ -55,6 +55,7 @@ export default defineConfig({
       "src/lib/__tests__/useAvailableSlotsCache.test.tsx",
       "src/lib/__tests__/setupNameOnly.test.ts",
       "src/lib/__tests__/bookingBack.test.ts",
+      "src/lib/__tests__/bookingHasRecordedPayment.test.ts",
       "src/lib/__tests__/bookingCairoTime.test.ts",
       "src/lib/auth/__tests__/firebasePhoneTestMode.test.ts",
       "src/lib/auth/__tests__/otpCodeInputLogic.test.ts",

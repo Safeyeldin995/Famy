@@ -13,8 +13,18 @@
  */
 import type { Browser, Page } from "@playwright/test";
 import {
-  expect, db, openAs, snap, serviceBySlug, newProviderAccount, submitInHomeAndTeachingApplication,
-  openAsProvider, loadedBookingDays, customerZoneNameAr, type ProviderAccount, acceptAndApprove
+  expect,
+  db,
+  openAs,
+  snap,
+  serviceBySlug,
+  newProviderAccount,
+  submitInHomeAndTeachingApplication,
+  openAsProvider,
+  loadedBookingDays,
+  customerZoneNameAr,
+  type ProviderAccount,
+  acceptAndApprove,
 } from "./fixtures";
 import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { newCustomerAccount, egp, type CustomerAccount } from "./payments-helpers";
@@ -31,7 +41,11 @@ export async function approvedSitter(browser: Browser, label: string) {
   if (zs.error) throw zs.error;
   const account = await newProviderAccount(label);
   const zoneNameAr = await customerZoneNameAr();
-  const { data: zone, error: zErr } = await db.from("zones").select("id").eq("name_ar", zoneNameAr!).single();
+  const { data: zone, error: zErr } = await db
+    .from("zones")
+    .select("id")
+    .eq("name_ar", zoneNameAr!)
+    .single();
   if (zErr) throw zErr;
   const app = await submitInHomeAndTeachingApplication(account, { zoneId: zone.id });
   await approveWithWorkingHours(browser, account, app.providerId);
@@ -39,17 +53,29 @@ export async function approvedSitter(browser: Browser, label: string) {
 }
 
 /** The real admin approval on the provider review page. */
-export async function adminApproves(browser: Browser, account: ProviderAccount, providerId: string) {
+export async function adminApproves(
+  browser: Browser,
+  account: ProviderAccount,
+  providerId: string,
+) {
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${providerId}`);
-  await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
+  await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({
+    timeout: 30_000,
+  });
   await acceptAndApprove(admin.page);
-  await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
+  await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible(
+    { timeout: 30_000 },
+  );
   await admin.context.close();
 }
 
 /** The admin approval, then the provider's own working hours screen (every day). */
-export async function approveWithWorkingHours(browser: Browser, account: ProviderAccount, providerId: string) {
+export async function approveWithWorkingHours(
+  browser: Browser,
+  account: ProviderAccount,
+  providerId: string,
+) {
   await adminApproves(browser, account, providerId);
   const pro = await openAsProvider(browser, account);
   await pro.page.goto("/pro");
@@ -78,9 +104,9 @@ export async function newInHomeCustomer(label: string): Promise<InHomeCustomer> 
   const parentId = await seededParentId();
   const { data: addresses, error } = await db.from("addresses").select("*").eq("is_default", true);
   if (error) throw error;
-  const src = (addresses ?? []).find((a: Record<string, unknown>) => Object.values(a).includes(parentId)) as
-    | Record<string, unknown>
-    | undefined;
+  const src = (addresses ?? []).find((a: Record<string, unknown>) =>
+    Object.values(a).includes(parentId),
+  ) as Record<string, unknown> | undefined;
   if (!src) throw new Error("seeded parent has no default address");
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(src)) {
@@ -106,6 +132,38 @@ export async function newInHomeCustomer(label: string): Promise<InHomeCustomer> 
 
 export type PayChoice = "cash" | "instapay" | "wallet";
 
+/** Babysitting chips on «العنوان والمستفيد» (#1100: one home-presence question). */
+export async function answerBabysittingBookWhereWho(
+  page: Page,
+  kidName: string,
+  opts?: { note?: string; home?: "alone" | "family_present" },
+) {
+  const home = opts?.home ?? "family_present";
+  await page
+    .getByRole("group", { name: "أي من أطفالك؟" })
+    .getByRole("button", { name: new RegExp(kidName) })
+    .click();
+  if (opts?.note) {
+    await page.getByRole("textbox").first().fill(opts.note);
+  }
+  await page
+    .getByRole("group", { name: "المطلوب من الجليسة" })
+    .getByRole("button", { name: "اللعب" })
+    .click();
+  const homeButton = home === "alone" ? "الجليسة وحدها مع الأطفال" : "يوجد شخص بالغ من العائلة";
+  await page
+    .getByRole("group", { name: "من الموجود في المنزل؟" })
+    .getByRole("button", { name: homeButton })
+    .click();
+  if (home === "alone") {
+    await expect(page.getByText(/كاميرات المراقبة/).first()).toBeVisible();
+  }
+  await page
+    .getByRole("group", { name: "هل توجد حيوانات أليفة؟" })
+    .getByRole("button", { name: "لا", exact: true })
+    .click();
+}
+
 /**
  * The real in-home booking flow at /book/<providerId> for the fixture sitter: 4 hours,
  * a day three days out (first free time), the saved address, the baby, the babysitting
@@ -123,7 +181,9 @@ export async function bookSitter(
   await page.goto(`/book/${providerId}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("button", { name: /جليسة أطفال بالساعة/ })).toContainText(`${SITTER_HOURLY} ج.م`);
+  await expect(page.getByRole("button", { name: /جليسة أطفال بالساعة/ })).toContainText(
+    `${SITTER_HOURLY} ج.م`,
+  );
   await page.getByRole("button", { name: "اختر الموعد" }).click();
 
   await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
@@ -145,15 +205,7 @@ export async function bookSitter(
   await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
 
   await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
-  await page.getByRole("group", { name: "أي من أطفالك؟" }).getByRole("button", { name: new RegExp(kidName) }).click();
-  await page.getByRole("group", { name: "المطلوب من الجليسة" }).getByRole("button", { name: "اللعب" }).click();
-  const homeButton =
-    home === "alone" ? "الجليسة وحدها مع الأطفال" : "يوجد شخص بالغ من العائلة";
-  await page.getByRole("group", { name: "من الموجود في المنزل؟" }).getByRole("button", { name: homeButton }).click();
-  if (home === "alone") {
-    await expect(page.getByText(/كاميرات المراقبة/).first()).toBeVisible();
-  }
-  await page.getByRole("group", { name: "هل توجد حيوانات أليفة؟" }).getByRole("button", { name: "لا", exact: true }).click();
+  await answerBabysittingBookWhereWho(page, kidName, { home });
   await page.getByRole("button", { name: "راجع وأكد" }).click();
 
   await expect(page.getByRole("heading", { name: "راجع وأكد", level: 1 })).toBeVisible();
@@ -165,7 +217,10 @@ export async function bookSitter(
   if (pay === "cash") await page.getByRole("button", { name: /الدفع نقدا عند الزيارة/ }).click();
   if (pay === "wallet") {
     const toggle = page.getByTestId("pay-wallet");
-    if ((await toggle.getAttribute("aria-pressed")) === "false" || (await toggle.getAttribute("aria-checked")) === "false") {
+    if (
+      (await toggle.getAttribute("aria-pressed")) === "false" ||
+      (await toggle.getAttribute("aria-checked")) === "false"
+    ) {
       await toggle.click();
     }
   }
@@ -184,14 +239,26 @@ export async function bookSitter(
 }
 
 /** Time passing (no product UI): the visit starts `minutes` from now, same length. */
-export async function shiftVisit(bookingId: string, minutes: number, extra: Record<string, unknown> = {}) {
-  const { data: b, error } = await db.from("bookings").select("start_at, end_at").eq("id", bookingId).single();
+export async function shiftVisit(
+  bookingId: string,
+  minutes: number,
+  extra: Record<string, unknown> = {},
+) {
+  const { data: b, error } = await db
+    .from("bookings")
+    .select("start_at, end_at")
+    .eq("id", bookingId)
+    .single();
   if (error) throw error;
   const dur = new Date(b.end_at).getTime() - new Date(b.start_at).getTime();
   const start = new Date(Date.now() + minutes * 60_000);
   const up = await db
     .from("bookings")
-    .update({ start_at: start.toISOString(), end_at: new Date(start.getTime() + dur).toISOString(), ...extra })
+    .update({
+      start_at: start.toISOString(),
+      end_at: new Date(start.getTime() + dur).toISOString(),
+      ...extra,
+    })
     .eq("id", bookingId);
   if (up.error) throw new Error(`shift visit: ${up.error.message}`);
 }
@@ -202,7 +269,11 @@ export async function sitterAccepts(browser: Browser, account: ProviderAccount, 
   await pro.page.goto(`/pro/booking/${bookingId}`);
   await pro.page.getByRole("button", { name: "اقبل الطلب", exact: true }).click();
   await expect
-    .poll(async () => (await db.from("bookings").select("status").eq("id", bookingId).single()).data?.status, { timeout: 30_000 })
+    .poll(
+      async () =>
+        (await db.from("bookings").select("status").eq("id", bookingId).single()).data?.status,
+      { timeout: 30_000 },
+    )
     .toBe("confirmed");
   return pro;
 }

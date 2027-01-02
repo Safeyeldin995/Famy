@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import en from "@/lib/i18n/locales/en";
 
@@ -15,6 +15,9 @@ const query = <T,>(data: T) => ({
 const state = vi.hoisted(() => ({
   bookable: null as Map<string, number | null> | null,
   verified: true,
+  navigate: vi.fn(),
+  historyBack: vi.fn(),
+  storage: new Map<string, string>(),
 }));
 
 const service = (
@@ -84,7 +87,8 @@ vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   useRouterState: () => false,
   createFileRoute: () => (options: unknown) => ({ options }),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => state.navigate,
+  useRouter: () => ({ history: { back: state.historyBack } }),
   Link: ({
     to,
     children,
@@ -321,6 +325,23 @@ describe("customer provider page", () => {
     expect(screen.getByText("Math · Egyptian")).toBeTruthy();
     expect(screen.getByText("Grade 1 to Grade 2")).toBeTruthy();
     expect(screen.queryByText("language-tutoring name")).toBeNull();
+  });
+
+  it("uses browser history when back is pressed inside the site", () => {
+    vi.stubGlobal("window", { history: { length: 2 } });
+    render(<ProviderProfileContent providerId="p1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(state.historyBack).toHaveBeenCalledOnce();
+    expect(state.navigate).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes home when back is pressed without prior in-app history", () => {
+    vi.stubGlobal("window", { history: { length: 1 } });
+    render(<ProviderProfileContent providerId="p1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: "/home" }));
+    vi.unstubAllGlobals();
   });
 
   it("hides booking when nothing is bookable", () => {

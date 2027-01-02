@@ -11,6 +11,10 @@ import {
   bookingPreviewCapability,
 } from "@/test-fixtures/customerBooking";
 import { cairoWallTime } from "@/lib/pricing/servicePackages";
+import {
+  ensureBookingPopstateListener,
+  resetBookingPopstateClockForTests,
+} from "@/lib/booking/bookingDocumentNavigation";
 
 const state = vi.hoisted(() => ({
   bsTerms: [] as Record<string, unknown>[],
@@ -28,6 +32,14 @@ const state = vi.hoisted(() => ({
   payment: vi.fn(),
   navigate: vi.fn(),
   clash: false,
+  storage: new Map<string, string>(),
+  historyBack: vi.fn(),
+  navType: "navigate" as "navigate" | "back_forward",
+  paymentExists: true,
+  bookingRedirectId: null as string | null,
+  providerLoading: false,
+  authUserId: "customer-1" as string | null,
+  routeSearch: {} as Record<string, unknown>,
 }));
 const i18n = createInstance();
 const query = <T,>(data: T) => ({
@@ -58,7 +70,9 @@ const capabilities = [
 ];
 const slotCache = new Map<string, { label: string; start: Date; end: Date }[]>();
 vi.mock("@/components/famio/FeeDebtBanner", () => ({ FeeDebtBanner: () => null }));
-vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => ({ user: { id: "customer-1" } }) }));
+vi.mock("@/lib/auth/useAuth", () => ({
+  useAuth: () => ({ user: state.authUserId ? { id: state.authUserId } : null }),
+}));
 vi.mock("@/lib/db/debt-queries", () => ({
   useMyFeeDebts: () => ({
     data: { open: [], total: 0, inReview: null, lastRejected: null },
@@ -73,12 +87,13 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: i18n.t.bind(i18n),
 vi.mock("@/lib/i18n", () => ({ currentLang: () => state.lang }));
 vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({
-    useParams: () => ({}),
-    useSearch: () => ({}),
+    useParams: () => ({ providerId: "p1" }),
+    useSearch: () => state.routeSearch,
     useRouteContext: () => ({}),
   }),
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => state.navigate,
+  useBlocker: () => ({ status: "unblocked" }),
   Link: ({
     to,
     children,
@@ -121,12 +136,21 @@ vi.mock("@/lib/db/elder-care-queries", () => ({
 vi.mock("@/lib/db/queries", () => ({
   useBabysittingTerms: () => ({ data: state.bsTerms, isSuccess: true }),
   useProvider: () =>
-    query({
-      id: "p1",
-      profile: { full_name: "Provider fixture", avatar_url: null },
-      hourly_rate: 250,
-      ratings: { rating_avg: 4.9, rating_count: 38 },
-    }),
+    state.providerLoading
+      ? {
+          data: undefined,
+          isSuccess: false,
+          isLoading: true,
+          isFetching: true,
+          isError: false,
+          refetch: vi.fn(),
+        }
+      : query({
+          id: "p1",
+          profile: { full_name: "Provider fixture", avatar_url: null },
+          hourly_rate: 250,
+          ratings: { rating_avg: 4.9, rating_count: 38 },
+        }),
   useAvatarUrl: () => query(null),
   useProviderServices: () => query(services),
   useBookableServiceIds: () =>
@@ -219,7 +243,11 @@ vi.mock("@/lib/db/payment-methods-queries", () => ({
 }));
 vi.mock("@/lib/db/payment-queries", () => ({
   useCreatePayment: () => ({ mutateAsync: state.payment }),
-  mapPaymentInsertError: () => "Payment error",
+  mapPaymentInsertError: (e: unknown) =>
+    e instanceof Error && e.message.includes("amount")
+      ? "bookFlow.paymentAmountMismatch"
+      : "bookFlow.paymentRecordFailed",
+  bookingHasRecordedPayment: vi.fn(async () => state.paymentExists),
 }));
 vi.mock("@/lib/db/promo-codes-queries", () => ({
   validatePromoCode: vi.fn(),
@@ -318,6 +346,23 @@ async function toReview(serviceId = "booking-hourly") {
   return timeLabel;
 }
 beforeEach(async () => {
+  resetBookingPopstateClockForTests();
+  ensureBookingPopstateListener();
+  state.storage.clear();
+  state.navType = "navigate";
+  state.paymentExists = true;
+  state.providerLoading = false;
+  state.authUserId = "customer-1";
+  const session = {
+    getItem: (k: string) => state.storage.get(k) ?? null,
+    setItem: (k: string, v: string) => state.storage.set(k, v),
+    removeItem: (k: string) => state.storage.delete(k),
+  };
+  vi.stubGlobal("sessionStorage", session);
+  vi.stubGlobal("history", { back: state.historyBack });
+  vi.spyOn(performance, "getEntriesByType").mockImplementation(() => [
+    { type: state.navType } as PerformanceNavigationTiming,
+  ]);
   state.bsTerms = [];
   members.splice(1);
   state.lang = "en";
@@ -328,14 +373,22 @@ beforeEach(async () => {
     .mockReset()
     .mockResolvedValue({ id: "booking-fixture", created: true, price_total: 1165 });
   state.payment.mockReset().mockResolvedValue({ id: "payment-fixture" });
-  state.navigate.mockReset();
+  state.routeSearch = {};
+  state.bookingRedirectId = null;
+  state.navigate.mockReset().mockImplementation((opts: { to?: string; params?: { id?: string } }) => {
+    if (opts?.to === "/booking/$id") state.bookingRedirectId = opts.params?.id ?? null;
+  });
   await i18n.init({
     lng: "en",
     resources: { en: { translation: en }, ar: { translation: ar } },
     interpolation: { escapeValue: false },
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  resetBookingPopstateClockForTests();
+  vi.unstubAllGlobals();
+  cleanup();
+});
 
 describe("four-screen booking journey", () => {
   it("keeps who-is-home selected on a new babysitting booking after UI updates", async () => {
@@ -574,5 +627,168 @@ describe("four-screen booking journey", () => {
     await waitFor(() => expect(title("when")).toBeTruthy());
     expect(screen.getByRole("alert").textContent).toBe(i18n.t("bookFlow.slotTaken"));
     expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("writes booking choices to session storage while the customer edits", async () => {
+    await toReview();
+    const key = "famy:bookingDraft:v1:customer-1:p1";
+    await waitFor(() => expect(state.storage.get(key)).toBeTruthy());
+    const draft = JSON.parse(state.storage.get(key)!);
+    expect(draft.notes).toBe("");
+    expect(draft.screen).toBe("review");
+  });
+
+  it("navigates to the booking after a duplicate payment insert", async () => {
+    state.payment.mockRejectedValue(new Error("A payment already exists for this booking."));
+    await toReview();
+    fireEvent.click(screen.getByRole("button", { name: /^Confirm booking ·/ }));
+    await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/booking/$id", replace: true }),
+      ),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("survives provider queries switching from loading to loaded", async () => {
+    state.providerLoading = true;
+    const view = render(<BookContent providerId="p1" />);
+    expect(document.querySelector(".animate-spin")).toBeTruthy();
+    state.providerLoading = false;
+    view.rerender(<BookContent providerId="p1" />);
+    await waitFor(() => expect(title("service")).toBeTruthy());
+    next();
+    await waitFor(() => expect(title("when")).toBeTruthy());
+  });
+
+  it("does not redirect to an old booking on a fresh visit to the same provider", async () => {
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "old-booking", at: Date.now() }),
+    );
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBeNull());
+    expect(state.storage.has("famy:bookingCreated:v1:customer-1:p1")).toBe(false);
+  });
+
+  it("redirects only when the customer returns with the browser back button", async () => {
+    state.navType = "back_forward";
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "old-booking", at: Date.now() }),
+    );
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBe("old-booking"));
+  });
+
+  it("redirects when the in-app router pops back onto the book page after success", async () => {
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "pop-booking", at: Date.now() }),
+    );
+    window.dispatchEvent(new Event("popstate"));
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBe("pop-booking"));
+  });
+
+  it("does not clamp to schedule after popstate when a created booking is pending", async () => {
+    state.routeSearch = { screen: "whereWho" };
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "pop-booking", at: Date.now() }),
+    );
+    window.dispatchEvent(new Event("popstate"));
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBe("pop-booking"));
+    const navigatedToWhen = state.navigate.mock.calls.some((call) => {
+      const opts = call[0] as {
+        to?: string;
+        search?: Record<string, unknown> | ((prev: Record<string, unknown>) => Record<string, unknown>);
+      };
+      if (opts?.to !== "/book/$providerId") return false;
+      const search =
+        typeof opts.search === "function" ? opts.search({}) : (opts.search ?? {});
+      return search.screen === "when";
+    });
+    expect(navigatedToWhen).toBe(false);
+    expect(
+      screen.queryByRole("heading", {
+        name: i18n.t("customerBooking.titles.when", { name: "Provider" }),
+      }),
+    ).toBeNull();
+  });
+
+  it("hydrates the session draft after auth finishes loading on a reload", async () => {
+    const timeLabel = await toReview();
+    const key = "famy:bookingDraft:v1:customer-1:p1";
+    const saved = JSON.parse(state.storage.get(key)!);
+    cleanup();
+    state.authUserId = null;
+    state.storage.set(key, JSON.stringify(saved));
+    const view = render(<BookContent providerId="p1" />);
+    state.authUserId = "customer-1";
+    view.rerender(<BookContent providerId="p1" />);
+    await waitFor(() => expect(title("review")).toBeTruthy());
+    expect(screen.getByText(timeLabel!)).toBeTruthy();
+  });
+
+  it("keeps saved time on review after reload while provider data is still loading", async () => {
+    const timeLabel = await toReview();
+    const key = "famy:bookingDraft:v1:customer-1:p1";
+    const saved = JSON.parse(state.storage.get(key)!);
+    expect(saved.time).toBeTruthy();
+    cleanup();
+    state.providerLoading = true;
+    state.storage.set(key, JSON.stringify(saved));
+    const view = render(<BookContent providerId="p1" />);
+    const whileLoading = JSON.parse(state.storage.get(key)!);
+    expect(whileLoading.time).toBe(saved.time);
+    state.providerLoading = false;
+    view.rerender(<BookContent providerId="p1" />);
+    await waitFor(() => expect(title("review")).toBeTruthy());
+    expect(screen.getByText(timeLabel!)).toBeTruthy();
+  });
+
+  it("opens the site exit dialog instead of window.confirm", async () => {
+    render(<BookContent providerId="p1" />);
+    next();
+    await selectTime();
+    const back = () => fireEvent.click(screen.getByRole("button", { name: i18n.t("common.back") }));
+    back();
+    back();
+    back();
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("bookFlow.exitLeave") }));
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: "/home" })),
+    );
+  });
+
+  it("shows Arabic payment guidance when payment insert fails", async () => {
+    state.lang = "ar";
+    await i18n.changeLanguage("ar");
+    state.payment.mockRejectedValue(new Error("Payment amount must match"));
+    await toReview();
+    fireEvent.click(screen.getByRole("button", { name: /تأكيد الحجز/ }));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain("تم إنشاء حجزك");
+  });
+
+  it("calls create only once when confirm is double-clicked", async () => {
+    await toReview();
+    let resolveCreate: (value: unknown) => void = () => {};
+    state.create.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    const confirm = screen.getByRole("button", { name: /^Confirm booking ·/ });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(state.create.mock.calls.length).toBe(1));
+    fireEvent.click(confirm);
+    expect(state.create.mock.calls.length).toBe(1);
+    resolveCreate({ id: "booking-double", created: true, price_total: 100 });
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled());
   });
 });

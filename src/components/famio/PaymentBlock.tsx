@@ -155,7 +155,7 @@ export function PaymentBlock({
       })
       .catch((e: unknown) => {
         recoveryStartedRef.current = false;
-        toast.error(mapPaymentInsertError(e) || t("bookFlow.paymentFailed"));
+        toast.error(t(mapPaymentInsertError(e) || "bookFlow.paymentFailed"));
       });
   }, [bookingId, canRecoverDeferredPayment, createPayment, pendingPaymentSelection, t]);
 
@@ -240,7 +240,7 @@ export function PaymentBlock({
         p_booking_id: bookingId,
       });
       if (releaseErr) {
-        toast.error(mapPaymentInsertError(releaseErr));
+        toast.error(t(mapPaymentInsertError(releaseErr) || "bookFlow.paymentFailed"));
         return;
       }
     }
@@ -266,7 +266,7 @@ export function PaymentBlock({
         toast.success(t("payment.methodSaved"));
       }
     } catch (e: unknown) {
-      toast.error(mapPaymentInsertError(e));
+      toast.error(t(mapPaymentInsertError(e) || "bookFlow.paymentFailed"));
     }
   };
 
