@@ -127,6 +127,11 @@ export function buildLocalCiEnv(status) {
     OTP_PROVIDER: "mock",
     VITE_OTP_PROVIDER: "mock",
     VITE_EMAIL_AUTH_ENABLED: "1",
+    // Discovery and journey (s) gate on /api/session/capabilities → isLiveKitConfigured.
+    // Dummy values only: no real rooms in e2e-local unless a test joins one.
+    LIVEKIT_URL: "wss://local-ci.test",
+    LIVEKIT_API_KEY: "local-ci-livekit-key",
+    LIVEKIT_API_SECRET: "local-ci-livekit-secret",
   };
   assertLocalCiEnv(env);
   return env;

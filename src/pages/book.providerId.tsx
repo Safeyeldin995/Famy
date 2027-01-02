@@ -34,7 +34,9 @@ import { CheckChip } from "@/components/famio/CheckChip";
 import { BabysittingBookingDetails } from "@/components/booking/BabysittingBookingDetails";
 import {
   EMPTY_BABYSITTING_ANSWERS,
+  babysittingAnswerSummaryRows,
   babysittingAnswersReady,
+  babysittingSupervisionForHome,
   buildBabysittingDetails,
   childForSitter,
   sitterMaxChildren,
@@ -54,7 +56,7 @@ import { SupervisionModeFields } from "@/components/booking/SupervisionModeField
 import {
   bookingNeedsSupervision,
   type SupervisionMode,
-  supervisionModeProviderLabel,
+  supervisionModeOptionLabel,
   isSupervisionMode,
 } from "@/lib/booking/supervisionMode";
 import "@/components/booking/customerBooking.css";
@@ -163,6 +165,7 @@ import { ElderCareBookingDetails } from "@/components/booking/ElderCareBookingDe
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "@/lib/tutoring/capabilitySessionPrice";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { markCustomerPushPromptPending } from "@/lib/push-prompt";
 import {
@@ -1168,7 +1171,9 @@ function BookContentForm({
       ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug, elderCareType) &&
         elderDurationReady
       : true;
-  const supervisionReady = !supervisionRequired || !!supervisionMode;
+  const supervisionReady = isBabysitting
+    ? !!babysittingSupervisionForHome(bsAnswers.homePresence)
+    : !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
     addressId: slotAddressId,
     hasPinnedAddress: !!selectedAddress,
@@ -1356,8 +1361,11 @@ function BookContentForm({
         eitherRequirements,
         requirementChoices,
         selectedCapability,
-        supervisionMode:
-          supervisionRequired && isSupervisionMode(supervisionMode) ? supervisionMode : null,
+        supervisionMode: isBabysitting
+          ? babysittingSupervisionForHome(bsAnswers.homePresence)
+          : supervisionRequired && isSupervisionMode(supervisionMode)
+            ? supervisionMode
+            : null,
         children: isBabysitting ? childIds : null,
         babysittingDetails: isBabysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: isElderCare
@@ -1760,7 +1768,9 @@ function BookContentForm({
                     (lang === "ar" ? s.service.name_ar : s.service.name_en) || s.service.name_en;
                   const approvedPrices = (capabilitiesQ.data ?? [])
                     .filter((cap) => cap.serviceId === s.service.id && cap.status === "approved")
-                    .map((cap) => cap.price);
+                    .map((cap) =>
+                      capabilitySessionPriceFromOption(cap, "in_person"),
+                    );
                   const teachingSubtitle = approvedPrices.length
                     ? t("customerBooking.tutoringFrom", {
                         price: formatNumber(Math.min(...approvedPrices)),
@@ -2110,7 +2120,7 @@ function BookContentForm({
               onAnswers={setEcAnswers}
             />
           )}
-          {stepKey === "whereWho" && supervisionRequired && !isTutoring && !isElderCare && (
+          {stepKey === "whereWho" && supervisionRequired && !isTutoring && !isElderCare && !isBabysitting && (
             <SupervisionModeFields
               value={supervisionMode}
               onChange={(mode) => {
@@ -2225,13 +2235,26 @@ function BookContentForm({
                   value={forWhomLabel}
                   onEdit={() => editScreen(isTutoring ? "service" : "whereWho")}
                 />
-                {supervisionRequired && isSupervisionMode(supervisionMode) && (
-                  <ReviewRow
-                    label={t("bookFlow.supervision.label")}
-                    value={supervisionModeProviderLabel(supervisionMode, t) ?? ""}
-                    onEdit={() => editScreen(isTutoring ? "service" : "whereWho")}
-                  />
-                )}
+                {isBabysitting
+                  ? babysittingAnswerSummaryRows(bsAnswers, t, (parts) =>
+                      parts.join(lang === "ar" ? "، " : ", "),
+                    ).map((row) => (
+                      <ReviewRow
+                        key={row.label}
+                        label={row.label}
+                        value={row.value}
+                        onEdit={() => editScreen("whereWho")}
+                      />
+                    ))
+                  : supervisionRequired && isSupervisionMode(supervisionMode)
+                    ? (
+                        <ReviewRow
+                          label={t("bookFlow.supervision.label")}
+                          value={supervisionModeOptionLabel(supervisionMode, t)}
+                          onEdit={() => editScreen(isTutoring ? "service" : "whereWho")}
+                        />
+                      )
+                    : null}
                 {notes && (
                   <ReviewRow
                     label={t("bookFlow.rowNotes")}

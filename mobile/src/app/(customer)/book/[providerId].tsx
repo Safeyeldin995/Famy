@@ -69,6 +69,12 @@ import { supabase } from "@/lib/supabase";
 import { stashPayment, clearPayment, startPaymob } from "@/lib/mobilePayments";
 import { buildBookingRequest, buildBookingQuote } from "@shared/booking/bookingRequest";
 import {
+  capabilityForBookingQuote,
+  capabilitySessionPriceFromOption,
+} from "@shared/tutoring/capabilitySessionPrice";
+import { resolveOnlineLessonRefreshBeforeSubmit } from "@shared/tutoring/onlineLessonRefreshSubmit";
+import { validatePromoCode } from "@/lib/bookingQueries";
+import {
   BOOKING_SCREENS,
   bookingScreenMissingStep,
   bookingScreenForStep,
@@ -144,7 +150,9 @@ import { CustomerQuestionBlock } from "@/ui/customer/Primitives";
 import { ElderCareBookingDetails } from "@/ui/customer/ElderCareBookingDetails";
 import {
   EMPTY_BABYSITTING_ANSWERS,
+  babysittingAnswerSummaryRows,
   babysittingAnswersReady,
+  babysittingSupervisionForHome,
   buildBabysittingDetails,
   childForSitter,
   sitterMaxChildren,
@@ -212,7 +220,10 @@ import { OwnBirthDateForm } from "@/ui/customer/OwnBirthDateForm";
 import { useCancellationPolicy } from "@/lib/caseQueries";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
-import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  onlineTeachingCapabilities,
+} from "@shared/tutoring/teachingCapabilities";
 type Slot = { start: Date; end: Date; label: string };
 const styles = StyleSheet.create({
   reviewSummary: {
@@ -611,7 +622,7 @@ function BookForm({
       service?.price_override ?? (needsRate ? packageRate.data : provider.data?.hourly_rate),
     ),
     hours: duration / 60,
-    capability,
+    capability: capability ? capabilityForBookingQuote(capability, serviceMode) : null,
     fee: billing.data?.platform_fee ?? 25,
     vatPercent: billing.data?.vat_percent ?? 14,
     requirements: required,
@@ -691,7 +702,9 @@ function BookForm({
   }, [parentConfirmationMissing]);
   const onlineRecipientReady =
     recipientReady && onlineLearnerReady(onlineLearnerAgeIssue, parentSupervised);
-  const supervisionReady = !supervisionRequired || !!supervisionMode;
+  const supervisionReady = babysitting
+    ? !!babysittingSupervisionForHome(bsAnswers.homePresence)
+    : !supervisionRequired || !!supervisionMode;
   const fieldHintContext = useMemo(
     () => ({
       recipientReady,
@@ -828,7 +841,7 @@ function BookForm({
     hasService: !!service,
     needsRate,
     packageRate,
-    capsError: tutoring && caps.isError,
+    capsError: tutoring && caps.isError && !(caps.data?.length ?? 0),
     addressId: isOnlineBooking ? null : addressId || null,
     serviceId: eligibilityServiceId,
   });
@@ -893,6 +906,36 @@ function BookForm({
         setError(t("bookFlow.feesChanged"));
         return;
       }
+      let promoToUse = applied;
+      if (tutoring && capability && isOnlineBooking && service) {
+        const freshCaps = await caps.refetch();
+        const resolved = await resolveOnlineLessonRefreshBeforeSubmit({
+          refetch: freshCaps,
+          capabilityId: capability.id,
+          previousCapability: capability,
+          mode: serviceMode,
+          eligibleCaps: onlineTeachingCapabilities,
+          appliedPromo: applied,
+          validatePromo: (code, subtotal) =>
+            validatePromoCode(code, service.service.id, subtotal, serviceMode),
+        });
+        if (!resolved.proceed) {
+          setApplied(resolved.promo);
+          promoToUse = resolved.promo;
+          setError(
+            resolved.notice === "load_failed"
+              ? t("bookFlow.capabilityRefreshFailed")
+              : resolved.notice === "capability_unavailable"
+                ? t("bookFlow.rebookDropped.capabilityUnavailable")
+                : resolved.notice === "promo_invalidated"
+                  ? t("bookFlow.promoError.min_total")
+                  : t("bookFlow.sessionPriceChanged"),
+          );
+          return;
+        }
+        promoToUse = resolved.promo;
+        setApplied(resolved.promo);
+      }
       const payload = buildBookingRequest({
         providerId,
         serviceId: service.service.id,
@@ -901,17 +944,19 @@ function BookForm({
         forWhom: recipient,
         start: currentSlot.start,
         end: currentSlot.end,
-        promoStatus: applied ? "applied" : "idle",
-        appliedPromoId: applied?.id ?? null,
+        promoStatus: promoToUse ? "applied" : "idle",
+        appliedPromoId: promoToUse?.id ?? null,
         notes,
         eitherRequirements: either,
         requirementChoices: choices,
         selectedCapability: capability,
         supervisionMode: isOnlineBooking
           ? onlineBookingSupervisionMode(onlineLearnerAgeIssue, parentSupervised)
-          : supervisionRequired && isSupervisionMode(supervisionMode)
-            ? supervisionMode
-            : null,
+          : babysitting
+            ? babysittingSupervisionForHome(bsAnswers.homePresence)
+            : supervisionRequired && isSupervisionMode(supervisionMode)
+              ? supervisionMode
+              : null,
         children: babysitting ? childIds : null,
         babysittingDetails: babysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: elderCare
@@ -1132,7 +1177,7 @@ function BookForm({
           onPress={() => setInlineForm("member")}
         />
       ) : null}
-      {supervisionRequired && !elderCare && (
+      {supervisionRequired && !elderCare && !babysitting && (
         <View ref={registerFieldAnchor("booking-supervision")} collapsable={false}>
           <SupervisionModeChoices
             value={supervisionMode}
@@ -1423,7 +1468,7 @@ function BookForm({
                 if (isTutoringCategorySlug(s.service.category?.slug)) {
                   const prices = (allCaps.data ?? [])
                     .filter((c) => c.serviceId === s.service.id)
-                    .map((c) => c.price);
+                    .map((c) => capabilitySessionPriceFromOption(c, serviceMode));
                   return prices.length
                     ? t("customerBooking.tutoringFrom", {
                         price: customerNumber(Math.min(...prices), lang),
@@ -1512,6 +1557,7 @@ function BookForm({
                 <TutoringCapabilityCascade
                   serviceId={service.service.id}
                   serviceSlug={service.service.slug}
+                  serviceMode={serviceMode}
                   capabilities={caps.data ?? []}
                   pick={capabilityPick}
                   capabilityId={capId}
@@ -1782,15 +1828,19 @@ function BookForm({
                     : members.data?.find((m) => m.id === recipient)?.full_name,
                 step: tutoring ? 0 : 2,
               },
-              ...(supervisionRequired && isSupervisionMode(supervisionMode)
-                ? [
-                    {
-                      label: t("bookFlow.supervision.label"),
-                      value: supervisionModeOptionLabel(supervisionMode, t),
-                      step: tutoring ? 0 : 2,
-                    },
-                  ]
-                : []),
+              ...(babysitting
+                ? babysittingAnswerSummaryRows(bsAnswers, t, (parts) =>
+                    joinUiParts(parts, lang),
+                  ).map((row) => ({ ...row, step: 2 }))
+                : supervisionRequired && isSupervisionMode(supervisionMode)
+                  ? [
+                      {
+                        label: t("bookFlow.supervision.label"),
+                        value: supervisionModeOptionLabel(supervisionMode, t),
+                        step: tutoring ? 0 : 2,
+                      },
+                    ]
+                  : []),
               ...(notes ? [{ label: t("bookFlow.rowNotes"), value: notes, step: 2 }] : []),
             ].map((row, index, rows) => (
               <View

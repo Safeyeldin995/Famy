@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  babysittingSupervisionForHome,
+  babysittingHomeMatchesSupervision,
+  babysittingAnswerSummaryRows,
+  babysittingCardFooterLines,
+  babysittingDetailsCardVisible,
+  babysittingLegacySupervisionOnlyCard,
   buildBabysittingDetails,
   childAgeGroupForMonths,
   childForSitter,
@@ -160,6 +166,94 @@ describe("the parent's answers", () => {
     ).toBe(true);
   });
 
+  it("maps who is home to the server supervision mode", () => {
+    expect(babysittingSupervisionForHome("alone")).toBe("cameras");
+    expect(babysittingSupervisionForHome("family_present")).toBe("adult_present");
+    expect(babysittingSupervisionForHome("")).toBeNull();
+    expect(babysittingHomeMatchesSupervision("alone", "cameras")).toBe(true);
+    expect(babysittingHomeMatchesSupervision("alone", "adult_present")).toBe(false);
+    expect(babysittingHomeMatchesSupervision("family_present", "adult_present")).toBe(true);
+    expect(babysittingHomeMatchesSupervision("family_present", "cameras")).toBe(true);
+    expect(babysittingHomeMatchesSupervision(null, "adult_present")).toBe(true);
+  });
+
+  it("builds one review row per babysitting answer label plus cameras when alone", () => {
+    const rows = babysittingAnswerSummaryRows(
+      {
+        tasks: ["play"],
+        homePresence: "alone",
+        pets: ["none"],
+        specialNeeds: {},
+      },
+      (k) => k,
+      (p) => p.join(", "),
+    );
+    expect(rows.map((r) => r.label)).toEqual([
+      "babysittingBooking.summaryTasks",
+      "babysittingBooking.summaryHome",
+      "babysittingBooking.summaryPets",
+      "babysittingBooking.summarySupervision",
+    ]);
+    expect(rows.map((r) => r.value)).toEqual([
+      "babysittingBooking.tasks.play",
+      "babysittingBooking.home.alone",
+      "babysittingBooking.pets.none",
+      "babysittingBooking.supervisionCamerasLine",
+    ]);
+  });
+
+  it("does not treat lesson supervision as a babysitting card", () => {
+    expect(
+      babysittingDetailsCardVisible({
+        parsed: null,
+        childCount: 1,
+        childrenLength: 0,
+      }),
+    ).toBe(false);
+    expect(
+      babysittingLegacySupervisionOnlyCard({
+        parsed: null,
+        childCount: 1,
+        childrenLength: 0,
+        supervisionMode: "parent_online",
+      }),
+    ).toBe(false);
+  });
+
+  it("shows legacy supervision on the babysitting card when details are missing", () => {
+    expect(
+      babysittingLegacySupervisionOnlyCard({
+        parsed: null,
+        childCount: 1,
+        childrenLength: 0,
+        supervisionMode: "cameras",
+      }),
+    ).toBe(true);
+    const lines = babysittingCardFooterLines(null, "cameras", (k) => k, (p) => p.join(", "));
+    expect(lines).toEqual([
+      {
+        label: "babysittingBooking.summarySupervision",
+        value: "babysittingBooking.supervisionCamerasLine",
+      },
+    ]);
+  });
+
+  it("shows both stored answers when home and supervision contradict", () => {
+    const rows = babysittingAnswerSummaryRows(
+      { home_presence: "alone", pets: ["none"], tasks: [], children: [] },
+      (k) => k,
+      (p) => p.join(", "),
+      { supervisionMode: "adult_present" },
+    );
+    expect(rows.map((r) => r.label)).toEqual([
+      "babysittingBooking.summaryHome",
+      "babysittingBooking.summaryPets",
+      "babysittingBooking.summarySupervision",
+    ]);
+    expect(rows.map((r) => r.value)).toContain("babysittingBooking.home.alone");
+    expect(rows.map((r) => r.value)).toContain("bookFlow.supervision.adult_present.title");
+  });
+
   it("sends special needs only for chosen children, in a stable order", () => {
     const details = buildBabysittingDetails(
       {
@@ -194,6 +288,7 @@ describe("booking request", () => {
     requirementChoices: {},
     selectedCapability: null,
     supervisionMode: "adult_present" as const,
+    // Babysitting path derives supervision from home_presence in the app; tutoring uses the picker.
   };
 
   it("sends every child, first one as family_member_id", () => {

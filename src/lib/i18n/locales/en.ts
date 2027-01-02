@@ -367,6 +367,8 @@ const en = {
     addressHintTeachers: "Add your address to see teachers near you",
     profileEdit: "Edit name and address",
     chooseArea: "Choose your area",
+    onlineLessonsCta: "Online lessons",
+    onlineLessonsHint: "Book a live video lesson with a verified teacher from anywhere in Egypt",
     addressHint: "Add your address to see babysitters and teachers who serve your area.",
     nearby: "Available near you",
     empty: "No providers are available for this address yet. Try another saved address.",
@@ -589,8 +591,14 @@ const en = {
     homeTitle: "Who will be home?",
     home: {
       alone: "The sitter alone with the children",
-      family_present: "A family member is home",
+      family_present: "An adult family member is home",
     },
+    homeAloneHint: "Working cameras must cover the areas where the children will be",
+    supervisionCamerasLine: "Working cameras cover the areas where the children will be",
+    summaryTasks: "Sitter tasks",
+    summaryHome: "At home",
+    summaryPets: "Pets",
+    summarySupervision: "Supervision",
     petsTitle: "Any pets?",
     pets: {
       none: "No",
@@ -2508,6 +2516,12 @@ const en = {
     available: "{{count}} available",
     fromPriceHr: "from {{price}}/hr",
     filters: "Filters",
+    deliveryLabel: "Where is the lesson?",
+    tryOnlineTitle: "Try online lessons",
+    tryOnlineBody:
+      "No one serves your area at home yet, but you can book an online lesson from anywhere in Egypt",
+    noOnlineTitle: "No online teacher available right now",
+    noOnlineBody: "No online teacher is available for this service right now. Try another or check back later.",
     filterTrust: "Verification",
     sortTop: "Top rated",
     sortPrice: "Best price",
@@ -3069,6 +3083,9 @@ const en = {
     paymentMethodUnavailable:
       "The payment method you chose is not available right now, choose another one",
     feesChanged: "Your earlier cancellation fees changed. Check the new total and confirm again",
+    sessionPriceChanged:
+      "The session price changed. Check the new total and confirm again",
+    capabilityRefreshFailed: "We couldn't load the price. Please try again",
     promoApplied: "Promo applied — {{amount}} off",
     promoAppliedNote: "Code applied — {{amount}} off your total",
     payCash: "Cash",
@@ -3120,6 +3137,8 @@ const en = {
       INVALID_PROMO: "The promo code is no longer valid for this booking.",
       INVALID_BOOKING_REQUEST:
         "We couldn't process this booking request. Please review your details.",
+      BABYSITTING_SUPERVISION_MISMATCH:
+        "Who is home does not match the supervision you chose. Please review your answer.",
       SUPERVISION_REQUIRED:
         "For your children's safety, choose how your child will be supervised before confirming.",
       DEBT_OUTSTANDING:
@@ -7519,6 +7538,7 @@ Object.assign(en, {
     nav: {
       label: "Online lessons",
       menu: "Menu",
+      hubLessons: "Online lessons home",
       tutors: "Tutors",
       lessons: "My lessons",
       wallet: "Wallet",

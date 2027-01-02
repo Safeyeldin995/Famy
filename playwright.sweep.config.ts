@@ -1,17 +1,14 @@
 import { defineConfig } from "@playwright/test";
-import base from "./playwright.journeys.config";
+import base from "./playwright.local-ci.config";
 
 // The customer and provider visual sweep. It only reads, so unlike the journeys its
 // tests (one per width and language) run side by side; `--shard` splits them further.
 export default defineConfig({
   ...base,
-  testIgnore: undefined,
+  testDir: "./qa/journeys",
   testMatch: /site-visual-sweep\.spec\.ts/,
   fullyParallel: true,
   workers: 3,
-  reporter: [
-    ["list"],
-    ["html", { outputFolder: "qa/report/sweep-html", open: "never" }],
-  ],
+  reporter: [["list"], ["html", { outputFolder: "qa/report/sweep-html", open: "never" }]],
   outputDir: "qa/report/journeys-results/sweep",
 });

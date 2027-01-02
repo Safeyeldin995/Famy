@@ -127,6 +127,9 @@ export function BabysittingBookingDetails({
                 </CheckChip>
               ))}
             </div>
+            {answers.homePresence === "alone" ? (
+              <p className="text-pro-12 text-muted-foreground">{t("babysittingBooking.homeAloneHint")}</p>
+            ) : null}
           </fieldset>
           <fieldset className="space-y-2">
             <legend className="text-pro-14 font-bold">{t("babysittingBooking.petsTitle")}</legend>

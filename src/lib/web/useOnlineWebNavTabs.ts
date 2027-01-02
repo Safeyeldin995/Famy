@@ -8,6 +8,7 @@ export type OnlineWebNavTab = {
   to: string;
   key:
     | "onlineWeb.hub.navHome"
+    | "onlineWeb.nav.hubLessons"
     | "onlineWeb.nav.tutors"
     | "onlineWeb.nav.lessons"
     | "onlineWeb.nav.wallet"
@@ -30,7 +31,7 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
 
     if (isProvider) {
       return [
-        { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" },
+        { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.nav.hubLessons" },
         {
           to: ONLINE_WEB_ROUTE_IDS.providerRequests,
           key: "onlineWeb.nav.providerRequests",
@@ -51,16 +52,16 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
     // booking, lessons or wallet tab, only a way back to their own area.
     if (signedIn && entry.kind === "workspace") {
       return [
-        { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" },
+        { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.nav.hubLessons" },
         { to: entry.workspace.to, key: entry.workspace.labelKey },
       ];
     }
     if (signedIn && (entry.kind === "none" || entry.kind === "pending")) {
-      return [{ to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" }];
+      return [{ to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.nav.hubLessons" }];
     }
 
     const tabs: OnlineWebNavTab[] = [
-      { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" },
+      { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.nav.hubLessons" },
       { to: ONLINE_WEB_ROUTE_IDS.tutors, key: "onlineWeb.nav.tutors" },
     ];
     if (signedIn) {

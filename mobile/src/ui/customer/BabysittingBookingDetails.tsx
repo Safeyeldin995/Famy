@@ -157,6 +157,11 @@ export function BabysittingBookingDetails({
                 />
               ))}
             </View>
+            {answers.homePresence === "alone" ? (
+              <Text size="sm" tone="muted">
+                {t("babysittingBooking.homeAloneHint")}
+              </Text>
+            ) : null}
           </CustomerQuestionBlock>
 
           <CustomerQuestionBlock title={t("babysittingBooking.petsTitle")}>

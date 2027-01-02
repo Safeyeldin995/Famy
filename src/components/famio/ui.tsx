@@ -315,13 +315,17 @@ export function Chip({
   children,
   active,
   onClick,
+  "data-testid": testId,
 }: {
   children: ReactNode;
   active?: boolean;
   onClick?: () => void;
+  "data-testid"?: string;
 }) {
   return (
     <button
+      type="button"
+      data-testid={testId}
       onClick={onClick}
       aria-pressed={active}
       className={`focus-ring shrink-0 rounded-full px-5 py-2.5 text-[13px] font-extrabold transition-all min-h-10 tap-scale ${
@@ -370,9 +374,9 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={`${v5SegmentedTrack} ${className}`}>
+    <div className={`${v5SegmentedTrack} w-full min-w-0 ${className}`}>
       <div
-        className="grid gap-1"
+        className="grid w-full min-w-0 flex-1 gap-1"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map((option) => (

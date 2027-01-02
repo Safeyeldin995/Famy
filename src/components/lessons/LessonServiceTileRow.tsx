@@ -66,6 +66,7 @@ export function LessonServiceTileRow({
             key={service.id}
             to={categoryTo}
             params={{ id: lessonServiceCategorySlug(service.slug) ?? categorySlug }}
+            search={{ mode: undefined, serviceId: undefined }}
             className={surface}
           >
             {inner}

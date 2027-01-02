@@ -121,7 +121,10 @@ export type TeachingCapabilityOption = {
   levelNameEn: string;
   levelNameAr: string;
   durationMin: number;
+  /** At-home session price (whole EGP). */
   price: number;
+  /** Online session price when set; null = use `price` for online lessons. */
+  onlineSessionPrice?: number | null;
   status: string;
   maxSessionDurationMin: number;
   /** Languages: who the tutor teaches with this capability (kids, adults or all). */

@@ -1,7 +1,7 @@
 import {
   ageInWholeMonthsAtCairoDate,
   childAgeMonthsInSupportedRange,
-} from "@/lib/booking/childAgeMonths";
+} from "./childAgeMonths";
 
 export type BookingFamilyMember = {
   id: string;

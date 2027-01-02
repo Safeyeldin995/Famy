@@ -333,7 +333,6 @@ async function toReview(serviceId = "booking-hourly") {
   const timeLabel = await selectTime();
   fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
   answerBabysitting();
-  pickSupervision();
   next();
   expect(title("review")).toBeTruthy();
   return timeLabel;
@@ -379,7 +378,7 @@ afterEach(() => {
 });
 
 describe("four-screen booking journey", () => {
-  it("keeps supervision selected on a new babysitting booking after UI updates", async () => {
+  it("keeps who-is-home selected on a new babysitting booking after UI updates", async () => {
     render(<BookContent providerId="p1" searchServiceId="booking-hourly" />);
     next();
     await waitFor(() => expect(title("when")).toBeTruthy());
@@ -387,13 +386,18 @@ describe("four-screen booking journey", () => {
     fireEvent.click(buttons[0]);
     next();
     fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
-    pickSupervision();
-    const cameras = screen.getByRole("button", {
-      name: new RegExp(i18n.t("bookFlow.supervision.cameras.title")),
+    const family = screen.getByRole("button", {
+      name: i18n.t("babysittingBooking.home.family_present"),
     });
-    await waitFor(() => expect(cameras.getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(family);
+    await waitFor(() => expect(family.getAttribute("aria-pressed")).toBe("true"));
     fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
-    await waitFor(() => expect(cameras.getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(family.getAttribute("aria-pressed")).toBe("true"));
+    expect(
+      screen.queryByRole("button", {
+        name: new RegExp(i18n.t("bookFlow.supervision.cameras.title")),
+      }),
+    ).toBeNull();
   });
 
   it.each(["en", "ar"])(
@@ -469,7 +473,7 @@ describe("four-screen booking journey", () => {
         teaching_subject_code: null,
         teaching_curriculum_code: null,
         teaching_level_code: null,
-        supervision_mode: "cameras",
+        supervision_mode: "adult_present",
         service_mode: "in_person",
         children: ["child-fixture"],
         babysitting_details: {
@@ -507,7 +511,6 @@ describe("four-screen booking journey", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Second child ·/ }));
     answerBabysitting();
-    pickSupervision();
     next();
     expect(title("review")).toBeTruthy();
     expect(screen.getByText("Child fixture، Second child")).toBeTruthy();
@@ -525,6 +528,7 @@ describe("four-screen booking journey", () => {
       family_member_id: "child-fixture",
       children: ["child-fixture", "child-two"],
       babysitting_details: { home_presence: "family_present", pets: ["none"] },
+      supervision_mode: "adult_present",
     });
   });
   it("keeps unknown requirements blocked inline, then requires an explicit either choice", async () => {
@@ -534,7 +538,6 @@ describe("four-screen booking journey", () => {
     await selectTime();
     fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
     answerBabysitting();
-    pickSupervision();
     next();
     expect(title("whereWho")).toBeTruthy();
     state.requirementsSuccess = true;

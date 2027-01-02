@@ -54,10 +54,10 @@ describe("supervisionMode helpers", () => {
       expect(bookingNeedsSupervision({ ...base, familyMemberBirthDate: "2008-12-01" })).toBe(false);
     });
 
-    it("always asks for babysitting, never for elder care or unrelated categories", () => {
+    it("does not show a separate supervision picker for babysitting", () => {
       expect(
         bookingNeedsSupervision({ categorySlug: "babysitting", familyMemberId: null, today }),
-      ).toBe(true);
+      ).toBe(false);
       expect(
         bookingNeedsSupervision({ categorySlug: "elderly-care", familyMemberId: "e1", today }),
       ).toBe(false);

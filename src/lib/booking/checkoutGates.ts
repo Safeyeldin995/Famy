@@ -73,6 +73,7 @@ export function checkoutContinueBlocked(input: {
   hasService: boolean;
   needsRate: boolean;
   packageRate: CheckoutRateQuery;
+  /** True only when capabilities are required but missing entirely (not a transient refetch error). */
   capsError: boolean;
   addressId: string | null | undefined;
   serviceId: string | null;
