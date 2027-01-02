@@ -183,6 +183,42 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
+  # Issue #1075: sign-up → earnings for every launch service at 390 px (sharded).
+  whole-journeys:
+    name: Whole journeys (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Local Supabase, seed, production build and browser
+        uses: ./.github/actions/local-stack
+
+      - name: Catalog zone links for launch services
+        run: node qa/local-ci/whole-journey-prep.mjs
+
+      - name: Whole journeys (sign-up to earnings)
+        run: npm run test:e2e:whole-journeys -- --shard=${{ matrix.shard }}/3
+
+      - name: Upload whole-journey screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whole-journeys-screenshots-${{ matrix.shard }}
+          path: |
+            qa/report/whole-journeys-screens/
+            qa/report/whole-journeys-results/
+          retention-days: 14
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
+
   # Every customer, provider and tutor screen at 360, 390, 768 and 1440 in both
   # languages: nothing cut off, no sideways scroll, axe. Beside e2e-local, on its
   # own stack, so neither waits for the other. The admin's sweep runs with the

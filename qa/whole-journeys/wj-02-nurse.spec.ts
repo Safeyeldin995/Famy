@@ -1,0 +1,96 @@
+/**
+ * #1075 journey 2: nurse — daily care, home nursing visit, overnight (مبيت ليلي).
+ */
+import { test } from "./wj-fixtures";
+import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
+import type { LiveAdmin, LiveCustomer, LiveProvider } from "./wj-helpers";
+import {
+  adminApprove,
+  providerSetAllWorkingHours,
+  providerSignUpApplyElder,
+  customerSignUpWithProfile,
+  findProviderOnHome,
+  bookInHomeCard,
+  completeInHomeVisitCardJourney,
+} from "./wj-helpers";
+import { serviceBySlug } from "../journeys/fixtures";
+
+const chip = (page: import("@playwright/test").Page, name: string) =>
+  page.locator("#elder-care-details").getByRole("button", { name, exact: true });
+
+async function nurseJourney(
+  browser: import("@playwright/test").Browser,
+  journeyId: string,
+  serviceSlug: string,
+  beforeReview?: (page: import("@playwright/test").Page) => Promise<void>,
+) {
+  const steps = new JourneySteps(journeyId);
+  let admin: LiveAdmin | undefined;
+  let provider: LiveProvider | undefined;
+  let customer: LiveCustomer | undefined;
+  let journeyError: unknown;
+  try {
+    provider = await providerSignUpApplyElder(browser, journeyId, steps, {
+      careType: "nurse",
+      serviceSlugs: [serviceSlug],
+    });
+    await assertJourneyViewport(provider.page, steps);
+    admin = await adminApprove(browser, provider, steps);
+    await providerSetAllWorkingHours(provider, steps);
+    customer = await customerSignUpWithProfile(browser, `${journeyId}c`, steps, {
+      child: false,
+      elder: true,
+    });
+    const svc = await serviceBySlug(serviceSlug);
+    const card = await findProviderOnHome(customer.page, "elderly-care", provider.fullName, steps, {
+      serviceNameAr: svc.name_ar,
+      elderNeedsNursing: true,
+    });
+    if (!card) return;
+    await card.click();
+    const elder = customer.elderName ?? "نادية";
+    const { bookingId, shownTotal } = await bookInHomeCard(
+      customer.page,
+      provider.fullName,
+      new RegExp(elder),
+      steps,
+      async (page) => {
+        await page.getByRole("button", { name: new RegExp(elder) }).click();
+        if (beforeReview) await beforeReview(page);
+        else {
+          await chip(page, "لا يهم").click();
+          await chip(page, "يوجد أحد من العائلة").click();
+        }
+      },
+    );
+    await completeInHomeVisitCardJourney(provider, customer, bookingId, shownTotal, steps);
+  } catch (e) {
+    journeyError = e;
+  } finally {
+    await finishWholeJourney(
+      steps,
+      [admin?.context, provider?.context, customer?.context],
+      journeyError,
+    );
+  }
+}
+
+test("wj-02a nurse daily care", async ({ browser }) => {
+  await nurseJourney(browser, "wj-02a-nurse-daily", "elderly-daily-assistance", async (page) => {
+    await chip(page, "قياس ضغط الدم").click();
+    await chip(page, "لا").click();
+    await chip(page, "يوجد أحد من العائلة").click();
+  });
+});
+
+test("wj-02b nurse home nursing visit", async ({ browser }) => {
+  await nurseJourney(browser, "wj-02b-nurse-visit", "elderly-companionship", async (page) => {
+    await chip(page, "حقن").click();
+    await chip(page, "نعم").click();
+    await chip(page, "يوجد أحد من العائلة").click();
+  });
+});
+
+test("wj-02c nurse overnight مبيت ليلي", async ({ browser }) => {
+  await nurseJourney(browser, "wj-02c-nurse-overnight", "elderly-overnight-assistance");
+});
