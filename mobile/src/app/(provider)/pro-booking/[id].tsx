@@ -123,8 +123,10 @@ export default function ProBookingDetail() {
   const cancelAfterStartBody =
     dialog === "cancel" && lessonStartedWhileConfirmed
       ? joinUiParts(
-          t("pro.booking.cancelAfterStartMoneyHeldLead"),
-          t("pro.booking.cancelAfterStartMoneyHeldFollow"),
+          [
+            t("pro.booking.cancelAfterStartMoneyHeldLead"),
+            t("pro.booking.cancelAfterStartMoneyHeldFollow"),
+          ],
           i18n.language,
         )
       : undefined;

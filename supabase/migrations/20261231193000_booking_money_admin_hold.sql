@@ -2069,6 +2069,9 @@ BEGIN
   IF NOT public.booking_service_started(p_booking_id) THEN
     RETURN;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.booking_cancellations c WHERE c.booking_id = p_booking_id) THEN
+    RETURN;
+  END IF;
   PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'cancel_after_start', NULL);
 END;
 $$;
