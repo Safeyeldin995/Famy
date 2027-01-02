@@ -149,22 +149,21 @@ test.describe.serial("address later and pin mismatch (#1098)", () => {
     await snap390(page, "1098-address-form-mismatch");
 
     await page.getByRole("button", { name: /الشيخ زايد/ }).click();
-    const fixed = await db
-      .from("addresses")
-      .update({
-        lat: LOCAL_CI_EMULATOR_AREA.lat,
-        lng: LOCAL_CI_EMULATOR_AREA.lng,
-        area: LOCAL_CI_EMULATOR_AREA.nameEn,
-      })
-      .eq("id", address.id);
-    if (fixed.error) throw fixed.error;
+    seedLegacyPinMismatch(address.id, {
+      area: LOCAL_CI_EMULATOR_AREA.nameEn,
+      lat: LOCAL_CI_EMULATOR_AREA.lat,
+      lng: LOCAL_CI_EMULATOR_AREA.lng,
+    });
+    await page.reload();
+    await expect(page.getByText(MISMATCH_TITLE)).toHaveCount(0, { timeout: 30_000 });
     await page.getByRole("button", { name: "حفظ" }).click();
     await expect(page).toHaveURL(/\/addresses/, { timeout: 30_000 });
 
     await page.goto("/search");
     await expect(page.getByText(MISMATCH_TITLE)).toHaveCount(0);
-    await expect(page.getByText("لا يوجد أحد متاح الآن")).toHaveCount(0);
-    await expect(page.getByText(/متاح .* مقدم خدمة/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("لا توجد نتائج")).toHaveCount(0);
+    await expect(page.getByText(/النتائج:/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading").first()).toBeVisible();
     await context.close();
   });
 });
