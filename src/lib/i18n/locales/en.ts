@@ -3834,7 +3834,7 @@ const en = {
       reasonPlaceholder: "Add a reason (required)",
       irreversible: "This action cannot be undone and may affect your trust score.",
       cancelAfterStartMoneyHeld:
-        "The lesson has already started. If you cancel, Famy will hold the paid amount for review before deciding how to settle it.",
+        "The lesson has already started, and if you cancel Famy will hold the paid amount for review before deciding how to settle it",
       chooseReason: "Choose a reason",
       waitingArrivalConfirm: "Waiting for the customer to confirm your arrival.",
       waitingCompletionConfirm: "Waiting for the customer to confirm the job is done.",

@@ -119,22 +119,22 @@ describe("cancellation fee policy", () => {
     await setPolicy("fixed", 999, 2);
     expect(await fee(bookingId)).toBe(50);
 
-    const refund = await tryAsUser(
+    const pay = await queryRows<{ wallet: string; fee: string }>(
       db,
-      IDS.adminUser,
-      `SELECT public.admin_record_payment_refund('${paymobId}', 'PM-R-9')`,
-    );
-    expect(refund.error).toBeUndefined();
-    const pay = await queryRows<{ status: string; refunded: string; fee: string }>(
-      db,
-      `SELECT status::text AS status, metadata->'refund'->>'amount_refunded' AS refunded,
-              metadata->'refund'->>'cancellation_fee' AS fee
+      `SELECT metadata->>'wallet_refund_portion' AS wallet,
+              metadata->>'cancellation_fee' AS fee
        FROM public.payments WHERE id = $1`,
       [paymobId],
     );
-    expect(pay[0].status).toBe("partially_refunded");
-    expect(Number(pay[0].refunded)).toBe(total - 50);
+    expect(Number(pay[0].wallet)).toBe(total - 50);
     expect(Number(pay[0].fee)).toBe(50);
+    const wallet = await queryRows<{ amount: string }>(
+      db,
+      `SELECT amount::text AS amount FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND reason = 'customer_cancelled_refund'`,
+      [bookingId],
+    );
+    expect(Number(wallet[0]?.amount)).toBe(total - 50);
 
     const ledger = await queryRows<{ kind: string; direction: string; amount: string }>(
       db,
