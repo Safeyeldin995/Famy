@@ -510,35 +510,38 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION pg_temp.ev_complete_visit(p_booking uuid)
+CREATE OR REPLACE FUNCTION pg_temp.ev_complete_visit(p_booking uuid, p_completed_at timestamptz)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_temp.act_as_system();
   SET session_replication_role = replica;
   UPDATE public.bookings
   SET status = 'completed',
-      completed_at = COALESCE(completed_at, now() - interval '2 hours'),
-      start_at = LEAST(start_at, now() - interval '3 hours'),
-      end_at = LEAST(end_at, now() - interval '2 hours')
+      completed_at = p_completed_at,
+      start_at = p_completed_at - interval '1 hour',
+      end_at = p_completed_at
   WHERE id = p_booking;
   SET session_replication_role = origin;
   PERFORM public.ledger_apply_booking_shares(p_booking);
 END;
 $$;
 
+-- Book on free future slots (create_booking rejects the past), then backdate in ev_complete_visit.
 SELECT pg_temp.emu_book('ev_card', quran_provider, quran_service, :'quran_id'::uuid,
-  -45, 11, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
+  20, 10, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
 SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_card';
-SELECT pg_temp.ev_complete_visit(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_card';
+SELECT pg_temp.ev_complete_visit(b.booking_id, now() - interval '45 days')
+FROM emu_bookings b WHERE b.label = 'ev_card';
 
 SELECT pg_temp.emu_book('ev_cash', quran_provider, quran_service, :'quran_id'::uuid,
-  -42, 12, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
+  21, 11, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
 SELECT pg_temp.act_as_system();
 INSERT INTO public.payments (booking_id, customer_id, amount, status, payment_method_id, metadata)
 SELECT b.id, bk.customer_id, bk.price_total, 'pending',
        (SELECT id FROM public.payment_methods WHERE code = 'cash_on_delivery'), '{}'::jsonb
 FROM emu_bookings b JOIN public.bookings bk ON bk.id = b.booking_id WHERE b.label = 'ev_cash';
-SELECT pg_temp.ev_complete_visit(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_cash';
+SELECT pg_temp.ev_complete_visit(b.booking_id, now() - interval '42 days')
+FROM emu_bookings b WHERE b.label = 'ev_cash';
 SELECT pg_temp.act_as_system();
 SELECT set_config('app.ledger_internal_capture', 'on', true);
 UPDATE public.payments SET status = 'captured', captured_at = now()
@@ -584,9 +587,10 @@ SELECT public.admin_record_payment_refund(
 RESET ROLE;
 
 SELECT pg_temp.emu_book('ev_review', quran_provider, quran_service, :'quran_id'::uuid,
-  -38, 13, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
+  22, 13, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
 SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_review';
-SELECT pg_temp.ev_complete_visit(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_review';
+SELECT pg_temp.ev_complete_visit(b.booking_id, now() - interval '38 days')
+FROM emu_bookings b WHERE b.label = 'ev_review';
 SELECT pg_temp.act_as(:'customer_id');
 SET ROLE authenticated;
 SELECT public.report_online_lesson_issue(

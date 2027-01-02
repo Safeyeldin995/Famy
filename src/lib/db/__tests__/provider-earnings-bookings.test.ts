@@ -11,6 +11,9 @@ import {
   completeHappyPath,
   createBookingLifecycleDb,
   IDS,
+  LIFECYCLE_SLOT_END,
+  LIFECYCLE_SLOT_START,
+  lifecycleBookingBaseDate,
   queryRows,
   seedLifecycleBooking,
   seedPaymentsForBooking,
@@ -18,6 +21,7 @@ import {
   setBookingStatusAsSystem,
   tryAsUser,
 } from "./booking-lifecycle.harness";
+import { cairoDatePlusDays } from "./cairo-stable-booking-date";
 import { readMigrationFile, sanitizeMigrationForPglite } from "./migration-replay.harness";
 
 let db: PGlite;
@@ -33,6 +37,14 @@ async function rpcPage(userId: string, providerId: string) {
   return tryAsUser(db, userId, "SELECT public.provider_earnings_bookings($1::uuid) AS payload", [
     providerId,
   ]);
+}
+
+function sumCapturedFromRows(bookings: ReturnType<typeof mapProviderEarningsBookings>) {
+  return bookings.reduce((sum, row) => {
+    const slice = row.earnings?.slice;
+    if (slice !== "earned" && slice !== "cancellation_fee") return sum;
+    return sum + Number(row.earnings?.amount ?? 0);
+  }, 0);
 }
 
 async function sumCapturedAmountsFromSlices(providerId: string) {
@@ -218,11 +230,21 @@ describe("provider_earnings_bookings", { concurrent: false }, () => {
       reason,
     ]);
 
+    const captured = await queryRows<{ status: string }>(
+      db,
+      `SELECT status::text FROM public.payments WHERE booking_id = $1`,
+      [bookingId],
+    );
+    expect(captured[0]?.status).toBe("captured");
+
     const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
-    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    const summary = parseProviderEarningsSummary(payload.summary);
+    const rows = mapProviderEarningsBookings(payload.bookings);
+    const row = rows.find((r) => r.id === bookingId);
     expect(row?.earnings?.slice).toBe("excluded");
     expect(row?.earnings?.amount).toBe(0);
-    expect(row?.earnings?.amount).toBe(0);
+    expect(sumCapturedFromRows(rows.filter((r) => r.id === bookingId))).toBe(0);
+    expect(summary.captured.net).toBeCloseTo(sumCapturedFromRows(rows), 2);
   });
 
   it("counts paid confirmed bookings as upcoming, not earned", async () => {
@@ -241,6 +263,7 @@ describe("provider_earnings_bookings", { concurrent: false }, () => {
     expect(row?.earnings?.slice).toBe("upcoming");
     expect(summary.captured.net).toBe(0);
     expect(summary.upcoming.net).toBeGreaterThan(0);
+    expect(await ledgerEarnedNet(bookingId)).toBeCloseTo(0, 2);
   });
 
   it("late cancel credits the provider fee from the ledger", async () => {
@@ -301,9 +324,13 @@ describe("provider_earnings_bookings", { concurrent: false }, () => {
     );
 
     const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
-    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    const rows = mapProviderEarningsBookings(payload.bookings);
+    const row = rows.find((r) => r.id === bookingId);
+    const summary = parseProviderEarningsSummary(payload.summary);
     expect(row?.earnings?.slice).toBe("under_review");
     expect(row?.earnings?.amount).toBeGreaterThan(0);
+    expect(summary.captured.net).toBeCloseTo(sumCapturedFromRows(rows), 2);
+    expect(sumCapturedFromRows(rows.filter((r) => r.id === bookingId))).toBe(0);
   });
 
   it("partial uphold reduces completed earnings via the ledger", async () => {
@@ -397,8 +424,72 @@ describe("provider_earnings_bookings", { concurrent: false }, () => {
   it("summary captured net equals rolled-up slice ledger amounts", async () => {
     const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
     const summary = parseProviderEarningsSummary(payload.summary);
+    const rows = mapProviderEarningsBookings(payload.bookings);
     const sliceSum = await sumCapturedAmountsFromSlices(IDS.provider);
     expect(summary.captured.net).toBeCloseTo(sliceSum, 1);
+    expect(summary.captured.net).toBeCloseTo(sumCapturedFromRows(rows), 2);
+  });
+
+  it("future create_booking then backdated complete matches emulator earnings-visual seed", async () => {
+    const serviceRows = await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.services WHERE slug = 'hourly-babysitting' LIMIT 1`,
+    );
+    const serviceId = serviceRows[0]!.id;
+    const slotDate = cairoDatePlusDays(lifecycleBookingBaseDate(), 25);
+    const created = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.create_booking(
+         $1::uuid, $2::uuid, $3::uuid,
+         ($4::date + $5::time) AT TIME ZONE 'Africa/Cairo',
+         ($4::date + $6::time) AT TIME ZONE 'Africa/Cairo',
+         gen_random_uuid(), $7::uuid,
+         NULL, NULL, '[]'::jsonb, NULL, NULL, NULL, NULL, 'adult_present'
+       ) AS result`,
+      [
+        IDS.provider,
+        serviceId,
+        IDS.address,
+        slotDate,
+        LIFECYCLE_SLOT_START,
+        LIFECYCLE_SLOT_END,
+        IDS.childMember,
+      ],
+    );
+    expect(created.ok, created.error).toBe(true);
+    const raw = created.rows?.[0]?.result as { booking_id?: string } | string | undefined;
+    const bookingId =
+      typeof raw === "string"
+        ? (JSON.parse(raw) as { booking_id?: string }).booking_id
+        : raw?.booking_id;
+    expect(bookingId).toBeTruthy();
+    await asServiceRole(db, () =>
+      db.query(`UPDATE public.bookings SET status = 'confirmed' WHERE id = $1`, [bookingId!]),
+    );
+    const paymobId = await keepPaymob(bookingId!);
+    await asServiceRole(db, () =>
+      db.exec(`
+        SELECT set_config('app.ledger_internal_capture', 'on', true);
+        UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+      `),
+    );
+    await setBookingStatusAsSystem(db, bookingId!, "completed");
+    await asServiceRole(db, () =>
+      db.exec(`
+        UPDATE public.bookings
+        SET completed_at = now() - interval '45 days',
+            start_at = now() - interval '45 days' - interval '1 hour',
+            end_at = now() - interval '45 days'
+        WHERE id = '${bookingId}';
+        SELECT public.ledger_apply_booking_shares('${bookingId}'::uuid);
+      `),
+    );
+
+    const payload = parsePage((await rpcPage(IDS.providerUser, IDS.provider)).rows?.[0]?.payload);
+    const row = mapProviderEarningsBookings(payload.bookings).find((r) => r.id === bookingId);
+    expect(row?.earnings?.slice).toBe("earned");
+    expect(payload.summary).toBeTruthy();
   });
 
   it("supports rollback by dropping and re-applying the migration", async () => {
