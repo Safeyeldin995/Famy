@@ -23,6 +23,14 @@ let db: PGlite;
 type Check = { ok: boolean; complete: boolean; errors: Record<string, string>; missing?: string[] };
 const plain = (c: Check) => ({ ok: c.ok, complete: c.complete, errors: c.errors });
 
+/** Non–elder-care service that does not require teaching rows (unlike tutoring/quran). */
+const useBabysittingService = `UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'babysitting'), provider_pricing_allowed = false WHERE id = '${service}';
+    SELECT set_config('app.onboarding_internal_call','1',true);
+    UPDATE public.providers SET max_children_per_booking = 2 WHERE id = '${provider}';
+    INSERT INTO public.provider_age_group_capabilities(provider_id, age_group_code)
+      SELECT '${provider}', code FROM public.child_age_groups WHERE is_active ORDER BY sort_order LIMIT 1;
+    UPDATE public.provider_services SET price_override = NULL WHERE provider_id = '${provider}'`;
+
 beforeAll(async () => {
   db = await createMigrationReplayDb();
   await replayAllMigrations(db);
@@ -274,7 +282,7 @@ it("elder-care companion while companions are off: both block", async () => {
 });
 it("gender is not required without an elder-care service", async () => {
   await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}';
-    UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'tutoring') WHERE id = '${service}'`);
+    UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'; ${useBabysittingService}`);
   const { submit, approve } = await both();
   expect(submit.errors).toEqual({});
   expect(approve.errors).toEqual({});
@@ -354,11 +362,20 @@ it("keeps search_path and grants on both functions", async () => {
   ]);
 });
 
+it("lesson service without a teaching row: both block with teaching_required", async () => {
+  await db.exec(`UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'tutoring') WHERE id = '${service}'`);
+  const { submit, approve } = await both();
+  expect(submit.complete).toBe(false);
+  expect(approve.complete).toBe(false);
+  expect(submit.errors).toEqual({ teaching: "teaching_required" });
+  expect(approve.errors).toEqual(submit.errors);
+});
+
 // A stale care_type = 'nurse' (it cannot be cleared) must not block a provider
 // who no longer has an elder-care service selected.
 describe("nursing rule follows the selected elder-care service", () => {
   const NURSING_MIGRATION = "20261214180000_nursing_rule_requires_elder_service.sql";
-  const leaveElderCare = `UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'tutoring') WHERE id = '${service}'`;
+  const leaveElderCare = useBabysittingService;
 
   it("nurse with no elder-care service and no nursing documents passes submit and approval", async () => {
     await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}'; ${leaveElderCare};`);

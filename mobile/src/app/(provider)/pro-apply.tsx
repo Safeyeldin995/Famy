@@ -84,6 +84,7 @@ export default function ProApplyScreen() {
   const upload = useSecureUploadDocument();
   const start = useStartOnboarding();
   const started = useRef(false);
+  const teachingDraftUnsaved = useRef(false);
   const [savedDraft, setSavedDraft] = useState<SavedApplyDraft | null | undefined>(undefined);
   const providerId = provider?.id as string | undefined;
 
@@ -354,6 +355,9 @@ export default function ProApplyScreen() {
         loadMissing={async () =>
           requirementCodes(await fetchProviderSubmittable(supabase, provider!.id as string))
         }
+        providerId={provider!.id as string}
+        teachingDraftUnsaved={teachingDraftUnsaved}
+        onTeachingChanged={() => void submittable.refetch()}
         companionRange={companionRange}
         ageGroupOptions={ageGroups.data ?? []}
         companionRangeStatus={companionRangeStatus}

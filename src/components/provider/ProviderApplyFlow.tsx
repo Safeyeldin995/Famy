@@ -41,6 +41,7 @@ import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { formatProviderPriceUnit } from "@/lib/pricing/providerPriceUnit";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { ApplyTeachingSetup, applyTeachingServiceRows } from "@/components/provider/ApplyTeachingSetup";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
@@ -76,6 +77,9 @@ export function ProviderApplyFlow({
   ageGroupOptions = [],
   initialMissing = [],
   loadMissing,
+  providerId,
+  onTeachingChanged,
+  teachingDraftUnsaved = null,
 }: {
   /** Child age groups (child_age_groups), asked when babysitting is chosen. */
   ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
@@ -97,6 +101,12 @@ export function ProviderApplyFlow({
   initialMissing?: string[];
   /** Reads the server's missing list again; called after each save. */
   loadMissing: () => Promise<string[]>;
+  /** Provider id for the grouped teaching editor on step 2. */
+  providerId: string;
+  /** Called after a teaching group is saved (refresh submittable). */
+  onTeachingChanged?: () => void;
+  /** Set when the grouped teaching editor still has an unsaved subject. */
+  teachingDraftUnsaved?: { current: boolean } | null;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -147,6 +157,9 @@ export function ProviderApplyFlow({
   const babysitting = services.some(
     (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
   );
+  const teachingServiceRows = applyTeachingServiceRows(typeServices, draft.services);
+  const showTeachingSetup =
+    workType === "teacher" && teachingServiceRows.length > 0 && !!providerId;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -163,6 +176,7 @@ export function ProviderApplyFlow({
   const genderMissing = need("gender_required");
   const agreementMissing = need("accuracy_confirmation_required");
   const babysittingHint = need("babysitting_details_required");
+  const teachingMissing = need("teaching_required");
 
   // After a quiet save or an upload, read the server list again while it is on screen.
   const refreshMissing = async (savedDraft: ApplyDraft) => {
@@ -232,6 +246,11 @@ export function ProviderApplyFlow({
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    if (step === 2 && teachingDraftUnsaved?.current) {
+      setError(t("pro.onboardingWizard.errors.teaching_unsaved"));
+      setFocusTarget("apply-teaching");
+      return;
+    }
     if (birthInvalid) {
       setFocusTarget("apply-birth-date");
       return;
@@ -720,14 +739,8 @@ export function ProviderApplyFlow({
                         </button>
                         {selected &&
                         !needsServicePrice(service) &&
-                        isTutoringCategorySlug(service.category?.slug) ? (
-                          <p className="apply-hint" data-testid="apply-price-later">
-                            {t("providerApply.teachingLater")}
-                          </p>
-                        ) : null}
-                        {selected &&
-                        !needsServicePrice(service) &&
-                        service.provider_pricing_allowed === false ? (
+                        service.provider_pricing_allowed === false &&
+                        !isTutoringCategorySlug(service.category?.slug) ? (
                           <p className="apply-hint" data-testid="apply-price-famy">
                             {t("proHome.famyPriceNote")}
                           </p>
@@ -751,6 +764,19 @@ export function ProviderApplyFlow({
                 {need("service_required") && !!workType
                   ? err(t("providerApply.missingServices"))
                   : null}
+                {showTeachingSetup ? (
+                  <div className={bad(teachingMissing)} id="apply-teaching">
+                    <ApplyTeachingSetup
+                      providerId={providerId}
+                      services={teachingServiceRows}
+                      onChanged={onTeachingChanged}
+                      onUnsavedDraftChange={(unsaved) => {
+                        if (teachingDraftUnsaved) teachingDraftUnsaved.current = unsaved;
+                      }}
+                    />
+                  </div>
+                ) : null}
+                {teachingMissing ? err(t("pro.onboardingWizard.errors.teaching_required")) : null}
                 {babysitting ? (
                   <div
                     id="apply-babysitting"

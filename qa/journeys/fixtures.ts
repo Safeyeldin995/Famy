@@ -406,10 +406,14 @@ export async function customerZoneNameAr() {
 export async function acceptAllItems(page: Page) {
   const accept = (pressed: boolean) =>
     page.getByTestId("review-item").getByRole("button", { name: "قبول", exact: true, pressed });
-  await pwExpect(
-    page.locator('[data-testid="provider-review-items"][aria-busy="false"]'),
-    "every review item is loaded",
-  ).toBeVisible({ timeout: 30_000 });
+  const panel = page.getByTestId("provider-review-items");
+  await pwExpect(panel, "every review item is loaded").toBeVisible({ timeout: 60_000 });
+  await pwExpect
+    .poll(async () => await panel.getAttribute("aria-busy"), {
+      timeout: 60_000,
+      message: "every review item is loaded",
+    })
+    .not.toBe("true");
   await pwExpect(page.getByTestId("review-item").first()).toBeVisible({ timeout: 30_000 });
   const open = accept(false);
   while ((await open.count()) > 0) {

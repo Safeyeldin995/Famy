@@ -98,13 +98,30 @@ test("approve a full application, then suspend and unsuspend the provider", asyn
   await approve.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(`اعتماد طلب ${account.fullName}؟`);
-  await expect(dialog).toContainText("سيصبح مقدم الخدمة ظاهرا للعملاء");
+  await expect(dialog).toContainText(
+    "سنوافق على الطلب ونرسل إشعارا يوضح إن كان بإمكان العملاء الحجز فورا أو ما الخطوات المتبقية، مع ذكر الخدمات والمواد المعتمدة",
+  );
   await dialog.getByRole("button", { name: "اعتماد الطلب" }).click();
   await expect(page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({
     timeout: 30_000,
   });
   await expect(approve).toHaveCount(0, { timeout: 30_000 });
   expect(await status(app.providerId)).toBe("APPROVED");
+  const { data: profile } = await db
+    .from("providers")
+    .select("profile_id")
+    .eq("id", app.providerId)
+    .single();
+  const { data: notice } = await db
+    .from("notifications")
+    .select("body_ar, payload")
+    .eq("user_id", profile!.profile_id)
+    .eq("type", "provider_onboarding_approved")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(notice?.body_ar ?? "").not.toContain("يمكن للعملاء حجزك الآن");
+  expect((notice?.payload as { customer_visible?: string })?.customer_visible).toBe("false");
 
   await backToList(page);
   await expect
@@ -168,6 +185,47 @@ test("approve a full application, then suspend and unsuspend the provider", asyn
   await expect(page.getByRole("button", { name: "إيقاف مقدم الخدمة", exact: true })).toBeVisible({
     timeout: 30_000,
   });
+  await admin.context.close();
+});
+
+test("approval notification when the provider is bookable in search", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const admin = await openAs(browser, "admin");
+  const page = admin.page;
+  const account = await newProviderAccount("day-bookable");
+  const app = await submitInHomeAndTeachingApplication(account);
+  await db.from("availability_rules").insert(
+    Array.from({ length: 7 }, (_, weekday) => ({
+      provider_id: app.providerId,
+      weekday,
+      start_time: "08:00",
+      end_time: "20:00",
+    })),
+  );
+  await page.goto(`/admin/provider/${app.providerId}`);
+  await acceptAllItems(page);
+  const approve = page.getByRole("button", { name: "اعتماد الطلب" });
+  await expect(approve).toBeEnabled({ timeout: 30_000 });
+  await approve.click();
+  await page.getByRole("dialog").getByRole("button", { name: "اعتماد الطلب" }).click();
+  await expect(page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({
+    timeout: 30_000,
+  });
+  const { data: profile } = await db
+    .from("providers")
+    .select("profile_id")
+    .eq("id", app.providerId)
+    .single();
+  const { data: notice } = await db
+    .from("notifications")
+    .select("body_ar, payload")
+    .eq("user_id", profile!.profile_id)
+    .eq("type", "provider_onboarding_approved")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(notice?.body_ar ?? "").toContain("يمكن للعملاء حجزك الآن");
+  expect((notice?.payload as { customer_visible?: string })?.customer_visible).toBe("true");
   await admin.context.close();
 });
 

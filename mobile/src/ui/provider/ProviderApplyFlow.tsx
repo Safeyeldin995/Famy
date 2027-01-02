@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type MutableRefObject,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -57,6 +58,10 @@ import { localized } from "@/lib/presentation";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { DocumentUploadCard } from "./DocumentUploadCard";
 import { formatProviderPriceUnit } from "@shared/pricing/providerPriceUnit";
+import {
+  ApplyTeachingSetup,
+  applyTeachingServiceRows,
+} from "./ApplyTeachingSetup";
 import { ProviderPriceStepper } from "./ProviderPriceStepper";
 import { Choices, Field } from "@/ui/Page";
 import { DateField } from "@/ui/DateField";
@@ -111,6 +116,9 @@ export function ProviderApplyFlow({
   onCapture,
   onPhoto,
   frame,
+  providerId,
+  teachingDraftUnsaved,
+  onTeachingChanged,
 }: {
   initial: ApplyDraft;
   initialStep?: Step;
@@ -143,6 +151,9 @@ export function ProviderApplyFlow({
     footer: ReactNode;
     scrollRef: RefObject<KeyboardAwareScrollViewRef | null>;
   }) => ReactNode;
+  providerId?: string;
+  teachingDraftUnsaved?: MutableRefObject<boolean>;
+  onTeachingChanged?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   // A companion never carries the home nursing visit, also from a draft kept on this device.
@@ -196,6 +207,10 @@ export function ProviderApplyFlow({
   const babysitting = services.some(
     (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
   );
+  const teachingMissing = need("teaching_required");
+  const teachingServiceRows = applyTeachingServiceRows(typeServices, draft.services);
+  const showTeachingSetup =
+    workType === "teacher" && teachingServiceRows.length > 0 && !!providerId;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -275,6 +290,11 @@ export function ProviderApplyFlow({
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    if (step === 2 && teachingDraftUnsaved?.current) {
+      setError(t("pro.onboardingWizard.errors.teaching_unsaved"));
+      scrollToAnchor("apply-teaching");
+      return;
+    }
     if (birthInvalid) {
       scrollToAnchor("top");
       return;
@@ -886,6 +906,26 @@ export function ProviderApplyFlow({
             <Text tone="danger" size="sm">
               {t("providerApply.missingServices")}
             </Text>
+          ) : null}
+          {showTeachingSetup ? (
+            <View testID="apply-teaching" style={{ gap: space.sm }} {...anchor("apply-teaching")}>
+              <ApplyTeachingSetup
+                providerId={providerId!}
+                services={teachingServiceRows}
+                onChanged={() => {
+                  void refreshMissing(draft).catch(() => undefined);
+                  onTeachingChanged?.();
+                }}
+                onUnsavedDraftChange={(unsaved) => {
+                  if (teachingDraftUnsaved) teachingDraftUnsaved.current = unsaved;
+                }}
+              />
+              {teachingMissing ? (
+                <Text tone="danger" size="sm">
+                  {t("pro.onboardingWizard.errors.teaching_required")}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
           {babysitting ? (
             <View style={{ gap: space.sm }} testID="apply-babysitting">

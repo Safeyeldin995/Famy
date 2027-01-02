@@ -14,6 +14,16 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/lib/provider/useProviderSignOut", () => ({ useProviderSignOut: () => vi.fn() }));
 vi.mock("@/components/famio/LanguageToggle", () => ({ LanguageToggle: () => null }));
+vi.mock("../ApplyTeachingSetup", () => ({
+  applyTeachingServiceRows: (
+    services: { id: string; category?: { slug: string } }[],
+    selectedIds: string[],
+  ) =>
+    services.filter(
+      (s) => selectedIds.includes(s.id) && s.category?.slug === "quran",
+    ),
+  ApplyTeachingSetup: () => <div data-testid="apply-teaching-setup" />,
+}));
 afterEach(cleanup);
 
 const services = [
@@ -59,6 +69,7 @@ const empty: ApplyDraft = {
 const props = {
   zones: [{ id: "z", name_en: "Zayed", name_ar: "زايد" }],
   services,
+  providerId: "provider-test",
   onCapture: vi.fn(),
   onPhoto: vi.fn(),
   loadMissing: vi.fn().mockResolvedValue([]),
@@ -180,14 +191,11 @@ it("«تغيير» brings the three type cards into view and moves focus to them
   }
 });
 
-it("shows the price input for a priced service and a note for teaching services", () => {
+it("shows the price input for a priced service and no defer-teaching note", () => {
   render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
   fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
-  // Services show after the work mode is answered.
-  expect(screen.queryByTestId("apply-price-later")).toBeNull();
   fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
-  // The only teaching service is picked for the applicant: no price now, only the note.
-  expect(screen.getByTestId("apply-price-later")).toBeTruthy();
+  expect(screen.queryByTestId("apply-price-later")).toBeNull();
 });
 
 it("a successful autosave keeps the applicant on the same step", async () => {
@@ -334,4 +342,74 @@ it("elder care: a companion is not offered the home nursing visit, and a picked 
   fireEvent.click(screen.getByText("providerApply.next"));
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave.mock.calls[0]![1]).toMatchObject({ careType: "companion", services: ["daily"] });
+});
+
+it("does not show the famy price note on lesson services in step 2", () => {
+  const quranFamyPriced = {
+    ...services[1],
+    provider_pricing_allowed: false,
+  };
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={[quranFamyPriced]}
+      initialStep={2}
+      onSave={vi.fn()}
+      initial={{
+        ...empty,
+        mode: "online",
+        governorate: "cairo",
+        name: "T",
+        birthDate: "1990-01-01",
+        services: ["quran"],
+      }}
+    />,
+  );
+  expect(screen.queryByTestId("apply-price-famy")).toBeNull();
+});
+
+it("shows the famy price note when famy sets the service price and it is not a lesson", () => {
+  const babysittingFamyPriced = {
+    ...services[0],
+    provider_pricing_allowed: false,
+  };
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={[babysittingFamyPriced]}
+      initialStep={2}
+      onSave={vi.fn()}
+      initial={{
+        ...empty,
+        mode: "in_person",
+        governorate: "cairo",
+        zones: ["z"],
+        name: "T",
+        birthDate: "1990-01-01",
+        services: ["baby"],
+        maxChildren: 2,
+        ageGroups: ["toddler"],
+      }}
+    />,
+  );
+  expect(screen.getByTestId("apply-price-famy")).toBeTruthy();
+  expect(screen.getByText("proHome.famyPriceNote")).toBeTruthy();
+});
+
+it("shows the teaching editor when a lesson service is picked on step 2 in the same visit", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  const quranOnly = services.filter((s) => s.id === "quran");
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={quranOnly}
+      initialStep={2}
+      initial={{ ...empty, mode: "online", governorate: "cairo", name: "T", birthDate: "1990-01-01" }}
+      onSave={onSave}
+    />,
+  );
+  fireEvent.click(screen.getByText("providerApply.wizard.typeTeacher"));
+  await waitFor(() => expect(screen.getByText("onlineNationwide.workModeOnline")).toBeTruthy());
+  fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
+  await waitFor(() => expect(screen.getByTestId("apply-teaching-setup")).toBeTruthy());
 });

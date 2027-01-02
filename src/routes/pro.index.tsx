@@ -14,6 +14,7 @@ import {
   useMyProviderZones,
 } from "@/lib/db/provider-queries";
 import { dashboardUpcomingBookings } from "@/lib/provider/providerWorkHelpers";
+import { TutorTeachingDataBanner } from "@/components/provider/TutorTeachingDataBanner";
 import { BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
 
 export const Route = createFileRoute("/pro/")({ component: ProDashboard });
@@ -57,9 +58,15 @@ function ProDashboard() {
   const ready = !p.isLoading && (state !== "approved" || hasAnswer(eligibilityQ));
   return (
     <ProviderShell>
+      {state === "approved" ? (
+        <div className="px-5 pt-5">
+          <TutorTeachingDataBanner />
+        </div>
+      ) : null}
       {loadError ? (
         <div className="px-5 pt-5"><QueryError onRetry={() => void eligibilityQ.refetch()} /></div>
       ) : ready ? (
+        <>
         <ProviderHomeStates
           state={state}
           name={name}
@@ -75,6 +82,7 @@ function ProDashboard() {
           reason={provider?.review_reason_public}
           vacation={!!provider?.vacation_mode}
         />
+        </>
       ) : null}
     </ProviderShell>
   );

@@ -299,6 +299,54 @@ export async function fillOnboardingSections(
   });
 }
 
+/** One pending teaching row so lesson services pass teaching_required on submit. */
+export async function seedLessonTeachingForService(db: PGlite, serviceId: string): Promise<void> {
+  const subjectId =
+    (
+      await queryRows<{ id: string }>(
+        db,
+        `SELECT subject_id AS id FROM public.teaching_subject_services WHERE service_id = $1 LIMIT 1`,
+        [serviceId],
+      )
+    )[0]?.id ??
+    (
+      await queryRows<{ id: string }>(
+        db,
+        `SELECT id FROM public.teaching_subjects WHERE is_active ORDER BY code LIMIT 1`,
+      )
+    )[0]?.id;
+  const levelId =
+    (
+      await queryRows<{ id: string }>(
+        db,
+        `SELECT level_id AS id FROM public.service_teaching_levels WHERE service_id = $1 LIMIT 1`,
+        [serviceId],
+      )
+    )[0]?.id ??
+    (
+      await queryRows<{ id: string }>(
+        db,
+        `SELECT id FROM public.teaching_levels WHERE is_active ORDER BY code LIMIT 1`,
+      )
+    )[0]?.id;
+  const curriculumId = (
+    await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.teaching_curricula WHERE is_active ORDER BY code LIMIT 1`,
+    )
+  )[0]?.id;
+  if (!subjectId || !levelId || !curriculumId) {
+    throw new Error("seedLessonTeachingForService: taxonomy missing");
+  }
+  await asUser(db, IDS.providerUser, async () => {
+    await queryRows(
+      db,
+      `SELECT public.provider_upsert_teaching_capability($1, $2, $3, $4, 60, 400, NULL)`,
+      [serviceId, subjectId, curriculumId, levelId],
+    );
+  });
+}
+
 export async function submitOnboarding(
   db: PGlite,
 ): Promise<{ ok: boolean; errors?: Record<string, string> }> {

@@ -4,7 +4,7 @@ import {
   gradeSummary,
   teachingDuration,
 } from "@/lib/provider/teachingSetupStatus";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SetupScreen } from "@/components/famio/SetupScreen";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
@@ -63,6 +63,9 @@ export function GroupedTeachingSetup({
   onRemove,
   onBack,
   initial,
+  variant = "screen",
+  draftStorageKey,
+  onUnsavedDraftChange,
 }: {
   services: SetupTeachingService[];
   subjects: TeachingSubjectRow[];
@@ -78,6 +81,9 @@ export function GroupedTeachingSetup({
   onBack: () => void;
   /** Prefill from «الطلبة بيدوروا على إيه» (service / subject / curriculum / level ids). */
   initial?: DemandPrefill;
+  variant?: "screen" | "embedded";
+  draftStorageKey?: string;
+  onUnsavedDraftChange?: (unsaved: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -86,12 +92,35 @@ export function GroupedTeachingSetup({
   const [prefill] = useState(() =>
     teachingSetupPrefill(initial, { services, subjects, curricula, links, rows }),
   );
-  const [serviceId, setServiceId] = useState(prefill?.serviceId ?? services[0]?.id ?? "");
-  const [subjectId, setSubjectId] = useState(prefill?.subjectId ?? "");
-  const [curriculumId, setCurriculumId] = useState(prefill?.curriculumId ?? "");
-  const [selected, setSelected] = useState<string[]>(prefill?.levelIds ?? []);
-  const [duration, setDuration] = useState(prefill?.durationMin ?? 60);
-  const [price, setPrice] = useState<number | null>(prefill?.price ?? null);
+  const restoredDraft = useMemo(() => {
+    if (!draftStorageKey || typeof localStorage === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  }, [draftStorageKey]);
+  const [serviceId, setServiceId] = useState(
+    String(restoredDraft?.serviceId ?? prefill?.serviceId ?? services[0]?.id ?? ""),
+  );
+  const [subjectId, setSubjectId] = useState(
+    String(restoredDraft?.subjectId ?? prefill?.subjectId ?? ""),
+  );
+  const [curriculumId, setCurriculumId] = useState(
+    String(restoredDraft?.curriculumId ?? prefill?.curriculumId ?? ""),
+  );
+  const [selected, setSelected] = useState<string[]>(
+    Array.isArray(restoredDraft?.selected)
+      ? (restoredDraft.selected as string[])
+      : (prefill?.levelIds ?? []),
+  );
+  const [duration, setDuration] = useState(
+    Number(restoredDraft?.duration ?? prefill?.durationMin ?? 60),
+  );
+  const [price, setPrice] = useState<number | null>(
+    restoredDraft?.price != null ? Number(restoredDraft.price) : (prefill?.price ?? null),
+  );
   const [editingGroupKey, setEditingGroupKey] = useState<string | null>(null);
   // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
   const [audience, setAudience] = useState<LearnerAudience | null>(null);
@@ -175,6 +204,12 @@ export function GroupedTeachingSetup({
         sessionPrice: effectivePrice,
         ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
+      setSubjectId("");
+      setCurriculumId("");
+      reset();
+      if (draftStorageKey && typeof localStorage !== "undefined") {
+        localStorage.removeItem(draftStorageKey);
+      }
     } catch (e) {
       setError(t(teachingGroupSaveErrorKey(e, "providerApply.saveError")));
     } finally {
@@ -188,20 +223,25 @@ export function GroupedTeachingSetup({
     setPrice(null);
     setError("");
   };
-  return (
-    <SetupScreen
-      title={t("providerSetup.subjectsTitle")}
-      hint={t("providerSetup.hints.subjects")}
-      saveLabel={t("providerSetup.saveSubject")}
-      onBack={onBack}
-      onSave={() => void save()}
-      disabled={!!missing || !service || !effectiveDuration}
-      missing={missing ? t(`teaching.missing.${missing}`) : undefined}
-      busy={busy}
-      error={error}
-    >
+  useEffect(() => {
+    if (!draftStorageKey || typeof localStorage === "undefined") return;
+    localStorage.setItem(
+      draftStorageKey,
+      JSON.stringify({ serviceId, subjectId, curriculumId, selected, duration, price }),
+    );
+  }, [draftStorageKey, serviceId, subjectId, curriculumId, selected, duration, price]);
+  useEffect(() => {
+    if (!onUnsavedDraftChange) return;
+    if (!subjectId && !editingGroupKey) {
+      onUnsavedDraftChange(false);
+      return;
+    }
+    // Incomplete draft, or a complete new group still waiting on inline «حفظ» (#1073).
+    onUnsavedDraftChange(!!missing || (!!subjectId && saved.length === 0));
+  }, [onUnsavedDraftChange, subjectId, missing, editingGroupKey, saved.length]);
+  const editor = (
       <fieldset className="contents" disabled={busy}>
-        {!!missingTeachingServices(services, rows).length && (
+        {variant !== "embedded" && !!missingTeachingServices(services, rows).length && (
           <p role="status" className="text-sm text-amber-800">
             {t("providerClarity.missingSubjects", {
               services: missingTeachingServices(services, rows)
@@ -317,7 +357,9 @@ export function GroupedTeachingSetup({
             ))}
           </ul>
         )}
-        <p className="apply-label">{t("providerSetup.addSubjectGroup")}</p>
+        <p className="apply-label">
+          {t(savedGroups.length === 0 ? "providerSetup.addSubject" : "providerSetup.addSubjectGroup")}
+        </p>
         <div className="apply-list">
           {services.map((row) => {
             const missing = missingTeachingServices([row], rows).length > 0;
@@ -371,9 +413,17 @@ export function GroupedTeachingSetup({
               reset();
             }}
           />
-        ) : (
-          <p className="apply-label">{t("teaching.subject")}</p>
-        )}
+        ) : null}
+        {variant === "embedded" && missing === "subject" ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("teaching.missing.subject")}
+          </p>
+        ) : null}
+        {variant === "embedded" && requiresCurriculum && missing === "curriculum" ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("teaching.missing.curriculum")}
+          </p>
+        ) : null}
         {requiresCurriculum ? (
           <BottomSheetSelect
             label={t("teaching.curriculum")}
@@ -403,9 +453,11 @@ export function GroupedTeachingSetup({
             }))}
             onChange={setSelected}
           />
-        ) : (
+        ) : variant === "embedded" && missing === "level" ? (
+          <p className="text-sm text-muted-foreground">{t("teaching.missing.level")}</p>
+        ) : variant === "screen" ? (
           <p className="text-sm text-muted-foreground">{t("providerSetup.chooseSubjectFirst")}</p>
-        )}
+        ) : null}
         {!!diff.lockedApproved.length && (
           <p className="text-xs text-muted-foreground">{t("providerSetup.approvedLocked")}</p>
         )}
@@ -437,7 +489,50 @@ export function GroupedTeachingSetup({
           onChange={setPrice}
           unitLabel={formatProviderPriceUnit(t, service)}
         />
+        {variant === "embedded" ? (
+          <>
+            {missing &&
+            missing !== "subject" &&
+            missing !== "curriculum" &&
+            missing !== "level" ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t(`teaching.missing.${missing}`)}
+              </p>
+            ) : null}
+            {error ? (
+              <p role="alert" className="apply-error">
+                {error}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              data-testid="apply-teaching-save"
+              className="focus-ring mt-2 min-h-12 w-full rounded-2xl bg-brand px-4 text-base font-extrabold text-brand-foreground disabled:opacity-50"
+              disabled={!!missing || !service || !effectiveDuration || busy}
+              onClick={() => void save()}
+            >
+              {busy ? t("providerApply.saving") : t("providerSetup.saveSubject")}
+            </button>
+          </>
+        ) : null}
       </fieldset>
+  );
+  if (variant === "embedded") {
+    return <div className="apply-card grid gap-3">{editor}</div>;
+  }
+  return (
+    <SetupScreen
+      title={t("providerSetup.subjectsTitle")}
+      hint={t("providerSetup.hints.subjects")}
+      saveLabel={t("providerSetup.saveSubject")}
+      onBack={onBack}
+      onSave={() => void save()}
+      disabled={!!missing || !service || !effectiveDuration}
+      missing={missing ? t(`teaching.missing.${missing}`) : undefined}
+      busy={busy}
+      error={error}
+    >
+      {editor}
     </SetupScreen>
   );
 }

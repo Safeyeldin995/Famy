@@ -733,6 +733,7 @@ const en = {
     requiredField: "This field is required",
     subjectsTitle: "What do you teach?",
     chooseSubjectFirst: "Choose a subject first to see the levels",
+    addSubject: "Add a subject",
     addSubjectGroup: "Add another subject",
     approvedPriceLocked: "Price and duration are fixed for approved levels",
     maxChildren: "Maximum children per booking",
@@ -915,7 +916,6 @@ const en = {
     zonesHint: "You can choose more than one area",
     services: "What services do you offer?",
     servicesHint: "Choose your services and set your price",
-    teachingLater: "Choose subjects and session prices after submitting",
     identity: "Photograph your ID",
     identityHint: "So we can confirm this account belongs to you",
     front: "ID front",
@@ -2213,6 +2213,7 @@ const en = {
     tutorBanner: {
       title: "Add the subjects and levels you teach so students can find you",
       action: "Complete now",
+      pendingTitle: "The subjects you sent are under Famy review",
     },
   },
   tutorDemand: {
@@ -4144,6 +4145,8 @@ const en = {
         phone_required: "Phone number is required.",
         duplicate_reference_phones: "Reference phone numbers must be unique.",
         provider_price_invalid: "Price is outside the allowed range for this service.",
+        teaching_required: "Add at least one subject, grade, and session price.",
+        teaching_unsaved: "Save the subject before you go to the next step",
         governorate_required: "Select your governorate.",
         nursing_documents_required: "Upload your nursing syndicate card and nursing qualification.",
         elder_care_type_required: "Choose your elder care type: licensed nurse or companion.",
@@ -4965,6 +4968,7 @@ const en = {
       approveError: "Could not approve this provider.",
       suspend: "Suspend",
       unsuspend: "Unsuspend",
+      notCustomerVisible: "Approved but customers still cannot find them",
       rejectReasonLabel: "Rejection reason (audited — required)",
       rejectReasonPlaceholder: "Why is this application being rejected?",
       confirmReject: "Confirm reject",
@@ -6368,7 +6372,8 @@ const en = {
     approveWhenAccepted:
       "Approval opens after every item is accepted or rejected and at least one service is accepted",
     approveTitle: "Approve the application of {{name}}?",
-    approveBody: "Customers will be able to see this provider",
+    approveBody:
+      "We will approve the application and send a notice that states whether customers can book right away or what is still missing, including approved services and subjects",
     approveWithout: "The application will be approved without: {{items}}",
     approveWithoutHint: "These items stay rejected and are not shown to customers",
     unsentChanges: "You have not sent the change request yet",

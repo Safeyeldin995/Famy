@@ -7,6 +7,7 @@ import { formatEGP } from "@/lib/utils";
  * exact database schema.
  */
 import { currentLang } from "@/lib/i18n";
+import { providerGovernorateLabel } from "@/lib/geo/providerResidence";
 
 export interface UIProvider {
   id: string;
@@ -76,7 +77,10 @@ export function toUIProvider(row: any): UIProvider {
     bioAr: row.bio_ar ?? null,
     bioEn: row.bio_en ?? null,
     languages: row.languages ?? [],
-    areas: [row.city ?? "Cairo"],
+    areas: (() => {
+      const label = providerGovernorateLabel(row, null, lang);
+      return label ? [label] : [];
+    })(),
     badges,
     trustScore: Math.round(Number(trust?.score ?? 0)),
     gender: normalizeAvatarStyle(profile.avatar_style),
