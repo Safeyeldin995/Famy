@@ -577,13 +577,19 @@ SELECT public.cancel_booking(
 );
 RESET ROLE;
 
+UPDATE public.settings
+SET value = '{"fee_mode":"fixed","fee_value":50,"free_cancel_hours":2}'::jsonb
+WHERE key = 'cancellation_policy';
+
 SELECT pg_temp.emu_book('ev_late_fee', quran_provider, quran_service, :'quran_id'::uuid,
   7, 15, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
 SELECT pg_temp.ev_capture_paymob(b.booking_id) FROM emu_bookings b WHERE b.label = 'ev_late_fee';
-SELECT pg_temp.act_as(:'quran_id');
-SET ROLE authenticated;
-UPDATE public.bookings SET status = 'on_the_way' WHERE id = (SELECT booking_id FROM emu_bookings WHERE label = 'ev_late_fee');
-RESET ROLE;
+-- Fixture only: online lessons have no travel step, but late cancel after "set off" still charges a fee.
+SELECT pg_temp.act_as_system();
+SET session_replication_role = replica;
+UPDATE public.bookings SET status = 'on_the_way'
+WHERE id = (SELECT booking_id FROM emu_bookings WHERE label = 'ev_late_fee');
+SET session_replication_role = origin;
 SELECT pg_temp.act_as(:'customer_id');
 SET ROLE authenticated;
 SELECT public.cancel_booking(
