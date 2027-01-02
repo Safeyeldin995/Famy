@@ -551,7 +551,7 @@ SELECT pg_temp.emu_book('ev_cash', quran_provider, quran_service, :'quran_id'::u
   21, 11, 'quran_memorization', 'na', 'skill_beginner', 'in_person', true) FROM efx;
 SELECT pg_temp.act_as_system();
 INSERT INTO public.payments (booking_id, customer_id, amount, status, payment_method_id, metadata)
-SELECT b.id, bk.customer_id, bk.price_total, 'pending',
+SELECT b.booking_id, bk.customer_id, bk.price_total, 'pending',
        (SELECT id FROM public.payment_methods WHERE code = 'cash_on_delivery'), '{}'::jsonb
 FROM emu_bookings b JOIN public.bookings bk ON bk.id = b.booking_id WHERE b.label = 'ev_cash';
 SELECT pg_temp.ev_complete_visit(b.booking_id, now() - interval '42 days')
