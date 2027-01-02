@@ -286,11 +286,14 @@ function BookingDetail({ b }: { b: any }) {
       {b.service?.category?.slug === "elderly-care" ? (
         <AdminElderVisitReport bookingId={b.id} />
       ) : null}
-      <AdminBabysittingDetails
-        details={(b as { babysitting_details?: unknown }).babysitting_details}
-        childCount={(b as { child_count?: number | null }).child_count}
-        children={(b as { children?: Parameters<typeof AdminBabysittingDetails>[0]["children"] }).children}
-      />
+      {b.service?.category?.slug === "babysitting" ? (
+        <AdminBabysittingDetails
+          details={(b as { babysitting_details?: unknown }).babysitting_details}
+          childCount={(b as { child_count?: number | null }).child_count}
+          children={(b as { children?: Parameters<typeof AdminBabysittingDetails>[0]["children"] }).children}
+          supervisionMode={(b as { supervision_mode?: string | null }).supervision_mode}
+        />
+      ) : null}
       <AdminBookingMoneyCard
         bookingId={b.id}
         customerId={b.customer_id}

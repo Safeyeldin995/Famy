@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { Calendar, Clock, Repeat, ChevronRight } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { isProviderNoResponseCancellation } from "@/lib/booking/pending-expiry";
+import { isOnlineServiceMode } from "@/lib/online/serviceMode";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
 import { v5Card } from "@/lib/web/v5Classes";
@@ -131,14 +132,15 @@ function Bookings() {
             const shortId = b.id.slice(0, 8).toUpperCase();
             const isPast = tab !== "upcoming";
             const expired = isProviderNoResponseCancellation(b);
+            const onlineLesson = isOnlineServiceMode(b.service_mode);
             return (
               <article
                 key={b.id}
                 className={`overflow-hidden ${v5Card} ${isPast ? "opacity-90" : ""}`}
               >
                 <Link
-                  to={"/booking/$id"}
-                  params={{ id: b.id }}
+                  to={onlineLesson ? "/online/lessons/$bookingId" : "/booking/$id"}
+                  params={onlineLesson ? { bookingId: b.id } : { id: b.id }}
                   search={{}}
                   className="focus-ring tap-scale block p-4"
                 >

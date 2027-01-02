@@ -58,6 +58,7 @@ import {
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
 } from "@shared/tutoring/teachingCapabilities";
+import { minTeachingSessionPriceForServices } from "@shared/tutoring/tutoringCapabilitySubmitGate";
 import { colors } from "./theme";
 import { InPersonComingSoonCard } from "./customer/InPersonComingSoonCard";
 import { defaultDoorServiceId } from "@shared/catalog/defaultDoorService";
@@ -337,6 +338,10 @@ export function Discovery({
   // Online browsing shows and matches only what can be taught online (issue 641).
   const visibleCaps =
     deliveryMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
+  const categoryServiceIds = useMemo(
+    () => new Set((services.data ?? []).map((row) => row.id)),
+    [services.data],
+  );
   const items = all
     .filter((p) => {
       const categoryMatches =
@@ -573,6 +578,7 @@ export function Discovery({
         verifiedOnly={verifiedOnly}
         setVerifiedOnly={setVerifiedOnly}
         capabilities={visibleCaps}
+        deliveryMode={deliveryMode}
         providers={{
           isLoading: a.isLoading || b.isLoading || bElderly.isLoading || searchElderTermsPending,
           isError: readFailed(a) || b.isError || readFailed(bElderly) || searchElderTermsFailed,
@@ -964,6 +970,15 @@ export function Discovery({
                   variant="list"
                   last
                   provider={p}
+                  listSessionPriceEgp={
+                    isTutoringCategorySlug(category)
+                      ? minTeachingSessionPriceForServices(
+                          visibleCaps.filter((row) => row.providerId === p.id),
+                          deliveryMode,
+                          categoryServiceIds,
+                        )
+                      : undefined
+                  }
                   onPress={() => {
                     const cap = matchCriteria
                       ? matchedCapabilityFor(p.id, visibleCaps, matchCriteria)

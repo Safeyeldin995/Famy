@@ -55,6 +55,7 @@ vi.mock("@/lib/db/queries", () => ({
         name_ar: "فئة",
         description_en: "",
         description_ar: "",
+        online_allowed: true,
       },
     ]),
   useMarketplaceServices: () => query(calls.services),
@@ -63,6 +64,10 @@ vi.mock("@/lib/db/queries", () => ({
     return query([]);
   },
   useMyProfile: () => query({ full_name: "Guest" }),
+  useDefaultAddress: () => query({ area: "زايد" }),
+}));
+vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
+  useOnlineSessionsAvailable: () => query({ onlineSessions: false }),
 }));
 vi.mock("@/lib/db/family-members-queries", () => ({ useActiveFamilyMembers: () => query([]) }));
 vi.mock("@/lib/db/student-education-queries", () => ({
@@ -80,7 +85,11 @@ vi.mock("react-i18next", () => {
 });
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...rest }: { children: React.ReactNode }) => <a {...rest}>{children}</a>,
-  getRouteApi: () => ({ useParams: () => ({ id: calls.categoryId }) }),
+  getRouteApi: () => ({
+    useParams: () => ({ id: calls.categoryId }),
+    useSearch: () => ({}),
+  }),
+  useNavigate: () => vi.fn(),
 }));
 vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
 

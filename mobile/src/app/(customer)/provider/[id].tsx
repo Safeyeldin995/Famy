@@ -58,6 +58,7 @@ import {
   onlineTeachingCapabilities,
   neutralTeacherRoleKey,
 } from "@shared/tutoring/teachingCapabilities";
+import { teachingCapabilitiesForMode } from "@shared/tutoring/capabilitySessionPrice";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -196,8 +197,10 @@ export default function ProviderProfile() {
       .filter((row) => isTutoringCategorySlug(row.service.category?.slug))
       .map((row) => row.service.id),
   );
+  const pricedCapRows =
+    serviceMode === "online" ? teachingCapabilitiesForMode(capRows, "online") : capRows;
   const groups = groupTeaching(
-    capRows.filter((cap) => tutoringIds.has(cap.serviceId)),
+    pricedCapRows.filter((cap) => tutoringIds.has(cap.serviceId)),
     new Map((curricula.data ?? []).map((c) => [c.code, c.level_label_style] as const)),
     ar ? "ar" : "en",
   );
@@ -328,6 +331,7 @@ export default function ProviderProfile() {
                 services={available}
                 preferredServiceId={fromServiceId}
                 hourlyRate={Number(p.hourly_rate ?? 0)}
+                serviceMode={serviceMode}
                 priceOnly
               />
             }
@@ -491,6 +495,7 @@ export default function ProviderProfile() {
               services={available}
               preferredServiceId={fromServiceId}
               hourlyRate={Number(p.hourly_rate ?? 0)}
+              serviceMode={serviceMode}
               showPrice={false}
             />
             {cancelLines.length ? (

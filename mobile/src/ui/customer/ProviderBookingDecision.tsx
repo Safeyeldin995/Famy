@@ -20,6 +20,8 @@ import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import { capabilitySessionPriceFromOption } from "@shared/tutoring/capabilitySessionPrice";
+import type { ServiceDeliveryMode } from "@shared/online/serviceMode";
 
 type ServiceRow = {
   price_override: number | null;
@@ -41,11 +43,13 @@ export function ProviderBookingDecision({
   hourlyRate,
   showPrice = true,
   priceOnly = false,
+  serviceMode = "in_person",
 }: {
   providerId: string;
   services: ServiceRow[];
   preferredServiceId?: string | null;
   hourlyRate: number;
+  serviceMode?: ServiceDeliveryMode;
   /** When false, price line is omitted (shown in sticky footer instead). */
   showPrice?: boolean;
   /** Footer strip: render only the price line. */
@@ -105,6 +109,7 @@ export function ProviderBookingDecision({
     hourlyRate,
     bookableRate: bookable.data?.get(row.service.id) ?? null,
     capability: tutoring ? capability : null,
+    serviceMode,
   });
   const qualification = providerProfileQualificationLine(row, caps.data ?? [], lang, t);
   const when = providerDecisionNextSlotLine({
@@ -123,7 +128,13 @@ export function ProviderBookingDecision({
     if (tutoring && capability) {
       return (
         <Text size="xxl" weight="heavy" numberOfLines={1}>
-          {t("providerPage.sessionPrice", { price: formatEGP(capability.price, undefined, lang) })}
+          {t("providerPage.sessionPrice", {
+            price: formatEGP(
+              capabilitySessionPriceFromOption(capability, serviceMode),
+              undefined,
+              lang,
+            ),
+          })}
         </Text>
       );
     }
