@@ -370,6 +370,7 @@ RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE
   v_customer uuid := current_setting('efx.customer_id')::uuid;
   v_cap uuid;
+  v_address uuid;
   v_start timestamptz;
   v_result jsonb;
   v_booking uuid;
@@ -380,10 +381,23 @@ BEGIN
   v_start := ((now() AT TIME ZONE 'Africa/Cairo')::date + p_days + make_time(p_hour, 0, 0))
              AT TIME ZONE 'Africa/Cairo';
 
+  IF p_mode = 'in_person' THEN
+    SELECT id INTO v_address
+    FROM public.addresses
+    WHERE user_id = v_customer
+      AND is_default = true
+      AND lat IS NOT NULL
+      AND lng IS NOT NULL
+    LIMIT 1;
+    IF v_address IS NULL THEN
+      RAISE EXCEPTION 'emulator seed: customer % needs a default address for in_person booking %', v_customer, p_label;
+    END IF;
+  END IF;
+
   PERFORM pg_temp.act_as(v_customer);
   SET LOCAL ROLE authenticated;
   v_result := to_jsonb(public.create_booking(
-    p_provider, p_service, NULL, v_start, v_start + interval '60 minutes',
+    p_provider, p_service, v_address, v_start, v_start + interval '60 minutes',
     gen_random_uuid(), p_family_member, 'emulator seed', NULL, '[]'::jsonb, v_cap,
     p_subject, p_curriculum, p_level, NULL, p_mode
   ));
