@@ -101,6 +101,18 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  -- Only queue when captured money exists; pending_review transfers are not decidable yet (#1090).
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.payments p
+    WHERE p.booking_id = p_booking_id
+      AND p.status = 'captured'
+      AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+      AND public.payment_held_after_card_refund(p) > 0.009
+  ) THEN
+    RETURN NULL;
+  END IF;
+
   SELECT h.id INTO v_open
   FROM public.booking_admin_money_holds h
   WHERE h.booking_id = p_booking_id AND h.status = 'open'
@@ -151,16 +163,135 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_admin uuid;
+  v_code text;
 BEGIN
-  PERFORM public.enqueue_admin_email('booking_money_hold', jsonb_build_object('booking_id', p_booking_id));
-EXCEPTION WHEN undefined_function THEN
-  -- Older environments without enqueue_admin_email: non-blocking.
-  NULL;
+  SELECT upper(replace(left(b.id::text, 8), '-', '')) INTO v_code
+  FROM public.bookings b WHERE b.id = p_booking_id;
+
+  FOR v_admin IN
+    SELECT ur.user_id FROM public.user_roles ur WHERE ur.role = 'admin'::public.app_role
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM public.notifications n
+      WHERE n.user_id = v_admin AND n.booking_id = p_booking_id AND n.type = 'booking_money_hold'
+    ) THEN
+      CONTINUE;
+    END IF;
+    INSERT INTO public.notifications (
+      user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
+      payload, deep_link, booking_id
+    ) VALUES (
+      v_admin,
+      'booking_money_hold',
+      'booking',
+      'Held booking money needs a decision',
+      'A booking needs an admin money decision.',
+      'Held booking money needs a decision',
+      'مبلغ معلّق يحتاج قرارا',
+      'A booking needs an admin money decision.',
+      'حجز فيه مبلغ معلّق محتاج قرار من الإدارة',
+      jsonb_build_object('booking_id', p_booking_id, 'booking_code', v_code),
+      '/admin/bookings#held-money-queue',
+      p_booking_id
+    );
+  END LOOP;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.admin_notify_money_hold_opened(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_notify_money_hold_opened(uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_notify_held_money_decided(
+  p_booking_id uuid,
+  p_outcome text,
+  p_customer numeric,
+  p_provider numeric
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_b public.bookings%ROWTYPE;
+  v_provider_user uuid;
+  v_amt text;
+BEGIN
+  SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+  SELECT profile_id INTO v_provider_user FROM public.providers WHERE id = v_b.provider_id;
+  v_amt := trim(to_char(COALESCE(p_customer, 0), 'FM999999990.##'));
+
+  IF p_customer > 0 THEN
+    INSERT INTO public.notifications (
+      user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
+      payload, deep_link, booking_id
+    ) VALUES (
+      v_b.customer_id,
+      'held_money_decided',
+      'booking',
+      'Booking money decision',
+      v_amt || ' EGP was returned to your wallet.',
+      'Booking money decision',
+      'قرار بشأن المبلغ المعلّق',
+      v_amt || ' EGP was returned to your wallet.',
+      'بعد مراجعة فامي أعدنا ' || v_amt || ' ج.م إلى محفظتك',
+      jsonb_build_object('outcome', p_outcome, 'customer_amount', p_customer),
+      '/wallet',
+      p_booking_id
+    );
+  END IF;
+
+  IF v_provider_user IS NOT NULL AND p_provider > 0 THEN
+    v_amt := trim(to_char(p_provider, 'FM999999990.##'));
+    INSERT INTO public.notifications (
+      user_id, type, category, title, body, title_en, title_ar, body_en, body_ar,
+      payload, deep_link, booking_id
+    ) VALUES (
+      v_provider_user,
+      'held_money_decided',
+      'booking',
+      'Booking money decision',
+      v_amt || ' EGP was added to your balance.',
+      'Booking money decision',
+      'قرار بشأن المبلغ المعلّق',
+      v_amt || ' EGP was added to your balance.',
+      'بعد مراجعة فامي أضيف ' || v_amt || ' ج.م إلى رصيدك',
+      jsonb_build_object('outcome', p_outcome, 'provider_amount', p_provider),
+      '/pro/wallet',
+      p_booking_id
+    );
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_notify_held_money_decided(uuid, text, numeric, numeric) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_notify_held_money_decided(uuid, text, numeric, numeric) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.booking_admin_decidable_amount(p_booking_id uuid)
+RETURNS numeric
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT COALESCE((
+    SELECT public.payment_held_after_card_refund(p)
+    FROM public.payments p
+    WHERE p.booking_id = p_booking_id
+      AND p.status = 'captured'
+      AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+    ORDER BY p.captured_at DESC NULLS LAST, p.created_at DESC
+    LIMIT 1
+  ), 0);
+$$;
+
+REVOKE ALL ON FUNCTION public.booking_admin_decidable_amount(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.booking_admin_decidable_amount(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.booking_admin_money_hold_open(p_booking_id uuid)
 RETURNS boolean
@@ -202,13 +333,17 @@ DECLARE
   v_held numeric;
   v_note text := NULLIF(btrim(COALESCE(p_note, '')), '');
   v_key text;
-  v_existing jsonb;
-  v_customer numeric := COALESCE(p_customer_amount, 0);
-  v_provider numeric := COALESCE(p_provider_amount, 0);
-  v_platform numeric;
+  v_customer_gross numeric := COALESCE(p_customer_amount, 0);
+  v_provider_gross numeric := COALESCE(p_provider_amount, 0);
+  v_customer_credit numeric := 0;
+  v_provider_ledger numeric := 0;
+  v_platform_keeps numeric := 0;
   v_entry_id uuid;
   v_provider_net numeric;
   v_idem text;
+  v_method text;
+  v_carried numeric := 0;
+  v_wallet_already numeric := 0;
 BEGIN
   IF v_admin IS NULL OR NOT public.has_role(v_admin, 'admin') THEN
     RAISE EXCEPTION 'Admin required.' USING ERRCODE = '42501';
@@ -236,7 +371,7 @@ BEGIN
     RAISE EXCEPTION 'HELD_MONEY_ALREADY_RESOLVED: This hold was already settled.' USING ERRCODE = '23514';
   END IF;
 
-  SELECT * INTO v_b FROM public.bookings WHERE id = v_hold.booking_id;
+  SELECT * INTO v_b FROM public.bookings WHERE id = v_hold.booking_id FOR UPDATE;
   PERFORM public.lock_customer_debts(v_b.customer_id);
   PERFORM public.lock_customer_wallet(v_b.customer_id);
   PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || v_hold.booking_id::text, 0));
@@ -250,7 +385,8 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'HELD_MONEY_NO_PAYMENT' USING ERRCODE = '23514';
+    RAISE EXCEPTION 'HELD_MONEY_NO_PAYMENT: Confirm the transfer receipt before settling this hold.'
+      USING ERRCODE = '23514';
   END IF;
 
   IF public.payment_gateway_refund_unknown(v_pay) THEN
@@ -263,24 +399,32 @@ BEGIN
   END IF;
 
   v_provider_net := COALESCE(v_b.price_provider_net, 0);
+  IF v_b.price_total IS NULL OR v_b.price_total <= 0 THEN
+    RAISE EXCEPTION 'HELD_MONEY_BOOKING_PRICING: Booking price is missing.' USING ERRCODE = '23514';
+  END IF;
 
   IF p_outcome = 'customer' THEN
-    IF p_customer_amount IS NOT NULL AND p_customer_amount > v_held + 0.009 THEN
-      RAISE EXCEPTION 'HELD_MONEY_TOO_HIGH: At most % can be settled.', v_held USING ERRCODE = '23514';
-    END IF;
-    v_customer := v_held;
-    v_provider := 0;
+    v_customer_gross := v_held;
+    v_provider_gross := 0;
   ELSIF p_outcome = 'provider' THEN
-    v_customer := 0;
-    v_provider := v_held;
+    v_customer_gross := 0;
+    v_provider_gross := v_held;
   ELSE
-    IF v_customer < 0 OR v_provider < 0 OR v_customer + v_provider <= 0 THEN
+    IF v_customer_gross < 0 OR v_provider_gross < 0 OR v_customer_gross + v_provider_gross <= 0 THEN
       RAISE EXCEPTION 'HELD_MONEY_SPLIT_INVALID' USING ERRCODE = '23514';
+    END IF;
+    IF abs((v_customer_gross + v_provider_gross) - v_held) > 0.009 THEN
+      RAISE EXCEPTION 'HELD_MONEY_SPLIT_MUST_EQUAL_HELD: Customer and provider parts must equal the held amount (%).', v_held
+        USING ERRCODE = '23514';
     END IF;
   END IF;
 
-  IF v_customer + v_provider > v_held + 0.009 THEN
+  IF v_customer_gross + v_provider_gross > v_held + 0.009 THEN
     RAISE EXCEPTION 'HELD_MONEY_TOO_HIGH: At most % can be settled.', v_held USING ERRCODE = '23514';
+  END IF;
+
+  IF v_provider_gross > 0 AND v_provider_net <= 0 THEN
+    RAISE EXCEPTION 'HELD_MONEY_PROVIDER_NET_REQUIRED: Provider share is missing for this booking.' USING ERRCODE = '23514';
   END IF;
 
   v_idem := 'held_money_decision:' || p_hold_id::text;
@@ -290,11 +434,31 @@ BEGIN
     RETURN jsonb_build_object('replayed', true, 'hold_id', p_hold_id);
   END IF;
 
-  IF v_customer > 0 THEN
+  v_method := COALESCE(v_pay.payment_method_code, v_pay.payment_method_type);
+
+  IF v_customer_gross > 0 THEN
+    v_carried := LEAST(COALESCE(v_b.carried_fees_amount, 0), v_customer_gross);
+    IF v_carried > 0 THEN
+      v_carried := LEAST(public.settle_carried_fees(v_b.id, v_method, v_admin), v_customer_gross);
+    END IF;
+    v_customer_credit := GREATEST(v_customer_gross - v_carried, 0);
+  END IF;
+
+  IF v_provider_gross > 0 THEN
+    v_provider_ledger := ROUND(
+      v_provider_gross * (v_provider_net / NULLIF(v_b.price_total, 0)),
+      2
+    );
+    v_platform_keeps := GREATEST(v_provider_gross - v_provider_ledger, 0);
+  END IF;
+
+  PERFORM set_config('app.audit_reason', v_note, true);
+
+  IF v_customer_credit > 0 THEN
     v_entry_id := public.customer_wallet_insert_entry(
       v_b.customer_id,
       'credit',
-      v_customer,
+      v_customer_credit,
       'admin_lesson_refund',
       v_b.id,
       v_pay.id,
@@ -304,55 +468,53 @@ BEGIN
     );
   END IF;
 
-  IF v_provider > 0 AND v_provider_net > 0 THEN
-    v_platform := ROUND(v_provider * (GREATEST(v_b.price_total - v_provider_net, 0) / NULLIF(v_b.price_total, 0)), 2);
-    v_provider := GREATEST(v_provider - v_platform, 0);
-    IF v_provider > 0 THEN
-      PERFORM public.ledger_insert_entry(
-        v_b.provider_id,
-        v_b.id,
-        'online_provider_share',
-        'credit',
-        v_provider,
-        COALESCE(v_pay.payment_method_code, v_pay.payment_method_type),
-        v_note,
-        v_admin,
-        NULL
-      );
-    END IF;
-    IF v_platform > 0 THEN
-      PERFORM public.ledger_insert_entry(
-        v_b.provider_id,
-        v_b.id,
-        'cash_collected_platform_share',
-        'debit',
-        v_platform,
-        COALESCE(v_pay.payment_method_code, v_pay.payment_method_type),
-        v_note,
-        v_admin,
-        NULL
-      );
-    END IF;
+  IF v_provider_ledger > 0 THEN
+    PERFORM public.ledger_insert_entry(
+      v_b.provider_id,
+      v_b.id,
+      'online_provider_share',
+      'credit',
+      v_provider_ledger,
+      v_method,
+      v_note,
+      v_admin,
+      NULL
+    );
   END IF;
 
+  PERFORM public.release_unheld_carried_fees(v_b.id);
+
+  v_wallet_already := COALESCE((v_pay.metadata->>'wallet_refunded_total')::numeric, 0);
   PERFORM set_config('app.wallet_checkout_adjust', 'on', true);
+  PERFORM set_config('app.ledger_internal_capture', 'on', true);
   UPDATE public.payments
-  SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
-    'held_money_settled', true,
-    'held_money_pending', false,
-    'held_money_settled_at', now(),
-    'held_money_outcome', p_outcome,
-    'held_money_customer', v_customer,
-    'held_money_provider', v_provider
-  )
+  SET status = CASE
+        WHEN v_customer_gross >= v_held - 0.009 AND v_provider_gross <= 0.009 THEN 'refunded'::public.payment_status
+        WHEN v_customer_credit > 0 AND v_provider_gross <= 0.009 THEN 'refunded'::public.payment_status
+        ELSE status
+      END,
+      metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
+        'held_money_settled', true,
+        'held_money_pending', false,
+        'held_money_settled_at', now(),
+        'held_money_outcome', p_outcome,
+        'held_money_customer', v_customer_credit,
+        'held_money_provider_ledger', v_provider_ledger,
+        'held_money_platform_kept', v_platform_keeps,
+        'refund_settled_via_wallet', (v_customer_credit > 0),
+        'wallet_refund_settled', (v_customer_credit > 0),
+        'wallet_refunded_total', v_wallet_already + v_customer_credit,
+        'carried_fees_settled', v_carried
+      )
   WHERE id = v_pay.id;
   PERFORM set_config('app.wallet_checkout_adjust', 'off', true);
+  PERFORM set_config('app.ledger_internal_capture', 'off', true);
 
   UPDATE public.booking_admin_money_holds
   SET status = 'resolved',
       outcome = p_outcome,
-      customer_amount = v_customer,
-      provider_amount = v_provider,
+      customer_amount = v_customer_credit,
+      provider_amount = v_provider_ledger,
       decided_at = now(),
       decided_by = v_admin,
       decision_note = v_note,
@@ -363,13 +525,18 @@ BEGIN
   SET status = 'resolved', resolved_at = now()
   WHERE booking_id = v_hold.booking_id AND status = 'open';
 
-  PERFORM public.online_lesson_release_payout_hold(v_hold.booking_id, false);
+  PERFORM public.admin_notify_held_money_decided(v_hold.booking_id, p_outcome, v_customer_credit, v_provider_ledger);
+
+  IF v_provider_gross > 0 THEN
+    PERFORM public.online_lesson_release_payout_hold(v_hold.booking_id, false);
+  END IF;
 
   RETURN jsonb_build_object(
     'hold_id', p_hold_id,
     'outcome', p_outcome,
-    'customer_amount', v_customer,
-    'provider_amount', v_provider,
+    'customer_amount', v_customer_credit,
+    'provider_amount', v_provider_ledger,
+    'platform_keeps', v_platform_keeps,
     'wallet_entry_id', v_entry_id,
     'replayed', false
   );
@@ -600,12 +767,16 @@ BEGIN
   ) RETURNING id INTO v_cancellation_id;
 
   IF NOT public.booking_money_held(p_booking_id) THEN
+    -- #516: nothing is held yet, so any wallet amount reserved for this
+    -- booking's checkout goes back to the customer, whoever cancels.
     PERFORM public.restore_customer_wallet_checkout_debit(p_booking_id);
-  ELSIF v_started AND v_role <> 'admin' THEN
+  ELSIF v_started THEN
+    -- #1090: after the lesson started, captured money waits for admin (any role).
     PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'cancel_after_start', NULL);
   ELSIF v_role = 'provider' THEN
     PERFORM public.credit_customer_wallet_provider_cancelled(p_booking_id);
   ELSIF v_role = 'customer' THEN
+  -- #1090 / PO 2 Jan: before start, paid customer cancels refund to wallet (all methods).
     PERFORM public.credit_customer_wallet_customer_cancelled(p_booking_id);
   END IF;
 
@@ -649,6 +820,19 @@ BEGIN
 
   IF v_booking.provider_payout_held
      OR public.booking_admin_money_hold_open(p_booking_id)
+     OR EXISTS (
+       SELECT 1 FROM public.booking_admin_money_holds h
+       WHERE h.booking_id = p_booking_id
+         AND h.status = 'resolved'
+         AND h.outcome = 'customer'
+         AND COALESCE(h.customer_amount, 0) > 0
+     )
+     OR EXISTS (
+       SELECT 1 FROM public.payments p
+       WHERE p.booking_id = p_booking_id
+         AND COALESCE((p.metadata->>'held_money_settled')::boolean, false)
+         AND COALESCE((p.metadata->>'held_money_customer')::numeric, 0) > 0
+     )
      OR EXISTS (
        SELECT 1 FROM public.online_lesson_issue_reports r
        WHERE r.booking_id = p_booking_id AND r.status = 'open'
@@ -792,7 +976,13 @@ BEGIN
   SET needs_admin_review = true
   WHERE booking_id = p_booking_id
     AND status IN ('captured', 'pending_review');
-  IF public.booking_money_held(p_booking_id) THEN
+  IF EXISTS (
+    SELECT 1 FROM public.payments p
+    WHERE p.booking_id = p_booking_id
+      AND p.status = 'captured'
+      AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+      AND public.payment_held_after_card_refund(p) > 0.009
+  ) THEN
     PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'attendance_review', v_id);
   END IF;
 END;
@@ -831,10 +1021,24 @@ BEGIN
     RAISE EXCEPTION 'Open online session review not found.' USING ERRCODE = '42501';
   END IF;
 
-  IF public.booking_money_held(v_review.booking_id)
-     AND public.booking_admin_money_hold_open(v_review.booking_id) THEN
-    RAISE EXCEPTION 'HELD_MONEY_DECISION_REQUIRED: Settle the held money before closing this review.'
-      USING ERRCODE = '23514';
+  IF public.booking_money_held(v_review.booking_id) THEN
+    IF public.booking_admin_money_hold_open(v_review.booking_id) THEN
+      RAISE EXCEPTION 'HELD_MONEY_DECISION_REQUIRED: Settle the held money before closing this review.'
+        USING ERRCODE = '23514';
+    ELSIF NOT EXISTS (
+      SELECT 1 FROM public.booking_admin_money_holds h
+      WHERE h.booking_id = v_review.booking_id AND h.status = 'resolved'
+    ) AND EXISTS (
+      SELECT 1 FROM public.payments p
+      WHERE p.booking_id = v_review.booking_id
+        AND p.status = 'captured'
+        AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+        AND public.payment_held_after_card_refund(p) > 0.009
+    ) THEN
+      PERFORM public.ensure_booking_admin_money_hold(v_review.booking_id, 'attendance_review', v_review.id);
+      RAISE EXCEPTION 'HELD_MONEY_DECISION_REQUIRED: Settle the held money before closing this review.'
+        USING ERRCODE = '23514';
+    END IF;
   END IF;
 
   UPDATE public.online_session_admin_reviews r
@@ -852,3 +1056,468 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_resolve_online_session_review(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_resolve_online_session_review(uuid, text) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 9) Refund paths blocked while / after held-money settlement (#1090 audit A2)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_booking_refund_terms(p_booking_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_b public.bookings%ROWTYPE;
+  v_pay public.payments%ROWTYPE;
+  v_pay_id uuid;
+  v_funded numeric := 0;
+  v_held numeric := 0;
+  v_already numeric := 0;
+  v_card_refunded numeric := 0;
+  v_card_unknown boolean := false;
+  v_fee numeric := 0;
+  v_carried numeric := 0;
+  v_mode text;
+  v_max numeric := 0;
+  v_blocked text;
+BEGIN
+  IF public.booking_admin_money_hold_open(p_booking_id) THEN
+    RETURN jsonb_build_object('blocked', 'held_money_pending', 'booking_id', p_booking_id);
+  END IF;
+
+  SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('blocked', 'booking_not_found');
+  END IF;
+
+  v_pay_id := public.admin_booking_funding_payment_id(p_booking_id);
+  IF v_pay_id IS NOT NULL THEN
+    SELECT * INTO v_pay FROM public.payments WHERE id = v_pay_id;
+    IF COALESCE((v_pay.metadata->>'held_money_settled')::boolean, false) THEN
+      RETURN jsonb_build_object('blocked', 'held_money_settled', 'booking_id', p_booking_id);
+    END IF;
+    v_funded := public.payment_checkout_funded_total(v_pay);
+    v_card_refunded := public.payment_gateway_refunded_total(v_pay);
+    v_held := public.payment_held_after_card_refund(v_pay);
+    v_card_unknown := public.payment_gateway_refund_unknown(v_pay);
+  END IF;
+
+  IF v_b.status::text IN ('cancelled', 'no_show') THEN
+    v_mode := 'cancelled';
+  ELSIF v_b.status::text = 'completed' THEN
+    v_mode := 'completed';
+  ELSE
+    v_mode := 'active';
+  END IF;
+
+  IF v_pay_id IS NULL THEN
+    v_blocked := CASE
+      WHEN EXISTS (
+        SELECT 1 FROM public.payments p
+        WHERE p.booking_id = p_booking_id AND p.status = 'refunded'
+          AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+      ) THEN 'already_refunded'
+      ELSE 'no_held_money'
+    END;
+  ELSIF v_mode = 'active' THEN
+    v_blocked := 'booking_active';
+  ELSIF v_mode = 'cancelled' THEN
+    IF v_pay.status <> 'captured'
+       OR COALESCE((v_pay.metadata->>'refund_settled_via_wallet')::boolean, false)
+       OR COALESCE(v_pay.metadata->>'wallet_refund_settled', 'false') = 'true'
+       OR EXISTS (
+         SELECT 1 FROM public.customer_wallet_entries e
+         WHERE e.payment_id = v_pay.id
+           AND e.reason IN (
+             'provider_cancelled', 'customer_cancelled_refund',
+             'online_no_show_refund', 'admin_lesson_refund'
+           )
+       ) THEN
+      v_blocked := 'already_refunded';
+    ELSE
+      v_carried := LEAST(COALESCE(v_b.carried_fees_amount, 0), v_held);
+      IF EXISTS (SELECT 1 FROM public.customer_debts d WHERE d.booking_id = v_b.id AND d.status = 'paid') THEN
+        v_fee := 0;
+      ELSIF EXISTS (
+        SELECT 1 FROM public.customer_debts d
+        JOIN public.bookings cb ON cb.id = d.carried_booking_id
+        WHERE d.booking_id = v_b.id AND d.status = 'open'
+          AND cb.status::text NOT IN ('cancelled', 'no_show', 'completed')
+      ) THEN
+        v_fee := 0;
+      ELSE
+        v_fee := LEAST(COALESCE(public.booking_cancellation_fee(v_b.id), 0), v_held - v_carried);
+      END IF;
+      v_max := GREATEST(v_held - v_fee - v_carried, 0);
+    END IF;
+  ELSE
+    v_already := COALESCE((v_pay.metadata->>'wallet_refunded_total')::numeric, 0);
+    IF v_pay.status <> 'captured' THEN
+      v_blocked := 'already_refunded';
+    END IF;
+    v_max := v_held;
+  END IF;
+
+  IF v_blocked IS NULL AND v_card_unknown THEN
+    v_blocked := 'card_refund_unknown';
+  END IF;
+  IF v_blocked IS NULL AND v_max <= 0 THEN
+    v_blocked := CASE WHEN v_card_refunded > 0 THEN 'refunded_to_card' ELSE 'nothing_left' END;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'booking_id', v_b.id,
+    'customer_id', v_b.customer_id,
+    'booking_status', v_b.status,
+    'mode', v_mode,
+    'payment_id', v_pay_id,
+    'payment_status', v_pay.status,
+    'payment_method_type', v_pay.payment_method_type,
+    'funded_total', v_funded,
+    'already_refunded', v_already,
+    'card_refunded', v_card_refunded,
+    'cancellation_fee', v_fee,
+    'carried_fees', v_carried,
+    'max_refundable', CASE WHEN v_blocked IS NULL THEN v_max ELSE 0 END,
+    'blocked', v_blocked
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_booking_refund_terms(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_booking_refund_terms(uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_record_payment_refund(
+  p_payment_id uuid,
+  p_reference text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_pay public.payments%ROWTYPE;
+  v_booking public.bookings%ROWTYPE;
+  v_fee numeric;
+  v_carried numeric;
+  v_method text;
+  v_customer_id uuid;
+  v_funded numeric;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_role(auth.uid(), 'admin') THEN
+    RAISE EXCEPTION 'Admin required' USING ERRCODE = '42501';
+  END IF;
+  IF p_reference IS NULL OR btrim(p_reference) = '' THEN
+    RAISE EXCEPTION 'Refund reference is required' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT b.customer_id INTO v_customer_id
+  FROM public.payments p
+  JOIN public.bookings b ON b.id = p.booking_id
+  WHERE p.id = p_payment_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payment not found' USING ERRCODE = 'P0002';
+  END IF;
+  PERFORM public.lock_customer_debts(v_customer_id);
+
+  SELECT * INTO v_pay FROM public.payments WHERE id = p_payment_id FOR UPDATE;
+  SELECT * INTO v_booking FROM public.bookings b WHERE b.id = v_pay.booking_id FOR UPDATE;
+
+  IF public.booking_admin_money_hold_open(v_booking.id) THEN
+    RAISE EXCEPTION 'Refund blocked: held money pending admin decision.' USING ERRCODE = '23514';
+  END IF;
+  IF COALESCE((v_pay.metadata->>'held_money_settled')::boolean, false) THEN
+    RAISE EXCEPTION 'Refund already settled via held-money decision.' USING ERRCODE = '23514';
+  END IF;
+
+  IF COALESCE((v_pay.metadata->>'refund_settled_via_wallet')::boolean, false)
+     OR COALESCE(v_pay.metadata->>'wallet_refund_settled', 'false') = 'true' THEN
+    RAISE EXCEPTION 'Refund already settled via customer wallet.' USING ERRCODE = '23514';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.customer_wallet_entries e
+    WHERE e.payment_id = p_payment_id
+      AND e.reason IN ('provider_cancelled', 'customer_cancelled_refund', 'admin_lesson_refund')
+  ) THEN
+    RAISE EXCEPTION 'Refund already settled via customer wallet.' USING ERRCODE = '23514';
+  END IF;
+
+  IF v_booking.status::text NOT IN ('cancelled', 'no_show') THEN
+    RAISE EXCEPTION 'Refunds are recorded only for cancelled or no-show bookings' USING ERRCODE = '23514';
+  END IF;
+  IF NOT (
+    v_pay.status = 'captured' AND COALESCE(v_pay.payment_method_type, '') IN ('online', 'manual_transfer')
+  ) THEN
+    RAISE EXCEPTION 'This payment has no money to refund' USING ERRCODE = '23514';
+  END IF;
+  v_method := COALESCE(v_pay.payment_method_code, v_pay.payment_method_type);
+  v_funded := public.payment_checkout_funded_total(v_pay);
+
+  v_carried := LEAST(public.settle_carried_fees(v_booking.id, v_method, auth.uid()), v_funded);
+
+  v_fee := LEAST(public.booking_cancellation_fee(v_booking.id), v_funded - v_carried);
+  IF EXISTS (SELECT 1 FROM public.customer_debts d WHERE d.booking_id = v_booking.id AND d.status = 'paid') THEN
+    v_fee := 0;
+  ELSIF EXISTS (
+    SELECT 1 FROM public.customer_debts d
+    JOIN public.bookings cb ON cb.id = d.carried_booking_id
+    WHERE d.booking_id = v_booking.id AND d.status = 'open'
+      AND cb.status::text NOT IN ('cancelled', 'no_show', 'completed')
+  ) THEN
+    v_fee := 0;
+  ELSE
+    UPDATE public.customer_debts
+    SET status = 'waived', resolved_at = now(), resolved_by = auth.uid(),
+        resolution_note = 'Deducted from the refund'
+    WHERE booking_id = v_booking.id AND status = 'open';
+  END IF;
+
+  PERFORM set_config('app.audit_reason', 'Refund recorded: ' || btrim(p_reference), true);
+  PERFORM set_config('app.ledger_internal_capture', 'on', true);
+  UPDATE public.payments
+  SET status = CASE WHEN v_fee + v_carried > 0 THEN 'partially_refunded'::public.payment_status
+                    ELSE 'refunded'::public.payment_status END,
+      reviewed_by = auth.uid(),
+      reviewed_at = now(),
+      metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
+        'refund', jsonb_build_object(
+          'reference', btrim(p_reference),
+          'amount_refunded', v_funded - v_fee - v_carried,
+          'cancellation_fee', v_fee,
+          'carried_fees', v_carried,
+          'funded_total', v_funded,
+          'recorded_at', now(),
+          'recorded_by', auth.uid()
+        )
+      )
+  WHERE id = p_payment_id;
+  PERFORM set_config('app.ledger_internal_capture', 'off', true);
+
+  IF v_fee > 0 THEN
+    PERFORM public.ledger_insert_entry(
+      v_booking.provider_id, v_booking.id, 'cancellation_fee_provider_share', 'credit', v_fee,
+      v_method, NULL, auth.uid(), NULL
+    );
+  END IF;
+  PERFORM public.release_unheld_carried_fees(v_booking.id);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_record_payment_refund(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_record_payment_refund(uuid, text) TO authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 10) Lesson issue report opens admin money hold (#1090 B2)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.report_online_lesson_issue(
+  p_booking_id uuid,
+  p_category text,
+  p_description text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_booking public.bookings%ROWTYPE;
+  v_role text;
+  v_age integer;
+  v_minor boolean := false;
+  v_id uuid;
+  v_credited numeric;
+  v_hold_key text;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id FOR SHARE;
+  IF NOT FOUND OR v_booking.service_mode IS DISTINCT FROM 'online' THEN
+    RAISE EXCEPTION 'Not an online lesson booking.' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT CASE
+    WHEN v_booking.customer_id = v_uid THEN 'customer'
+    WHEN EXISTS (
+      SELECT 1 FROM public.providers p
+      WHERE p.id = v_booking.provider_id AND p.profile_id = v_uid
+    ) THEN 'provider'
+    ELSE NULL
+  END INTO v_role;
+
+  IF v_role IS NULL THEN
+    RAISE EXCEPTION 'Forbidden.' USING ERRCODE = '42501';
+  END IF;
+
+  IF now() < v_booking.start_at - interval '10 minutes'
+     OR now() > v_booking.end_at + interval '24 hours' THEN
+    RAISE EXCEPTION 'Reporting is closed for this lesson window.' USING ERRCODE = '23514';
+  END IF;
+
+  IF p_category NOT IN ('absence', 'connection', 'behavior') THEN
+    RAISE EXCEPTION 'Invalid report category.' USING ERRCODE = '23514';
+  END IF;
+
+  IF btrim(p_description) = '' OR length(btrim(p_description)) < 10 THEN
+    RAISE EXCEPTION 'Description required.' USING ERRCODE = '23514';
+  END IF;
+
+  v_age := public.booking_online_age_years(v_booking.customer_id, v_booking.family_member_id);
+  v_minor := v_age IS NOT NULL AND v_age < 18;
+
+  SELECT r.id INTO v_id
+  FROM public.online_lesson_issue_reports r
+  WHERE r.booking_id = p_booking_id
+    AND r.reported_by = v_uid
+    AND r.status = 'open';
+
+  IF v_id IS NULL THEN
+    INSERT INTO public.online_lesson_issue_reports (
+      booking_id, reported_by, reporter_role, category, description, priority, minor_involved
+    ) VALUES (
+      p_booking_id, v_uid, v_role, p_category, btrim(p_description),
+      CASE WHEN v_minor THEN 'high' ELSE 'normal' END,
+      v_minor
+    )
+    RETURNING id INTO v_id;
+  END IF;
+
+  IF v_id IS NOT NULL THEN
+    UPDATE public.bookings
+    SET provider_payout_held = true
+    WHERE id = p_booking_id AND provider_payout_held IS NOT TRUE;
+
+    IF v_booking.status = 'completed' THEN
+      SELECT COALESCE(SUM(e.amount), 0) INTO v_credited
+      FROM public.provider_ledger_entries e
+      WHERE e.booking_id = p_booking_id
+        AND e.kind = 'online_provider_share'
+        AND e.direction = 'credit';
+
+      v_hold_key := 'lesson_report_hold:' || p_booking_id::text;
+
+      IF v_credited > 0 AND NOT EXISTS (
+        SELECT 1 FROM public.provider_ledger_entries e
+        WHERE e.booking_id = p_booking_id
+          AND e.kind = 'adjustment'
+          AND e.direction = 'debit'
+          AND e.note = v_hold_key
+      ) THEN
+        PERFORM public.ledger_insert_entry(
+          v_booking.provider_id,
+          p_booking_id,
+          'adjustment',
+          'debit',
+          v_credited,
+          NULL,
+          v_hold_key,
+          NULL,
+          NULL
+        );
+      END IF;
+    END IF;
+
+    PERFORM public.ensure_booking_admin_money_hold(p_booking_id, 'lesson_report', v_id);
+  END IF;
+
+  RETURN v_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.report_online_lesson_issue(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.report_online_lesson_issue(uuid, text, text) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 11) Do not release payout / apply shares after held-money customer refund
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.online_lesson_release_payout_hold(
+  p_booking_id uuid,
+  p_report_rejected boolean
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_b public.bookings%ROWTYPE;
+  v_hold numeric;
+  v_hold_key text := 'lesson_report_hold:' || p_booking_id::text;
+  v_release_key text := 'lesson_report_release:' || p_booking_id::text;
+BEGIN
+  SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN 'not_found';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || p_booking_id::text, 0));
+  IF v_b.provider_payout_held IS NOT TRUE THEN
+    RETURN 'not_held';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.online_lesson_issue_reports r
+    WHERE r.booking_id = p_booking_id AND r.status = 'open'
+  ) THEN
+    RETURN 'open_reports';
+  END IF;
+
+  IF NOT COALESCE(p_report_rejected, false)
+     AND v_b.status = 'completed'
+     AND (
+       EXISTS (
+         SELECT 1 FROM public.customer_wallet_entries w
+         WHERE w.booking_id = p_booking_id
+           AND w.direction = 'credit'
+           AND w.reason IN ('online_no_show_refund', 'admin_lesson_refund')
+       )
+       OR EXISTS (
+         SELECT 1 FROM public.payments p
+         WHERE p.booking_id = p_booking_id
+           AND p.status IN ('refunded', 'partially_refunded')
+       )
+       OR EXISTS (
+         SELECT 1 FROM public.booking_admin_money_holds h
+         WHERE h.booking_id = p_booking_id
+           AND h.status = 'resolved'
+           AND h.outcome = 'customer'
+           AND COALESCE(h.customer_amount, 0) > 0
+       )
+     ) THEN
+    RETURN 'kept_customer_refunded';
+  END IF;
+
+  PERFORM set_config('app.audit_reason', 'Lesson report closed: tutor payout hold released', true);
+  UPDATE public.bookings
+  SET provider_payout_held = false
+  WHERE id = p_booking_id AND provider_payout_held IS TRUE;
+
+  IF v_b.status <> 'completed' THEN
+    RETURN 'released';
+  END IF;
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_hold
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = p_booking_id
+    AND e.kind = 'adjustment'
+    AND e.direction = 'debit'
+    AND e.note = v_hold_key;
+
+  IF v_hold > 0 AND NOT EXISTS (
+    SELECT 1 FROM public.provider_ledger_entries e
+    WHERE e.booking_id = p_booking_id
+      AND e.kind = 'adjustment'
+      AND e.direction = 'credit'
+      AND e.note = v_release_key
+  ) THEN
+    PERFORM public.ledger_insert_entry(
+      v_b.provider_id, p_booking_id, 'adjustment', 'credit', v_hold,
+      NULL, v_release_key, NULL, NULL
+    );
+    PERFORM public.ledger_apply_booking_shares(p_booking_id);
+  END IF;
+  RETURN 'released';
+END;
+$$;

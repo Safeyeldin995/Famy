@@ -103,9 +103,11 @@ test.describe.serial("admin", () => {
       hasText: bookingCode(seed.bookings.held_review.bookingId),
     });
     await expect(held, "money is held until admin decides (#1090)").toHaveCount(1);
-    await page.locator("#held-money-queue textarea").fill("تسوية مراجعة الحضور في الاختبار");
-    page.once("dialog", (d) => d.accept());
+    await held.locator("textarea").fill("تسوية مراجعة الحضور في الاختبار");
     await held.getByRole("button", { name: "كله للعميل" }).click();
+    const confirm = page.getByRole("dialog");
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "تأكيد" }).click();
     await expect(page.getByText("تم تسوية المبلغ")).toBeVisible();
 
     const { data: reviews } = await db

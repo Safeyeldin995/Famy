@@ -10,6 +10,8 @@ describe("booking money admin hold migration", () => {
   it("lists every redefined function for contract coverage", () => {
     const sql = readFileSync("supabase/migrations/20261231193000_booking_money_admin_hold.sql", "utf8");
     const names = redefinedFunctions(sql).sort();
-    expect(names).toEqual(["cancel_booking", "credit_customer_wallet_customer_cancelled"]);
+    expect(names).toEqual(
+      ["admin_record_payment_refund", "cancel_booking", "credit_customer_wallet_customer_cancelled"].sort(),
+    );
   });
 });

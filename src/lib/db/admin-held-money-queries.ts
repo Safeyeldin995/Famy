@@ -23,16 +23,16 @@ export function useAdminOpenHeldMoney() {
       if (error) throw error;
       const rows = (data ?? []) as Omit<AdminHeldMoneyRow, "amount_held">[];
       if (!rows.length) return [];
-      const bookingIds = rows.map((r) => r.booking_id);
-      const { data: payments, error: payErr } = await supabase
-        .from("payments")
-        .select("booking_id, amount")
-        .in("booking_id", bookingIds)
-        .eq("status", "captured");
-      if (payErr) throw payErr;
-      const byBooking = new Map(
-        (payments ?? []).map((p) => [p.booking_id as string, Number(p.amount)]),
+      const amounts = await Promise.all(
+        rows.map(async (r) => {
+          const { data, error } = await (supabase.rpc as any)("booking_admin_decidable_amount", {
+            p_booking_id: r.booking_id,
+          });
+          if (error) throw error;
+          return [r.booking_id, typeof data === "number" ? data : Number(data ?? 0)] as const;
+        }),
       );
+      const byBooking = new Map(amounts);
       return rows.map((r) => ({
         ...r,
         amount_held: byBooking.get(r.booking_id) ?? null,

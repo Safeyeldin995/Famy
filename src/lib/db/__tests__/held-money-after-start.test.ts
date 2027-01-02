@@ -205,13 +205,16 @@ describe("admin_decide_booking_held_money", () => {
 
   it("refuses amounts above what was paid", async () => {
     const { holdId, amount } = await cancelledAfterStartWithHold();
-    expect((await decide(holdId, "split", amount, amount + 1, "k-high")).error).toMatch(/too high|HELD_MONEY_TOO_HIGH/);
+    expect((await decide(holdId, "split", amount, amount + 1, "k-high")).error).toMatch(
+      /too high|HELD_MONEY_TOO_HIGH|SPLIT_MUST_EQUAL/i,
+    );
   });
 
-  it("settles a split and ledger sums to zero", async () => {
+  it("settles a split when parts equal the held amount", async () => {
     const { bookingId, holdId, amount } = await cancelledAfterStartWithHold();
     const customerPart = 120;
     const providerPart = amount - customerPart;
+    expect(providerPart + customerPart).toBeCloseTo(amount, 2);
     expect((await decide(holdId, "split", customerPart, providerPart, "k-split")).error).toBeUndefined();
     expect(Number((await credits(bookingId))[0]!.amount)).toBeCloseTo(customerPart, 2);
     const ledger = await queryRows<{ direction: string; amount: string }>(
