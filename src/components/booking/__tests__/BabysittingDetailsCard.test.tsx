@@ -21,6 +21,95 @@ import { BabysittingDetailsCard } from "../BabysittingDetailsCard";
 afterEach(cleanup);
 
 describe("BabysittingDetailsCard", () => {
+  it("lists every pending child without names under «لمن الحجز»", () => {
+    render(
+      <BabysittingDetailsCard
+        status="pending"
+        childCount={2}
+        children={[]}
+        details={{
+          tasks: ["play"],
+          home_presence: "family_present",
+          pets: ["none"],
+          children: [
+            { position: 1, age_group: "infant", special_needs: false },
+            { position: 2, age_group: "preschool", special_needs: true },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(ar.babysittingBooking.recipientTitle)).toBeTruthy();
+    expect(screen.getByText(/طفل 1/)).toBeTruthy();
+    expect(screen.getByText(/طفل 2/)).toBeTruthy();
+    expect(screen.queryByText(/Sara/)).toBeNull();
+    expect(screen.getByText(ar.babysittingBooking.specialYes)).toBeTruthy();
+  });
+
+  it("shows both children's names after acceptance", () => {
+    render(
+      <BabysittingDetailsCard
+        status="confirmed"
+        childCount={2}
+        children={[
+          {
+            position: 1,
+            full_name: "آدم",
+            date_of_birth: "2020-01-01",
+            gender: "male",
+            allergies: null,
+            medical_notes: null,
+            special_needs: false,
+            special_needs_note: null,
+            emergency_contact_name: null,
+            emergency_contact_phone: null,
+          },
+          {
+            position: 2,
+            full_name: "سارة",
+            date_of_birth: "2018-06-01",
+            gender: "female",
+            allergies: null,
+            medical_notes: null,
+            special_needs: false,
+            special_needs_note: null,
+            emergency_contact_name: null,
+            emergency_contact_phone: null,
+          },
+        ]}
+        details={null}
+      />,
+    );
+    expect(screen.getByText(/آدم/)).toBeTruthy();
+    expect(screen.getByText(/سارة/)).toBeTruthy();
+    expect(screen.queryByText(ar.babysittingBooking.namesAfterConfirm)).toBeNull();
+  });
+
+  it("uses the child's gender for special-needs copy after acceptance", () => {
+    render(
+      <BabysittingDetailsCard
+        status="confirmed"
+        childCount={1}
+        children={[
+          {
+            position: 1,
+            full_name: "نور",
+            date_of_birth: "2018-06-01",
+            gender: "female",
+            allergies: null,
+            medical_notes: null,
+            special_needs: true,
+            special_needs_note: null,
+            emergency_contact_name: null,
+            emergency_contact_phone: null,
+          },
+        ]}
+        details={null}
+      />,
+    );
+    expect(screen.getByText(ar.babysittingBooking.specialYesFemale)).toBeTruthy();
+    expect(screen.queryByText(ar.babysittingBooking.specialYesMale)).toBeNull();
+  });
+
   it("shows tasks, who is home, and pets before the sitter accepts", () => {
     render(
       <BabysittingDetailsCard

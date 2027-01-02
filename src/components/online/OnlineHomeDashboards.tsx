@@ -75,9 +75,11 @@ function useCountdownLabel(start: Date, now: number): string {
   const { days, hours, minutes } = countdownParts(start, now);
   if (days === 0 && hours === 0 && minutes === 0) return t("onlineWeb.hub.cdNow");
   const parts: string[] = [];
-  if (days > 0) parts.push(t("onlineWeb.hub.cdDays", { count: days }));
-  if (hours > 0) parts.push(t("onlineWeb.hub.cdHours", { count: hours }));
-  if (days === 0 && minutes > 0) parts.push(t("onlineWeb.hub.cdMinutes", { count: minutes }));
+  const unit = (base: "cdDays" | "cdHours" | "cdMinutes", count: number) =>
+    t(`onlineWeb.hub.${base}`, { count });
+  if (days > 0) parts.push(unit("cdDays", days));
+  if (hours > 0) parts.push(unit("cdHours", hours));
+  if (days === 0 && minutes > 0) parts.push(unit("cdMinutes", minutes));
   return parts.join(currentLang() === "ar" ? " و " : " ");
 }
 

@@ -1,6 +1,10 @@
 import { normalizeAvatarStyle, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
 import { formatEGP } from "@/lib/utils";
+import {
+  formatProviderPriceWithAmount,
+  type ProviderPriceService,
+} from "@/lib/pricing/providerPriceUnit";
 /**
  * Map raw Supabase rows into the UI shapes the Famy screens already render.
  * Keeping this in one place lets the rest of the app stay decoupled from the
@@ -126,8 +130,15 @@ export function toUICategory(row: any): UICategory {
   };
 }
 
-export function providerPriceLabel(provider: UIProvider, t: (key: string, options?: Record<string, unknown>) => string) {
-  if (!isFixedPackage(provider.servicePricing)) return formatEGP(provider.hourlyRate, { perHour: true });
-  const label = packageLabel(provider.servicePricing!);
-  return `${formatEGP(provider.hourlyRate)} · ${t(label.key, label.values)}`;
+export function providerPriceLabel(
+  provider: UIProvider,
+  t: (key: string, options?: Record<string, unknown>) => string,
+  service?: ProviderPriceService | null,
+) {
+  const pricingService = service ?? provider.servicePricing;
+  if (isFixedPackage(pricingService)) {
+    const label = packageLabel(pricingService!);
+    return `${formatEGP(provider.hourlyRate)} · ${t(label.key, label.values)}`;
+  }
+  return formatProviderPriceWithAmount(t, provider.hourlyRate, pricingService, currentLang());
 }

@@ -109,7 +109,7 @@ export function ProviderBookingCard({
   const areaPart = joinUiParts(
     [
       area,
-      child ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
+      child && !babysitting ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
       !babysitting && hasSupervisionNote(booking.supervision_mode)
         ? (supervisionModeProviderLabel(booking.supervision_mode, t) ?? "")
         : "",

@@ -6,6 +6,7 @@ import { formatEgyptPhoneInternationalDisplay } from "@/lib/otp/normalizePhone";
 import {
   babysittingCardFooterLines,
   shouldShowBabysittingDetailsCard,
+  babysittingSpecialNeedsLabelKey,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -20,6 +21,7 @@ type ChildRow = {
   special_needs_note: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  gender?: string | null;
 };
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -77,6 +79,9 @@ export function BabysittingDetailsCard({
           {t("babysittingBooking.childrenCount", { count })}
         </span>
       </div>
+      {!rows.length && summary.length > 0 ? (
+        <p className="text-pro-12 font-extrabold">{t("babysittingBooking.recipientTitle")}</p>
+      ) : null}
       {rows.length
         ? rows.map((child) => {
             const age = child.date_of_birth
@@ -95,7 +100,9 @@ export function BabysittingDetailsCard({
                   )}
                 </p>
                 {child.special_needs ? (
-                  <p className="font-bold text-brand-text">{t("babysittingBooking.specialYes")}</p>
+                  <p className="font-bold text-brand-text">
+                    {t(babysittingSpecialNeedsLabelKey(child.gender))}
+                  </p>
                 ) : null}
                 {child.special_needs_note ? (
                   <p>{t("babysittingBooking.specialNoteLine", { value: child.special_needs_note })}</p>

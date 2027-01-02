@@ -116,4 +116,41 @@ describe("ProviderBookingCard babysitting request", () => {
     expect(babysittingCardSpy).toHaveBeenCalled();
     expect(host.textContent ?? "").not.toContain(ar.bookFlow.supervision.providerLine.adult_present);
   });
+
+  it("does not show the party child name line on babysitting requests", async () => {
+    await act(async () => {
+      root.render(
+        createElement(ProviderBookingCard, {
+          request: true,
+          booking: {
+            id: "b2",
+            start_at: "2026-12-20T08:00:00Z",
+            end_at: "2026-12-20T12:00:00Z",
+            status: "pending",
+            created_at: "2026-12-19T08:00:00Z",
+            child_count: 2,
+            children: [],
+            babysitting_details: {
+              children: [
+                { position: 1, age_group: "toddler", special_needs: false },
+                { position: 2, age_group: "preschool", special_needs: false },
+              ],
+            },
+            service: {
+              name_ar: "جليسة",
+              category: { slug: "babysitting" },
+            },
+            customer: { full_name: "Parent" },
+            party: {
+              zone_name_ar: "زايد",
+              member_first_name: "آدم",
+              member_age_years: 2,
+            },
+          },
+        }),
+      );
+    });
+    expect(host.textContent ?? "").not.toContain("آدم");
+    expect(babysittingCardSpy).toHaveBeenCalled();
+  });
 });

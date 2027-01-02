@@ -299,6 +299,47 @@ describe("babysitting: the children's notes stay private", () => {
   });
 });
 
+describe("babysitting: party name before accept", () => {
+  async function partyAs(userId: string, bookingId: string) {
+    return asUser(db, userId, async () =>
+      queryRows<{
+        member_first_name: string | null;
+        member_age_years: number | null;
+        zone_name_ar: string | null;
+      }>(
+        db,
+        `SELECT member_first_name, member_age_years, zone_name_ar
+           FROM public.booking_party_profiles(ARRAY[$1::uuid])`,
+        [bookingId],
+      ),
+    );
+  }
+
+  it("returns NULL member_first_name to the sitter on a pending request, then the first name after confirm", async () => {
+    const id = await bookOk([IDS.childMember, SIBLING]);
+    const pending = await partyAs(IDS.providerUser, id);
+    expect(pending[0]?.member_first_name).toBeNull();
+    expect(pending[0]?.member_age_years).not.toBeNull();
+    expect(pending[0]?.zone_name_ar).toBeTruthy();
+
+    await db.exec(`UPDATE public.bookings SET status = 'confirmed' WHERE id = '${id}'`);
+    const confirmed = await partyAs(IDS.providerUser, id);
+    expect(confirmed[0]?.member_first_name).toBe("Child");
+  });
+
+  it("keeps the provider from reading snapshot names on pending", async () => {
+    const id = await bookOk([IDS.childMember, SIBLING]);
+    const snap = await asUser(db, IDS.providerUser, async () =>
+      queryRows<{ full_name: string }>(
+        db,
+        `SELECT full_name FROM public.booking_family_member_snapshots WHERE booking_id = $1`,
+        [id],
+      ),
+    );
+    expect(snap).toHaveLength(0);
+  });
+});
+
 describe("babysitting: the migration", () => {
   it("can run twice", async () => {
     const sql = readFileSync(

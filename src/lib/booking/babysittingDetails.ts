@@ -299,6 +299,17 @@ export function babysittingAnswerSummaryRows(
 }
 
 /** Footer lines on the provider/customer/admin card (parsed details + stored supervision). */
+function genderForm(gender?: string | null): "Female" | "Male" | "" {
+  const g = (gender ?? "").toLowerCase();
+  return g === "female" ? "Female" : g === "male" ? "Male" : "";
+}
+
+/** Neutral when gender is unknown; otherwise masculine or feminine copy. */
+export function babysittingSpecialNeedsLabelKey(gender?: string | null): string {
+  const form = genderForm(gender);
+  return form ? `babysittingBooking.specialYes${form}` : "babysittingBooking.specialYes";
+}
+
 export function babysittingCardFooterLines(
   parsed: StoredBabysittingDetails | null,
   supervisionMode: string | null | undefined,

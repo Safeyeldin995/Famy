@@ -358,13 +358,17 @@ export function ProBookingDetail({ id }: { id: string }) {
                 value={supervisionModeProviderLabel(b.supervision_mode, t) ?? ""}
               />
             )}
-          {!b.family_member && party?.member_first_name && (
-            <Row
-              icon={<UserIcon className="h-4 w-4" />}
-              label={t("pro.booking.forWhom", "Service is for")}
-              value={`${party.member_first_name} · ${t(bookingMemberAgeTranslation(party).key, { count: bookingMemberAgeTranslation(party).count })}`}
-            />
-          )}
+          {!b.family_member &&
+            party?.member_first_name &&
+            !isBabysittingCategorySlug(
+              (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+            ) && (
+              <Row
+                icon={<UserIcon className="h-4 w-4" />}
+                label={t("pro.booking.forWhom", "Service is for")}
+                value={`${party.member_first_name} · ${t(bookingMemberAgeTranslation(party).key, { count: bookingMemberAgeTranslation(party).count })}`}
+              />
+            )}
           <Row
             icon={<MapPin className="h-4 w-4" />}
             label={t("pro.booking.address")}
@@ -433,7 +437,10 @@ export function ProBookingDetail({ id }: { id: string }) {
           />
         )}
 
-        {b.family_member && (
+        {b.family_member &&
+          proBookingShowsFamilyMemberSnapshotCard(
+            (b.service as { category?: { slug?: string } } | null)?.category?.slug,
+          ) && (
           <Card className="space-y-3 p-4">
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t("pro.booking.forWhom", "Service is for")}
@@ -815,6 +822,13 @@ export function proBookingShowsStandaloneCustomerNotes(
   categorySlug: string | undefined,
 ): boolean {
   return Boolean(notes?.trim()) && categorySlug !== "elderly-care";
+}
+
+/** Babysitting lists every child in {@link BabysittingDetailsCard}, not the legacy snapshot row. */
+export function proBookingShowsFamilyMemberSnapshotCard(
+  categorySlug: string | null | undefined,
+): boolean {
+  return !isBabysittingCategorySlug(categorySlug);
 }
 
 function Row({

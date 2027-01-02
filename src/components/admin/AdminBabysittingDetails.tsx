@@ -4,6 +4,7 @@ import { joinUiParts } from "@/lib/format/uiJoin";
 import {
   babysittingCardFooterLines,
   shouldShowBabysittingDetailsCard,
+  babysittingSpecialNeedsLabelKey,
   parseStoredBabysittingDetails,
   type StoredBabysittingDetails,
 } from "@/lib/booking/babysittingDetails";
@@ -18,6 +19,7 @@ type ChildRow = {
   special_needs_note: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  gender?: string | null;
 };
 
 /** Babysitting: every child of the booking and what the parent asked for. */
@@ -67,7 +69,9 @@ export function AdminBabysittingDetails({
               : ""}
           </p>
           {child.special_needs && (
-            <p className="font-semibold text-primary">{t("babysittingBooking.specialYes")}</p>
+            <p className="font-semibold text-primary">
+              {t(babysittingSpecialNeedsLabelKey(child.gender))}
+            </p>
           )}
           {child.special_needs_note && (
             <p>{t("babysittingBooking.specialNoteLine", { value: child.special_needs_note })}</p>

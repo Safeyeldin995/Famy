@@ -56,7 +56,6 @@ import {
 } from "@/lib/tutoring/tutoringProviderMatch";
 import { toUICategory, toUIProvider, providerPriceLabel } from "@/lib/db/adapters";
 import { v5Card } from "@/lib/web/v5Classes";
-import { formatNumber } from "@/lib/format";
 import { SlidersHorizontal } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
@@ -236,6 +235,13 @@ export function CategoryPageContent({
     setNeedsNursing(value);
     writeNeedsNursing(value);
   };
+  const pricedCatalogService = useMemo(
+    () =>
+      (servicesQ.data ?? []).find((row: { id: string }) => row.id === serviceId) as
+        | PackageService
+        | undefined,
+    [servicesQ.data, serviceId],
+  );
   const sorted = useMemo(() => {
     let base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
     if (deliveryMode === "online" && isTutoring && capsQ.data?.length) {
@@ -367,7 +373,7 @@ export function CategoryPageContent({
               {/* No «متاح 0 مقدم خدمة»: the empty state below says it plainly. */}
               {sorted.length > 0 ? (
                 <p className="text-pro-14 font-extrabold tracking-tight text-foreground">
-                  {t("customerRound2.results", { countLabel: formatNumber(sorted.length) })}
+                  {t("customerRound2.results", { count: sorted.length })}
                 </p>
               ) : null}
             </div>
@@ -582,7 +588,7 @@ export function CategoryPageContent({
                 <ProviderCard
                   grouped
                   p={p}
-                  subtitle={providerPriceLabel(p, t)}
+                  subtitle={providerPriceLabel(p, t, pricedCatalogService)}
                   careType={isElderCategory ? (careTypes[p.id] ?? null) : null}
                   linkTo={
                     deliveryMode === "online"
