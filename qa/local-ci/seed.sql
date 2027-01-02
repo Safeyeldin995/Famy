@@ -330,6 +330,7 @@ SELECT set_config('fx.customer_id', :'customer_id', false),
 SELECT pg_temp.book_and_pay('upcoming_paid', 3);
 SELECT pg_temp.book_and_pay('held_review', 4);
 SELECT pg_temp.book_and_pay('completed_lesson', 5);
+SELECT pg_temp.book_and_pay('held_cancel', 8);
 
 -- B happened yesterday and the attendance check flagged it. Moving a booking
 -- into the past has no app path, so this is fixture plumbing; the review is
@@ -358,6 +359,35 @@ SELECT public.open_online_session_admin_review(
   jsonb_build_object('overlap_minutes', 12, 'required_overlap_minutes', 30, 'outcome', 'admin_review_overlap')
 )
 FROM seeded_bookings s WHERE s.label = 'held_review';
+
+-- D: online lesson cancelled after start; money waits in the admin queue for a split journey.
+SELECT pg_temp.act_as_system();
+SET session_replication_role = replica;
+UPDATE public.bookings b
+SET start_at = now() - interval '100 minutes',
+    end_at = now() - interval '40 minutes',
+    status = 'confirmed'
+FROM seeded_bookings s
+WHERE s.label = 'held_cancel' AND b.id = s.booking_id;
+UPDATE public.payments p
+SET status = 'captured',
+    captured_at = now(),
+    payment_method_type = 'online',
+    payment_method_code = 'paymob'
+FROM seeded_bookings s
+WHERE s.label = 'held_cancel' AND p.id = s.payment_id;
+SET session_replication_role = origin;
+SELECT pg_temp.act_as(current_setting('fx.customer_id'));
+SET LOCAL ROLE authenticated;
+SELECT public.cancel_booking(
+  s.booking_id,
+  (SELECT id FROM public.cancellation_reasons
+   WHERE actor_type IN ('customer', 'any') AND 'confirmed' = ANY(applicable_statuses)
+   ORDER BY sort_order NULLS LAST LIMIT 1),
+  NULL
+)
+FROM seeded_bookings s WHERE s.label = 'held_cancel';
+RESET ROLE;
 
 -- Report for the seed script (parsed as JSON; ids only).
 \pset tuples_only on

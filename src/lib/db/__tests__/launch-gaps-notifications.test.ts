@@ -6,6 +6,7 @@ import {
   IDS,
   queryRows,
   seedLifecycleBooking,
+  setBookingLessonNotStartedYet,
   seedPaymentsForBooking,
   tryAsUser,
 } from "./booking-lifecycle.harness";
@@ -187,6 +188,7 @@ describe("launch gaps notifications", () => {
 
 async function paidConfirmedBooking() {
   const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+  await setBookingLessonNotStartedYet(db, bookingId);
   const { paymobId } = await seedPaymentsForBooking(db, bookingId);
   await asServiceRole(db, () =>
     db.exec(`

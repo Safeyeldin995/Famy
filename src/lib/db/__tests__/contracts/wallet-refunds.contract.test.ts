@@ -2,8 +2,8 @@
  * Contract: cancellations and refunds to the customer wallet.
  *
  * Latest definitions:
- *   cancel_booking ............................. 20261230180000_online_lesson_modification_closed.sql:232
- *   credit_customer_wallet_customer_cancelled .. 20261216200000_inhome_wallet_cancel_refund.sql:109
+ *   cancel_booking ............................. 20261231193000_booking_money_admin_hold.sql
+ *   credit_customer_wallet_customer_cancelled .. 20261231193000_booking_money_admin_hold.sql
  *   credit_customer_wallet_provider_cancelled .. 20261127031500_admin_audit_fixes.sql:1074
  *   admin_refund_booking_to_wallet ............. 20261126170000_admin_wallet_ops.sql:234
  *   admin_record_payment_refund ................ 20261217190000_confirm_receipt_then_refund.sql:722
@@ -22,7 +22,7 @@
  *      wallet, payment and booking stay the same ......... "rule: online modification closed blocks cancel"
  *   K9 admin can still cancel during the lesson .......... "rule: admin cancel during online lesson"
  *   K10 online pending after start: either side may still cancel ............ "rule: pending online after start"
- *   K11 in-home after start is unchanged ................. "rule: in-home late cancel unchanged"
+ *   K11 in-home after end still cancels; money held ...... "rule: in-home late cancel after start holds money"
  *   K12 online cancel enqueues room close; failures do not roll back
  *      .. "rule: online cancel enqueues room close ticket"
  *      .. "rule: room close failure is non-blocking"
@@ -30,8 +30,8 @@
  *  refunds
  *   R1 customer, free window, in-home wallet-paid: whole amount back to the wallet, once
  *                                                        "rule: free-window customer cancel refunds the wallet once"
- *   R2 customer, late in-home cancel (fee > 0): no automatic refund
- *                                                        "rule: late in-home customer cancel keeps the fee and refunds nothing"
+ *   R2 customer, late in-home cancel (fee > 0) before start: wallet refund minus fee
+ *                                                        "rule: late in-home customer cancel refunds minus the fee before start"
  *   R3 provider cancel: whole held amount back, payment refunded, idempotent
  *                                                        "rule: provider cancel refunds the full card amount once"
  *   R4 credit functions are internal (no client EXECUTE)  "rule: clients cannot call the wallet credit functions"
@@ -281,9 +281,9 @@ describe("refunds after a cancel", () => {
     expect(await credits(id)).toHaveLength(1);
   });
 
-  it("rule: late in-home customer cancel keeps the fee and refunds nothing", async () => {
+  it("rule: late in-home customer cancel refunds minus the fee before start", async () => {
     const id = await bookingStartingIn("late");
-    await payFromWallet(id);
+    const { spent } = await payFromWallet(id);
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
     const fee = await queryRows<{ fee: string }>(
@@ -292,7 +292,9 @@ describe("refunds after a cancel", () => {
       [id],
     );
     expect(Number(fee[0]!.fee)).toBeGreaterThan(0);
-    expect(await credits(id)).toHaveLength(0);
+    const rows = await credits(id);
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0]!.amount)).toBeCloseTo(spent - Number(fee[0]!.fee), 2);
   });
 
   it("rule: provider cancel refunds the full card amount once", async () => {
@@ -525,7 +527,7 @@ describe("online lesson cancel guards (cancel_booking)", () => {
     expect((await cancel(IDS.providerUser, id2, providerReason)).error).toBeUndefined();
   });
 
-  it("rule: in-home late cancel unchanged", async () => {
+  it("rule: in-home late cancel after start holds money", async () => {
     const id = await bookingStartingIn("free");
     await payFromWallet(id);
     await db.query(
@@ -538,12 +540,13 @@ describe("online lesson cancel guards (cancel_booking)", () => {
     );
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
-    const fee = await queryRows<{ fee: string }>(
+    const holds = await queryRows<{ status: string }>(
       db,
-      "SELECT cancellation_fee::text AS fee FROM public.booking_cancellations WHERE booking_id = $1",
+      "SELECT status FROM public.booking_admin_money_holds WHERE booking_id = $1",
       [id],
     );
-    expect(Number(fee[0]!.fee)).toBeGreaterThan(0);
+    expect(holds[0]?.status).toBe("open");
+    expect(await credits(id)).toHaveLength(0);
   });
 
   it("rule: online cancel enqueues room close ticket", async () => {

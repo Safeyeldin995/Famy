@@ -80,8 +80,7 @@ export default function ProBookingDetail() {
     serviceMode: (q.data as { service_mode?: string } | undefined)?.service_mode,
     status: (q.data as { status?: string } | undefined)?.status,
     startAt: (q.data as { start_at?: string } | undefined)?.start_at ?? "",
-    enabled:
-      !!q.data && (q.data as { service_mode?: string }).service_mode === "online",
+    enabled: !!q.data && (q.data as { service_mode?: string }).service_mode === "online",
   });
   const partyQ = useBookingParty(id);
   const paymentQ = useBookingPayment(id);
@@ -119,6 +118,18 @@ export default function ProBookingDetail() {
   const zoneName =
     (i18n.language.startsWith("ar") ? party?.zone_name_ar : party?.zone_name_en) || party?.area;
   const status = String(b?.status ?? "");
+  const lessonStartedWhileConfirmed =
+    status === "confirmed" && !!b?.start_at && nowMs >= new Date(String(b.start_at)).getTime();
+  const cancelAfterStartBody =
+    dialog === "cancel" && lessonStartedWhileConfirmed
+      ? joinUiParts(
+          [
+            t("pro.booking.cancelAfterStartMoneyHeldLead"),
+            t("pro.booking.cancelAfterStartMoneyHeldFollow"),
+          ],
+          i18n.language,
+        )
+      : undefined;
   const countdown =
     status === "pending" && b?.created_at && b?.start_at
       ? requestCountdown(String(b.created_at), String(b.start_at), expiryQ.data, new Date(nowMs))
@@ -771,6 +782,7 @@ export default function ProBookingDetail() {
         title={
           dialog === "decline" ? t("pro.booking.declineConfirm") : t("pro.booking.cancelConfirm")
         }
+        bodyExtra={cancelAfterStartBody}
       />
     </Page>
   );

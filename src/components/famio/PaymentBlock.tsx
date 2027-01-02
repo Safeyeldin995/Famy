@@ -59,7 +59,12 @@ import {
 import { toast } from "sonner";
 import { instapayConfig } from "@/lib/payout/payoutMethods";
 import { cashToCollect } from "@/lib/payments/cashToCollect";
-import { refundedToWallet, refundOwed, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
+import {
+  moneyHeldPendingAdminReview,
+  refundedToWallet,
+  refundOwed,
+  transferAwaitingConfirmation,
+} from "@/lib/payments/refundOwed";
 
 export type ViewerRole = "customer" | "provider" | "admin";
 
@@ -368,6 +373,7 @@ export function PaymentBlock({
     metadata: (p.metadata ?? null) as Record<string, unknown> | null,
     bookingStatus,
   };
+  const heldForAdminReview = moneyHeldPendingAdminReview(refundInput);
   const refundOnTheWay = refundOwed(refundInput);
   const transferUnconfirmed = transferAwaitingConfirmation(refundInput);
   const refundInWallet = refundedToWallet(refundInput);
@@ -544,6 +550,11 @@ export function PaymentBlock({
       {viewer === "customer" && transferUnconfirmed && (
         <p className="rounded-2xl bg-surface-2 px-3 py-2 text-xs font-semibold" data-testid="transfer-unconfirmed">
           {t("payment.cancelledTransferUnderReview")}
+        </p>
+      )}
+      {viewer === "customer" && heldForAdminReview && (
+        <p className="rounded-2xl bg-surface-2 p-3 text-sm font-semibold">
+          {t("payment.heldForAdminReview")}
         </p>
       )}
       {viewer === "customer" && refundOnTheWay && (

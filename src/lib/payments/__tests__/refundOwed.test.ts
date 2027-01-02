@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { refundedToWallet, refundOwed } from "@/lib/payments/refundOwed";
+import { moneyHeldPendingAdminReview, refundedToWallet, refundOwed } from "@/lib/payments/refundOwed";
 
 describe("refundOwed", () => {
   it("returns false when refund was settled via wallet metadata", () => {
@@ -21,6 +21,17 @@ describe("refundOwed", () => {
         methodType: "online",
       }),
     ).toBe(true);
+  });
+
+  it("returns false when admin review is holding the money", () => {
+    const input = {
+      bookingStatus: "cancelled",
+      paymentStatus: "captured",
+      methodType: "online",
+      metadata: { held_money_pending: true },
+    };
+    expect(moneyHeldPendingAdminReview(input)).toBe(true);
+    expect(refundOwed(input)).toBe(false);
   });
 });
 

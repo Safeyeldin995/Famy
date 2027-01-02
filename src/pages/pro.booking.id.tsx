@@ -1,7 +1,11 @@
 import { QueryError } from "@/components/famio/QueryError";
 import { readFailed } from "@/lib/query/readPolicy";
 import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
-import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
+import {
+  providerEarningLabelKey,
+  providerEarningKind,
+  type ProviderEarningBooking,
+} from "@/lib/support/generalTicket";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
 import { memberAgeTranslation, bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { BookingActionDock } from "@/components/provider/BookingActionDock";
@@ -116,7 +120,7 @@ export function ProBookingDetail({ id }: { id: string }) {
     }
   }, [q.data, id, nav]);
   // Re-render on a clock so a time-locked step unlocks by itself.
-  const [nowMs, setNowMs] = useState(() => (Date.now()));
+  const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
@@ -195,6 +199,7 @@ export function ProBookingDetail({ id }: { id: string }) {
   const b = q.data as any;
   const start = new Date(b.start_at);
   const end = new Date(b.end_at);
+  const lessonStartedWhileConfirmed = b.status === "confirmed" && nowMs >= start.getTime();
   const name = party?.other_name || b.customer?.full_name || t("pro.common.customer");
   const avatar = party?.other_avatar_url ?? b.customer?.avatar_url;
   const avatarStyle = party?.other_avatar_style ?? b.customer?.avatar_style ?? null;
@@ -519,7 +524,10 @@ export function ProBookingDetail({ id }: { id: string }) {
           status={b.status}
           currentStart={b.start_at}
           currentEnd={b.end_at}
-          service={(b as { service?: import("@/lib/pricing/servicePackages").PackageService | null }).service ?? null}
+          service={
+            (b as { service?: import("@/lib/pricing/servicePackages").PackageService | null })
+              .service ?? null
+          }
         />
 
         <Card className="space-y-3 p-4">
@@ -531,7 +539,14 @@ export function ProBookingDetail({ id }: { id: string }) {
           </div>
           {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-pro-14 font-bold">{t(providerEarningLabelKey(b.status, providerEarningKind(b as ProviderEarningBooking)))}</span>
+              <span className="text-pro-14 font-bold">
+                {t(
+                  providerEarningLabelKey(
+                    b.status,
+                    providerEarningKind(b as ProviderEarningBooking),
+                  ),
+                )}
+              </span>
               <span className="whitespace-nowrap text-pro-16 font-extrabold">
                 {formatEGP(Number(b.price_provider_net))}
               </span>
@@ -726,7 +741,11 @@ export function ProBookingDetail({ id }: { id: string }) {
         title={
           dialog === "decline" ? t("pro.booking.declineConfirm") : t("pro.booking.cancelConfirm")
         }
-        body={t("pro.booking.irreversible")}
+        body={
+          dialog === "cancel" && lessonStartedWhileConfirmed
+            ? `${t("pro.booking.cancelAfterStartMoneyHeldLead")} ${t("pro.booking.cancelAfterStartMoneyHeldFollow")} ${t("pro.booking.irreversible")}`
+            : t("pro.booking.irreversible")
+        }
         reasonLabel={t("pro.booking.reasonLabel")}
         notePlaceholder={t("pro.booking.reasonPlaceholder")}
         confirmLabel={t("pro.booking.confirm")}

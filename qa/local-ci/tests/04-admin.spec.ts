@@ -34,7 +34,13 @@ test.describe.serial("admin", () => {
 
   // The pages the old hosted "release gate admin" job checked (reports,
   // payments, monitoring, settings), now on the local stack with real data.
-  for (const path of ["/admin/reports", "/admin/payments", "/admin/monitoring", "/admin/settings", "/admin/wallets"]) {
+  for (const path of [
+    "/admin/reports",
+    "/admin/payments",
+    "/admin/monitoring",
+    "/admin/settings",
+    "/admin/wallets",
+  ]) {
     test(`release gate: ${path} loads with no errors`, async ({ page, errors }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -45,7 +51,10 @@ test.describe.serial("admin", () => {
     });
   }
 
-  test("global search finds a customer by an international phone number", async ({ page, errors }) => {
+  test("global search finds a customer by an international phone number", async ({
+    page,
+    errors,
+  }) => {
     await page.goto("/admin");
     const search = page.getByPlaceholder("ابحث برقم الهاتف أو الاسم أو رقم الحجز");
     await search.fill(`+20${LOCAL_CI_USERS.customer.phone.slice(1)}`);
@@ -57,11 +66,18 @@ test.describe.serial("admin", () => {
     expectNoErrors(errors);
   });
 
-  test("refunds a held lesson to the wallet, once, and blocks an active one", async ({ page, errors }) => {
-    const held = seed.bookings.held_review.bookingId;
+  test("refunds a held lesson to the wallet, once, and blocks an active one", async ({
+    page,
+    errors,
+  }) => {
+    const completed = seed.bookings.completed_lesson.bookingId;
     const upcoming = seed.bookings.upcoming_paid.bookingId;
     const before = await walletBalance(seed.users.customer);
-    const { data: booking } = await db.from("bookings").select("price_total").eq("id", held).single();
+    const { data: booking } = await db
+      .from("bookings")
+      .select("price_total")
+      .eq("id", completed)
+      .single();
     const price = Number(booking?.price_total);
 
     // An upcoming paid lesson cannot be refunded while it is still on.
@@ -69,7 +85,7 @@ test.describe.serial("admin", () => {
     await expect(upcomingCard.getByRole("button", { name: "رد إلى المحفظة" })).toBeDisabled();
     await expect(upcomingCard.getByText("الحجز ما زال نشطا، ألغه أولا")).toBeVisible();
 
-    const card = await openBookingMoney(page, held);
+    const card = await openBookingMoney(page, completed);
     await card.getByRole("button", { name: "رد إلى المحفظة" }).click();
     const amount = page.getByRole("dialog").getByLabel("المبلغ", { exact: true });
     await expect(amount).toHaveValue(String(price));
@@ -77,7 +93,9 @@ test.describe.serial("admin", () => {
     await page.getByRole("button", { name: /^رد \d.* إلى المحفظة$/ }).click();
     // The success toast. Scoped to the toast: once the money section refetches it also
     // shows a refunded note and the wallet line, and its text matches the same pattern.
-    await expect(page.locator("[data-sonner-toast]").getByText(/أعيد .* إلى محفظة العميل/)).toBeVisible();
+    await expect(
+      page.locator("[data-sonner-toast]").getByText(/أعيد .* إلى محفظة العميل/),
+    ).toBeVisible();
 
     await expect.poll(() => walletBalance(seed.users.customer)).toBeCloseTo(before + price, 2);
     // Everything held is back with the customer: the action is now blocked.
@@ -85,27 +103,101 @@ test.describe.serial("admin", () => {
     const { data: entries } = await db
       .from("customer_wallet_entries")
       .select("direction, amount, admin_id")
-      .eq("booking_id", held)
+      .eq("booking_id", completed)
       .eq("direction", "credit");
     expect(entries?.filter((e) => e.admin_id === seed.users.admin)).toHaveLength(1);
     expectNoErrors(errors);
   });
 
-  test("online review queue: an attendance review is listed and closed", async ({ page, errors }) => {
-    await page.goto("/admin/bookings");
+  test("held money split journey (#1090)", async ({ page, errors }) => {
+    const bookingId = seed.bookings.held_cancel.bookingId;
+    await page.goto("/admin/bookings#held-money-queue");
+  const row = page.getByTestId("admin-held-money-row").filter({
+      hasText: bookingCode(bookingId),
+    });
+    await expect(row).toHaveCount(1);
+    await row.locator("textarea").fill("تسوية تجريبية بنسبة مناصفة");
+    await row.getByRole("button", { name: "تقسيم" }).click();
+    const customerInput = row.getByLabel("مبلغ العميل");
+    const providerInput = row.getByLabel("مبلغ مقدم الخدمة");
+    const heldText = await row.locator(".font-semibold").first().textContent();
+    const heldAmount = Number((heldText ?? "").replace(/[^\d.]/g, ""));
+    expect(heldAmount).toBeGreaterThan(0);
+    const half = Math.round(heldAmount / 2);
+    await customerInput.fill(String(half));
+    await providerInput.fill(String(heldAmount - half));
+    await row.getByRole("button", { name: "تطبيق التقسيم" }).click();
+    const confirm = page.getByRole("dialog");
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "تأكيد" }).click();
+    await expect(page.getByText("تم تسوية المبلغ")).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/admin-held-money-split-desktop.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+
+  test("held money split at 390px Arabic (#1090)", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/bookings#held-money-queue");
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/admin-held-money-queue-390.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+
+  test("held money queue renders in Arabic at 390px (#1090)", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/bookings#held-money-queue");
+    await expect(page.getByText("مبالغ معلقة")).toBeVisible();
+    const held = page.getByTestId("admin-held-money-row").filter({
+      hasText: bookingCode(seed.bookings.held_review.bookingId),
+    });
+    await expect(held).toHaveCount(1);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/admin-held-money-queue-390.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+
+  test("online review queue: attendance review and held money are settled together", async ({
+    page,
+    errors,
+  }) => {
+    await page.goto("/admin/bookings#online-session-reviews");
     const queue = page.getByText("مراجعات الحصص الأونلاين").locator("xpath=..");
     await expect(queue).toBeVisible();
-    const row = queue.getByRole("listitem").filter({ hasText: "التقى الطالب والمدرس 12 دقيقة من أصل 30" });
+    const row = page
+      .getByTestId("admin-review-row")
+      .filter({ hasText: "التقى الطالب والمدرس 12 دقيقة من أصل 30" });
     await expect(row).toHaveCount(1);
     reviewRowText = (await row.innerText()).trim();
-    await row.getByRole("button", { name: "إغلاق البلاغ" }).click();
-    await expect(page.getByText("تم تحديث البلاغ")).toBeVisible();
+
+    const held = page.getByTestId("admin-held-money-row").filter({
+      hasText: bookingCode(seed.bookings.held_review.bookingId),
+    });
+    await expect(held, "money is held until admin decides (#1090)").toHaveCount(1);
+    await held.locator("textarea").fill("تسوية مراجعة الحضور في الاختبار");
+    await held.getByRole("button", { name: "كله للعميل" }).click();
+    const confirm = page.getByRole("dialog");
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "تأكيد" }).click();
+    await expect(page.getByText("تم تسوية المبلغ")).toBeVisible();
 
     const { data: reviews } = await db
       .from("online_session_admin_reviews")
       .select("status")
       .eq("booking_id", seed.bookings.held_review.bookingId);
     expect(reviews?.map((r) => r.status)).toEqual(["resolved"]);
+    const { data: holds } = await db
+      .from("booking_admin_money_holds")
+      .select("status")
+      .eq("booking_id", seed.bookings.held_review.bookingId);
+    expect(holds?.map((h) => h.status)).toEqual(["resolved"]);
     expectNoErrors(errors);
   });
 
@@ -132,11 +224,18 @@ test.describe.serial("admin", () => {
       .select("applicable_mode, discount_type, discount_value, is_active")
       .eq("code", code)
       .single();
-    expect(promo).toMatchObject({ applicable_mode: "online", discount_type: "percentage", is_active: true });
+    expect(promo).toMatchObject({
+      applicable_mode: "online",
+      discount_type: "percentage",
+      is_active: true,
+    });
     expect(Number(promo?.discount_value)).toBe(15);
     expectNoErrors(errors);
   });
-  test("«الإشعارات»: test notification shows in the log; problems card opens failures", async ({ page, errors }) => {
+  test("«الإشعارات»: test notification shows in the log; problems card opens failures", async ({
+    page,
+    errors,
+  }) => {
     await page.goto("/admin/notifications?tab=setup");
     await expect(page.getByRole("heading", { name: "الإشعارات والعروض", level: 1 })).toBeVisible();
     await expect(page.getByText("الأجهزة التي تصلها الإشعارات")).toBeVisible();
@@ -186,10 +285,40 @@ test.describe.serial("admin", () => {
     await page.getByLabel("الفئة المستهدفة").click();
     await page.getByRole("dialog").getByRole("button", { name: "الجليسات", exact: true }).click();
     await page.getByRole("button", { name: "كم شخصا ستصله الحملة؟" }).click();
-    const { data: expected, error } = await db.rpc("famy_campaign_audience", { p_target: "providers_babysitting" });
+    const { data: expected, error } = await db.rpc("famy_campaign_audience", {
+      p_target: "providers_babysitting",
+    });
     expect(error).toBeNull();
     const count = Array.isArray(expected) ? expected.length : 0;
     await expect(page.getByText(new RegExp(`ستصل إلى\\s*${count}`))).toBeVisible();
+    expectNoErrors(errors);
+  });
+});
+
+test.describe("held money party screenshots (#1090)", () => {
+  test.use({ storageState: storageStateFor("customer") });
+  test("customer wallet in Arabic at 390px", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/wallet");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/customer-wallet-held-split-390.png",
+      fullPage: true,
+    });
+    expectNoErrors(errors);
+  });
+});
+
+test.describe("held money provider screenshot (#1090)", () => {
+  test.use({ storageState: storageStateFor("tutor") });
+  test("provider earnings in Arabic at 390px", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/pro/earnings");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/provider-earnings-held-split-390.png",
+      fullPage: true,
+    });
     expectNoErrors(errors);
   });
 });

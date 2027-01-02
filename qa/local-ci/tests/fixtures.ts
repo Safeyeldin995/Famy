@@ -21,7 +21,7 @@ export type SeedReport = {
   serviceId: string;
   childId: string;
   bookings: Record<
-    "upcoming_paid" | "held_review" | "completed_lesson",
+    "upcoming_paid" | "held_review" | "completed_lesson" | "held_cancel",
     { bookingId: string; paymentId: string }
   >;
   walletBalance: number;

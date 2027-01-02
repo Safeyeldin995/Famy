@@ -8,6 +8,7 @@ import {
   queryRows,
   seedLifecycleBooking,
   seedPaymentsForBooking,
+  setBookingLessonNotStartedYet,
   setBookingStatusAsSystem,
   tryAsUser,
 } from "./booking-lifecycle.harness";
@@ -43,7 +44,10 @@ async function paidBooking(status: "confirmed" | "on_the_way") {
       UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
     `),
   );
-  if (status === "on_the_way") await setBookingStatusAsSystem(db, bookingId, "on_the_way");
+  if (status === "on_the_way") {
+    await setBookingLessonNotStartedYet(db, bookingId);
+    await setBookingStatusAsSystem(db, bookingId, "on_the_way");
+  }
   const total = await queryRows<{ t: string }>(
     db,
     "SELECT price_total::text AS t FROM public.bookings WHERE id = $1",
@@ -115,22 +119,22 @@ describe("cancellation fee policy", () => {
     await setPolicy("fixed", 999, 2);
     expect(await fee(bookingId)).toBe(50);
 
-    const refund = await tryAsUser(
+    const pay = await queryRows<{ wallet: string; fee: string }>(
       db,
-      IDS.adminUser,
-      `SELECT public.admin_record_payment_refund('${paymobId}', 'PM-R-9')`,
-    );
-    expect(refund.error).toBeUndefined();
-    const pay = await queryRows<{ status: string; refunded: string; fee: string }>(
-      db,
-      `SELECT status::text AS status, metadata->'refund'->>'amount_refunded' AS refunded,
-              metadata->'refund'->>'cancellation_fee' AS fee
+      `SELECT metadata->>'wallet_refund_portion' AS wallet,
+              metadata->>'cancellation_fee' AS fee
        FROM public.payments WHERE id = $1`,
       [paymobId],
     );
-    expect(pay[0].status).toBe("partially_refunded");
-    expect(Number(pay[0].refunded)).toBe(total - 50);
+    expect(Number(pay[0].wallet)).toBe(total - 50);
     expect(Number(pay[0].fee)).toBe(50);
+    const wallet = await queryRows<{ amount: string }>(
+      db,
+      `SELECT amount::text AS amount FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND reason = 'customer_cancelled_refund'`,
+      [bookingId],
+    );
+    expect(Number(wallet[0]?.amount)).toBe(total - 50);
 
     const ledger = await queryRows<{ kind: string; direction: string; amount: string }>(
       db,
@@ -140,6 +144,14 @@ describe("cancellation fee policy", () => {
     expect(ledger).toEqual([
       { kind: "cancellation_fee_provider_share", direction: "credit", amount: "50.00" },
     ]);
+
+    const recordRefund = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_record_payment_refund($1, 'should be blocked')",
+      [paymobId],
+    );
+    expect(recordRefund.error).toMatch(/wallet|refund|settled/i);
   });
 
   it("charges nothing when the provider cancels or the provider didn't show up", async () => {

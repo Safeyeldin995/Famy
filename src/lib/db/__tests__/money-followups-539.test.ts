@@ -7,6 +7,7 @@ import {
   IDS,
   queryRows,
   seedLifecycleBooking,
+  setBookingLessonNotStartedYet,
   seedPaymentsForBooking,
   tryAsUser,
 } from "./booking-lifecycle.harness";
@@ -163,6 +164,7 @@ describe("#539 carried fees come back when their money was refunded", () => {
   it("provider cancel: the refund includes the carried fee and the fee is open again", async () => {
     const debtId = await seedOpenFee();
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await setBookingLessonNotStartedYet(db, bookingId);
     expect(await carriedOn(bookingId)).toBe(CARRIED);
     const { paymobId } = await seedPaymentsForBooking(db, bookingId);
     await asServiceRole(db, () =>

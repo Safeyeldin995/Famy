@@ -325,7 +325,7 @@ describe("wallet checkout database", { concurrent: false }, () => {
       expect(await balance()).toBeCloseTo(before, 2);
     });
 
-    it("late (fee) cancel keeps the admin refund path: no automatic wallet credit", async () => {
+    it("late (fee) cancel before start credits the wallet minus the fee (#1090)", async () => {
       const prev = await queryRows<{ value: unknown }>(
         db,
         "SELECT value FROM public.settings WHERE key = 'cancellation_policy'",
@@ -348,15 +348,19 @@ describe("wallet checkout database", { concurrent: false }, () => {
 
         const cancel = await customerCancel(bookingId);
         expect(cancel.error).toBeUndefined();
-        expect(await credits(bookingId)).toHaveLength(0);
-        expect(await balance()).toBeCloseTo(before - spent, 2);
-        const paymentAfter = await queryRows<{ status: string }>(
+        const feeAmount = Number(fee.rows?.[0]?.fee);
+        const creds = await credits(bookingId);
+        expect(creds).toHaveLength(1);
+        expect(Number(creds[0]!.amount)).toBeCloseTo(spent - feeAmount, 2);
+        expect(await balance()).toBeCloseTo(before - feeAmount, 2);
+        const paymentAfter = await queryRows<{ status: string; settled: string | null }>(
           db,
-          "SELECT status::text AS status FROM public.payments WHERE id = $1",
+          `SELECT status::text AS status, metadata->>'refund_settled_via_wallet' AS settled
+           FROM public.payments WHERE id = $1`,
           [paymobId],
         );
         expect(paymentAfter[0]?.status).toBe("captured");
-        expect(await situation(paymobId)).toBe("refundDue");
+        expect(paymentAfter[0]?.settled).toBe("true");
       } finally {
         await asServiceRole(db, () =>
           db.query("UPDATE public.settings SET value = $1::jsonb WHERE key = 'cancellation_policy'", [
@@ -387,16 +391,29 @@ describe("wallet checkout database", { concurrent: false }, () => {
         `),
       );
 
-    it("in-home card-only booking: free-window cancel does not credit the wallet", async () => {
+    it("in-home card-only booking: free-window cancel credits the wallet (#1090)", async () => {
       const { bookingId, paymobId } = await inHomeBookingAt("7 days");
       await captureCard(paymobId);
       const before = await balance();
+      const amount = await queryRows<{ a: string }>(
+        db,
+        "SELECT amount::text AS a FROM public.payments WHERE id = $1",
+        [paymobId],
+      );
 
       const cancel = await customerCancel(bookingId);
       expect(cancel.error).toBeUndefined();
-      expect(await credits(bookingId)).toHaveLength(0);
-      expect(await balance()).toBeCloseTo(before, 2);
-      expect(await situation(paymobId)).toBe("refundDue");
+      const creds = await credits(bookingId);
+      expect(creds).toHaveLength(1);
+      expect(Number(creds[0]!.amount)).toBeCloseTo(Number(amount[0]!.a), 2);
+      expect(await balance()).toBeCloseTo(before + Number(amount[0]!.a), 2);
+      const refund = await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_record_payment_refund($1, 'REF-DUP')",
+        [paymobId],
+      );
+      expect(refund.error).toMatch(/already settled via customer wallet/i);
     });
 
     it("in-home part-wallet, part-card booking: free-window cancel credits the full held amount", async () => {
@@ -519,6 +536,12 @@ describe("wallet checkout database", { concurrent: false }, () => {
     it("blocks admin_record_payment_refund after provider-cancel wallet credit", async () => {
       const { bookingId, paymobId } = await (async () => {
         const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+        await asServiceRole(db, () =>
+          db.query(
+            "UPDATE public.bookings SET start_at = now() + interval '2 days', end_at = now() + interval '2 days 4 hours' WHERE id = $1",
+            [bookingId],
+          ),
+        );
         const { paymobId } = await seedPaymentsForBooking(db, bookingId);
         await asServiceRole(db, () =>
           db.exec(`

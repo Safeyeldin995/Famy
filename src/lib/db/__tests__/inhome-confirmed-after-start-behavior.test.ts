@@ -1,22 +1,27 @@
 /**
- * Documents today's in-home behaviour when a booking stays confirmed after start_at (#1086 §7).
- * This issue does not change in-home rules; these tests guard the Product Owner brief.
+ * In-home behaviour after start_at (#1090): cancel is allowed but money is held for admin.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   asServiceRole,
+  cancellationReasonFor,
   createBookingLifecycleDb,
   IDS,
+  paymentStatus,
   queryRows,
   seedLifecycleBooking,
   seedPaymentsForBooking,
   tryAsUser,
 } from "./booking-lifecycle.harness";
+import { tryAsService } from "./contracts/contract.harness";
 
 let db: PGlite;
 let customerReason: string;
 let providerReason: string;
+const INTEGRATION = 4343;
+let nextOrder = 9_300_000;
+let nextTxn = 9_700_000;
 
 beforeAll(async () => {
   db = await createBookingLifecycleDb();
@@ -32,7 +37,7 @@ afterAll(async () => {
   await db?.close();
 });
 
-describe("in-home confirmed after start_at (unchanged behaviour)", () => {
+describe("in-home confirmed after start_at (#1090)", () => {
   async function confirmedPastStart() {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
     await asServiceRole(db, () =>
@@ -45,12 +50,25 @@ describe("in-home confirmed after start_at (unchanged behaviour)", () => {
       `),
     );
     const { paymobId } = await seedPaymentsForBooking(db, bookingId);
-    await asServiceRole(db, () =>
-      db.exec(`
-        SELECT set_config('app.ledger_internal_capture', 'on', true);
-        UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
-      `),
+    const orderId = nextOrder++;
+    await tryAsService(
+      db,
+      `UPDATE public.payments SET payment_method_type = 'online', payment_method_code = 'paymob', method = 'paymob',
+         paymob_order_id = $2, paymob_integration_id = $3, currency = 'EGP'
+       WHERE id = $1`,
+      [paymobId, orderId, INTEGRATION],
     );
+    const amountRow = await queryRows<{ amount: string }>(db, "SELECT amount::text AS amount FROM public.payments WHERE id = $1", [
+      paymobId,
+    ]);
+    const amount = Number(amountRow[0]!.amount);
+    const hook = await tryAsService(
+      db,
+      "SELECT public.paymob_apply_transaction_webhook($1::bigint, $2::bigint, $3::bigint, 'EGP', true, false, $4::bigint, 'ref', '{}'::jsonb)",
+      [nextTxn++, orderId, INTEGRATION, Math.round(amount * 100)],
+    );
+    expect(hook.error).toBeUndefined();
+    expect(await paymentStatus(db, paymobId)).toBe("captured");
     return bookingId;
   }
 
@@ -74,22 +92,25 @@ describe("in-home confirmed after start_at (unchanged behaviour)", () => {
     expect(providerCancel.error).toBeUndefined();
   });
 
-  it("charges the customer cancellation fee when inside the free window cutoff", async () => {
+  it("opens an admin money hold instead of refunding after start", async () => {
     const bookingId = await confirmedPastStart();
-    await asServiceRole(db, () =>
-      db.query(
-        `UPDATE public.settings SET value = '{"fee_mode":"fixed","fee_value":50,"free_cancel_hours":48}'::jsonb
-         WHERE key = 'cancellation_policy'`,
-      ),
-    );
-    const fee = await tryAsUser(
+    expect(
+      (await tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, NULL)", [bookingId, customerReason]))
+        .error,
+    ).toBeUndefined();
+    const holds = await queryRows<{ status: string }>(
       db,
-      IDS.customer,
-      "SELECT public.booking_cancellation_fee($1) AS fee",
+      "SELECT status FROM public.booking_admin_money_holds WHERE booking_id = $1",
       [bookingId],
     );
-    expect(fee.error).toBeUndefined();
-    expect(Number(fee.rows?.[0]?.fee)).toBe(50);
+    expect(holds).toHaveLength(1);
+    expect(holds[0]!.status).toBe("open");
+    const credits = await queryRows(
+      db,
+      "SELECT 1 FROM public.customer_wallet_entries WHERE booking_id = $1 AND direction = 'credit'",
+      [bookingId],
+    );
+    expect(credits).toHaveLength(0);
   });
 
   it("does not allow no-show while still confirmed (only on_the_way or arrived)", async () => {

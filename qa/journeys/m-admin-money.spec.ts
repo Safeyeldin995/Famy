@@ -167,7 +167,8 @@ test("h2. admin adds and deducts wallet credit with a reason; the customer's wal
 function itemsOf(page: import("@playwright/test").Page, href: string) {
   const main = page.getByRole("main");
   if (href.startsWith("/admin/payments")) return main.getByRole("row").filter({ has: page.getByRole("link", { name: /^الحجز #/ }) });
-  if (href.startsWith("/admin/bookings#online-session-reviews")) return main.getByRole("button", { name: "تجاهل المراجعة" });
+  if (href.startsWith("/admin/bookings#online-session-reviews"))
+    return main.getByTestId("admin-review-row");
   // One table row per provider (the badge counts providers).
   if (href.startsWith("/admin/providers?queue=")) return main.getByTestId("admin-row").filter({ visible: true });
   if (href.startsWith("/admin/service-requests")) return main.getByRole("listitem").filter({ hasNot: page.getByRole("navigation") }).filter({ has: page.getByRole("link") }).filter({ hasNotText: /^المدرسون والجليسات|^طلبات|^مستندات/ });
