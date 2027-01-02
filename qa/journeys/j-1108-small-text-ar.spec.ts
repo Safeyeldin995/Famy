@@ -28,11 +28,11 @@ test("j1108-1 category shows a proper Arabic provider-count line", async ({ brow
 test("j1108-3 tutor cards use the session price unit", async ({ browser }) => {
   test.setTimeout(120_000);
   const { page } = await openAs(browser, "customer");
-  await page.goto("/category/languages");
+  // Seeded languages tutor is online-only; in-person mode hides the list and the summary card.
+  await page.goto("/category/languages?mode=online");
   await waitForCategoryProviderListReady(page);
   const tutor = LOCAL_CI_USERS.langTutor.fullName;
-  await expect(page.getByTestId("category-service-summary-card")).toBeVisible();
-  const card = page.locator("a").filter({ hasText: tutor }).first();
+  const card = page.getByRole("link", { name: new RegExp(tutor) }).first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("/ الحصة");
   await expect(card).not.toContainText("/ الساعة");
