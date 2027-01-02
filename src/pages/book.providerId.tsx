@@ -575,9 +575,9 @@ function BookContentForm({
   );
 
   useLayoutEffect(() => {
-    if (searchRebookFrom || draftHydratedRef.current) return;
+    if (searchRebookFrom || !customerId || draftHydratedRef.current) return;
     draftHydratedRef.current = true;
-    const draft = customerId ? readBookingDraft(customerId, providerId) : null;
+    const draft = readBookingDraft(customerId, providerId);
     if (
       draft &&
       !shouldUseBookingDraft(draft, searchServiceId ?? null, searchCapabilityId ?? null)
@@ -624,7 +624,7 @@ function BookContentForm({
     setSaveEducationForNextTime(draft.saveEducationForNextTime);
     pushScreen(draft.screen, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [providerId, searchRebookFrom]);
+  }, [providerId, searchRebookFrom, customerId]);
 
   useEffect(() => {
     if (searchScreen && isBookingScreen(searchScreen) && searchScreen !== requestedStep) {
@@ -1009,11 +1009,10 @@ function BookContentForm({
 
   useEffect(() => {
     if (searchRebookFrom || !draftHydratedRef.current || !missingPrerequisiteStep) return;
-    if (
-      missingPrerequisiteStep === "schedule" &&
-      (slotsQ.isLoading || slotsQ.isFetching)
-    ) {
-      return;
+    if (missingPrerequisiteStep === "schedule") {
+      if (slotsQ.isLoading || slotsQ.isFetching) return;
+      const draft = readBookingDraft(customerId, providerId);
+      if (draft?.time && !time) return;
     }
     const targetScreen = bookingScreenForStep(missingPrerequisiteStep, isTutoring);
     if (BOOKING_SCREENS.indexOf(targetScreen) < BOOKING_SCREENS.indexOf(stepKey)) {
@@ -1027,6 +1026,9 @@ function BookContentForm({
     pushScreen,
     slotsQ.isLoading,
     slotsQ.isFetching,
+    customerId,
+    providerId,
+    time,
   ]);
 
   const otherProviders = (

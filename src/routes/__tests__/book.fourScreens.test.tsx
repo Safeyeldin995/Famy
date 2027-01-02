@@ -34,6 +34,7 @@ const state = vi.hoisted(() => ({
   paymentExists: true,
   bookingRedirectId: null as string | null,
   providerLoading: false,
+  authUserId: "customer-1" as string | null,
 }));
 const i18n = createInstance();
 const query = <T,>(data: T) => ({
@@ -64,7 +65,9 @@ const capabilities = [
 ];
 const slotCache = new Map<string, { label: string; start: Date; end: Date }[]>();
 vi.mock("@/components/famio/FeeDebtBanner", () => ({ FeeDebtBanner: () => null }));
-vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => ({ user: { id: "customer-1" } }) }));
+vi.mock("@/lib/auth/useAuth", () => ({
+  useAuth: () => ({ user: state.authUserId ? { id: state.authUserId } : null }),
+}));
 vi.mock("@/lib/db/debt-queries", () => ({
   useMyFeeDebts: () => ({
     data: { open: [], total: 0, inReview: null, lastRejected: null },
@@ -342,6 +345,7 @@ beforeEach(async () => {
   state.navType = "navigate";
   state.paymentExists = true;
   state.providerLoading = false;
+  state.authUserId = "customer-1";
   const session = {
     getItem: (k: string) => state.storage.get(k) ?? null,
     setItem: (k: string, v: string) => state.storage.set(k, v),
@@ -677,6 +681,20 @@ describe("four-screen booking journey", () => {
     window.dispatchEvent(new Event("popstate"));
     render(<BookContent providerId="p1" />);
     await waitFor(() => expect(state.bookingRedirectId).toBe("pop-booking"));
+  });
+
+  it("hydrates the session draft after auth finishes loading on a reload", async () => {
+    const timeLabel = await toReview();
+    const key = "famy:bookingDraft:v1:customer-1:p1";
+    const saved = JSON.parse(state.storage.get(key)!);
+    cleanup();
+    state.authUserId = null;
+    state.storage.set(key, JSON.stringify(saved));
+    const view = render(<BookContent providerId="p1" />);
+    state.authUserId = "customer-1";
+    view.rerender(<BookContent providerId="p1" />);
+    await waitFor(() => expect(title("review")).toBeTruthy());
+    expect(screen.getByText(timeLabel!)).toBeTruthy();
   });
 
   it("keeps saved time on review after reload while provider data is still loading", async () => {
