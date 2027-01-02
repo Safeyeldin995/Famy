@@ -588,8 +588,14 @@ const ar: Translation = {
     homeTitle: "من الموجود في المنزل؟",
     home: {
       alone: "الجليسة وحدها مع الأطفال",
-      family_present: "يوجد أحد من العائلة",
+      family_present: "يوجد شخص بالغ من العائلة",
     },
+    homeAloneHint: "يجب أن تعمل كاميرات المراقبة في الأماكن التي سيوجد فيها الأطفال",
+    supervisionCamerasLine: "كاميرات مراقبة تعمل في أماكن الأطفال",
+    summaryTasks: "المطلوب من الجليسة",
+    summaryHome: "في المنزل",
+    summaryPets: "الحيوانات الأليفة",
+    summarySupervision: "المتابعة",
     petsTitle: "هل توجد حيوانات أليفة؟",
     pets: {
       none: "لا",
@@ -3057,6 +3063,8 @@ const ar: Translation = {
       AVAILABILITY_CHANGED: "تغيرت المواعيد أثناء الحجز، اختر وقتا جديدا",
       INVALID_PROMO: "كود الخصم لم يعد صالحا لهذا الحجز",
       INVALID_BOOKING_REQUEST: "تعذر إتمام طلب الحجز، راجع التفاصيل وحاول مرة أخرى",
+      BABYSITTING_SUPERVISION_MISMATCH:
+        "إجابتك عمن في المنزل لا تتفق مع المتابعة المختارة، راجع الإجابة",
       SUPERVISION_REQUIRED: "لأمان أطفالك، يجب اختيار طريقة متابعة قبل تأكيد الحجز",
       DEBT_OUTSTANDING: "عليك رسوم إلغاء من حجز سابق، ادفعها أولا لتتمكن من الحجز",
       PHONE_REQUIRED: "أضف رقم هاتفك إلى حسابك أولا لتتمكن من الحجز",

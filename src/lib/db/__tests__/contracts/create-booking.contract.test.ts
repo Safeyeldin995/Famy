@@ -303,6 +303,22 @@ describe("create_booking contract: service-specific inputs", () => {
     expect((await book({ supervision: null })).error).toMatch(/BOOKING_SUPERVISION_REQUIRED/);
   });
 
+  it("rule: babysitting supervision must match who is home", async () => {
+    const details = { home_presence: "alone", pets: ["none"] };
+    expect(
+      (await book({ supervision: "adult_present", babysitting: details })).error,
+    ).toMatch(/BOOKING_BABYSITTING_SUPERVISION_MISMATCH/);
+    expect(
+      (await book({ supervision: "cameras", babysitting: details })).ok,
+    ).toBe(true);
+    const family = { home_presence: "family_present", pets: ["none"] };
+    expect((await book({ supervision: "cameras", babysitting: family })).ok).toBe(true);
+    expect((await book({ supervision: "adult_present", babysitting: family })).ok).toBe(true);
+    expect((await book({ supervision: null, babysitting: family })).error).toMatch(
+      /BOOKING_SUPERVISION_REQUIRED/,
+    );
+  });
+
   it("rule: parent_online on a home visit is refused", async () => {
     expect((await book({ supervision: "parent_online" })).error).toMatch(/BOOKING_SUPERVISION_REQUIRED/);
   });

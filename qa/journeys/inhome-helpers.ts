@@ -112,7 +112,14 @@ export type PayChoice = "cash" | "instapay" | "wallet";
  * questions, supervision, then the payment choice and «تأكيد الحجز». Returns the booking
  * id and the total the customer saw on the review screen and on the confirm button.
  */
-export async function bookSitter(page: Page, providerId: string, kidName: string, pay: PayChoice, shot: string) {
+export async function bookSitter(
+  page: Page,
+  providerId: string,
+  kidName: string,
+  pay: PayChoice,
+  shot: string,
+  home: "alone" | "family_present" = "family_present",
+) {
   await page.goto(`/book/${providerId}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle");
@@ -139,14 +146,21 @@ export async function bookSitter(page: Page, providerId: string, kidName: string
 
   await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
   await page.getByRole("group", { name: "أي من أطفالك؟" }).getByRole("button", { name: new RegExp(kidName) }).click();
-  await page.getByRole("button", { name: /فرد بالغ موجود/ }).click();
   await page.getByRole("group", { name: "المطلوب من الجليسة" }).getByRole("button", { name: "اللعب" }).click();
-  await page.getByRole("group", { name: "من الموجود في المنزل؟" }).getByRole("button", { name: "يوجد أحد من العائلة" }).click();
+  const homeButton =
+    home === "alone" ? "الجليسة وحدها مع الأطفال" : "يوجد شخص بالغ من العائلة";
+  await page.getByRole("group", { name: "من الموجود في المنزل؟" }).getByRole("button", { name: homeButton }).click();
+  if (home === "alone") {
+    await expect(page.getByText(/كاميرات المراقبة/).first()).toBeVisible();
+  }
   await page.getByRole("group", { name: "هل توجد حيوانات أليفة؟" }).getByRole("button", { name: "لا", exact: true }).click();
   await page.getByRole("button", { name: "راجع وأكد" }).click();
 
   await expect(page.getByRole("heading", { name: "راجع وأكد", level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
+  if (home === "alone") {
+    await expect(page.getByText("كاميرات مراقبة تعمل في أماكن الأطفال").first()).toBeVisible();
+  }
   if (pay === "instapay") await page.getByRole("button", { name: /إنستاباي/ }).click();
   if (pay === "cash") await page.getByRole("button", { name: /الدفع نقدا عند الزيارة/ }).click();
   if (pay === "wallet") {
