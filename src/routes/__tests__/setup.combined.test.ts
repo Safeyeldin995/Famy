@@ -23,9 +23,9 @@ describe("combined /setup after AuthGate + coordinate merge", () => {
     expect(setupSource).toMatch(
       /function SetupRoute\(\) \{\s*return \(\s*<AuthGate>\s*<Setup \/>\s*<\/AuthGate>/,
     );
-    expect(setupSource).toContain(
-      "<LocationPicker value={coords} onChange={(pos) => setCoords(pos)} />",
-    );
+    expect(setupSource).toContain("<LocationPicker");
+    expect(setupSource).toContain("value={coords}");
+    expect(setupSource).toContain("applyPinToAddressFields");
   });
 
   it("hydrates a valid pinned default address and sends lat/lng on create and update", () => {
@@ -40,22 +40,20 @@ describe("combined /setup after AuthGate + coordinate merge", () => {
     );
     const createBlock = setupSource.slice(
       setupSource.indexOf("await createAddress.mutateAsync"),
-      setupSource.indexOf("setProfile(form)"),
+      setupSource.indexOf("await createAddress.mutateAsync") + 600,
     );
     expect(updateBlock).toContain("lat: coords?.lat ?? null");
     expect(updateBlock).toContain("lng: coords?.lng ?? null");
-    expect(createBlock).toContain("lat: coords?.lat ?? null");
-    expect(createBlock).toContain("lng: coords?.lng ?? null");
+    expect(createBlock).toMatch(/lat:\s*coords/);
+    expect(createBlock).toMatch(/lng:\s*coords/);
   });
 
-  it("requires a map pin and keeps the no-coordinates guidance", () => {
-    const validMatch = setupSource.match(
-      /const valid =\s*form\.name\.trim\(\)\.length > 1 &&\s*form\.address\.trim\(\)\.length > 2 &&\s*form\.area\.trim\(\)\.length > 0 &&\s*isValidLatLng\(coords\);/,
-    );
-    expect(validMatch?.[0]).toBeTruthy();
-    expect(validMatch?.[0]).toContain("isValidLatLng(coords)");
+  it("requires a map pin for a full save and keeps the no-coordinates guidance", () => {
+    expect(setupSource).toContain("const addressValid =");
+    expect(setupSource).toContain("isValidLatLng(coords)");
     expect(setupSource).toContain("!isValidLatLng(coords)");
     expect(setupSource).toContain("addresses.noCoordsWarning");
+    expect(setupSource).toContain("setup.addressLater");
   });
 
   it("defers education and photo editing without removing core address fields", () => {

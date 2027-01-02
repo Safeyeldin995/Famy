@@ -19,6 +19,11 @@ const calls = vi.hoisted(() => ({
   }[],
   isGuest: true,
   guestZoneId: "z1" as string | null,
+  addresses: [] as { id: string; area: string; lat: number; lng: number; is_default?: boolean }[],
+  defaultAddress: null as { area: string; lat?: number; lng?: number } | null,
+  providerError: null as Error | null,
+  onlineSessions: false,
+  pinMismatch: false,
 }));
 
 const query = <T,>(data: T) => ({
@@ -61,13 +66,29 @@ vi.mock("@/lib/db/queries", () => ({
   useMarketplaceServices: () => query(calls.services),
   useProviders: (opts: Record<string, unknown>) => {
     calls.providers.push(opts);
+    if (calls.providerError) {
+      return {
+        data: undefined,
+        isLoading: false,
+        isSuccess: false,
+        isFetching: false,
+        isError: true,
+        error: calls.providerError,
+        refetch: vi.fn(),
+      };
+    }
     return query([]);
   },
   useMyProfile: () => query({ full_name: "Guest" }),
-  useDefaultAddress: () => query({ area: "زايد" }),
+  useAddresses: () => query(calls.addresses),
+  useDefaultAddress: () => query(calls.defaultAddress ?? { area: "زايد" }),
+}));
+vi.mock("@/lib/geo/activeServiceZones", () => ({
+  useActiveServiceZones: () =>
+    query([{ id: "zone-a", name_en: "Sheikh Zayed", name_ar: "الشيخ زايد", polygon: [] }]),
 }));
 vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
-  useOnlineSessionsAvailable: () => query({ onlineSessions: false }),
+  useOnlineSessionsAvailable: () => query({ onlineSessions: calls.onlineSessions }),
 }));
 vi.mock("@/lib/db/family-members-queries", () => ({ useActiveFamilyMembers: () => query([]) }));
 vi.mock("@/lib/db/student-education-queries", () => ({
@@ -77,6 +98,9 @@ vi.mock("@/lib/db/teaching-queries", () => ({
   useApprovedTeachingCapabilitiesForProviders: () => query([]),
 }));
 vi.mock("@/lib/db/elder-care-queries", () => ({ useElderCareProviderTypes: () => query({}) }));
+vi.mock("@/lib/geo/addressPinArea", () => ({
+  addressHasPinAreaMismatch: () => calls.pinMismatch,
+}));
 vi.mock("@/components/famio/LanguageToggle", () => ({ useLang: () => "ar" }));
 vi.mock("react-i18next", () => {
   const i18n = createInstance();
@@ -105,6 +129,11 @@ describe("category page browsing", () => {
     ];
     calls.isGuest = true;
     calls.guestZoneId = "z1";
+    calls.addresses = [];
+    calls.defaultAddress = { area: "زايد" };
+    calls.providerError = null;
+    calls.onlineSessions = false;
+    calls.pinMismatch = false;
   });
   afterEach(() => cleanup());
 
@@ -211,5 +240,48 @@ describe("category page browsing", () => {
     cleanup();
     render(<CategoryPageContent categoryId="elderly-care" />);
     expect(screen.queryByTestId("elder-caregiver-gender")).toBeNull();
+  });
+
+  it("shows pin mismatch for in-home browse, not for online mode", () => {
+    calls.isGuest = false;
+    calls.onlineSessions = true;
+    calls.pinMismatch = true;
+    calls.addresses = [{ id: "a1", area: "Sheikh Zayed", lat: 30, lng: 31, is_default: true }];
+    render(<CategoryPageContent categoryId="quran" initialMode="in_person" />);
+    expect(screen.getByText(ar.addresses.pinOutsideChosenTitle)).toBeTruthy();
+    expect(screen.queryByText(ar.category.tryOnlineTitle)).toBeNull();
+    cleanup();
+    calls.providers = [];
+    render(<CategoryPageContent categoryId="quran" initialMode="online" />);
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
+    expect(screen.getByText(ar.category.noOnlineTitle)).toBeTruthy();
+  });
+
+  it("asks for a home address before listing in-home providers", () => {
+    calls.isGuest = false;
+    calls.onlineSessions = false;
+    calls.providerError = new Error("A Customer-owned address is required");
+    render(<CategoryPageContent categoryId="quran" initialMode="in_person" />);
+    expect(screen.getByText(ar.category.addAddressTitle)).toBeTruthy();
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
+  });
+
+  it("suggests online lessons when in-home has no tutors but online is available", () => {
+    calls.isGuest = false;
+    calls.onlineSessions = true;
+    calls.defaultAddress = { area: "زايد" };
+    render(<CategoryPageContent categoryId="quran" initialMode="in_person" />);
+    expect(screen.getByText(ar.category.tryOnlineTitle)).toBeTruthy();
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
+    expect(screen.queryByText(ar.category.noOnlineTitle)).toBeNull();
+  });
+
+  it("shows the online empty state when browse mode is online and no tutor matches", () => {
+    calls.isGuest = false;
+    calls.onlineSessions = true;
+    render(<CategoryPageContent categoryId="quran" initialMode="online" />);
+    expect(screen.getByText(ar.category.noOnlineTitle)).toBeTruthy();
+    expect(screen.queryByText(ar.category.tryOnlineTitle)).toBeNull();
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
   });
 });

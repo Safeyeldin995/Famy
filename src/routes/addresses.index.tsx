@@ -9,6 +9,8 @@ import { PhoneFrame, EmptyState, ReasonDialog } from "@/components/famio/ui";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { useAddresses, useDeleteAddress, useSetDefaultAddress } from "@/lib/db/queries";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import { addressHasPinAreaMismatch } from "@/lib/geo/addressPinArea";
 import { addressDeleteErrorKey } from "@/lib/addressErrors";
 import { Home, Briefcase, Users, MapPin, Star, Pencil, Trash2, Plus } from "lucide-react";
 import { v5Card } from "@/lib/web/v5Classes";
@@ -20,6 +22,7 @@ const LABEL_ICON = { home: Home, work: Briefcase, family: Users, other: MapPin }
 function Addresses() {
   const { t } = useTranslation();
   const addressesQ = useAddresses();
+  const zonesQ = useActiveServiceZones();
   const deleteAddress = useDeleteAddress();
   const setDefault = useSetDefaultAddress();
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -95,10 +98,7 @@ function Addresses() {
               a.area ? customerAreaLabel(a.area, t) : "",
             ].filter(Boolean);
             return (
-              <article
-                key={a.id}
-                className={`overflow-hidden ${v5Card}`}
-              >
+              <article key={a.id} className={`overflow-hidden ${v5Card}`}>
                 <div className="p-4">
                   <div className="flex items-start gap-3">
                     <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand-text">
@@ -124,6 +124,16 @@ function Addresses() {
                           {t("addresses.missingLocation", "No location set")}
                         </p>
                       )}
+                      {a.lat != null &&
+                        a.lng != null &&
+                        zonesQ.data?.length &&
+                        addressHasPinAreaMismatch(a, zonesQ.data) && (
+                          <p className="mt-1 text-pro-12 font-semibold text-brand-text">
+                            {t("addresses.pinOutsideChosenArea", {
+                              area: customerAreaLabel(a.area ?? "", t),
+                            })}
+                          </p>
+                        )}
                     </div>
                   </div>
                 </div>

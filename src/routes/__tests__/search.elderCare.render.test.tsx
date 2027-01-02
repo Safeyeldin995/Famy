@@ -57,6 +57,11 @@ const state = vi.hoisted(() => ({
   elderRows: [] as ReturnType<typeof elderRow>[],
   babysitterRows: [] as ReturnType<typeof babysitterRow>[],
   teacherRows: [] as ReturnType<typeof teacherRow>[],
+  pinMismatch: false,
+  onlineSessions: false,
+  addressRows: [
+    { id: "addr-1", area: "المعادي", city: "Cairo", is_default: true, lat: 30, lng: 31 },
+  ] as { id: string; area: string; city: string; is_default: boolean; lat: number; lng: number }[],
 }));
 
 function elderRow(id: string, name: string) {
@@ -130,9 +135,21 @@ const query = <T,>(data: T, extra?: { isError?: boolean; isLoading?: boolean }) 
 });
 
 vi.mock("@/lib/catalog/useSchoolTutoringLive", () => ({ useSchoolTutoringLive: () => false }));
+vi.mock("@/lib/geo/activeServiceZones", () => ({
+  useActiveServiceZones: () => ({
+    data: [{ id: "zone-a", name_en: "Sheikh Zayed", name_ar: "الشيخ زايد", polygon: [] }],
+    isLoading: false,
+    isSuccess: true,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/lib/geo/addressPinArea", () => ({
+  addressHasPinAreaMismatch: () => state.pinMismatch,
+}));
 vi.mock("@/lib/online/useOnlineSessionsAvailable", () => ({
   useOnlineSessionsAvailable: () => ({
-    data: { onlineSessions: false },
+    data: { onlineSessions: state.onlineSessions },
     isLoading: false,
     isSuccess: true,
     isError: false,
@@ -151,8 +168,10 @@ vi.mock("@/lib/db/queries", () => ({
     query([
       { slug: "elderly-care", online_allowed: false },
       { slug: "babysitting", online_allowed: false },
+      { slug: "quran", online_allowed: true },
+      { slug: "languages", online_allowed: true },
     ]),
-  useAddresses: () => query([{ id: "addr-1", area: "المعادي", city: "Cairo", is_default: true }]),
+  useAddresses: () => query(state.addressRows),
   useAvatarUrl: () => query(null),
   useProviders: (opts: Record<string, unknown>) => {
     state.providerCalls.push(opts);
@@ -176,7 +195,7 @@ vi.mock("@/lib/db/queries", () => ({
     if (opts.categorySlug === "babysitting") {
       return query(customLists ? state.babysitterRows : [dualRow("babysitting")]);
     }
-    if (opts.categorySlug === "tutoring") {
+    if (opts.categorySlug === "tutoring" || opts.categorySlug === "quran") {
       return query(state.teacherRows);
     }
     return query([]);
@@ -273,6 +292,11 @@ describe("search page elder care", () => {
     state.elderRows = [];
     state.babysitterRows = [];
     state.teacherRows = [];
+    state.pinMismatch = false;
+    state.onlineSessions = false;
+    state.addressRows = [
+      { id: "addr-1", area: "المعادي", city: "Cairo", is_default: true, lat: 30, lng: 31 },
+    ];
   });
   afterEach(() => cleanup());
 
@@ -406,6 +430,52 @@ describe("search page elder care", () => {
     });
     expect(state.careTypeCalls.every((ids) => !ids.includes("baby-1"))).toBe(true);
     expect(screen.queryByTestId("elder-care-type-badge")).toBeNull();
+  });
+
+  it("shows pin mismatch on in-home search before generic no-results", async () => {
+    state.pinMismatch = true;
+    state.teacherRows = [];
+    state.elderRows = [];
+    state.babysitterRows = [];
+    renderSearch();
+    await waitFor(() => {
+      expect(screen.getByText(ar.addresses.pinOutsideChosenTitle)).toBeTruthy();
+    });
+    expect(screen.queryByText(ar.search2.noResults)).toBeNull();
+  });
+
+  it("asks for a home address when the signed-in customer has none selected", async () => {
+    state.addressRows = [];
+    renderSearch();
+    await waitFor(() => {
+      expect(screen.getByText(ar.customerHome.chooseArea)).toBeTruthy();
+    });
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
+  });
+
+  it("suggests online lessons for an empty in-home Quran door when online is enabled", async () => {
+    state.onlineSessions = true;
+    state.teacherRows = [];
+    Object.assign(routerSearch, { door: "quran" });
+    renderSearch();
+    fireEvent.click(screen.getByText(ar.home.doors.quranTitle));
+    await waitFor(() => {
+      expect(screen.getByText(ar.category.tryOnlineTitle)).toBeTruthy();
+    });
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
+  });
+
+  it("shows the online-only empty state when Quran search is in online mode", async () => {
+    state.onlineSessions = true;
+    state.teacherRows = [];
+    Object.assign(routerSearch, { door: "quran", mode: "online" });
+    renderSearch();
+    fireEvent.click(screen.getByText(ar.home.doors.quranTitle));
+    await waitFor(() => {
+      expect(screen.getByText(ar.category.noOnlineTitle)).toBeTruthy();
+    });
+    expect(screen.queryByText(ar.addresses.pinOutsideChosenTitle)).toBeNull();
+    expect(screen.queryByText(ar.category.tryOnlineTitle)).toBeNull();
   });
 
   it("shows no elder badge while care types are still loading", async () => {

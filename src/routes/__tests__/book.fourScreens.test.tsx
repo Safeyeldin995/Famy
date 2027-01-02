@@ -117,6 +117,9 @@ vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
 vi.mock("@/lib/db/elder-care-queries", () => ({
   useElderCareProviderTypes: () => ({ data: {} }),
 }));
+vi.mock("@/lib/geo/activeServiceZones", () => ({
+  useActiveServiceZones: () => query([]),
+}));
 
 vi.mock("@/lib/db/queries", () => ({
   useBabysittingTerms: () => ({ data: state.bsTerms, isSuccess: true }),
@@ -138,9 +141,9 @@ vi.mock("@/lib/db/queries", () => ({
         id: "address-fixture",
         label: "home",
         street: "Fixture street",
-        area: "Fixture area",
-        lat: 30,
-        lng: 31,
+        area: "Sheikh Zayed",
+        lat: 30.03,
+        lng: 30.98,
         is_default: true,
       },
     ]),

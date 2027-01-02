@@ -53,7 +53,7 @@ const insertMember = (ownerId: string, name = "Child") =>
 const insertAddress = (ownerId: string) =>
   db.query<{ id: string }>(
     `INSERT INTO public.addresses (user_id, label, line1, city, area, lat, lng, is_default)
-     VALUES ($1::uuid, 'home', 'Test street 1', 'Giza', 'Dokki', 30.04, 31.21, false) RETURNING id`,
+     VALUES ($1::uuid, 'home', 'Test street 1', 'Giza', 'Sheikh Zayed', 30.03, 30.98, false) RETURNING id`,
     [ownerId],
   );
 
@@ -93,6 +93,20 @@ beforeAll(async () => {
     [otherProviderUserId],
   );
   favoriteProviderId = rows[0]!.id;
+  await db.query(
+    `INSERT INTO public.zones (id, name_en, name_ar, is_active, boundary_type, polygon, travel_fee)
+     VALUES ($1, 'Sheikh Zayed', 'الشيخ زايد', true, 'polygon', $2::jsonb, 0)
+     ON CONFLICT (id) DO UPDATE SET polygon = EXCLUDED.polygon, is_active = true`,
+    [
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      JSON.stringify([
+        { lat: 30.0685, lng: 30.9325 },
+        { lat: 30.0881, lng: 30.9723 },
+        { lat: 30.0391, lng: 31.0383 },
+        { lat: 30.0097, lng: 30.982 },
+      ]),
+    ],
+  );
 }, 120_000);
 
 afterAll(async () => {

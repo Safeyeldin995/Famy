@@ -1713,6 +1713,8 @@ const ar: Translation = {
     photoOptional: "صورة شخصية — اختياري",
 
     title: "أكمل بياناتك",
+    addressLater: "لاحقا",
+    addressLaterHint: "يمكنك إضافة عنوان المنزل عند أول حجز لخدمة في المنزل",
     photoHint: "أضف صورة شخصية (اختياري)",
     uploadFailed: "تعذر رفع الصورة، حاول مرة أخرى",
     name: "الاسم",
@@ -1957,7 +1959,13 @@ const ar: Translation = {
     openSettings: "فتح الإعدادات",
     outsideServiceArea:
       "هذا العنوان خارج مناطق خدمتنا الحالية، اختر مكانا داخل المنطقة الملونة على الخريطة",
-    pinInArea: "الدبوس داخل {{area}}",
+    pinOutsideChosenArea:
+      "الموقع على الخريطة خارج {{area}}، حرك العلامة أو غير المنطقة",
+    pinOutsideChosenTitle: "الموقع على الخريطة لا يطابق منطقة العنوان",
+    pinOutsideChosenBody:
+      "العنوان مسجل في {{area}} لكن العلامة على الخريطة في مكان آخر، صحح العنوان ليظهر لك مقدمو الخدمة",
+    pinOutsideChosenCta: "صحح العنوان",
+    pinInArea: "العلامة داخل {{area}}",
     comingSoonTitle: "فامي غير متاحة في منطقتك بعد",
     comingSoonBody:
       "نعتذر، فامي غير متاحة في هذا المكان بعد، ونحن نتوسع باستمرار، وإذا أردت أن نصل إلى منطقتك فاضغط على الزر، وسيساعدنا طلبك في اختيار المناطق القادمة",
@@ -1993,7 +2001,7 @@ const ar: Translation = {
     landmark: "علامة مميزة قريبة",
     landmarkPlaceholder: "اختياري",
     location: "الموقع على الخريطة",
-    noCoordsWarning: "دون تحديد الموقع لن تتمكن من استخدام هذا العنوان في الحجز",
+    noCoordsWarning: "حدد موقع المنزل على الخريطة لتحفظ العنوان",
     setAsDefault: "اجعله العنوان الافتراضي",
     useCurrentLocation: "استخدام الموقع الحالي",
     recenter: "توسيط الخريطة",
@@ -2002,8 +2010,8 @@ const ar: Translation = {
     locationFailed: "تعذر تحديد موقعك، يمكنك تحديده بنفسك على الخريطة",
     permissionDeniedTitle: "تم رفض إذن الموقع",
     permissionDeniedBody:
-      "فعل إذن الموقع من إعدادات المتصفح، أو حدد الدبوس يدويا على الخريطة أعلاه",
-    mapHint: "اضغط أو اسحب الدبوس لضبط موقعك بدقة",
+      "فعل إذن الموقع من إعدادات المتصفح، أو حدد العلامة يدويا على الخريطة أعلاه",
+    mapHint: "اضغط أو اسحب العلامة لضبط موقعك بدقة",
     mapLoading: "جار تحميل الخريطة…",
     mapUnavailable: "الخريطة غير متاحة حاليا",
     mapUnavailableBody: "موقعك محفوظ، ويمكنك محاولة تحميل الخريطة مرة أخرى",
@@ -2910,6 +2918,7 @@ const ar: Translation = {
     noSlots: "لا توجد مواعيد متاحة في هذا اليوم، جرب يوما آخر",
     chooseTime: "اختر موعدا متاحا",
     chooseAddress: "اختر عنوانا",
+    pinOutsideChosenArea: "الموقع على الخريطة لا يطابق منطقة العنوان، صحح العنوان لتكمل",
     outsideArea: "هذا العنوان خارج منطقة الخدمة، اختر عنوانا آخر",
     chooseRecipient: "اختر الشخص المناسب للخدمة أو أضف فردا من العائلة",
     chooseRecipientDetails: "أجب عن الأسئلة المطلوبة لتكمل",
@@ -6986,7 +6995,7 @@ Object.assign(ar, {
     saved: "تم تحديد موقعك",
     change: "تغيير الموقع",
     sheetTitle: "حدد موقعك",
-    sheetHintTitle: "حرك الخريطة حتى يصبح الدبوس فوق موقعك",
+    sheetHintTitle: "حرك الخريطة حتى تصبح العلامة فوق موقعك",
     sheetHintBody: "كبر الخريطة بإصبعين لتحديد المبنى بدقة",
     confirm: "تأكيد الموقع",
     permissionDenied:

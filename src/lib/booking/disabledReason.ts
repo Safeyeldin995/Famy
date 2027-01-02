@@ -10,6 +10,7 @@ export function bookingDisabledReason(input: {
   hasAddress?: boolean;
   /** Provider does not serve the selected address (distinct from a missing pin). */
   addressOutside?: boolean;
+  addressPinMismatch?: boolean;
   supervisionRequired?: boolean;
   hasSupervision?: boolean;
   hasRecipient?: boolean;
@@ -40,9 +41,11 @@ export function bookingDisabledReason(input: {
     case "address":
       return !input.hasAddress
         ? "bookingUx.chooseAddress"
-        : input.addressOutside
-          ? "bookingUx.outsideArea"
-          : "bookingUx.reviewChoices";
+        : input.addressPinMismatch
+          ? "bookingUx.pinOutsideChosenArea"
+          : input.addressOutside
+            ? "bookingUx.outsideArea"
+            : "bookingUx.reviewChoices";
     case "forWhom":
       if (input.hasRecipient === false) return "bookingUx.chooseRecipient";
       if (input.supervisionRequired && !input.hasSupervision) return "bookingUx.chooseSupervision";

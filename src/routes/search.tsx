@@ -55,6 +55,9 @@ import {
   resolveKeptServiceId,
   scopeForSearchParams,
 } from "@/lib/catalog/searchUrlSearch";
+import { useActiveServiceZones } from "@/lib/geo/activeServiceZones";
+import { addressHasPinAreaMismatch } from "@/lib/geo/addressPinArea";
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 
 export function searchServiceFilter(search: Record<string, unknown>): {
   serviceId?: string;
@@ -184,6 +187,14 @@ function SearchPage() {
   const guestZone = isGuest ? guestZoneId : null;
   const selectedAddressId =
     addressId || (addressesQ.data ?? []).find((a) => a.is_default)?.id || addressesQ.data?.[0]?.id;
+  const zonesQ = useActiveServiceZones();
+  const selectedAddressRow = (addressesQ.data ?? []).find((a) => a.id === selectedAddressId);
+  const addressPinMismatch =
+    listingMode !== "online" &&
+    !isGuest &&
+    !!selectedAddressRow &&
+    !!zonesQ.data?.length &&
+    addressHasPinAreaMismatch(selectedAddressRow, zonesQ.data);
   const marketplaceServiceId = useMemo(() => {
     const scope = scopeForSearchParams(
       { serviceId: search.serviceId, mode: search.mode, door: search.door },
@@ -549,12 +560,53 @@ function SearchPage() {
               <QueryError onRetry={() => void provsQ.refetch()} />
               <div className="flex justify-center">{recoveryActions}</div>
             </>
+          ) : addressPinMismatch && selectedAddressRow ? (
+            <EmptyState
+              icon="map-pin"
+              title={t("addresses.pinOutsideChosenTitle")}
+              body={t("addresses.pinOutsideChosenBody", {
+                area: customerAreaLabel(selectedAddressRow.area ?? "", t),
+              })}
+              action={
+                <Link
+                  to={"/addresses/$id" as const}
+                  params={{ id: selectedAddressRow.id }}
+                  className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+                >
+                  {t("addresses.pinOutsideChosenCta")}
+                </Link>
+              }
+            />
           ) : results.length === 0 ? (
             <EmptyState
               icon="search"
-              title={t("search2.noResults")}
-              body={t("search2.noResultsBody")}
-              action={recoveryActions}
+              title={
+                showDeliveryPicker && listingMode === "online"
+                  ? t("category.noOnlineTitle")
+                  : showDeliveryPicker && listingMode === "in_person" && onlineChoosable
+                    ? t("category.tryOnlineTitle")
+                    : t("search2.noResults")
+              }
+              body={
+                showDeliveryPicker && listingMode === "online"
+                  ? t("category.noOnlineBody")
+                  : showDeliveryPicker && listingMode === "in_person" && onlineChoosable
+                    ? t("category.tryOnlineBody")
+                    : t("search2.noResultsBody")
+              }
+              action={
+                showDeliveryPicker && listingMode === "in_person" && onlineChoosable ? (
+                  <button
+                    type="button"
+                    onClick={() => chooseDeliveryMode("online")}
+                    className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+                  >
+                    {t("onlineNationwide.showOnline")}
+                  </button>
+                ) : (
+                  recoveryActions
+                )
+              }
             />
           ) : (
             <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>

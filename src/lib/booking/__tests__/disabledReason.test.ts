@@ -25,6 +25,14 @@ it("distinguishes date, empty slots, time, missing address and unserved area", (
   expect(
     bookingDisabledReason({ ...state, step: "address", hasAddress: true, addressOutside: true }),
   ).toBe("bookingUx.outsideArea");
+  expect(
+    bookingDisabledReason({
+      ...state,
+      step: "address",
+      hasAddress: true,
+      addressPinMismatch: true,
+    }),
+  ).toBe("bookingUx.pinOutsideChosenArea");
 });
 it.each(["service", "duration", "forWhom", "requirements", "payment", "summary"] as const)(
   "explains a blocked %s screen",

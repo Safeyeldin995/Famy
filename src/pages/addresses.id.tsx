@@ -15,7 +15,8 @@ import {
   type AddressFormValue,
 } from "@/components/famio/AddressForm";
 import { useAddress, useUpdateAddress } from "@/lib/db/queries";
-
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
+import { addressSaveErrorMessage } from "@/lib/addressErrors";
 
 const routeApi = getRouteApi("/addresses/$id");
 export function EditAddress({ id }: { id: string }) {
@@ -38,8 +39,10 @@ export function EditAddress({ id }: { id: string }) {
       await updateAddress.mutateAsync({ id, ...addressFormValueToInput(value) });
       toast.success(t("addresses.saved", "Address saved"));
       nav({ to: "/addresses" as "/addresses" });
-    } catch {
-      toast.error(t("setup.saveFailed"));
+    } catch (error) {
+      toast.error(
+        addressSaveErrorMessage(t, error, customerAreaLabel(value.area, t)),
+      );
     }
   };
 

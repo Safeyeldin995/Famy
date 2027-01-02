@@ -8,6 +8,8 @@ import { useToast } from "@/ui/Toast";
 import { customerAreaLabel } from "../../../../src/components/famio/customerAreaLabel";
 import { useTranslation } from "react-i18next";
 import { useAddresses, useSetDefaultAddress, useDeleteAddress } from "@/lib/queries";
+import { useActiveZones } from "@/lib/bookingQueries";
+import { addressHasPinAreaMismatch } from "@shared/geo/addressPinArea";
 import { addressDeleteErrorKey } from "@shared/addressErrors";
 import { Page, QueryState, Confirm, ActionError } from "@/ui/Page";
 import { customerStyle } from "@/ui/customer/Primitives";
@@ -19,6 +21,7 @@ export default function Addresses() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const q = useAddresses();
+  const zones = useActiveZones();
   const setDefault = useSetDefaultAddress();
   const remove = useDeleteAddress();
   const [selected, setSelected] = useState<string | null>(null);
@@ -139,6 +142,16 @@ export default function Addresses() {
                       {t("addresses.missingLocation")}
                     </Text>
                   )}
+                  {a.lat != null &&
+                    a.lng != null &&
+                    zones.data?.length &&
+                    addressHasPinAreaMismatch(a, zones.data) && (
+                      <Text size="xs" tone="danger">
+                        {t("addresses.pinOutsideChosenArea", {
+                          area: customerAreaLabel(a.area ?? "", t),
+                        })}
+                      </Text>
+                    )}
                 </View>
               </View>
               <View
