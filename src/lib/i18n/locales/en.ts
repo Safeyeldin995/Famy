@@ -3072,9 +3072,9 @@ const en = {
     feesCheckFailed: "We couldn't check your earlier cancellation fees, try again",
     paymentMethodUnavailable:
       "The payment method you chose is not available right now, choose another one",
-    feesChanged: "Your earlier cancellation fees changed. Check the new total and confirm again",
+    feesChanged: "Your earlier cancellation fees changed. Check the new total, then send the request again",
     sessionPriceChanged:
-      "The session price changed. Check the new total and confirm again",
+      "The session price changed. Check the new total, then send the request again",
     capabilityRefreshFailed: "We couldn't load the price. Please try again",
     promoApplied: "Promo applied — {{amount}} off",
     promoAppliedNote: "Code applied — {{amount}} off your total",

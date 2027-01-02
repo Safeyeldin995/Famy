@@ -13,7 +13,12 @@ import { useMarketplaceViewer } from "@/lib/auth/marketplaceViewer";
 import { useBookingEntry } from "@/lib/auth/accountRole";
 import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { useGuestOnlineTutor, useProvider } from "@/lib/db/queries";
+import {
+  useBookableServiceIds,
+  useGuestOnlineTutor,
+  useProvider,
+  useProviderServices,
+} from "@/lib/db/queries";
 import { toUIProvider, providerPriceLabel } from "@/lib/db/adapters";
 import { formatEGP, formatNumber } from "@/lib/format";
 import { Clock, ShieldCheck, Star } from "lucide-react";
@@ -25,8 +30,12 @@ import { TranslatedText } from "@/components/translation/TranslatedText";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { v5Card, v5StickyBar } from "@/lib/web/v5Classes";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
-import { summarizeTutorTeaching, type DirectoryCapability } from "@/lib/online/onlineTutorDirectory";
+import {
+  summarizeTutorTeaching,
+  type DirectoryCapability,
+} from "@/lib/online/onlineTutorDirectory";
 import { teachingCapabilitiesForMode } from "@/lib/tutoring/capabilitySessionPrice";
+import { onlineTutoringServicesBookableNow } from "@/lib/tutoring/onlineTutorRequestEligibility";
 import { groupTeaching, teachingGroupPrice } from "@/lib/provider/teachingGroups";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/components/provider/ProviderTrust";
 import { ProviderCredentialsSection } from "@/components/provider/ProviderCredentialsSection";
@@ -78,7 +87,18 @@ function OnlineTutorProfile() {
   );
   const guestProviderQ = useGuestOnlineTutor(roleKnown && readsGuestCard ? providerId : undefined);
   const providerQ = readsGuestCard ? guestProviderQ : customerProviderQ;
-  const capsQ = useApprovedTeachingCapabilities(roleKnown && !isTutorAccount ? providerId : undefined);
+  const capsQ = useApprovedTeachingCapabilities(
+    roleKnown && !isTutorAccount ? providerId : undefined,
+  );
+  const servicesQ = useProviderServices(
+    roleKnown && !isTutorAccount && !cannotBook ? providerId : undefined,
+  );
+  const bookableQ = useBookableServiceIds(
+    roleKnown && !isTutorAccount && !cannotBook ? providerId : undefined,
+    undefined,
+    "online",
+    !cannotBook,
+  );
   // Online profile: only what can be taught online (no music at-home-only lessons — #641).
   const caps = onlineTeachingCapabilities(capsQ.data ?? []);
   const onlineCaps = teachingCapabilitiesForMode(caps, "online");
@@ -94,7 +114,11 @@ function OnlineTutorProfile() {
 
   if (!roleKnown) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]" aria-busy="true" aria-label={t("common.loading")}>
+      <div
+        className="grid gap-6 lg:grid-cols-[1fr_20rem]"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+      >
         <div className="skeleton h-64 rounded-3xl" />
         <div className="skeleton h-48 rounded-3xl" />
       </div>
@@ -130,7 +154,11 @@ function OnlineTutorProfile() {
 
   if (providerQ.isLoading) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]" aria-busy="true" aria-label={t("common.loading")}>
+      <div
+        className="grid gap-6 lg:grid-cols-[1fr_20rem]"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+      >
         <div className="skeleton h-64 rounded-3xl" />
         <div className="skeleton h-48 rounded-3xl" />
       </div>
@@ -141,8 +169,12 @@ function OnlineTutorProfile() {
     return (
       <div className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
         <OnlineProfileBackLink toTutorList={!cannotBook} />
-        <p className="text-pro-16 font-bold text-foreground">{t("onlineWeb.profile.unavailableTitle")}</p>
-        <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.profile.unavailableBody")}</p>
+        <p className="text-pro-16 font-bold text-foreground">
+          {t("onlineWeb.profile.unavailableTitle")}
+        </p>
+        <p className="text-pro-14 text-muted-foreground">
+          {t("onlineWeb.profile.unavailableBody")}
+        </p>
       </div>
     );
   }
@@ -158,13 +190,20 @@ function OnlineTutorProfile() {
   const quranOnly = singleCategory === "quran";
   const hubKey = (key: "aboutTitle" | "noReviews" | "bookCardBody") =>
     `onlineWeb.hub.${key}${quranOnly ? "Quran" : ""}`;
+  const onlineRequestBlocked =
+    isAuthenticated &&
+    !cannotBook &&
+    bookableQ.isFetched &&
+    !bookableQ.isError &&
+    onlineTutoringServicesBookableNow(servicesQ.data ?? [], bookableQ.data).length === 0;
+
   const bookCta = cannotBook ? (
     entry.kind === "workspace" ? (
       <Link to={entry.workspace.to} className="block" data-testid="account-workspace-entry">
         <PrimaryButton className="h-12 w-full">{t(entry.workspace.labelKey)}</PrimaryButton>
       </Link>
     ) : null
-  ) : isAuthenticated ? (
+  ) : onlineRequestBlocked ? null : isAuthenticated ? (
     <Link to="/online/tutors/$providerId/request" params={{ providerId }} className="block">
       <PrimaryButton className="h-12 w-full">{bookLabel}</PrimaryButton>
     </Link>
@@ -179,6 +218,12 @@ function OnlineTutorProfile() {
     </Link>
   );
 
+  const requestUnavailableNote = onlineRequestBlocked ? (
+    <p className="text-pro-13 leading-relaxed text-muted-foreground">
+      {t("onlineWeb.request.noService")}
+    </p>
+  ) : null;
+
   return (
     <div className="space-y-6 pb-24 lg:pb-0">
       {/* The tutor list is for customers: an admin or provider goes back to /online. */}
@@ -187,23 +232,35 @@ function OnlineTutorProfile() {
         <div className="min-w-0 space-y-6">
           <section className="rounded-3xl bg-white p-6 shadow-sm">
             <div className="flex items-start gap-4">
-              <ProfileAvatar src={ui.avatar} avatarStyle={ui.avatarStyle} name={ui.name} className="h-20 w-20 rounded-2xl text-pro-24" />
+              <ProfileAvatar
+                src={ui.avatar}
+                avatarStyle={ui.avatarStyle}
+                name={ui.name}
+                className="h-20 w-20 rounded-2xl text-pro-24"
+              />
               <div className="min-w-0 flex-1">
                 <h1 className="flex items-center gap-2 text-pro-24 font-extrabold">
                   <span className="min-w-0 break-words">{ui.name || t("provider2.unnamed")}</span>
                   {ui.badges.includes("ID Verified") ? (
-                    <ShieldCheck className="h-5 w-5 shrink-0 text-success" aria-label={t("onlineWeb.hub.verified")} />
+                    <ShieldCheck
+                      className="h-5 w-5 shrink-0 text-success"
+                      aria-label={t("onlineWeb.hub.verified")}
+                    />
                   ) : null}
                 </h1>
                 {ui.reviews > 0 ? (
                   <p className="mt-1 flex items-center gap-1 text-pro-14 text-muted-foreground">
                     <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden />
-                    <span className="font-bold text-foreground">{formatNumber(Number(ui.rating.toFixed(1)), i18n.language)}</span>
+                    <span className="font-bold text-foreground">
+                      {formatNumber(Number(ui.rating.toFixed(1)), i18n.language)}
+                    </span>
                     <span aria-hidden>·</span>
                     {t("providerPage.reviewCount", { count: ui.reviews })}
                   </p>
                 ) : (
-                  <p className="mt-1 text-pro-14 font-bold text-muted-foreground">{t("providerPage.newOnFamy")}</p>
+                  <p className="mt-1 text-pro-14 font-bold text-muted-foreground">
+                    {t("providerPage.newOnFamy")}
+                  </p>
                 )}
                 <p className="mt-1 text-pro-16 font-extrabold text-foreground lg:hidden">
                   {summary.minPrice !== null
@@ -213,7 +270,10 @@ function OnlineTutorProfile() {
                 {summary.subjects.length ? (
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {summary.subjects.map((s) => (
-                      <li key={s.code} className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand-text">
+                      <li
+                        key={s.code}
+                        className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand-text"
+                      >
                         {lang === "ar" ? s.nameAr : s.nameEn}
                       </li>
                     ))}
@@ -248,7 +308,11 @@ function OnlineTutorProfile() {
               </p>
             ) : null}
             {capsQ.isLoading || curriculaQ.isLoading ? (
-              <div className="skeleton h-24 rounded-2xl" aria-busy="true" aria-label={t("common.loading")} />
+              <div
+                className="skeleton h-24 rounded-2xl"
+                aria-busy="true"
+                aria-label={t("common.loading")}
+              />
             ) : readFailed(capsQ) ? (
               <QueryError compact onRetry={() => void capsQ.refetch()} />
             ) : groups.length === 0 ? (
@@ -256,7 +320,10 @@ function OnlineTutorProfile() {
             ) : (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {groups.map((g) => (
-                  <li key={g.key} className="min-w-0 space-y-1.5 rounded-2xl bg-[var(--site-soft)] p-4">
+                  <li
+                    key={g.key}
+                    className="min-w-0 space-y-1.5 rounded-2xl bg-[var(--site-soft)] p-4"
+                  >
                     <p className="text-pro-15 font-extrabold text-foreground">
                       {g.curriculum ? `${g.subject} · ${g.curriculum}` : g.subject}
                     </p>
@@ -302,12 +369,16 @@ function OnlineTutorProfile() {
             {summary.durations.length ? (
               <p className="flex items-center gap-1.5 text-pro-14 text-muted-foreground">
                 <Clock className="h-4 w-4" aria-hidden />
-                {summary.durations.map((d) => t("onlineWeb.hub.durationMin", { count: d })).join(" · ")}
+                {summary.durations
+                  .map((d) => t("onlineWeb.hub.durationMin", { count: d }))
+                  .join(" · ")}
               </p>
             ) : null}
             {cannotBook ? null : (
               <>
-                <p className="text-pro-13 leading-relaxed text-muted-foreground">{t(hubKey("bookCardBody"))}</p>
+                <p className="text-pro-13 leading-relaxed text-muted-foreground">
+                  {t(hubKey("bookCardBody"))}
+                </p>
                 <FirstLessonGuaranteePromise
                   categorySlug={singleCategory}
                   categorySlugs={providerServiceCategorySlugs(providerQ.data)}
@@ -315,6 +386,7 @@ function OnlineTutorProfile() {
               </>
             )}
             {cannotBook && entry.kind === "none" ? <CustomerOnlyBookingNotice /> : null}
+            {requestUnavailableNote}
             <div className="hidden lg:block">{bookCta}</div>
           </section>
           <section className={`space-y-2 p-6 ${v5Card}`}>

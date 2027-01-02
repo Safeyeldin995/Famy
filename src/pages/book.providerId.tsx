@@ -1334,9 +1334,7 @@ function BookContentForm({
                     (lang === "ar" ? s.service.name_ar : s.service.name_en) || s.service.name_en;
                   const approvedPrices = (capabilitiesQ.data ?? [])
                     .filter((cap) => cap.serviceId === s.service.id && cap.status === "approved")
-                    .map((cap) =>
-                      capabilitySessionPriceFromOption(cap, "in_person"),
-                    );
+                    .map((cap) => capabilitySessionPriceFromOption(cap, "in_person"));
                   const teachingSubtitle = approvedPrices.length
                     ? t("customerBooking.tutoringFrom", {
                         price: formatNumber(Math.min(...approvedPrices)),
@@ -1686,15 +1684,19 @@ function BookContentForm({
               onAnswers={setEcAnswers}
             />
           )}
-          {stepKey === "whereWho" && supervisionRequired && !isTutoring && !isElderCare && !isBabysitting && (
-            <SupervisionModeFields
-              value={supervisionMode}
-              onChange={(mode) => {
-                touch("supervisionMode");
-                setSupervisionMode(mode);
-              }}
-            />
-          )}
+          {stepKey === "whereWho" &&
+            supervisionRequired &&
+            !isTutoring &&
+            !isElderCare &&
+            !isBabysitting && (
+              <SupervisionModeFields
+                value={supervisionMode}
+                onChange={(mode) => {
+                  touch("supervisionMode");
+                  setSupervisionMode(mode);
+                }}
+              />
+            )}
           {stepKey === "whereWho" &&
             (!requirementsQ.isSuccess || bookingRequirements.length > 0) && (
               <Step
@@ -1801,26 +1803,24 @@ function BookContentForm({
                   value={forWhomLabel}
                   onEdit={() => editScreen(isTutoring ? "service" : "whereWho")}
                 />
-                {isBabysitting
-                  ? babysittingAnswerSummaryRows(bsAnswers, t, (parts) =>
-                      parts.join(lang === "ar" ? "، " : ", "),
-                    ).map((row) => (
-                      <ReviewRow
-                        key={row.label}
-                        label={row.label}
-                        value={row.value}
-                        onEdit={() => editScreen("whereWho")}
-                      />
-                    ))
-                  : supervisionRequired && isSupervisionMode(supervisionMode)
-                    ? (
-                        <ReviewRow
-                          label={t("bookFlow.supervision.label")}
-                          value={supervisionModeOptionLabel(supervisionMode, t)}
-                          onEdit={() => editScreen(isTutoring ? "service" : "whereWho")}
-                        />
-                      )
-                    : null}
+                {isBabysitting ? (
+                  babysittingAnswerSummaryRows(bsAnswers, t, (parts) =>
+                    parts.join(lang === "ar" ? "، " : ", "),
+                  ).map((row) => (
+                    <ReviewRow
+                      key={row.label}
+                      label={row.label}
+                      value={row.value}
+                      onEdit={() => editScreen("whereWho")}
+                    />
+                  ))
+                ) : supervisionRequired && isSupervisionMode(supervisionMode) ? (
+                  <ReviewRow
+                    label={t("bookFlow.supervision.label")}
+                    value={supervisionModeOptionLabel(supervisionMode, t)}
+                    onEdit={() => editScreen(isTutoring ? "service" : "whereWho")}
+                  />
+                ) : null}
                 {notes && (
                   <ReviewRow
                     label={t("bookFlow.rowNotes")}
@@ -1922,6 +1922,7 @@ function BookContentForm({
                         id: appliedPromoId,
                         discount: promoDiscount,
                         code: promoCode,
+                        validatedSubtotal: subtotal,
                       }
                     : null
                 }
