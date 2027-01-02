@@ -8,6 +8,7 @@ import {
   IDS,
   queryRows,
   seedLifecycleBooking,
+  setBookingLessonNotStartedYet,
   seedPaymentsForBooking,
   setBookingStatusAsSystem,
   tryAsUser,
@@ -273,6 +274,9 @@ async function paidConfirmed(online: boolean) {
   const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
   const { paymobId } = await seedPaymentsForBooking(db, bookingId);
   const orderId = nextOrder++;
+  if (!online) {
+    await setBookingLessonNotStartedYet(db, bookingId);
+  }
   if (online) {
     await db.exec("SET session_replication_role = replica");
     try {

@@ -30,6 +30,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS booking_admin_money_holds_one_open_per_booking
 CREATE INDEX IF NOT EXISTS booking_admin_money_holds_status_created
   ON public.booking_admin_money_holds (status, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS booking_admin_money_holds_review_id_idx
+  ON public.booking_admin_money_holds (review_id);
+
+CREATE INDEX IF NOT EXISTS booking_admin_money_holds_report_id_idx
+  ON public.booking_admin_money_holds (report_id);
+
+CREATE INDEX IF NOT EXISTS booking_admin_money_holds_cancellation_id_idx
+  ON public.booking_admin_money_holds (cancellation_id);
+
 ALTER TABLE public.booking_admin_money_holds ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS booking_admin_money_holds_admin_read ON public.booking_admin_money_holds;
 CREATE POLICY booking_admin_money_holds_admin_read

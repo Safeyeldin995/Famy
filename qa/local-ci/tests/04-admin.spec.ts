@@ -91,21 +91,33 @@ test.describe.serial("admin", () => {
     expectNoErrors(errors);
   });
 
-  test("online review queue: an attendance review is listed and closed", async ({ page, errors }) => {
-    await page.goto("/admin/bookings");
+  test("online review queue: attendance review and held money are settled together", async ({ page, errors }) => {
+    await page.goto("/admin/bookings#online-session-reviews");
     const queue = page.getByText("مراجعات الحصص الأونلاين").locator("xpath=..");
     await expect(queue).toBeVisible();
-    const row = queue.getByRole("listitem").filter({ hasText: "التقى الطالب والمدرس 12 دقيقة من أصل 30" });
+    const row = page.getByTestId("admin-review-row").filter({ hasText: "التقى الطالب والمدرس 12 دقيقة من أصل 30" });
     await expect(row).toHaveCount(1);
     reviewRowText = (await row.innerText()).trim();
-    await row.getByRole("button", { name: "إغلاق البلاغ" }).click();
-    await expect(page.getByText("تم تحديث البلاغ")).toBeVisible();
+
+    const held = page.getByTestId("admin-held-money-row").filter({
+      hasText: bookingCode(seed.bookings.held_review.bookingId),
+    });
+    await expect(held, "money is held until admin decides (#1090)").toHaveCount(1);
+    await page.locator("#held-money-queue textarea").fill("تسوية مراجعة الحضور في الاختبار");
+    page.once("dialog", (d) => d.accept());
+    await held.getByRole("button", { name: "كله للعميل" }).click();
+    await expect(page.getByText("تم تسوية المبلغ")).toBeVisible();
 
     const { data: reviews } = await db
       .from("online_session_admin_reviews")
       .select("status")
       .eq("booking_id", seed.bookings.held_review.bookingId);
     expect(reviews?.map((r) => r.status)).toEqual(["resolved"]);
+    const { data: holds } = await db
+      .from("booking_admin_money_holds")
+      .select("status")
+      .eq("booking_id", seed.bookings.held_review.bookingId);
+    expect(holds?.map((h) => h.status)).toEqual(["resolved"]);
     expectNoErrors(errors);
   });
 

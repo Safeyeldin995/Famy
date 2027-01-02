@@ -209,6 +209,19 @@ export async function seedLifecycleBooking(
   return { bookingId, serviceId };
 }
 
+/** Keeps cancel paths on the before-start wallet refund rules (#1090). */
+export async function setBookingLessonNotStartedYet(db: PGlite, bookingId: string) {
+  await asServiceRole(db, () =>
+    db.query(
+      `UPDATE public.bookings
+       SET start_at = now() + interval '2 days',
+           end_at = now() + interval '2 days 4 hours'
+       WHERE id = $1`,
+      [bookingId],
+    ),
+  );
+}
+
 export async function asUser<T>(db: PGlite, userId: string, fn: () => Promise<T>): Promise<T> {
   await db.exec("BEGIN");
   try {

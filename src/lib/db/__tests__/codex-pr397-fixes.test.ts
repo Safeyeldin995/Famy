@@ -6,6 +6,7 @@ import {
   IDS,
   queryRows,
   seedLifecycleBooking,
+  setBookingLessonNotStartedYet,
   seedPaymentsForBooking,
   tryAsUser,
 } from "./booking-lifecycle.harness";
@@ -169,6 +170,7 @@ describe("Codex PR #397 database fixes", () => {
 
 async function paidConfirmedForWalletRefund() {
   const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+  await setBookingLessonNotStartedYet(db, bookingId);
   const { paymobId } = await seedPaymentsForBooking(db, bookingId);
   await asServiceRole(db, () =>
     db.exec(`

@@ -7,6 +7,7 @@ import {
   IDS,
   queryRows,
   seedLifecycleBooking,
+  setBookingLessonNotStartedYet,
   seedPaymentsForBooking,
   setBookingStatusAsSystem,
   tryAsUser,
@@ -284,6 +285,7 @@ describe("#516 wallet part of an unpaid checkout comes back on every cancel path
 describe("#519 provider cancel refunds only the money actually held", () => {
   it("does not credit a wallet part that was already released", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await setBookingLessonNotStartedYet(db, bookingId);
     await asServiceRole(db, () =>
       db.query("UPDATE public.bookings SET price_total = 200, price_provider_net = 160 WHERE id = $1", [
         bookingId,
@@ -483,6 +485,7 @@ describe("#517 online attendance is settled, not left open", () => {
 describe("money conservation: provider cancel of a wallet + card split", () => {
   it("returns the wallet part and the card part once, as one credit", async () => {
     const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+    await setBookingLessonNotStartedYet(db, bookingId);
     await topUpWallet(40);
     // Price above the wallet balance, so the checkout is a real wallet + card split.
     const balance = await walletBalance();

@@ -151,27 +151,40 @@ describe("money journey", () => {
     await keepOnly(bookingId, paymobId);
     await capture(paymobId);
     expect((await cancel(bookingId)).error).toBeUndefined();
-    expect((await refund(paymobId, "PM-C")).error).toBeUndefined();
-    expect(await paymentStatus(db, paymobId)).toBe("refunded");
+    const walletBack = await queryRows<{ amount: string }>(
+      db,
+      `SELECT amount::text AS amount FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND direction = 'credit' AND reason = 'customer_cancelled_refund'`,
+      [bookingId],
+    );
+    expect(walletBack).toHaveLength(1);
+    expect(Number(walletBack[0]!.amount)).toBeCloseTo(500, 2);
+    expect((await refund(paymobId, "PM-C")).error).toMatch(/already settled via customer wallet/i);
     expect(await providerNet()).toBeCloseTo(expectedNet, 2);
   });
 
   it("D. card paid, cancelled after the provider set off: refund minus the fee, fee to the provider", async () => {
     const { bookingId } = await newBooking("confirmed");
+    await asServiceRole(db, () =>
+      db.query(
+        "UPDATE public.bookings SET start_at = now() + interval '2 hours', end_at = now() + interval '4 hours' WHERE id = $1",
+        [bookingId],
+      ),
+    );
     const { paymobId } = await seedPaymentsForBooking(db, bookingId);
     await keepOnly(bookingId, paymobId);
     await capture(paymobId);
     await setBookingStatusAsSystem(db, bookingId, "on_the_way");
     expect((await cancel(bookingId)).error).toBeUndefined();
-    expect((await refund(paymobId, "PM-D")).error).toBeUndefined();
     const m = await bookingMoney(bookingId);
-    const meta = await queryRows<{ back: string }>(
+    const walletBack = await queryRows<{ amount: string }>(
       db,
-      "SELECT metadata->'refund'->>'amount_refunded' AS back FROM public.payments WHERE id = $1",
-      [paymobId],
+      `SELECT amount::text AS amount FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND direction = 'credit' AND reason = 'customer_cancelled_refund'`,
+      [bookingId],
     );
-    expect(Number(meta[0].back)).toBeCloseTo(m.total - FEE, 2);
-    expect(await paymentStatus(db, paymobId)).toBe("partially_refunded");
+    expect(walletBack).toHaveLength(1);
+    expect(Number(walletBack[0]!.amount)).toBeCloseTo(m.total - FEE, 2);
     expectedNet += FEE;
     expect(await providerNet()).toBeCloseTo(expectedNet, 2);
   });
@@ -298,22 +311,20 @@ describe("money journey", () => {
     await keepOnly(bookingId, paymobId);
     await capture(paymobId);
     expect((await cancel(bookingId)).error).toBeUndefined();
-    const preview = await tryAsUser(
+    const walletBack = await queryRows<{ amount: string }>(
       db,
-      IDS.adminUser,
-      "SELECT public.admin_payment_refund_breakdown($1) AS b",
+      `SELECT amount::text AS amount FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND direction = 'credit' AND reason = 'customer_cancelled_refund'`,
+      [bookingId],
+    );
+    expect(walletBack).toHaveLength(1);
+    expect(Number(walletBack[0]!.amount)).toBeCloseTo(500, 2);
+    const meta = await queryRows<{ kept: string }>(
+      db,
+      "SELECT metadata->>'carried_fees_settled' AS kept FROM public.payments WHERE id = $1",
       [paymobId],
     );
-    expect(preview.rows![0].b).toEqual({ paid: 550, fee: 0, carried: FEE, refund: 500 });
-    expect((await refund(paymobId, "PM-J")).error).toBeUndefined();
-    const meta = await queryRows<{ back: string; kept: string }>(
-      db,
-      "SELECT metadata->'refund'->>'amount_refunded' AS back, metadata->'refund'->>'carried_fees' AS kept FROM public.payments WHERE id = $1",
-      [paymobId],
-    );
-    expect(Number(meta[0].back)).toBeCloseTo(500, 2);
     expect(Number(meta[0].kept)).toBeCloseTo(FEE, 2);
-    expect(await paymentStatus(db, paymobId)).toBe("partially_refunded");
     expectedNet += FEE;
     expect(await providerNet()).toBeCloseTo(expectedNet, 2);
   });
