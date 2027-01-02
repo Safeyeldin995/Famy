@@ -4,6 +4,7 @@ import {
   isBackForwardDocumentNavigation,
   isRecentPopstateNavigation,
   resetBookingPopstateClockForTests,
+  shouldHoldBookPageForCreatedBooking,
 } from "../bookingDocumentNavigation";
 
 describe("isBackForwardDocumentNavigation", () => {
@@ -48,5 +49,30 @@ describe("booking popstate back detection", () => {
     expect(isRecentPopstateNavigation()).toBe(false);
     (window as { __pop?: () => void }).__pop?.();
     expect(isRecentPopstateNavigation()).toBe(true);
+  });
+});
+
+describe("shouldHoldBookPageForCreatedBooking", () => {
+  afterEach(() => {
+    resetBookingPopstateClockForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it("holds when peek exists and navigation is back", () => {
+    vi.stubGlobal("performance", {
+      getEntriesByType: () => [{ type: "back_forward" }],
+    });
+    expect(
+      shouldHoldBookPageForCreatedBooking("c1", "p1", "booking-1"),
+    ).toBe(true);
+  });
+
+  it("does not hold on a forward visit with a stale marker", () => {
+    vi.stubGlobal("performance", {
+      getEntriesByType: () => [{ type: "navigate" }],
+    });
+    expect(
+      shouldHoldBookPageForCreatedBooking("c1", "p1", "booking-1"),
+    ).toBe(false);
   });
 });

@@ -73,6 +73,7 @@ import {
   ensureBookingPopstateListener,
   isBackForwardDocumentNavigation,
   isRecentPopstateNavigation,
+  shouldHoldBookPageForCreatedBooking,
 } from "@/lib/booking/bookingDocumentNavigation";
 import { PhoneFrame, Card, EmptyState } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
@@ -574,8 +575,23 @@ function BookContentForm({
     ],
   );
 
+  const holdForCreatedBooking = useCallback(() => {
+    if (createdBookingIdRef.current) return true;
+    if (!customerId) return false;
+    const peek = peekCreatedBooking(customerId, providerId);
+    return shouldHoldBookPageForCreatedBooking(customerId, providerId, peek);
+  }, [customerId, providerId]);
+
   useLayoutEffect(() => {
     if (searchRebookFrom || !customerId || draftHydratedRef.current) return;
+    if (shouldHoldBookPageForCreatedBooking(
+      customerId,
+      providerId,
+      peekCreatedBooking(customerId, providerId),
+    )) {
+      draftHydratedRef.current = true;
+      return;
+    }
     draftHydratedRef.current = true;
     const draft = readBookingDraft(customerId, providerId);
     if (
@@ -627,10 +643,11 @@ function BookContentForm({
   }, [providerId, searchRebookFrom, customerId]);
 
   useEffect(() => {
+    if (holdForCreatedBooking()) return;
     if (searchScreen && isBookingScreen(searchScreen) && searchScreen !== requestedStep) {
       setRequestedStep(searchScreen);
     }
-  }, [searchScreen, requestedStep]);
+  }, [searchScreen, requestedStep, holdForCreatedBooking]);
 
   useEffect(() => {
     if (searchRebookFrom || !draftHydratedRef.current) return;
@@ -696,11 +713,15 @@ function BookContentForm({
   useEffect(() => {
     ensureBookingPopstateListener();
     if (!customerId) return;
-    const existing = peekCreatedBooking(customerId, providerId);
-    if (
-      existing &&
-      (isBackForwardDocumentNavigation() || isRecentPopstateNavigation())
-    ) {
+
+    const redirectToCreatedBooking = () => {
+      const existing = peekCreatedBooking(customerId, providerId);
+      if (
+        !existing ||
+        !(isBackForwardDocumentNavigation() || isRecentPopstateNavigation())
+      ) {
+        return false;
+      }
       createdBookingIdRef.current = existing;
       void nav({
         to: "/booking/$id",
@@ -708,9 +729,25 @@ function BookContentForm({
         search: { created: "1" },
         replace: true,
       });
-      return;
+      return true;
+    };
+
+    if (!redirectToCreatedBooking()) {
+      const peekLeft = peekCreatedBooking(customerId, providerId);
+      if (
+        peekLeft &&
+        !isBackForwardDocumentNavigation() &&
+        !isRecentPopstateNavigation()
+      ) {
+        clearCreatedBooking(customerId, providerId);
+      }
     }
-    clearCreatedBooking(customerId, providerId);
+
+    const onPopstate = () => {
+      redirectToCreatedBooking();
+    };
+    window.addEventListener("popstate", onPopstate);
+    return () => window.removeEventListener("popstate", onPopstate);
   }, [customerId, providerId, nav]);
 
   const leaveBooking = useCallback(
@@ -1009,6 +1046,7 @@ function BookContentForm({
 
   useEffect(() => {
     if (searchRebookFrom || !draftHydratedRef.current || !missingPrerequisiteStep) return;
+    if (holdForCreatedBooking()) return;
     if (missingPrerequisiteStep === "schedule") {
       if (slotsQ.isLoading || slotsQ.isFetching) return;
       const draft = readBookingDraft(customerId, providerId);
@@ -1029,6 +1067,7 @@ function BookContentForm({
     customerId,
     providerId,
     time,
+    holdForCreatedBooking,
   ]);
 
   const otherProviders = (

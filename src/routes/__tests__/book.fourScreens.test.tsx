@@ -11,6 +11,10 @@ import {
   bookingPreviewCapability,
 } from "@/test-fixtures/customerBooking";
 import { cairoWallTime } from "@/lib/pricing/servicePackages";
+import {
+  ensureBookingPopstateListener,
+  resetBookingPopstateClockForTests,
+} from "@/lib/booking/bookingDocumentNavigation";
 
 const state = vi.hoisted(() => ({
   bsTerms: [] as Record<string, unknown>[],
@@ -35,6 +39,7 @@ const state = vi.hoisted(() => ({
   bookingRedirectId: null as string | null,
   providerLoading: false,
   authUserId: "customer-1" as string | null,
+  routeSearch: {} as Record<string, unknown>,
 }));
 const i18n = createInstance();
 const query = <T,>(data: T) => ({
@@ -83,7 +88,7 @@ vi.mock("@/lib/i18n", () => ({ currentLang: () => state.lang }));
 vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({
     useParams: () => ({ providerId: "p1" }),
-    useSearch: () => ({}),
+    useSearch: () => state.routeSearch,
     useRouteContext: () => ({}),
   }),
   createFileRoute: () => (options: unknown) => ({ options }),
@@ -341,6 +346,8 @@ async function toReview(serviceId = "booking-hourly") {
   return timeLabel;
 }
 beforeEach(async () => {
+  resetBookingPopstateClockForTests();
+  ensureBookingPopstateListener();
   state.storage.clear();
   state.navType = "navigate";
   state.paymentExists = true;
@@ -366,6 +373,7 @@ beforeEach(async () => {
     .mockReset()
     .mockResolvedValue({ id: "booking-fixture", created: true, price_total: 1165 });
   state.payment.mockReset().mockResolvedValue({ id: "payment-fixture" });
+  state.routeSearch = {};
   state.bookingRedirectId = null;
   state.navigate.mockReset().mockImplementation((opts: { to?: string; params?: { id?: string } }) => {
     if (opts?.to === "/booking/$id") state.bookingRedirectId = opts.params?.id ?? null;
@@ -377,6 +385,7 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
+  resetBookingPopstateClockForTests();
   vi.unstubAllGlobals();
   cleanup();
 });
@@ -681,6 +690,33 @@ describe("four-screen booking journey", () => {
     window.dispatchEvent(new Event("popstate"));
     render(<BookContent providerId="p1" />);
     await waitFor(() => expect(state.bookingRedirectId).toBe("pop-booking"));
+  });
+
+  it("does not clamp to schedule after popstate when a created booking is pending", async () => {
+    state.routeSearch = { screen: "whereWho" };
+    state.storage.set(
+      "famy:bookingCreated:v1:customer-1:p1",
+      JSON.stringify({ bookingId: "pop-booking", at: Date.now() }),
+    );
+    window.dispatchEvent(new Event("popstate"));
+    render(<BookContent providerId="p1" />);
+    await waitFor(() => expect(state.bookingRedirectId).toBe("pop-booking"));
+    const navigatedToWhen = state.navigate.mock.calls.some((call) => {
+      const opts = call[0] as {
+        to?: string;
+        search?: Record<string, unknown> | ((prev: Record<string, unknown>) => Record<string, unknown>);
+      };
+      if (opts?.to !== "/book/$providerId") return false;
+      const search =
+        typeof opts.search === "function" ? opts.search({}) : (opts.search ?? {});
+      return search.screen === "when";
+    });
+    expect(navigatedToWhen).toBe(false);
+    expect(
+      screen.queryByRole("heading", {
+        name: i18n.t("customerBooking.titles.when", { name: "Provider" }),
+      }),
+    ).toBeNull();
   });
 
   it("hydrates the session draft after auth finishes loading on a reload", async () => {

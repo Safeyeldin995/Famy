@@ -30,3 +30,13 @@ export function resetBookingPopstateClockForTests() {
   lastPopstateAt = 0;
   popstateListenerReady = false;
 }
+
+/** True when the customer popped back onto /book and a just-created booking must win. */
+export function shouldHoldBookPageForCreatedBooking(
+  customerId: string,
+  providerId: string,
+  peekCreated: string | null,
+) {
+  if (!customerId || !peekCreated) return false;
+  return isBackForwardDocumentNavigation() || isRecentPopstateNavigation();
+}

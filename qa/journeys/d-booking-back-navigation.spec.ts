@@ -133,6 +133,11 @@ test("browser back after a booking never reopens the booking form", async ({ bro
   await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}/);
   for (let i = 0; i < 2; i += 1) {
     await page.goBack({ waitUntil: "networkidle" });
+    const stableUrl = page.url();
+    expect(stableUrl).toMatch(/\/booking\/[0-9a-f-]{36}(\?|$)|\/home(\?|$)/);
+    expect(stableUrl).not.toMatch(/\/book\/[0-9a-f-]{36}/);
+    await page.waitForTimeout(2_000);
+    expect(page.url()).toBe(stableUrl);
     await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toHaveCount(0);
   }
   await context.close();
