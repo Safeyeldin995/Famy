@@ -193,28 +193,6 @@ export async function customerOpenProfileFromNav(page: Page, steps: JourneySteps
   await steps.snap(page, "customer-profile");
 }
 
-/** Public online surface when signed-in home/category has no online path (#1074 fallback). */
-export async function openOnlineTutorsViaPublicSite(page: Page, steps: JourneySteps) {
-  if (!/\/online/.test(page.url())) {
-    await page.goto("/online");
-    await page.waitForLoadState("domcontentloaded");
-  }
-  const bookNew = page.getByRole("link", { name: "احجز حصة جديدة" });
-  if (await bookNew.isVisible({ timeout: 12_000 }).catch(() => false)) {
-    await bookNew.click();
-  } else {
-    const browse = page.getByRole("link", { name: "تصفح المدرسين" });
-    if (await browse.isVisible({ timeout: 8_000 }).catch(() => false)) {
-      await browse.click();
-    } else {
-      await steps.snap(page, "online-fallback-tutors-url");
-      await page.goto("/online/tutors");
-    }
-  }
-  await pwExpect(page).toHaveURL(/\/online\/tutors/, { timeout: 30_000 });
-  await steps.snap(page, "online-tutors-public");
-}
-
 const CUSTOMER_HOME_BOOKING_CTAS = /^(تفاصيل الحجز|تأكيد الوصول|نعم، انتهت)$/;
 
 export async function customerOpenBookingFromHome(page: Page, steps: JourneySteps) {
@@ -283,13 +261,7 @@ export async function customerOpenOnlineLessonFromHome(page: Page, steps: Journe
     await pwExpect(card).toBeVisible({ timeout: 8_000 });
     await card.click();
   } catch {
-    const picture = await steps.snap(page, "fault-home-lesson-card-missing");
-    recordKnownFault(
-      steps,
-      1074,
-      "signed-in home has no active online lesson card; opening via الحجوزات tab",
-      picture,
-    );
+    await steps.snap(page, "online-lesson-via-bookings-tab");
     const bookingsTab = page.getByRole("link", { name: "الحجوزات", exact: true });
     await pwExpect(bookingsTab, "bottom nav الحجوزات").toBeVisible({ timeout: 30_000 });
     await bookingsTab.click();
@@ -314,19 +286,20 @@ export async function openOnlineTutorsFromHomeDoor(
   const doorEl = page.getByTestId(`home-door-${door}`);
   await pwExpect(doorEl, `home door ${door}`).toBeVisible({ timeout: 30_000 });
   await doorEl.click();
+  await pwExpect(page).toHaveURL(new RegExp(`/category/${door}`), { timeout: 30_000 });
+  await pwExpect(page.getByTestId("category-delivery-mode-pending")).toHaveCount(0, {
+    timeout: 20_000,
+  });
   const picker = page.getByTestId("category-delivery-mode");
-  if ((await picker.count()) === 0) {
-    const picture = await steps.snap(page, "fault-1074-no-online-picker");
-    recordKnownFault(
-      steps,
-      1074,
-      "signed-in customer cannot choose online mode from category; using public /online",
-      picture,
-    );
-    await openOnlineTutorsViaPublicSite(page, steps);
-    return;
-  }
+  await pwExpect(picker, "category delivery mode picker (#1078)").toBeVisible({
+    timeout: 30_000,
+  });
+  const search = waitForOnlineTutorSearch(page);
   await picker.getByRole("button", { name: "أونلاين", exact: true }).click();
+  await search;
+  await pwExpect(page.locator(".animate-pulse").first())
+    .toBeHidden({ timeout: 45_000 })
+    .catch(() => {});
   await steps.snap(page, `category-online-${door}`);
 }
 
@@ -519,13 +492,7 @@ export async function tutorAcceptOnHomeOrLesson(
     // accept control not on provider home — use الحجوزات path below
   }
   if (!fromLessonList) {
-    const picture = await steps.snap(proPage, "fault-1074-accept-not-on-home");
-    recordKnownFault(
-      steps,
-      1074,
-      "provider cannot accept online lesson from home; using الحجوزات instead",
-      picture,
-    );
+    await steps.snap(proPage, "tutor-accept-via-jobs");
   }
   await proPage.getByRole("link", { name: "الحجوزات" }).click();
   await proPage

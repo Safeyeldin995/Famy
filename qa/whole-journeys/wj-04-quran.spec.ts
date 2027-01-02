@@ -1,5 +1,5 @@
 /**
- * #1075 journey 4: Quran at home and Quran online (expected red on #1073 / #1074 until fixed).
+ * #1075 journey 4: Quran at home and Quran online (expected red on #1073 until #1091).
  */
 import { test } from "./wj-fixtures";
 import { JourneySteps, assertJourneyViewport, finishWholeJourney } from "./wj-fixtures";
